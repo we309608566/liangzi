@@ -10,18 +10,17 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
     steps:
+      - uses: actions/checkout@v4
       - name: Check build inputs
         run: |
           test -n "$EXPO_TOKEN" || { echo "Missing repository secret EXPO_TOKEN"; exit 1; }
           test -n "$EAS_PROJECT_ID" || { echo "Missing repository variable EAS_PROJECT_ID"; exit 1; }
           test -f quantum-box-android-source.zip || { echo "Upload quantum-box-android-source.zip to the repository root first"; exit 1; }
-      - uses: actions/checkout@v4
       - name: Extract app source
         run: |
           mkdir appsrc
           unzip -q quantum-box-android-source.zip -d appsrc
           test -f appsrc/app.config.ts
-          echo "APP_DIR=$GITHUB_WORKSPACE/appsrc" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
