@@ -1,49 +1,47 @@
-# 量子方盒
+# 量子方盒 Android
 
-Android 文件管理与文件加解密工具，移植自用户提供的 Expo 项目源码。
+本仓库用于构建量子方盒 Android APK。
 
 ## 应用信息
 
 - 应用名称：量子方盒
 - Android 包名：`com.quantum.android`
 - Expo slug：`quantum-box`
-- 版本：`1.0.0`
 - 技术栈：Expo SDK 57、React Native 0.86、TypeScript、Expo Router、自定义 Kotlin Expo Module
-- 图标：采用用户提供的量子锁图。标准图标完整等比缩放；Adaptive Icon 前景图居中缩小并保留透明安全区，避免系统圆形/圆角蒙版裁切主体。
+- 图标：用户提供的量子锁图，标准图标等比缩放，Adaptive Icon 保留安全边距。
 
-## 原项目功能结构
+## 功能
 
-- 文件：共享存储浏览、文件属性、导入/导出、删除
-- 记录：加密/解密任务记录
-- 搜索：按扩展名递归搜索
-- 预览：私有图片/视频媒体索引与播放
-- 隐私：隐私密码解锁与页面保护
-- 任务：流式加解密、真实进度、暂停/恢复/终止
-- Kotlin 模块：Android All files access、目录读取、流式文件重写与任务事件
+文件管理、扩展名递归搜索、加解密任务记录、私有图片/视频预览、隐私解锁，以及 Kotlin 原生流式加解密和任务进度/暂停/恢复/终止。
 
-## 构建
+保留原 Java/E4A 兼容文件格式和默认口令。默认口令只适用于使用该口令加密的文件；其他文件须使用其加密时对应的口令。
 
-需要 Node.js 20/22 LTS 与 pnpm：
+## 首次 APK 构建
+
+1. 将源码包 `quantum-box-android-source.zip` 上传到仓库根目录（源码包由项目维护者单独提供）。
+2. 在 Expo 账号中创建一个新的 EAS 项目，取得 Project ID。
+3. 在 GitHub 仓库 Settings → Secrets and variables → Actions 中添加：
+   - Repository secret：`EXPO_TOKEN`（Expo Access Token）
+   - Repository variable：`EAS_PROJECT_ID`（新 EAS 项目的 UUID）
+4. 打开 Actions → Android APK (Expo EAS) → Run workflow。
+5. 构建成功后，使用 Expo 输出的 Build URL 下载 APK。
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm check
 pnpm lint
 pnpm test
-npm install --global eas-cli
-eas login
-eas init
-eas build --platform android --profile preview
+npx eas-cli@latest build --platform android --profile preview --non-interactive
 ```
 
-本仓库不沿用原 Manus/EAS project ID。首次执行 `eas init` 时应关联新建的 EAS 项目；`preview` 输出侧载 APK，`production` 输出 AAB。
+`preview` 生成可侧载 APK，`production` 生成 AAB。当前项目不沿用原 Manus/EAS project ID。
 
 ## Android 权限
 
-核心文件管理流程需要 `MANAGE_EXTERNAL_STORAGE`（所有文件访问）权限，Android 11+ 需用户在系统设置中授权。Android/data 与 Android/obb 仍受系统限制。Google Play 发布需提交 All files access 权限声明并通过审核。
+文件管理核心功能需要 `MANAGE_EXTERNAL_STORAGE`（所有文件访问）权限。Android 11+ 需用户在系统设置中授权；Android/data 与 Android/obb 仍受系统限制。
 
-## 安全提示
+## 加密兼容性与限制
 
-原代码使用 SHA-256 派生 Java Random 种子并进行 XOR，以兼容既有文件格式；该格式没有认证标签，不属于现代认证加密。源码中存在默认口令常量，正式发布前应更换为用户设置的口令策略。请先用副本测试，勿直接覆盖唯一原件。
+原文件格式使用 SHA-256 派生 Java Random 种子并执行 XOR，保留兼容性；格式不含认证标签，错误口令无法靠认证标签可靠识别。先用文件副本验证，不要覆盖唯一原件。
 
-**状态：** 仓库当前包含新应用身份配置与构建说明；完整移植源码包已单独打包提供。尚未完成 EAS 原生构建或真机验收，不能将源码检查等同于 APK 可运行验证。
+**状态：** 已添加 EAS APK 工作流；源码 ZIP 需上传到仓库后才能运行工作流。尚未完成 EAS 原生构建和真机验收。
