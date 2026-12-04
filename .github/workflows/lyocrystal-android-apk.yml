@@ -80,11 +80,11 @@ jobs:
 
       - name: Restore Android ARM64 project
         shell: bash
-        run: dotnet restore Client_MonoGame.Android/Client_MonoGame.Android.csproj -r android-arm64
+        run: dotnet restore Client_MonoGame.Android/Client_MonoGame.Android.csproj -r android-arm64 -p:TargetFrameworks=net11.0-android
 
       - name: Publish Android APK
         shell: bash
-        run: dotnet publish Client_MonoGame.Android/Client_MonoGame.Android.csproj -f net11.0-android -c Release -r android-arm64 --no-restore -p:AndroidPackageFormat=apk -p:MobileBootstrapAssetMode=Micro -p:ArchiveOnBuild=false -bl:android-build.binlog
+        run: dotnet publish Client_MonoGame.Android/Client_MonoGame.Android.csproj -f net11.0-android -c Release -r android-arm64 --no-restore -p:TargetFrameworks=net11.0-android -p:AndroidPackageFormat=apk -p:MobileBootstrapAssetMode=Micro -p:ArchiveOnBuild=false -bl:android-build.binlog
 
       - name: Collect APK and diagnostics
         if: always()
