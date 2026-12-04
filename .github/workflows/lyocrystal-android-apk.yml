@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: lyocrystal-android-${{ github.ref }}
+  group: lyocrystal-android-${{ github.run_id }}
   cancel-in-progress: true
 
 jobs:
