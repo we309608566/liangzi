@@ -1,0 +1,120 @@
+name: LyoCrystal Android APK
+
+on:
+  push:
+    branches:
+      - android-port/lyocrystal-migration
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lyocrystal-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout liangzi migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Checkout researched Android source
+        uses: actions/checkout@v4
+        with:
+          repository: we309608566/LyoCrystal
+          ref: 8e7ec1d590dcaae35e121b3b6744eeff029a9576
+          path: upstream
+          persist-credentials: false
+
+      - name: Transfer Android client source into liangzi
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sourceRoot = Join-Path $env:GITHUB_WORKSPACE 'upstream'
+          $items = @(
+            'Client_MonoGame.Android',
+            'Client_MonoGame.Shared',
+            'Client_MonoGame.Mobile.props',
+            'Client_MonoGame.Mobile.BootstrapShell.targets',
+            'global.json'
+          )
+          foreach ($item in $items) {
+            $source = Join-Path $sourceRoot $item
+            $destination = Join-Path $env:GITHUB_WORKSPACE $item
+            if (-not (Test-Path $source)) { throw "Upstream source missing: $item" }
+            if (Test-Path $destination) { Remove-Item $destination -Recurse -Force }
+            Copy-Item $source $destination -Recurse -Force
+          }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Client_MonoGame.Android Client_MonoGame.Shared Client_MonoGame.Mobile.props Client_MonoGame.Mobile.BootstrapShell.targets global.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Import LyoCrystal Android client port"
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+          } else {
+            Write-Host 'Android source is already synchronized.'
+          }
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up .NET 11 Preview
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.100-preview.2.26159.112'
+
+      - name: Install MAUI Android workload
+        shell: pwsh
+        run: dotnet workload install maui-android
+
+      - name: Record build environment
+        shell: pwsh
+        run: |
+          dotnet --info
+          java -version
+          git rev-parse HEAD
+
+      - name: Restore Android ARM64 project
+        shell: pwsh
+        run: dotnet restore .\Client_MonoGame.Android\Client_MonoGame.Android.csproj -r android-arm64
+
+      - name: Publish Android APK
+        shell: pwsh
+        run: dotnet publish .\Client_MonoGame.Android\Client_MonoGame.Android.csproj -f net11.0-android -c Release -r android-arm64 --no-restore -p:AndroidPackageFormat=apk -p:MobileBootstrapAssetMode=Micro -p:ArchiveOnBuild=false -bl:android-build.binlog
+
+      - name: Collect APK and diagnostics
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $apks = @(Get-ChildItem -Path Client_MonoGame.Android\bin -Filter *.apk -Recurse -ErrorAction SilentlyContinue)
+          foreach ($apk in $apks) {
+            Copy-Item $apk.FullName -Destination (Join-Path artifacts $apk.Name) -Force
+          }
+          if (Test-Path android-build.binlog) {
+            Copy-Item android-build.binlog artifacts\android-build.binlog -Force
+          }
+          Get-ChildItem artifacts -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -AutoSize
+          if ($apks.Count -eq 0) { Write-Error 'No APK was produced.'; exit 1 }
+          foreach ($apk in $apks) {
+            if ($apk.Length -le 0) { Write-Error "APK is empty: $($apk.FullName)"; exit 1 }
+          }
+
+      - name: Upload APK and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LyoCrystal-Android-ARM64
+          path: artifacts/*
+          if-no-files-found: warn
+          retention-days: 14
