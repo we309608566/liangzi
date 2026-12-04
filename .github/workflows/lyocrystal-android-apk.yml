@@ -51,9 +51,10 @@ jobs:
             if (Test-Path $destination) { Remove-Item $destination -Recurse -Force }
             Copy-Item $source $destination -Recurse -Force
           }
+          Get-ChildItem -Path (Join-Path $env:GITHUB_WORKSPACE 'Client_MonoGame.Android') -Filter '*.user' -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add Client_MonoGame.Android Client_MonoGame.Shared Client_MonoGame.Mobile.props Client_MonoGame.Mobile.BootstrapShell.targets global.json
+          git add -A -- Client_MonoGame.Android Client_MonoGame.Shared Client_MonoGame.Mobile.props Client_MonoGame.Mobile.BootstrapShell.targets global.json
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "Import LyoCrystal Android client port"
@@ -75,7 +76,7 @@ jobs:
 
       - name: Install MAUI Android workload
         shell: pwsh
-        run: dotnet workload install maui-android
+        run: dotnet workload install maui
 
       - name: Record build environment
         shell: pwsh
