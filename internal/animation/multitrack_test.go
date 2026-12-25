@@ -1,0 +1,86 @@
+package animation
+
+import (
+	"testing"
+	"time"
+)
+
+func testClip(t *testing.T, count int, duration time.Duration) *Clip {
+	t.Helper()
+	frames := make([]Frame, count)
+	for i := range frames {
+		frames[i] = Frame{SpriteIndex: i, Duration: duration}
+	}
+	clip, err := NewClip(frames)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return clip
+}
+
+func TestMultiTrackPlayersAdvanceIndependently(t *testing.T) {
+	slow := testClip(t, 4, 100*time.Millisecond)
+	fast := testClip(t, 3, 100*time.Millisecond)
+	player, err := NewMultiTrackPlayer([]TrackSpec{
+		{Clip: slow, Mode: Loop, Speed: 1},
+		{Clip: fast, Mode: Loop, Speed: 2},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := player.Advance(100 * time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	got := player.Current()
+	if len(got) != 2 || got[0].SpriteIndex != 1 || got[1].SpriteIndex != 2 {
+		t.Fatalf("unexpected independent frame positions: %+v", got)
+	}
+}
+
+func TestMultiTrackOnceFinishesOnlyWhenEveryTrackFinishes(t *testing.T) {
+	short := testClip(t, 1, 100*time.Millisecond)
+	long := testClip(t, 3, 100*time.Millisecond)
+	player, err := NewMultiTrackPlayer([]TrackSpec{
+		{Clip: short, Mode: Once, Speed: 1},
+		{Clip: long, Mode: Once, Speed: 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := player.Advance(100 * time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if player.Finished() {
+		t.Fatal("all tracks should not be finished yet")
+	}
+	if err := player.Advance(200 * time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if !player.Finished() {
+		t.Fatal("all Once tracks should now be finished")
+	}
+}
+
+func TestMultiTrackRejectsInvalidSpeed(t *testing.T) {
+	clip := testClip(t, 1, time.Millisecond)
+	for _, speed := range []float64{0, -1} {
+		if _, err := NewMultiTrackPlayer([]TrackSpec{{Clip: clip, Mode: Loop, Speed: speed}}); err == nil {
+			t.Fatalf("expected speed %v to be rejected", speed)
+		}
+	}
+}
+
+func TestMultiTrackReset(t *testing.T) {
+	clip := testClip(t, 3, 10*time.Millisecond)
+	player, err := NewMultiTrackPlayer([]TrackSpec{{Clip: clip, Mode: Loop, Speed: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := player.Advance(20 * time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	player.Reset()
+	if got := player.Current()[0].SpriteIndex; got != 0 {
+		t.Fatalf("reset frame = %d, want 0", got)
+	}
+}
