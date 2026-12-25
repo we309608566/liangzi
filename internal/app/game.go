@@ -167,22 +167,26 @@ func (g *Game) loadFirstLibrary() {
 		return strings.ToLower(g.libraries[i].WILPath) < strings.ToLower(g.libraries[j].WILPath)
 	})
 	if len(g.libraries) > 0 {
-		selected := 0
+		preferred := 0
 		for i, entry := range g.libraries {
 			if strings.EqualFold(strings.TrimSuffix(filepath.Base(entry.WILPath), filepath.Ext(entry.WILPath)), "Hum") {
-				selected = i
+				preferred = i
 				break
 			}
 		}
+		selected, firstFrame, visible := g.findFirstRenderableFrame(preferred)
 		g.library = g.libraries[selected].Library
 		g.source = g.libraries[selected].WILPath
 		g.frameCount = g.libraryImageCount(selected)
-		g.layerFrames = []int{0}
+		g.layerFrames = []int{firstFrame}
 		g.layerLibraries = []int{selected}
 		g.layerStarts = []int{0}
 		g.layerEnds = []int{g.frameCount - 1}
 		g.rebuildMultiTrack()
-		g.selectFrame(0)
+		g.selectFrame(firstFrame)
+		if !visible {
+			g.status = fmt.Sprintf("Libraries found, but no visible decoded pixels in the first %d frames of each library", 256)
+		}
 		if warning := firstWILIDiagnostic(scanNotes); warning != "" {
 			// Keep unsupported WILI visible even when other standard libraries
 			// loaded successfully; otherwise the scanner silently hides the reason
@@ -238,6 +242,35 @@ func (g *Game) reloadLibraries() {
 	g.playing = false
 	g.status = "Rescanning WIL/WIX folders..."
 	g.loadFirstLibrary()
+}
+
+// findFirstRenderableFrame avoids selecting an empty/invalid frame zero.
+ // It prefers Hum when available, then probes every other standard WIL library.
+ // The bounded probe keeps startup responsive on large resource packs.
+func (g *Game) findFirstRenderableFrame(preferred int) (libraryIndex, frameIndex int, visible bool) {
+	if len(g.libraries) == 0 { return 0, 0, false }
+	order := make([]int, 0, len(g.libraries))
+	if preferred >= 0 && preferred < len(g.libraries) { order = append(order, preferred) }
+	for i := range g.libraries { if i != preferred { order = append(order, i) } }
+	firstDecodedLibrary, firstDecodedFrame := -1, -1
+	for _, library := range order {
+		count := g.libraryImageCount(library)
+		if count > 256 { count = 256 }
+		for frameIndex := 0; frameIndex < count; frameIndex++ {
+			frame, err := g.libraries[library].Library.Frame(frameIndex, 0)
+			if err != nil { continue }
+			rgba, err := render.ToRGBA(frame, g.libraries[library].Library.Palette, false)
+			if err != nil { continue }
+			if firstDecodedLibrary < 0 {
+				firstDecodedLibrary, firstDecodedFrame = library, frameIndex
+			}
+			for alpha := 3; alpha < len(rgba.Pix); alpha += 4 {
+				if rgba.Pix[alpha] != 0 { return library, frameIndex, true }
+			}
+		}
+	}
+	if firstDecodedLibrary >= 0 { return firstDecodedLibrary, firstDecodedFrame, false }
+	return preferred, 0, false
 }
 
 func (g *Game) libraryImageCount(index int) int {
@@ -609,15 +642,25 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.sprite != nil {
 		bounds := g.sprite.Bounds()
 		scale := 1.0
+		areaTop := 314.0
+		areaBottom := float64(screen.Bounds().Dy() - 12)
+		areaHeight := areaBottom - areaTop
+		if areaHeight < 1 { areaHeight = 1 }
 		if bounds.Dx() > 0 && bounds.Dy() > 0 {
-			maxWidth := float64(width-24)
+			maxWidth := float64(width - 24)
 			if maxWidth < 1 { maxWidth = 1 }
-			scale = minFloat(maxWidth/float64(bounds.Dx()), 320.0/float64(bounds.Dy()))
+			scale = minFloat(maxWidth/float64(bounds.Dx()), areaHeight/float64(bounds.Dy()))
 			if scale > 1 { scale = 1 }
 		}
+		// Compose() has already rebased the image to a zero-based canvas.
+		// spriteOffset is source-origin metadata, not a second draw translation.
+		drawWidth := float64(bounds.Dx()) * scale
+		drawHeight := float64(bounds.Dy()) * scale
+		drawX := (float64(width) - drawWidth) / 2
+		drawY := areaTop + (areaHeight-drawHeight)/2
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Scale(scale, scale)
-		op.GeoM.Translate(12+float64(g.spriteOffsetX)*scale, 322+float64(g.spriteOffsetY)*scale)
+		op.GeoM.Translate(drawX, drawY)
 		screen.DrawImage(g.sprite, op)
 	} else {
         ebitenutil.DebugPrintAt(screen, "NO COMPOSITE FRAME", 12, 322)
