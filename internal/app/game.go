@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -109,6 +110,7 @@ func (g *Game) loadFirstLibrary() {
 	// Android users may keep the same resource set under either the historical
 	// /mir/Data folder or the newer lowercase /mir2/data layout.
 	dirs := []string{
+		"/storage/emulated/0/mir2",
 		androidDataDir,
 		"/storage/emulated/0/mir2/data",
 		"/storage/emulated/0/Mir/Data",
@@ -120,6 +122,7 @@ func (g *Game) loadFirstLibrary() {
 		desktopAssetDir,
 	}
 	var scanNotes []string
+	byPath := make(map[string]wil.LibraryEntry)
 	for _, dir := range dirs {
 		found, diagnostics, err := wil.ScanTree(dir)
 		if err != nil {
@@ -127,30 +130,44 @@ func (g *Game) loadFirstLibrary() {
 			continue
 		}
 		scanNotes = append(scanNotes, diagnostics...)
-		if len(found) == 0 {
-			continue
+		for _, entry := range found {
+			key := strings.ToLower(filepath.Clean(entry.WILPath))
+			byPath[key] = entry
 		}
-		g.libraries = found
-		g.library = found[0].Library
-		g.source = found[0].WILPath
-		g.frameCount = g.libraryImageCount(0)
+	}
+	g.libraries = g.libraries[:0]
+	for _, entry := range byPath { g.libraries = append(g.libraries, entry) }
+	sort.Slice(g.libraries, func(i, j int) bool {
+		return strings.ToLower(g.libraries[i].WILPath) < strings.ToLower(g.libraries[j].WILPath)
+	})
+	if len(g.libraries) > 0 {
+		selected := 0
+		for i, entry := range g.libraries {
+			if strings.EqualFold(strings.TrimSuffix(filepath.Base(entry.WILPath), filepath.Ext(entry.WILPath)), "Hum") {
+				selected = i
+				break
+			}
+		}
+		g.library = g.libraries[selected].Library
+		g.source = g.libraries[selected].WILPath
+		g.frameCount = g.libraryImageCount(selected)
 		g.layerFrames = []int{0}
-		g.layerLibraries = []int{0}
+		g.layerLibraries = []int{selected}
 		g.layerStarts = []int{0}
 		g.layerEnds = []int{g.frameCount - 1}
 		g.rebuildMultiTrack()
 		g.selectFrame(0)
 		if len(scanNotes) > 0 {
-			g.status = fmt.Sprintf("Loaded %d libraries from %s (%d scan notes)", len(found), dir, len(scanNotes))
+			g.status = fmt.Sprintf("Loaded %d libraries across resource roots (%d scan notes)", len(g.libraries), len(scanNotes))
 		} else {
-			g.status = fmt.Sprintf("Loaded %d libraries from %s", len(found), dir)
+			g.status = fmt.Sprintf("Loaded %d libraries across resource roots", len(g.libraries))
 		}
 		return
 	}
 	if len(scanNotes) > 0 {
 		g.status = "No valid WIL/WIX library. " + strings.Join(scanNotes, " | ")
 	} else {
-		g.status = "No WIL/WIX pair found. Expected paired .wil + .wix files in /storage/emulated/0/mir/Data or /storage/emulated/0/mir2/data."
+		g.status = "No WIL/WIX pair found. Expected paired .wil + .wix files under /storage/emulated/0/mir2 or /storage/emulated/0/mir/Data."
 	}
 }
 
