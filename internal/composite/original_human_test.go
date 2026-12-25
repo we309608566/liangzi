@@ -50,3 +50,9 @@ func TestHumanLayersSelectExternalWILByOriginalFileIndex(t *testing.T) {
     if weapon.FileIndex!=100 || weapon.Index!=600 { t.Fatalf("external weapon ref=%+v, want file 100 frame 600",weapon) }
     if hair.FileIndex!=-1 || hair.Index!=1800 { t.Fatalf("hair ref=%+v, want global hair frame 1800",hair) }
 }
+
+func TestHumanDeathPoseUsesLastDirectionalDeathFrame(t *testing.T) {
+    got,err:=HumanFrame("death_pose",7,0)
+    if err!=nil { t.Fatal(err) }
+    if got!=595 { t.Fatalf("death pose frame=%d, want 595",got) }
+}
