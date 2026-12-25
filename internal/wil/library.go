@@ -52,5 +52,44 @@ func (l *Library) Frame(index int, rowStride int) (Frame, error) {
 		return Frame{}, ErrImageIndexOutOfRange
 	}
 	if index >= len(l.Index.Offsets) { return Frame{}, ErrWIXIndexIncomplete }
-	return ParseFrame(l.wilData, int64(l.Index.Offsets[index]), l.Header.Legacy, rowStride)
+	offset := int64(l.Index.Offsets[index])
+	if offset == 0 {
+		return Frame{}, fmt.Errorf("%w: WIX entry %d is zero", ErrInvalidFrame, index)
+	}
+	if rowStride == 0 {
+		// Delphi's cached DirectDraw path reads WidthBytes(width) bytes per row
+		// (8-bit rows are DWORD-aligned). Its bulk-load path reads packed rows.
+		// Infer which layout this entry uses from the next absolute WIX offset.
+		headerSize := int64(12)
+		if l.Header.Legacy { headerSize = 8 }
+		if offset >= 0 && offset+headerSize <= int64(len(l.wilData)) {
+			start := int(offset)
+			width := int(int16(binary.LittleEndian.Uint16(l.wilData[start:start+2])))
+			height := int(int16(binary.LittleEndian.Uint16(l.wilData[start+2:start+4])))
+			if width > 0 && height > 0 {
+				packedSize := headerSize + int64(width)*int64(height)
+				alignedWidth := (width + 3) &^ 3
+				alignedSize := headerSize + int64(alignedWidth)*int64(height)
+				var span int64
+				if index+1 < len(l.Index.Offsets) {
+					next := int64(l.Index.Offsets[index+1])
+					if next > offset { span = next-offset }
+				} else {
+					span = int64(len(l.wilData))-offset
+				}
+				if span == alignedSize && alignedWidth != width {
+					rowStride = alignedWidth
+				} else if span == packedSize {
+					rowStride = width
+				} else if span == alignedSize && alignedWidth == width {
+					rowStride = width
+				} else {
+					// Unknown padding/layout: use Delphi's packed bulk-load form
+					// rather than silently consuming bytes from the next record.
+					rowStride = width
+				}
+			}
+		}
+	}
+	return ParseFrame(l.wilData, offset, l.Header.Legacy, rowStride)
 }
