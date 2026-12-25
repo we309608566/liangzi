@@ -597,7 +597,15 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		op.GeoM.Scale(scale, scale)
 		op.GeoM.Translate(12+float64(g.spriteOffsetX)*scale, 322+float64(g.spriteOffsetY)*scale)
 		screen.DrawImage(g.sprite, op)
-	} else { ebitenutil.DebugPrintAt(screen, "Waiting for valid indexed sprite data...", 12, 322) }
+	} else {
+        ebitenutil.DebugPrintAt(screen, "NO COMPOSITE FRAME", 12, 322)
+        detail := g.status
+        if detail == "" { detail = "No decoded frame. Check WIL/WIX pair and original layer libraries." }
+        for i, line := range wrapStatus(detail, maxInt(20, (width-24)/6)) {
+            if i >= 7 { break }
+            ebitenutil.DebugPrintAt(screen, line, 12, 344+i*14)
+        }
+    }
 	ebitenutil.DebugPrintAt(screen, "H human | G monster | C raw | Q/E action | Z/X direction | R rescan", 12, 12)
 	drawControl(screen, 12, 12, "SCAN")
 	_ = width
