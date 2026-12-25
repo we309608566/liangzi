@@ -286,7 +286,7 @@ func (g *Game) advanceOriginalPreview(delta time.Duration) {
 func (g *Game) adjustOriginalSelector(delta int) {
     if g.previewMode == previewHuman {
         g.humanSelector = (g.humanSelector + delta) % 5
-        if g.humanSelector < 0 { g.humanSelector += 4 }
+        if g.humanSelector < 0 { g.humanSelector += 5 }
     } else if g.previewMode == previewMonster {
         g.monsterSelector = (g.monsterSelector + delta) % 2
         if g.monsterSelector < 0 { g.monsterSelector += 2 }
