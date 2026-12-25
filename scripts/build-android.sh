@@ -13,6 +13,13 @@ go install github.com/hajimehoshi/ebiten/v2/cmd/ebitenmobile@v2.8.0
 # module. Keep its bind generator package in this module graph so gobind can
 # resolve it when loading the generated Android binding package.
 go get github.com/ebitengine/gomobile/bind@v0.0.0-20240911145611-4856209ac325
+
+# Verify the Android-tagged source selection independently before gomobile
+# runs gobind. This distinguishes a build-constraint problem from a binding
+# generator/package-loader problem.
+echo "=== Android mobile-view package selection (arm64) ==="
+GOOS=android GOARCH=arm64 CGO_ENABLED=1 go list -e -json -tags android github.com/hajimehoshi/ebiten/v2/mobile/ebitenmobileview
+
 ebitenmobile bind -target android -tags android -javapkg com.wiltester -o android/app/libs/wiltester.aar ./mobile
 
 cd android
