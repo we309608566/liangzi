@@ -183,7 +183,12 @@ func (g *Game) loadFirstLibrary() {
 		g.layerEnds = []int{g.frameCount - 1}
 		g.rebuildMultiTrack()
 		g.selectFrame(0)
-		if len(scanNotes) > 0 {
+		if warning := firstWILIDiagnostic(scanNotes); warning != "" {
+			// Keep unsupported WILI visible even when other standard libraries
+			// loaded successfully; otherwise the scanner silently hides the reason
+			// Hum.wil was skipped.
+			g.status = warning
+		} else if len(scanNotes) > 0 {
 			g.status = fmt.Sprintf("Loaded %d libraries across resource roots (%d scan notes)", len(g.libraries), len(scanNotes))
 		} else {
 			g.status = fmt.Sprintf("Loaded %d libraries across resource roots", len(g.libraries))
@@ -195,6 +200,23 @@ func (g *Game) loadFirstLibrary() {
 	} else {
 		g.status = "No WIL/WIX pair found. Expected paired .wil + .wix files under /storage/emulated/0/mir2 or /storage/emulated/0/mir/Data."
 	}
+}
+
+// firstWILIDiagnostic promotes the WILI-specific scanner warning to the
+// visible status line, even if other standard WIL/WIX libraries were loaded.
+func firstWILIDiagnostic(notes []string) string {
+	for _, note := range notes {
+		if !strings.Contains(note, "detected signature WILI") {
+			continue
+		}
+		path := strings.SplitN(note, ": invalid WIL/WIX pair:", 2)[0]
+		name := filepath.Base(path)
+		if name == "." || name == string(filepath.Separator) || name == "" {
+			name = "unknown WIL"
+		}
+		return fmt.Sprintf("WILI signature in %s; separate WILI parser required", name)
+	}
+	return ""
 }
 
 func (g *Game) reloadLibraries() {
