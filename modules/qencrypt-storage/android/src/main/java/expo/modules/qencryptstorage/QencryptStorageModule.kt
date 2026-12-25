@@ -36,18 +36,18 @@ class QencryptStorageModule : Module() {
     }
     AsyncFunction("primaryStorageRoot") { Environment.getExternalStorageDirectory().absolutePath }
     AsyncFunction("listDirectory") { path: String -> listDirectory(path) }
-    AsyncFunction("getFileInfo") { path: String -> entry(File(path)) }
+    AsyncFunction("getFileInfo") { path: String -> entry(asFile(path)) }
     AsyncFunction("searchFiles") { root: String, extension: String -> searchFiles(root, extension) }
     AsyncFunction("cancelSearch") { cancelSearch = true }
     AsyncFunction("privateDirectories") { privateDirectories() }
     AsyncFunction("listPrivateDirectory") { name: String -> listDirectory(privateDirectory(name).absolutePath) }
     AsyncFunction("rewriteToPrivate") { source: String, bucket: String, name: String, overwrite: Boolean ->
-      copyFile(File(source), File(privateDirectory(bucket), safeName(name)), overwrite)
+      copyFile(asFile(source), File(privateDirectory(bucket), safeName(name)), overwrite)
     }
     AsyncFunction("rewriteToDirectory") { source: String, directory: String, name: String, overwrite: Boolean ->
-      copyFile(File(source), File(directory, safeName(name)), overwrite)
+      copyFile(asFile(source), File(asFile(directory), safeName(name)), overwrite)
     }
-    AsyncFunction("deleteFile") { path: String -> File(path).delete() }
+    AsyncFunction("deleteFile") { path: String -> asFile(path).delete() }
     AsyncFunction("transformFile") { source: String, directory: String, name: String, password: String, taskId: String ->
       transform(source, directory, name, password, taskId)
     }
@@ -57,6 +57,12 @@ class QencryptStorageModule : Module() {
   }
 
   private fun hasAccess(): Boolean = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else true
+
+  // Accept both absolute filesystem paths and file:// URIs from the JS layer.
+  private fun asFile(value: String): File {
+    val uri = Uri.parse(value)
+    return if (uri.scheme == "file") File(uri.path ?: throw Exception("Invalid file URI")) else File(value)
+  }
 
   private fun privateDirectory(name: String): File {
     val folder = when (name) { "data" -> "data"; "video" -> "video"; "pic" -> "pic"; else -> throw Exception("Unknown private directory") }
@@ -86,7 +92,7 @@ class QencryptStorageModule : Module() {
   }
 
   private fun listDirectory(path: String): List<Map<String, Any>> {
-    val dir = File(path)
+    val dir = asFile(path)
     if (!dir.isDirectory || !dir.canRead()) throw Exception("Directory is not readable: $path")
     return (dir.listFiles()?.sortedWith(compareBy<File>({ !it.isDirectory }, { it.name.lowercase() })) ?: emptyList()).map { entry(it) }
   }
@@ -107,7 +113,7 @@ class QencryptStorageModule : Module() {
         }
       }
     }
-    visit(File(root))
+    visit(asFile(root))
     return results
   }
 
@@ -117,8 +123,8 @@ class QencryptStorageModule : Module() {
     val ext = name.substringAfterLast('.', "").lowercase()
     val kind = when {
       isDir -> "folder"
-      ext in listOf("jpg", "jpeg", "png", "gif", "webp", "bmp") -> "image"
-      ext in listOf("mp4", "mkv", "mov", "avi", "webm", "3gp") -> "video"
+      ext in listOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic") -> "image"
+      ext in listOf("mp4", "mkv", "mov", "avi", "webm", "m4v", "3gp") -> "video"
       else -> "document"
     }
     val bytes = if (isDir) 0L else file.length()
@@ -142,9 +148,9 @@ class QencryptStorageModule : Module() {
 
   private fun transform(sourcePath: String, directory: String, outputName: String, password: String, taskId: String): Map<String, Any> {
     if (password.isEmpty()) throw Exception("Password cannot be empty")
-    val source = File(sourcePath)
+    val source = asFile(sourcePath)
     if (!source.isFile || !source.canRead()) throw Exception("Source file is not readable")
-    val outDir = File(directory)
+    val outDir = asFile(directory)
     if (!outDir.exists() && !outDir.mkdirs()) throw Exception("Cannot create output directory")
     val target = File(outDir, safeName(outputName))
     if (target.exists()) throw Exception("Target already exists")
@@ -175,6 +181,9 @@ class QencryptStorageModule : Module() {
           }
           output.fd.sync()
         }
+      }
+      if (total == 0L) {
+        sendEvent("onTransformProgress", mapOf("taskId" to taskId, "progress" to 100.0, "processedBytes" to 0L, "totalBytes" to 0L))
       }
       return entry(target)
     } catch (e: Exception) {
