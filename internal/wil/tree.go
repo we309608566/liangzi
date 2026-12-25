@@ -47,17 +47,12 @@ func ScanTree(root string) ([]LibraryEntry, []string, error) {
 			diagnostics = append(diagnostics, wilPath+": companion WIX not found")
 			continue
 		}
-		wilData, readErr := os.ReadFile(wilPath)
-		if readErr != nil {
-			diagnostics = append(diagnostics, wilPath+": read WIL: "+readErr.Error())
-			continue
-		}
 		wixData, readErr := os.ReadFile(wixPath)
 		if readErr != nil {
 			diagnostics = append(diagnostics, wixPath+": read WIX: "+readErr.Error())
 			continue
 		}
-		library, openErr := Open(wilData, wixData)
+		library, openErr := OpenFile(wilPath, wixData)
 		if openErr != nil {
 			diagnostics = append(diagnostics, wilPath+": invalid WIL/WIX pair: "+openErr.Error())
 			continue
