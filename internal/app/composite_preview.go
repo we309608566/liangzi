@@ -95,10 +95,10 @@ func (g *Game) renderOriginalPreview() {
         bodyFileIndex := (g.humanDress-g.humanSex)/2
         weaponFileIndex := (g.humanWeapon-g.humanSex)/2
         libs := composite.HumanLibraries{
-            Hair: g.findOriginalLibrary(composite.HumanHairBaseFile, ""),
+            Hair: g.findOriginalLibrary(composite.HumanHairBaseFile, "Data"),
             HairImageCount: 0,
-            Wing: g.findOriginalLibrary(composite.HumanWingBaseFile, ""),
-            Effect: g.findOriginalLibrary(composite.HumanSpecialEffectBaseFile, ""),
+            Wing: g.findOriginalLibrary(composite.HumanWingBaseFile, "Data"),
+            Effect: g.findOriginalLibrary(composite.HumanSpecialEffectBaseFile, "Data"),
             BodyVariants: make(map[int]*wil.Library),
             WeaponVariants: make(map[int]*wil.Library),
         }
@@ -106,12 +106,12 @@ func (g *Game) renderOriginalPreview() {
         if bodyFileIndex >= 50 {
             libs.BodyVariants[bodyFileIndex] = g.findOriginalLibrary(composite.HumanBodyVariantFile(bodyFileIndex), "Graphics/Human")
         } else {
-            libs.BodyBase = g.findOriginalLibrary(composite.HumanBodyBaseFile, "")
+            libs.BodyBase = g.findOriginalLibrary(composite.HumanBodyBaseFile, "Data")
         }
         if weaponFileIndex >= 100 {
             libs.WeaponVariants[weaponFileIndex] = g.findOriginalLibrary(composite.HumanWeaponVariantFile(weaponFileIndex), "Graphics/Weapon")
         } else {
-            libs.WeaponBase = g.findOriginalLibrary(composite.HumanWeaponBaseFile, "")
+            libs.WeaponBase = g.findOriginalLibrary(composite.HumanWeaponBaseFile, "Data")
         }
         image, origin, refs, err := composite.DecodeHumanFrameWithEffect(
             libs, g.humanSex, g.humanDress, g.humanHair, g.humanWeapon, g.humanEffect, g.previewFrame,
@@ -131,10 +131,10 @@ func (g *Game) renderOriginalPreview() {
             g.humanSex, g.humanDress, g.humanHair, g.humanWeapon, g.humanEffect,
             g.currentOriginalAction(), g.previewDirection, g.previewFrame, len(refs),
         )
-        g.status = "Delphi human composition: Hum + Hair + Weapon with WORDER draw order"
+        g.status = "Delphi human composition: Hum + Hair + Weapon + HumEffect/Effect with WORDER draw order"
     case previewMonster:
         libraryName := composite.MonsterLibraryName(g.monsterAppearance)
-        lib := g.findOriginalLibrary(libraryName, "")
+        lib := g.findOriginalLibrary(libraryName, "Data")
         image, origin, index, err := composite.DecodeMonsterFrame(
             lib, g.monsterRace, g.monsterAppearance, g.currentOriginalAction(),
             g.previewDirection, g.previewFrame,
@@ -208,8 +208,8 @@ func (g *Game) firstHumanVariant(selector int) int {
 }
 
 func (g *Game) advanceHumanVariantSweep() {
-    values := []*int{&g.humanDress, &g.humanHair, &g.humanWeapon, &g.humanSex}
-    selectors := []int{1, 2, 3, 0}
+    values := []*int{&g.humanDress, &g.humanHair, &g.humanWeapon, &g.humanEffect, &g.humanSex}
+    selectors := []int{1, 2, 3, 4, 0}
     for i, selector := range selectors {
         next, changed, wrapped := g.nextHumanVariant(selector, *values[i])
         if changed { *values[i] = next }
@@ -220,6 +220,7 @@ func (g *Game) advanceHumanVariantSweep() {
                 g.humanDress = g.firstHumanVariant(1)
                 g.humanHair = g.firstHumanVariant(2)
                 g.humanWeapon = g.firstHumanVariant(3)
+                g.humanEffect = g.firstHumanVariant(4)
             }
             return
         }
@@ -302,7 +303,7 @@ func (g *Game) humanVariantAvailable(selector, value int) bool {
         return value >= 0 && value <= 1
     case 1:
         fileIndex := (value-g.humanSex)/2
-        lib := g.findOriginalLibrary(composite.HumanBodyBaseFile, "")
+        lib := g.findOriginalLibrary(composite.HumanBodyBaseFile, "Data")
         index := composite.HumanFrameCount*value + frame
         if fileIndex >= 50 {
             lib = g.findOriginalLibrary(composite.HumanBodyVariantFile(fileIndex), "Graphics/Human")
@@ -310,7 +311,7 @@ func (g *Game) humanVariantAvailable(selector, value int) bool {
         }
         return lib != nil && index >= 0 && index < int(lib.Header.ImageCount)
     case 2:
-        hair := g.findOriginalLibrary(composite.HumanHairBaseFile, "")
+        hair := g.findOriginalLibrary(composite.HumanHairBaseFile, "Data")
         if hair == nil { return value == 0 }
         count := int(hair.Header.ImageCount)/composite.HumanFrameCount/2
         index := composite.HumanFrameCount*(value*2+g.humanSex)+frame
@@ -318,7 +319,7 @@ func (g *Game) humanVariantAvailable(selector, value int) bool {
     case 3:
         if value < 2 { return value >= 0 }
         fileIndex := (value-g.humanSex)/2
-        lib := g.findOriginalLibrary(composite.HumanWeaponBaseFile, "")
+        lib := g.findOriginalLibrary(composite.HumanWeaponBaseFile, "Data")
         index := composite.HumanFrameCount*value + frame
         if fileIndex >= 100 {
             lib = g.findOriginalLibrary(composite.HumanWeaponVariantFile(fileIndex), "Graphics/Weapon")
@@ -327,8 +328,18 @@ func (g *Game) humanVariantAvailable(selector, value int) bool {
         return lib != nil && index >= 0 && index < int(lib.Header.ImageCount)
     case 4:
         if value == 0 { return true }
-        if value == 50 { return g.findOriginalLibrary(composite.HumanSpecialEffectBaseFile, "") != nil }
-        return value >= 1 && value < 50 && g.findOriginalLibrary(composite.HumanWingBaseFile, "") != nil
+        frame, err := composite.HumanFrame(g.currentOriginalAction(), g.previewDirection, 0)
+        if err != nil { return false }
+        if value == 50 {
+            lib := g.findOriginalLibrary(composite.HumanSpecialEffectBaseFile, "Data")
+            index := 352 + g.previewFrame%20
+            return lib != nil && index >= 0 && index < int(lib.Header.ImageCount) && frame <= 536
+        }
+        if value < 1 || value >= 50 { return false }
+        lib := g.findOriginalLibrary(composite.HumanWingBaseFile, "Data")
+        index := (value-1)*composite.HumanFrameCount + frame
+        if frame < 64 { index = (value-1)*composite.HumanFrameCount + g.previewDirection*8 + g.previewFrame%8 }
+        return lib != nil && index >= 0 && index < int(lib.Header.ImageCount)
     }
     return false
 }
