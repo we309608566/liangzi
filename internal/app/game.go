@@ -78,9 +78,8 @@ func (g *Game) Update() error {
 		g.handleControlPress(x, y)
 	}
 	for _, id := range inpututil.AppendJustPressedTouchIDs(nil) {
-			x, y := ebiten.TouchPosition(id)
-			g.handleControlPress(x, y)
-		}
+		x, y := ebiten.TouchPosition(id)
+		g.handleControlPress(x, y)
 	}
 	if g.playing && g.player != nil {
 		scaled := time.Duration(float64(delta) * g.speed)
