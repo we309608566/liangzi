@@ -44,3 +44,28 @@ func TestScanDirectoryReportsMissingDirectory(t *testing.T) {
 		t.Fatal("expected directory read error")
 	}
 }
+
+func TestScanTreeFindsNestedLibraries(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "nested", "creatures")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	offset := int32(CurrentHeaderSize + PaletteSize)
+	if err := os.WriteFile(filepath.Join(dir, "Monster.WIL"), makeLibraryWIL(false, int(offset)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "monster.wix"), makeWIXForLibrary(false, offset), 0600); err != nil {
+		t.Fatal(err)
+	}
+	libraries, diagnostics, err := ScanTree(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(libraries) != 1 || len(diagnostics) != 0 {
+		t.Fatalf("libraries=%d diagnostics=%v", len(libraries), diagnostics)
+	}
+	if libraries[0].WILPath != filepath.Join(dir, "Monster.WIL") {
+		t.Fatalf("unexpected nested path: %s", libraries[0].WILPath)
+	}
+}
