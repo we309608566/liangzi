@@ -26,4 +26,4 @@ ebitenmobile bind -target android -tags android -javapkg com.wiltester -o androi
 
 cd android
 gradle --no-daemon --stacktrace :app:assembleRelease
-printf '\nAPK: %s\n' "$ROOT/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+printf '\\nAPK: %s\\n' "$ROOT/android/app/build/outputs/apk/release/app-release.apk"
