@@ -69,7 +69,7 @@ type Game struct {
 }
 
 func New() *Game {
-	return &Game{status: "Searching for a WIL/WIX pair...", speed: 1, mode: animation.Loop, layerFrames: []int{0}, layerLibraries: []int{0}, layerSpeeds: []float64{1}, layerStarts: []int{0}, layerEnds: []int{0}, lastUpdate: time.Now()}
+	return &Game{status: "Searching for a WIL/WIX pair...", speed: 1, mode: animation.Loop, humanHair: 1, monsterRace: 9, layerFrames: []int{0}, layerLibraries: []int{0}, layerSpeeds: []float64{1}, layerStarts: []int{0}, layerEnds: []int{0}, lastUpdate: time.Now()}
 }
 
 func (g *Game) Update() error {
@@ -81,10 +81,6 @@ func (g *Game) Update() error {
 		g.loaded = true
 		g.loadFirstLibrary()
 	}
-	if g.library == nil {
-		return nil
-	}
-
 	if inpututil.IsKeyJustPressed(ebiten.KeyH) { g.setOriginalPreviewMode(previewHuman) }
 	if inpututil.IsKeyJustPressed(ebiten.KeyG) { g.setOriginalPreviewMode(previewMonster) }
 	if inpututil.IsKeyJustPressed(ebiten.KeyC) { g.setOriginalPreviewMode(previewRaw) }
@@ -116,6 +112,7 @@ func (g *Game) Update() error {
 		x, y := ebiten.TouchPosition(id)
 		g.handleControlPress(x, y)
 	}
+	if len(g.libraries) == 0 || g.library == nil { return nil }
 	if g.previewMode != previewRaw {
 		if g.playing { g.advanceOriginalPreview(delta) }
 		return nil
@@ -207,6 +204,8 @@ func (g *Game) reloadLibraries() {
 	g.sprite = nil
 	g.spriteOffsetX, g.spriteOffsetY = 0, 0
 	g.frameInfo = ""
+	g.spriteOffsetX, g.spriteOffsetY = 0, 0
+	g.previewMode = previewRaw
 	g.frameCount = 0
 	g.frameIndex = 0
 	g.layerFrames = []int{0}
@@ -548,11 +547,12 @@ func (g *Game) handleControlPress(x, y int) {
 	switch {
 	case x >= 12 && x < 12+controlW:
 		g.playing = false
-		g.selectFrame(g.frameIndex-1)
+		if g.previewMode == previewRaw { g.selectFrame(g.frameIndex-1) } else { g.adjustOriginalFrame(-1) }
 	case x >= 70 && x < 70+controlW:
 		g.playing = false
-		g.selectFrame(g.frameIndex+1)
-	case x >= 128 && x < 128+controlW: g.resetPlayback()
+		if g.previewMode == previewRaw { g.selectFrame(g.frameIndex+1) } else { g.adjustOriginalFrame(1) }
+	case x >= 128 && x < 128+controlW:
+		if g.previewMode == previewRaw { g.resetPlayback() } else { g.previewFrame=0; g.previewElapsed=0; g.renderOriginalPreview() }
 	case x >= 186 && x < 186+controlW: g.playing = !g.playing
 	case x >= 244 && x < 244+controlW: g.toggleMode()
 	case x >= 302 && x < 302+controlW:
@@ -579,6 +579,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	topLabels := []string{"RAW","HUM","MON","ACT-","ACT+","DIR+"}
 	for i, label := range topLabels { drawControl(screen, 12+i*58, 212, label) }
 	bottomLabels := []string{"SEL-","SEL+","VAR-","VAR+","FR-","FR+"}
+	if g.previewMode == previewHuman { bottomLabels[0] = "SEL:"+[]string{"SEX","DRESS","HAIR","WEAP"}[g.humanSelector] }
+	if g.previewMode == previewMonster { bottomLabels[0] = "SEL:"+[]string{"RACE","APPR"}[g.monsterSelector] }
 	for i, label := range bottomLabels { drawControl(screen, 12+i*58, 252, label) }
 	if g.frameInfo != "" { ebitenutil.DebugPrintAt(screen, g.frameInfo, 12, 294) }
 	if g.sprite != nil {
