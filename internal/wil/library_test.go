@@ -3,6 +3,8 @@ package wil
 import (
 	"encoding/binary"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -122,5 +124,38 @@ func TestOpenRejectsNegativeWIXOffset(t *testing.T) {
 	wixData := makeWIXForLibrary(false, -1)
 	if _, err := Open(wilData, wixData); !errors.Is(err, ErrNegativeImageOffset) {
 		t.Fatalf("negative WIX offset error = %v", err)
+	}
+}
+
+func TestOpenFileReadsFramesLazily(t *testing.T) {
+	for _, legacy := range []bool{true, false} {
+		headerSize := CurrentHeaderSize
+		if legacy { headerSize = LegacyHeaderSize }
+		offset := int32(headerSize + PaletteSize)
+		wilData := makeLibraryWIL(legacy, int(offset))
+		if legacy {
+			for i := headerSize; i < headerSize+4; i++ { wilData[i] = 0 }
+		}
+		dir := t.TempDir()
+		path := filepath.Join(dir, "sample.wil")
+		if err := os.WriteFile(path, wilData, 0600); err != nil { t.Fatal(err) }
+		library, err := OpenFile(path, makeWIXForLibrary(legacy, offset))
+		if err != nil { t.Fatalf("legacy=%v: %v", legacy, err) }
+		if len(library.wilData) != 0 || library.wilPath != path {
+			t.Fatalf("WIL payload should stay file-backed: %+v", library)
+		}
+		frame, err := library.Frame(0, 0)
+		if err != nil { t.Fatalf("legacy=%v frame: %v", legacy, err) }
+		if frame.Width != 2 || frame.Height != 2 || len(frame.Pixels) != 4 || frame.Pixels[3] != 4 {
+			t.Fatalf("legacy=%v unexpected frame: %+v", legacy, frame)
+		}
+	}
+}
+
+func TestOpenRejectsWILISignatureWithSpecificError(t *testing.T) {
+	data := []byte("WILI" + string(make([]byte, 80)))
+	_, err := Open(data, makeWIXForLibrary(false, 1084))
+	if !errors.Is(err, ErrUnsupportedWILVariant) {
+		t.Fatalf("WILI error = %v", err)
 	}
 }
