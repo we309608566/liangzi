@@ -29,7 +29,7 @@ go run .
 The preview scans `./assets/` for the first paired `.wil` and `.wix` files.
 
 ## Android resources
-The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map` and `Wav` directories are not read. Android storage permission and APK packaging are pending milestones.
+The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map` and `Wav` directories are not read. On Android 11 and later, the launcher requests the system “All files access” permission before scanning this directory. APK packaging is available through the Android workflow.
 
 ## Format notes
 - WIL/WIX layout selection follows Delphi `VerFlag == 0`.
@@ -52,9 +52,9 @@ export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
 scripts/build-android.sh
 ```
 
-The unsigned debug-purpose release APK is written to
-`android/app/build/outputs/apk/release/app-release-unsigned.apk`.
-It can be installed after enabling installation from the source app. It is not
+The installable, debug-certificate-signed test APK is written to
+`android/app/build/outputs/apk/release/app-release.apk`.
+It can be sideloaded after enabling installation from the source app. It is not
 a Play Store-signed release. The `Android APK` GitHub Actions workflow builds
 the same artifact and retains it as a workflow artifact for 14 days.
 
