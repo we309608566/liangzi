@@ -57,9 +57,14 @@ func (g *Game) setOriginalPreviewMode(mode originalPreviewMode) {
 func (g *Game) originalActionNames() []string {
     if g.previewMode == previewHuman { return humanPreviewActions }
     if g.previewMode == previewMonster {
+        libraryName := composite.MonsterLibraryName(g.monsterAppearance)
+        lib := g.findOriginalLibrary(libraryName, "Data")
+        if lib == nil { return nil }
+        imageCount := int(lib.Header.ImageCount)
+        if len(lib.Index.Offsets) < imageCount { imageCount = len(lib.Index.Offsets) }
         out := make([]string, 0, len(monsterPreviewActions))
         for _, name := range monsterPreviewActions {
-            if _, err := composite.MonsterActionSpec(g.monsterRace, g.monsterAppearance, name); err == nil {
+            if composite.MonsterActionFits(g.monsterRace, g.monsterAppearance, name, imageCount) {
                 out = append(out, name)
             }
         }
@@ -357,10 +362,14 @@ func (g *Game) stepMonsterAppearance(delta int) bool {
         if candidate == g.monsterAppearance { continue }
         lib := g.findOriginalLibrary(composite.MonsterLibraryName(candidate), "Data")
         if lib == nil { continue }
+        imageCount := int(lib.Header.ImageCount)
+        if len(lib.Index.Offsets) < imageCount { imageCount = len(lib.Index.Offsets) }
         found := false
         for _, action := range monsterPreviewActions {
-            idx, err := composite.MonsterFrameIndex(g.monsterRace, candidate, action, 0, 0)
-            if err == nil && idx >= 0 && idx < int(lib.Header.ImageCount) { found = true; break }
+            if composite.MonsterActionFits(g.monsterRace, candidate, action, imageCount) {
+                found = true
+                break
+            }
         }
         if found { g.monsterAppearance = candidate; return true }
     }
