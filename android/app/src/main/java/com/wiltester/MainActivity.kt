@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private var container: FrameLayout? = null
     private var permissionDialogVisible = false
     private var openedStorageSettings = false
+    private var permissionStatusView: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,6 +126,7 @@ class MainActivity : Activity() {
         if (openedStorageSettings) {
             openedStorageSettings = false
             if (hasStorageAccess()) {
+                permissionStatusView?.text = "文件权限：已开"
                 createGameView()
                 Toast.makeText(this, "文件访问权限已开启", Toast.LENGTH_SHORT).show()
             } else {
@@ -149,7 +151,7 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         addChineseControls(root, view)
-        val permissionButton = TextView(this).apply {
+        permissionStatusView = TextView(this).apply {
             text = if (hasStorageAccess()) "文件权限：已开" else "文件权限：未开"
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -159,7 +161,8 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener {
                 if (hasStorageAccess()) {
-                    text = "文件权限：已开"\n                    Toast.makeText(this@MainActivity, "已获得文件管理权限", Toast.LENGTH_SHORT).show()
+                    permissionStatusView?.text = "文件权限：已开"
+                    Toast.makeText(this@MainActivity, "已获得文件管理权限", Toast.LENGTH_SHORT).show()
                 } else {
                     showAllFilesAccessDialog()
                 }
@@ -168,7 +171,7 @@ class MainActivity : Activity() {
         val permissionParams = FrameLayout.LayoutParams(92, 38, Gravity.TOP or Gravity.RIGHT)
         permissionParams.topMargin = 12
         permissionParams.rightMargin = 12
-        root.addView(permissionButton, permissionParams)
+        root.addView(permissionStatusView, permissionParams)
         setContentView(root)
     }
 
@@ -221,6 +224,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         gameView = null
         container = null
+        permissionStatusView = null
         super.onDestroy()
     }
 }
