@@ -10,7 +10,8 @@ In scope:
 - WIX index inspection
 - WIL sprite-frame decoding
 - embedded WIL RGBQUAD palette expansion
-- multi-layer animation composition and playback
+- multi-library layer selection and composition
+- independently timed multi-track playback for character/effect/monster combinations
 - playback speed, loop/once mode, and reset
 - diagnostic logging
 
@@ -26,7 +27,7 @@ Out of scope:
 go mod tidy
 go run .
 ```
-The preview scans `./assets/` for the first paired `.wil` and `.wix` files.
+The preview scans the selected resource directory for every paired `.wil` and `.wix` file. It reports incomplete or invalid pairs and continues scanning other libraries. The Android resource directory takes precedence when present.
 
 ## Android resources
 The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map` and `Wav` directories are not read. On Android 11 and later, the launcher requests the system “All files access” permission before scanning this directory. APK packaging is available through the Android workflow.
@@ -36,7 +37,7 @@ The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map`
 - Embedded palette is 256 RGBQUAD entries (B, G, R, reserved).
 - WIX entries are signed 32-bit file offsets.
 - Palette index zero is transparent.
-- Preview playback currently uses a configurable-in-code 100 ms/frame timing placeholder. This is not claimed to be the original per-animation timing.
+- The generic preview currently uses a configurable-in-code 100 ms/frame timing placeholder for each track. This is not claimed to be the original per-animation timing. Delphi-specific effect timing rules must be added only when verified from the original client source.
 - Standalone `.pal` parsing remains unimplemented because its format is not verified from authoritative Delphi source.
 
 
