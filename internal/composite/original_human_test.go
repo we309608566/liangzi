@@ -56,3 +56,19 @@ func TestHumanDeathPoseUsesLastDirectionalDeathFrame(t *testing.T) {
     if err!=nil { t.Fatal(err) }
     if got!=595 { t.Fatalf("death pose frame=%d, want 595",got) }
 }
+
+func TestHumanWingLayerUsesOriginalDirectionDependentDrawOrder(t *testing.T) {
+    behind,err:=HumanLayersWithEffect(0,2,1,3,1,3600,0,"stand",3,0)
+    if err!=nil { t.Fatal(err) }
+    if behind[0].Kind!=Wing || behind[0].Index!=24 { t.Fatalf("back-facing wing layer=%+v, want HumEffect frame 24 first",behind[0]) }
+    front,err:=HumanLayersWithEffect(0,2,1,3,1,3600,0,"stand",0,0)
+    if err!=nil { t.Fatal(err) }
+    if front[len(front)-1].Kind!=Wing || front[len(front)-1].Index!=0 { t.Fatalf("front-facing wing layer=%+v, want HumEffect frame 0 last",front[len(front)-1]) }
+}
+
+func TestHumanSpecialEffectUsesEffectLibraryOffset(t *testing.T) {
+    layers,err:=HumanLayersWithEffect(0,2,1,0,50,3600,7,"stand",0,0)
+    if err!=nil { t.Fatal(err) }
+    last:=layers[len(layers)-1]
+    if last.Kind!=SpecialEffect || last.Index!=359 { t.Fatalf("special effect layer=%+v, want Effect frame 359 last",last) }
+}
