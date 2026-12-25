@@ -17,8 +17,8 @@ type LibraryEntry struct {
 }
 
 // ScanDirectory discovers every paired WIL/WIX library in one directory.
-// Invalid or incomplete pairs are reported in diagnostics and do not prevent
-// later pairs from being loaded.
+// Pair matching is case-insensitive, as it is on the original Windows client.
+// Invalid or incomplete pairs are reported without stopping later entries.
 func ScanDirectory(dir string) ([]LibraryEntry, []string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -28,15 +28,28 @@ func ScanDirectory(dir string) ([]LibraryEntry, []string, error) {
 		return strings.ToLower(entries[i].Name()) < strings.ToLower(entries[j].Name())
 	})
 
+	wixByBase := make(map[string]string)
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".wix") {
+			continue
+		}
+		base := strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name()))
+		wixByBase[strings.ToLower(base)] = filepath.Join(dir, entry.Name())
+	}
+
 	var libraries []LibraryEntry
 	var diagnostics []string
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".wil") {
 			continue
 		}
-		wilPath := filepath.Join(dir, entry.Name())
 		base := strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name()))
-		wixPath := filepath.Join(dir, base+".wix")
+		wilPath := filepath.Join(dir, entry.Name())
+		wixPath, paired := wixByBase[strings.ToLower(base)]
+		if !paired {
+			diagnostics = append(diagnostics, fmt.Sprintf("%s: companion WIX not found", entry.Name()))
+			continue
+		}
 		wilData, readErr := os.ReadFile(wilPath)
 		if readErr != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("%s: read WIL: %v", entry.Name(), readErr))
@@ -44,7 +57,7 @@ func ScanDirectory(dir string) ([]LibraryEntry, []string, error) {
 		}
 		wixData, readErr := os.ReadFile(wixPath)
 		if readErr != nil {
-			diagnostics = append(diagnostics, fmt.Sprintf("%s: companion WIX unavailable: %v", entry.Name(), readErr))
+			diagnostics = append(diagnostics, fmt.Sprintf("%s: read WIX: %v", entry.Name(), readErr))
 			continue
 		}
 		library, openErr := Open(wilData, wixData)
