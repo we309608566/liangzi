@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -158,4 +159,17 @@ func TestOpenRejectsWILISignatureWithSpecificError(t *testing.T) {
 	if !errors.Is(err, ErrUnsupportedWILVariant) {
 		t.Fatalf("WILI error = %v", err)
 	}
+}
+
+func TestOpenFileRejectsWILIWithPathBeforeStandardHeaderChecks(t *testing.T) {
+    dir := t.TempDir()
+    path := filepath.Join(dir, "Hum.wil")
+    if err := os.WriteFile(path, []byte("WILI"), 0600); err != nil { t.Fatal(err) }
+    _, err := OpenFile(path, nil)
+    if !errors.Is(err, ErrUnsupportedWILVariant) {
+        t.Fatalf("WILI error = %v", err)
+    }
+    if !strings.Contains(err.Error(), "Hum.wil") || !strings.Contains(err.Error(), "WILI") || !strings.Contains(err.Error(), "separate WILI parser") {
+        t.Fatalf("missing filename/signature/module guidance: %v", err)
+    }
 }
