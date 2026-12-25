@@ -381,9 +381,9 @@ func (g *Game) adjustLayerRange(delta int) {
 	count := g.libraryImageCount(g.layerLibraries[g.activeLayer])
 	if count <= 0 { return }
 	if delta < 0 {
-		if g.layerStarts[g.activeLayer] > 0 { g.layerStarts[g.activeLayer]-- }
-	} else if g.layerEnds[g.activeLayer] < count-1 {
-		g.layerEnds[g.activeLayer]++
+		if g.layerStarts[g.activeLayer] < g.layerEnds[g.activeLayer] { g.layerStarts[g.activeLayer]++ }
+	} else if g.layerEnds[g.activeLayer] > g.layerStarts[g.activeLayer] {
+		g.layerEnds[g.activeLayer]--
 	}
 	g.playing = false
 	current := g.layerFrames[g.activeLayer]
