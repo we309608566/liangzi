@@ -50,6 +50,7 @@ func (g *Game) setOriginalPreviewMode(mode originalPreviewMode) {
     g.previewActionIndex = 0
     g.previewDirection = 0
     g.playing = false
+    if mode == previewRaw { g.selectFrame(g.frameIndex); return }
     g.renderOriginalPreview()
 }
 
@@ -116,6 +117,8 @@ func (g *Game) renderOriginalPreview() {
         )
         if err != nil {
             g.sprite = nil
+            g.spriteOffsetX, g.spriteOffsetY = 0, 0
+            g.frameInfo = ""
             g.status = "Original human composite: " + err.Error()
             return
         }
@@ -136,6 +139,8 @@ func (g *Game) renderOriginalPreview() {
         )
         if err != nil {
             g.sprite = nil
+            g.spriteOffsetX, g.spriteOffsetY = 0, 0
+            g.frameInfo = ""
             g.status = "Original monster composite: " + err.Error()
             return
         }
