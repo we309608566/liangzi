@@ -64,17 +64,7 @@ class MainActivity : Activity() {
             .setMessage("wiltester 需要读取 /mir/Data/ 中的 WIL 和 WIX 素材文件。请在系统页面开启“允许访问所有文件”。")
             .setPositiveButton("去授权") { _, _ ->
                 permissionDialogVisible = false
-                try {
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    )
-                    openedStorageSettings = true
-                    startActivity(intent)
-                } catch (_: Exception) {
-                    Toast.makeText(this, "无法打开授权页面，请到应用设置中开启文件访问权限", Toast.LENGTH_LONG).show()
-                    createGameView()
-                }
+                openAllFilesSettings()
             }
             .setNegativeButton("暂不") { _, _ ->
                 permissionDialogVisible = false
@@ -85,6 +75,32 @@ class MainActivity : Activity() {
                 createGameView()
             }
             .show()
+    }
+
+    private fun openAllFilesSettings() {
+        openedStorageSettings = true
+        try {
+            startActivity(Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:$packageName")
+            ))
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            } catch (_: Exception) {
+                openedStorageSettings = false
+                Toast.makeText(this, "系统未提供文件管理授权页面，请到系统设置中的应用权限手动开启", Toast.LENGTH_LONG).show()
+                showAppDetailsFallback()
+            }
+        }
+    }
+
+    private fun showAppDetailsFallback() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            createGameView()
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -112,7 +128,12 @@ class MainActivity : Activity() {
                 createGameView()
                 Toast.makeText(this, "文件访问权限已开启", Toast.LENGTH_SHORT).show()
             } else {
-                showAllFilesAccessDialog()
+                AlertDialog.Builder(this)
+                    .setTitle("尚未获得文件管理权限")
+                    .setMessage("未开启权限前，无法读取 /mir/Data/ 中的 WIL/WIX 素材。你可以重新打开系统授权页，或暂时进入程序。")
+                    .setPositiveButton("重新授权") { _, _ -> openAllFilesSettings() }
+                    .setNegativeButton("暂时进入") { _, _ -> createGameView() }
+                    .show()
             }
         }
     }
@@ -128,6 +149,26 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         addChineseControls(root, view)
+        val permissionButton = TextView(this).apply {
+            text = "文件授权"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setBackgroundColor(Color.rgb(65, 72, 82))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (hasStorageAccess()) {
+                    Toast.makeText(this@MainActivity, "已获得文件管理权限", Toast.LENGTH_SHORT).show()
+                } else {
+                    showAllFilesAccessDialog()
+                }
+            }
+        }
+        val permissionParams = FrameLayout.LayoutParams(92, 38, Gravity.TOP or Gravity.RIGHT)
+        permissionParams.topMargin = 12
+        permissionParams.rightMargin = 12
+        root.addView(permissionButton, permissionParams)
         setContentView(root)
     }
 
