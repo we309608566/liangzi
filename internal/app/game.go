@@ -230,7 +230,7 @@ func (g *Game) renderFrame(index int) {
 func (g *Game) renderLayers() {
 	if len(g.layerFrames) == 0 { return }
 	layers := make([]render.Layer, 0, len(g.layerFrames))
-	var firstFrame wil.Frame
+	var activeFrameData wil.Frame
 	for i, frameIndex := range g.layerFrames {
 		libraryIndex := 0
 		if i < len(g.layerLibraries) { libraryIndex = g.layerLibraries[i] }
@@ -248,7 +248,7 @@ func (g *Game) renderLayers() {
 		if err != nil { g.status = fmt.Sprintf("Layer %d (%s) frame %d decode failed: %v", i, g.libraries[libraryIndex].Name, frameIndex, err); return }
 		rgba, err := render.ToRGBA(frame, lib.Palette, false)
 		if err != nil { g.status = fmt.Sprintf("Layer %d frame %d render failed: %v", i, frameIndex, err); return }
-		if i == 0 { firstFrame = frame }
+		if i == g.activeLayer { activeFrameData = frame }
 		layers = append(layers, render.Layer{Image: rgba, OffsetX: frame.OffsetX, OffsetY: frame.OffsetY})
 	}
 	composed, origin, err := render.Compose(layers)
@@ -266,7 +266,7 @@ func (g *Game) renderLayers() {
 	if g.activeLayer >= 0 && g.activeLayer < len(g.layerFrames) { activeFrame = g.layerFrames[g.activeLayer] }
 	activeSpeed := 1.0
 	if g.activeLayer >= 0 && g.activeLayer < len(g.layerSpeeds) { activeSpeed = g.layerSpeeds[g.activeLayer] }
-	g.frameInfo = fmt.Sprintf("LIB %d/%d %s | LAYER %d/%d | FRAME %d/%d | SPEED %.2fx | %dx%d | origin (%d,%d)", activeLibrary+1, len(g.libraries), activeName, g.activeLayer+1, len(g.layerFrames), activeFrame, activeCount-1, activeSpeed, firstFrame.Width, firstFrame.Height, origin.X, origin.Y)
+	g.frameInfo = fmt.Sprintf("LIB %d/%d %s | LAYER %d/%d | FRAME %d/%d | SPEED %.2fx | %dx%d | origin (%d,%d)", activeLibrary+1, len(g.libraries), activeName, g.activeLayer+1, len(g.layerFrames), activeFrame, activeCount-1, activeSpeed, activeFrameData.Width, activeFrameData.Height, origin.X, origin.Y)
 	g.status = fmt.Sprintf("%d libraries loaded | multi-track composite", len(g.libraries))
 }
 
