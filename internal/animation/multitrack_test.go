@@ -84,3 +84,24 @@ func TestMultiTrackReset(t *testing.T) {
 		t.Fatalf("reset frame = %d, want 0", got)
 	}
 }
+
+func TestMultiTrackSeekChangesOnlySelectedLayer(t *testing.T) {
+	clip := makeTrackClip(t, 4, 100*time.Millisecond)
+	player, err := NewMultiTrackPlayer([]TrackSpec{
+		{Clip: clip, Mode: Loop, Speed: 1},
+		{Clip: clip, Mode: Loop, Speed: 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := player.Advance(200 * time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if err := player.Seek(0, 1); err != nil {
+		t.Fatal(err)
+	}
+	got := player.Current()
+	if got[0].SpriteIndex != 1 || got[1].SpriteIndex != 2 {
+		t.Fatalf("seek should affect only selected track, got %+v", got)
+	}
+}
