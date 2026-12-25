@@ -28,7 +28,7 @@ func TestMonsterFrameIndexRejectsUnsupportedOrEmptyAction(t *testing.T) {
 }
 
 func TestMonsterLibraryNamesFollowOriginalGroups(t *testing.T) {
-    cases:=map[int]string{0:"WMon",10:"WMon2",270:"WMon28",800:"WDragon",900:"WEffect"}
+    cases:=map[int]string{0:"Mon1",10:"Mon2",270:"Mon28",800:"Dragon",900:"Effect"}
     for appearance,want:=range cases {
         if got:=MonsterLibraryName(appearance); got!=want { t.Errorf("MonsterLibraryName(%d)=%q, want %q",appearance,got,want) }
     }
