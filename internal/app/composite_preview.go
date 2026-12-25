@@ -239,18 +239,21 @@ func (g *Game) humanVariantAvailable(selector, value int) bool {
 
 func (g *Game) stepMonsterAppearance(delta int) bool {
     if delta == 0 { return true }
-    candidate := g.monsterAppearance
-    for tries:=0; tries<380; tries++ {
-        candidate += delta
-        if candidate < 0 { candidate = 939 }
-        if candidate > 939 { candidate = 0 }
-        name := composite.MonsterLibraryName(candidate)
-        if name == "" { continue }
-        lib := g.findOriginalLibrary(name, "")
+    candidates := make([]int, 0, 301)
+    for value:=0; value<=279; value++ { candidates=append(candidates,value) }
+    for value:=800; value<=808; value++ { candidates=append(candidates,value) }
+    for value:=900; value<=903; value++ { candidates=append(candidates,value) }
+    current := -1
+    for i,value := range candidates { if value==g.monsterAppearance { current=i; break } }
+    if current < 0 { current=0 }
+    for tries:=0; tries<len(candidates); tries++ {
+        current = (current + delta) % len(candidates)
+        if current < 0 { current += len(candidates) }
+        candidate := candidates[current]
+        lib := g.findOriginalLibrary(composite.MonsterLibraryName(candidate), "")
         if lib == nil { continue }
-        actionNames := monsterPreviewActions
         found := false
-        for _, action := range actionNames {
+        for _, action := range monsterPreviewActions {
             idx, err := composite.MonsterFrameIndex(g.monsterRace, candidate, action, 0, 0)
             if err == nil && idx >= 0 && idx < int(lib.Header.ImageCount) { found = true; break }
         }
