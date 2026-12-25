@@ -41,6 +41,7 @@ type Game struct {
 	humanDress int
 	humanHair int
 	humanWeapon int
+	humanEffect int
 	humanSelector int
 	monsterRace int
 	monsterAppearance int
