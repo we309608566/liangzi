@@ -292,6 +292,12 @@ func (g *Game) adjustLayerFrame(delta int) {
 	if index >= g.frameCount { index = g.frameCount-1 }
 	if g.activeLayer == 0 { g.selectFrame(index); return }
 	g.layerFrames[g.activeLayer] = index
+	if g.multiPlayer != nil {
+		if err := g.multiPlayer.Seek(g.activeLayer, index); err != nil {
+			g.status = "Cannot seek selected layer: " + err.Error()
+			return
+		}
+	}
 	g.renderLayers()
 }
 
