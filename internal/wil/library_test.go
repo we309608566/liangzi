@@ -21,8 +21,8 @@ func makeWIXForLibrary(legacy bool, offset int32) []byte {
 
 func makeLibraryWIL(legacy bool, frameOffset int) []byte {
 	headerSize := CurrentHeaderSize
-	frameHeaderSize := 12
-	if legacy { headerSize = LegacyHeaderSize; frameHeaderSize = 8 }
+	frameHeaderSize := 8
+	if legacy { headerSize = LegacyHeaderSize; frameHeaderSize = 12 }
 	data := make([]byte, headerSize+PaletteSize+frameHeaderSize+4)
 	title := "WEMADE"
 	data[0] = byte(len(title))
@@ -40,8 +40,8 @@ func makeLibraryWIL(legacy bool, frameOffset int) []byte {
 func TestOpenAndReadIndexedFrame(t *testing.T) {
 	for _, legacy := range []bool{true, false} {
 		headerSize := CurrentHeaderSize
-		frameHeaderSize := 12
-		if legacy { headerSize = LegacyHeaderSize; frameHeaderSize = 8 }
+		frameHeaderSize := 8
+		if legacy { headerSize = LegacyHeaderSize; frameHeaderSize = 12 }
 		offset := int32(headerSize + PaletteSize)
 		wilData := makeLibraryWIL(legacy, int(offset))
 		if legacy {
@@ -80,7 +80,7 @@ func TestFrameInfersDelphiAlignedRowsFromNextWIXOffset(t *testing.T) {
 	const firstFrameSize = 12 + firstStride*2
 	secondOffset := frameOffset + firstFrameSize
 
-	wilData := make([]byte, secondOffset+12+4)
+	wilData := make([]byte, secondOffset+8+4)
 	wilData[0] = 6
 	copy(wilData[1:], "WEMADE")
 	binary.LittleEndian.PutUint32(wilData[44:48], 2)
@@ -89,13 +89,13 @@ func TestFrameInfersDelphiAlignedRowsFromNextWIXOffset(t *testing.T) {
 	binary.LittleEndian.PutUint32(wilData[56:60], 1)
 	binary.LittleEndian.PutUint16(wilData[frameOffset:frameOffset+2], 5)
 	binary.LittleEndian.PutUint16(wilData[frameOffset+2:frameOffset+4], 2)
-	copy(wilData[frameOffset+12:frameOffset+12+firstStride*2], []byte{
+	copy(wilData[frameOffset+8:frameOffset+8+firstStride*2], []byte{
 		1, 2, 3, 4, 5, 0, 0, 0,
 		6, 7, 8, 9, 10, 0, 0, 0,
 	})
 	binary.LittleEndian.PutUint16(wilData[secondOffset:secondOffset+2], 1)
 	binary.LittleEndian.PutUint16(wilData[secondOffset+2:secondOffset+4], 1)
-	wilData[secondOffset+12] = 11
+	wilData[secondOffset+8] = 11
 
 	wixData := make([]byte, 52+8)
 	wixData[0] = 6
