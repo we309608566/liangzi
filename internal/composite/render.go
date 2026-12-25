@@ -14,13 +14,19 @@ type HumanLibraries struct {
     Hair *wil.Library
     WeaponBase *wil.Library
     WeaponVariants map[int]*wil.Library // keyed by Delphi (weapon-sex)/2
+    Wing *wil.Library
+    Effect *wil.Library
     HairImageCount int
 }
 
 // DecodeHumanFrame loads the exact body/hair/weapon indices selected by the
 // original Delphi frame rules, then composites them using each WIL frame's px/py.
 func DecodeHumanFrame(libs HumanLibraries, sex, dress, hair, weapon int, action string, direction, ordinal int) (*image.RGBA, image.Point, []LayerFrame, error) {
-    refs, err := HumanLayers(sex, dress, hair, weapon, libs.HairImageCount, action, direction, ordinal)
+    return DecodeHumanFrameWithEffect(libs, sex, dress, hair, weapon, 0, 0, action, direction, ordinal)
+}
+
+func DecodeHumanFrameWithEffect(libs HumanLibraries, sex, dress, hair, weapon, effect, wingFrame int, action string, direction, ordinal int) (*image.RGBA, image.Point, []LayerFrame, error) {
+    refs, err := HumanLayersWithEffect(sex, dress, hair, weapon, effect, libs.HairImageCount, wingFrame, action, direction, ordinal)
     if err != nil { return nil, image.Point{}, nil, err }
     layers := make([]render.Layer, 0, len(refs))
     for _, ref := range refs {
@@ -29,6 +35,8 @@ func DecodeHumanFrame(libs HumanLibraries, sex, dress, hair, weapon int, action 
         case Body:
             if ref.FileIndex >= 50 { lib = libs.BodyVariants[ref.FileIndex] } else { lib = libs.BodyBase }
         case Hair: lib = libs.Hair
+        case Wing: lib = libs.Wing
+        case SpecialEffect: lib = libs.Effect
         case Weapon:
             if ref.FileIndex >= 100 { lib = libs.WeaponVariants[ref.FileIndex] } else { lib = libs.WeaponBase }
         default: return nil, image.Point{}, nil, fmt.Errorf("unknown human layer %q", ref.Kind)
