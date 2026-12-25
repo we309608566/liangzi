@@ -30,15 +30,37 @@ var monsterPreviewActions = []string{
 }
 
 func (g *Game) findOriginalLibrary(baseName, requiredFolder string) *wil.Library {
+    // Prefer the Delphi resource folder, but do not reject an exact basename
+    // when a user's resource pack is rooted one directory higher/lower.
+    var fallback *wil.Library
     for _, entry := range g.libraries {
         base := strings.TrimSuffix(filepath.Base(entry.WILPath), filepath.Ext(entry.WILPath))
         if !strings.EqualFold(base, baseName) { continue }
-        if requiredFolder != "" {
-            path := strings.ToLower(filepath.ToSlash(entry.WILPath))
-            folder := "/" + strings.ToLower(strings.Trim(requiredFolder, "/")) + "/"
-            if !strings.Contains(path, folder) { continue }
+        if requiredFolder == "" { return entry.Library }
+        path := strings.ToLower(filepath.ToSlash(entry.WILPath))
+        folder := "/" + strings.ToLower(strings.Trim(requiredFolder, "/")) + "/"
+        if strings.Contains(path, folder) { return entry.Library }
+        if fallback == nil { fallback = entry.Library }
+    }
+    return fallback
+}
+
+func (g *Game) findMonsterLibrary(appearance int) *wil.Library {
+    name := composite.MonsterLibraryName(appearance)
+    if name == "" { return nil }
+    aliases := []string{name}
+    switch name {
+    case "Mon1": aliases = append(aliases, "WMon", "WMonImg")
+    case "Dragon": aliases = append(aliases, "WDragon", "WDragonImg")
+    case "Effect": aliases = append(aliases, "WEffect", "WEffectImg")
+    default:
+        if strings.HasPrefix(name, "Mon") {
+            suffix := strings.TrimPrefix(name, "Mon")
+            aliases = append(aliases, "WMon"+suffix)
         }
-        return entry.Library
+    }
+    for _, alias := range aliases {
+        if lib := g.findOriginalLibrary(alias, "Data"); lib != nil { return lib }
     }
     return nil
 }
@@ -58,7 +80,7 @@ func (g *Game) originalActionNames() []string {
     if g.previewMode == previewHuman { return humanPreviewActions }
     if g.previewMode == previewMonster {
         libraryName := composite.MonsterLibraryName(g.monsterAppearance)
-        lib := g.findOriginalLibrary(libraryName, "Data")
+        lib := g.findMonsterLibrary(g.monsterAppearance)
         if lib == nil { return nil }
         imageCount := int(lib.Header.ImageCount)
         if len(lib.Index.Offsets) < imageCount { imageCount = len(lib.Index.Offsets) }
@@ -139,7 +161,7 @@ func (g *Game) renderOriginalPreview() {
         g.status = "Delphi human composition: Hum + Hair + Weapon + HumEffect/Effect with WORDER draw order"
     case previewMonster:
         libraryName := composite.MonsterLibraryName(g.monsterAppearance)
-        lib := g.findOriginalLibrary(libraryName, "Data")
+        lib := g.findMonsterLibrary(g.monsterAppearance)
         image, origin, index, err := composite.DecodeMonsterFrame(
             lib, g.monsterRace, g.monsterAppearance, g.currentOriginalAction(),
             g.previewDirection, g.previewFrame,
@@ -360,7 +382,7 @@ func (g *Game) stepMonsterAppearance(delta int) bool {
         if current < 0 { current += len(candidates) }
         candidate := candidates[current]
         if candidate == g.monsterAppearance { continue }
-        lib := g.findOriginalLibrary(composite.MonsterLibraryName(candidate), "Data")
+        lib := g.findMonsterLibrary(candidate)
         if lib == nil { continue }
         imageCount := int(lib.Header.ImageCount)
         if len(lib.Index.Offsets) < imageCount { imageCount = len(lib.Index.Offsets) }
