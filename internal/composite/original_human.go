@@ -7,6 +7,19 @@ import "fmt"
 
 const HumanFrameCount = 600
 
+// OriginalHumanBaseFiles are the exact base WIL names configured by MShare.pas.
+const (
+    HumanBodyBaseFile = "Hum"
+    HumanHairBaseFile = "Hair"
+    HumanWeaponBaseFile = "Weapon"
+)
+
+// HumanBodyVariantFile and HumanWeaponVariantFile return the numeric WIL base
+// name used by ClMain.GetWHumImg and ClMain.GetWWeaponImg respectively.
+func HumanBodyVariantFile(fileIndex int) string { return fmt.Sprintf("%d", fileIndex) }
+func HumanWeaponVariantFile(fileIndex int) string { return fmt.Sprintf("%d", fileIndex) }
+
+
 type Action struct {
     Start int
     Frames int
