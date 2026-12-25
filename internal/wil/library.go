@@ -142,6 +142,12 @@ func (l *Library) Frame(index int, rowStride int) (Frame, error) {
 
 func (l *Library) frameFromFile(index, rowStride int) (Frame, error) {
 	offset := int64(l.Index.Offsets[index])
+	if offset == 0 {
+		return Frame{}, fmt.Errorf("%w: WIX entry %d is zero", ErrInvalidFrame, index)
+	}
+	if offset < 0 || offset >= l.wilSize {
+		return Frame{}, fmt.Errorf("%w: WIX offset %d outside WIL file size %d", ErrInvalidFrame, offset, l.wilSize)
+	}
 	headerSize := 8
 	if l.Header.Legacy { headerSize = 12 }
 	file, err := os.Open(l.wilPath)
