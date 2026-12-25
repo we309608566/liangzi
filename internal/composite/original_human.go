@@ -12,6 +12,8 @@ const (
     HumanBodyBaseFile = "Hum"
     HumanHairBaseFile = "Hair"
     HumanWeaponBaseFile = "Weapon"
+    HumanWingBaseFile = "HumEffect"
+    HumanSpecialEffectBaseFile = "Effect"
 )
 
 // HumanBodyVariantFile and HumanWeaponVariantFile return the numeric WIL base
@@ -50,6 +52,8 @@ const (
     Body LayerKind = "body"
     Hair LayerKind = "hair"
     Weapon LayerKind = "weapon"
+    Wing LayerKind = "wing"
+    SpecialEffect LayerKind = "special_effect"
 )
 
 type LayerFrame struct {
@@ -103,6 +107,31 @@ func HumanLayers(sex, dress, hair, weapon, hairImageCount int, action string, di
         layers = append(layers, LayerFrame{Kind: Weapon, FileIndex: weaponFileIndex, Index: weaponIndex, DrawOrder: 3})
     }
     return layers, nil
+}
+
+// HumanLayersWithEffect adds the original wing/effect layer. Ordinary wings
+// use HumEffect.wil and are drawn behind the body for directions 3..5; other
+// directions draw them above the body. Effect feature 50 uses Effect.wil.
+func HumanLayersWithEffect(sex, dress, hair, weapon, effect, hairImageCount, wingFrame int, action string, direction, ordinal int) ([]LayerFrame, error) {
+    layers, err := HumanLayers(sex, dress, hair, weapon, hairImageCount, action, direction, ordinal)
+    if err != nil { return nil, err }
+    if effect == 0 { return layers, nil }
+    frame, err := HumanFrame(action, direction, ordinal)
+    if err != nil { return nil, err }
+    var overlay LayerFrame
+    if effect == 50 {
+        if frame > 536 { return layers, nil }
+        overlay = LayerFrame{Kind: SpecialEffect, FileIndex: -1, Index: 352 + wingFrame%20, DrawOrder: 4}
+    } else {
+        if effect < 0 { return nil, fmt.Errorf("invalid human effect %d", effect) }
+        index := HumanFrameCount*(effect-1) + frame
+        if frame < 64 { index = HumanFrameCount*(effect-1) + direction*8 + wingFrame%8 }
+        overlay = LayerFrame{Kind: Wing, FileIndex: -1, Index: index, DrawOrder: 4}
+    }
+    if effect != 50 && direction >= 3 && direction <= 5 {
+        return append([]LayerFrame{overlay}, layers...), nil
+    }
+    return append(layers, overlay), nil
 }
 
 // Original WORDER[sex][frame], copied from the fixed Delphi source.
