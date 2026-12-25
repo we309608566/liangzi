@@ -216,23 +216,36 @@ func (g *Game) adjustOriginalSelector(delta int) {
 }
 
 func (g *Game) humanVariantAvailable(selector, value int) bool {
+    frame, frameErr := composite.HumanFrame(g.currentOriginalAction(), g.previewDirection, 0)
+    if frameErr != nil { return false }
     switch selector {
     case 0:
         return value >= 0 && value <= 1
     case 1:
         fileIndex := (value-g.humanSex)/2
-        if fileIndex >= 50 { return g.findOriginalLibrary(composite.HumanBodyVariantFile(fileIndex), "Graphics/Human") != nil }
-        return g.findOriginalLibrary(composite.HumanBodyBaseFile, "") != nil
+        lib := g.findOriginalLibrary(composite.HumanBodyBaseFile, "")
+        index := composite.HumanFrameCount*value + frame
+        if fileIndex >= 50 {
+            lib = g.findOriginalLibrary(composite.HumanBodyVariantFile(fileIndex), "Graphics/Human")
+            index = composite.HumanFrameCount*g.humanSex + frame
+        }
+        return lib != nil && index >= 0 && index < int(lib.Header.ImageCount)
     case 2:
         hair := g.findOriginalLibrary(composite.HumanHairBaseFile, "")
         if hair == nil { return value == 0 }
         count := int(hair.Header.ImageCount)/composite.HumanFrameCount/2
-        return value >= 0 && value < count
+        index := composite.HumanFrameCount*(value*2+g.humanSex)+frame
+        return value >= 0 && value < count && index < int(hair.Header.ImageCount)
     case 3:
         if value < 2 { return value >= 0 }
         fileIndex := (value-g.humanSex)/2
-        if fileIndex >= 100 { return g.findOriginalLibrary(composite.HumanWeaponVariantFile(fileIndex), "Graphics/Weapon") != nil }
-        return g.findOriginalLibrary(composite.HumanWeaponBaseFile, "") != nil
+        lib := g.findOriginalLibrary(composite.HumanWeaponBaseFile, "")
+        index := composite.HumanFrameCount*value + frame
+        if fileIndex >= 100 {
+            lib = g.findOriginalLibrary(composite.HumanWeaponVariantFile(fileIndex), "Graphics/Weapon")
+            index = composite.HumanFrameCount*g.humanSex + frame
+        }
+        return lib != nil && index >= 0 && index < int(lib.Header.ImageCount)
     }
     return false
 }
