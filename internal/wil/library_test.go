@@ -77,7 +77,7 @@ func TestOpenAndFrameRejectInvalidIndex(t *testing.T) {
 func TestFrameInfersDelphiAlignedRowsFromNextWIXOffset(t *testing.T) {
 	const frameOffset = CurrentHeaderSize + PaletteSize
 	const firstStride = 8 // WidthBytes(5): 8-bit rows are DWORD-aligned.
-	const firstFrameSize = 12 + firstStride*2
+	const firstFrameSize = 8 + firstStride*2
 	secondOffset := frameOffset + firstFrameSize
 
 	wilData := make([]byte, secondOffset+8+4)
