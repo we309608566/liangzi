@@ -14,9 +14,7 @@ func makeIndex(legacy bool, offsets ...int32) []byte {
 	data[0] = byte(len(title))
 	copy(data[1:], title)
 	binary.LittleEndian.PutUint32(data[44:48], uint32(len(offsets)))
-	if !legacy {
-		binary.LittleEndian.PutUint32(data[48:52], 0x12345678)
-	}
+	if !legacy { binary.LittleEndian.PutUint32(data[48:52], 0x12345678) }
 	for i, offset := range offsets {
 		binary.LittleEndian.PutUint32(data[size+i*4:size+i*4+4], uint32(offset))
 	}
@@ -48,9 +46,7 @@ func TestParseRejectsMalformedInput(t *testing.T) {
 	}
 	badTitle := makeIndex(false)
 	badTitle[0] = 41
-	if _, err := Parse(badTitle, false); err == nil {
-		t.Fatal("expected invalid title length")
-	}
+	if _, err := Parse(badTitle, false); err == nil { t.Fatal("expected invalid title length") }
 	negativeCount := makeIndex(false)
 	binary.LittleEndian.PutUint32(negativeCount[44:48], ^uint32(0))
 	if _, err := Parse(negativeCount, false); !errors.Is(err, ErrInvalidCount) {
@@ -62,10 +58,19 @@ func TestParseRejectsMalformedInput(t *testing.T) {
 	}
 }
 
-func TestParseDoesNotReadPartialTrailingOffset(t *testing.T) {
+func TestParseAllowsUnusedTrailingBytes(t *testing.T) {
 	data := makeIndex(false, 100)
 	data = append(data, 1, 2)
+	if _, err := Parse(data, false); err != nil {
+		t.Fatalf("trailing bytes after declared table should not fail: %v", err)
+	}
+}
+
+func TestParseRejectsPartialDeclaredOffset(t *testing.T) {
+	data := makeIndex(false, 100)
+	data = append(data[:currentHeaderSize], 1, 2)
+	binary.LittleEndian.PutUint32(data[44:48], 2)
 	if _, err := Parse(data, false); !errors.Is(err, ErrTruncatedOffsets) {
-		t.Fatalf("partial offset error = %v", err)
+		t.Fatalf("partial declared offset error = %v", err)
 	}
 }

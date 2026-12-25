@@ -1,4 +1,4 @@
-// Package wil reads the Delphi WIL library header and embedded palette.
+// Package wil reads Delphi WIL library metadata and indexed sprite frames.
 package wil
 
 import (
@@ -19,6 +19,8 @@ var (
 	ErrHeaderTooShort = errors.New("WIL header is too short")
 	ErrInvalidImageCount = errors.New("invalid WIL image count")
 	ErrPaletteTruncated = errors.New("WIL embedded palette is truncated")
+	ErrInvalidFrame = errors.New("invalid WIL frame")
+	ErrFrameTruncated = errors.New("WIL frame pixels are truncated")
 )
 
 type Header struct {
@@ -37,8 +39,17 @@ type Color struct {
 	Reserved byte
 }
 
-// ParseHeader reads the TWMImageHeader record. The legacy choice follows the
-// original client rule: VerFlag == 0 means the final 4-byte field is absent.
+type Frame struct {
+	Width int
+	Height int
+	OffsetX int
+	OffsetY int
+	RowStride int
+	Pixels []byte
+}
+
+// ParseHeader reads TWMImageHeader. The original client treats VerFlag == 0
+// as the legacy layout and seeks back four bytes before reading the palette.
 func ParseHeader(data []byte, legacy bool) (Header, error) {
 	size := CurrentHeaderSize
 	if legacy { size = LegacyHeaderSize }
@@ -46,13 +57,9 @@ func ParseHeader(data []byte, legacy bool) (Header, error) {
 		return Header{}, fmt.Errorf("%w: got %d bytes, need %d", ErrHeaderTooShort, len(data), size)
 	}
 	titleLength := int(data[0])
-	if titleLength > 40 {
-		return Header{}, fmt.Errorf("invalid WIL title length %d", titleLength)
-	}
+	if titleLength > 40 { return Header{}, fmt.Errorf("invalid WIL title length %d", titleLength) }
 	count := int32(binary.LittleEndian.Uint32(data[44:48]))
-	if count < 0 {
-		return Header{}, fmt.Errorf("%w: %d", ErrInvalidImageCount, count)
-	}
+	if count < 0 { return Header{}, fmt.Errorf("%w: %d", ErrInvalidImageCount, count) }
 	h := Header{
 		Title: string(data[1:1+titleLength]),
 		ImageCount: count,
@@ -60,32 +67,55 @@ func ParseHeader(data []byte, legacy bool) (Header, error) {
 		DeclaredPaletteSize: int32(binary.LittleEndian.Uint32(data[52:56])),
 		Legacy: legacy,
 	}
-	if !legacy {
-		h.VersionFlag = int32(binary.LittleEndian.Uint32(data[56:60]))
-	}
+	if !legacy { h.VersionFlag = int32(binary.LittleEndian.Uint32(data[56:60])) }
 	return h, nil
 }
 
-// ParseEmbeddedPalette returns the 256 RGBQUAD entries immediately following
-// the version-dependent WIL header. RGBQUAD byte order is B, G, R, reserved.
+// ParseEmbeddedPalette reads 256 RGBQUAD entries immediately after the
+// version-dependent header. Each entry is stored B, G, R, reserved.
 func ParseEmbeddedPalette(data []byte, legacy bool) ([]Color, error) {
 	headerSize := CurrentHeaderSize
 	if legacy { headerSize = LegacyHeaderSize }
-	if len(data) < headerSize {
-		return nil, ErrHeaderTooShort
-	}
+	if len(data) < headerSize { return nil, ErrHeaderTooShort }
 	if len(data)-headerSize < PaletteSize {
 		return nil, fmt.Errorf("%w: got %d bytes, need %d", ErrPaletteTruncated, len(data)-headerSize, PaletteSize)
 	}
 	colors := make([]Color, PaletteEntries)
 	for i := range colors {
 		offset := headerSize + i*PaletteEntrySize
-		colors[i] = Color{
-			Blue: data[offset],
-			Green: data[offset+1],
-			Red: data[offset+2],
-			Reserved: data[offset+3],
-		}
+		colors[i] = Color{Blue:data[offset], Green:data[offset+1], Red:data[offset+2], Reserved:data[offset+3]}
 	}
 	return colors, nil
+}
+
+// ParseFrame reads one indexed frame at an absolute WIL file offset.
+// The legacy Delphi branch (VerFlag == 0) stores an 8-byte frame header;
+// the current branch stores a 12-byte record including a 4-byte pointer field.
+// rowStride is the byte distance between pixel rows; pass 0 for the packed
+// width*height layout used by the original LoadAllData path.
+func ParseFrame(data []byte, offset int64, legacy bool, rowStride int) (Frame, error) {
+	headerSize := 12
+	if legacy { headerSize = 8 }
+	if offset < 0 || offset > int64(len(data)) || int64(headerSize) > int64(len(data))-offset {
+		return Frame{}, fmt.Errorf("%w: frame header at offset %d", ErrFrameTruncated, offset)
+	}
+	start := int(offset)
+	width := int(int16(binary.LittleEndian.Uint16(data[start:start+2])))
+	height := int(int16(binary.LittleEndian.Uint16(data[start+2:start+4])))
+	px := int(int16(binary.LittleEndian.Uint16(data[start+4:start+6])))
+	py := int(int16(binary.LittleEndian.Uint16(data[start+6:start+8])))
+	if width <= 0 || height <= 0 {
+		return Frame{}, fmt.Errorf("%w: dimensions %dx%d", ErrInvalidFrame, width, height)
+	}
+	if rowStride == 0 { rowStride = width }
+	if rowStride < width {
+		return Frame{}, fmt.Errorf("%w: row stride %d smaller than width %d", ErrInvalidFrame, rowStride, width)
+	}
+	pixelLength := int64(rowStride) * int64(height)
+	pixelStart := int64(start + headerSize)
+	if pixelLength < 0 || pixelStart > int64(len(data)) || pixelLength > int64(len(data))-pixelStart {
+		return Frame{}, fmt.Errorf("%w: need %d pixel bytes", ErrFrameTruncated, pixelLength)
+	}
+	pixels := append([]byte(nil), data[int(pixelStart):int(pixelStart+pixelLength)]...)
+	return Frame{Width:width, Height:height, OffsetX:px, OffsetY:py, RowStride:rowStride, Pixels:pixels}, nil
 }

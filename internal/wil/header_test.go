@@ -66,3 +66,49 @@ func TestParseRejectsMalformedHeaderAndPalette(t *testing.T) {
 		t.Fatalf("truncated palette error = %v", err)
 	}
 }
+
+func TestParseLegacyFrame(t *testing.T) {
+	data := make([]byte, 8+6)
+	binary.LittleEndian.PutUint16(data[0:2], 3)
+	binary.LittleEndian.PutUint16(data[2:4], 2)
+	binary.LittleEndian.PutUint16(data[4:6], 0xfffe)
+	binary.LittleEndian.PutUint16(data[6:8], 4)
+	copy(data[8:], []byte{1,2,3,4,5,6})
+	frame, err := ParseFrame(data, 0, true, 0)
+	if err != nil { t.Fatal(err) }
+	if frame.Width != 3 || frame.Height != 2 || frame.OffsetX != -2 || frame.OffsetY != 4 || frame.RowStride != 3 || len(frame.Pixels) != 6 {
+		t.Fatalf("unexpected frame: %+v", frame)
+	}
+}
+
+func TestParseCurrentFrameWithExplicitStride(t *testing.T) {
+	data := make([]byte, 12+8)
+	binary.LittleEndian.PutUint16(data[0:2], 2)
+	binary.LittleEndian.PutUint16(data[2:4], 2)
+	binary.LittleEndian.PutUint16(data[4:6], 1)
+	binary.LittleEndian.PutUint16(data[6:8], 2)
+	copy(data[12:], []byte{10,11,99,99,20,21,99,99})
+	frame, err := ParseFrame(data, 0, false, 4)
+	if err != nil { t.Fatal(err) }
+	if frame.Width != 2 || frame.Height != 2 || frame.OffsetX != 1 || frame.OffsetY != 2 || frame.RowStride != 4 || len(frame.Pixels) != 8 {
+		t.Fatalf("unexpected current frame: %+v", frame)
+	}
+}
+
+func TestParseFrameRejectsBadOffsetsDimensionsAndTruncation(t *testing.T) {
+	if _, err := ParseFrame(nil, -1, true, 0); !errors.Is(err, ErrFrameTruncated) {
+		t.Fatalf("negative offset error = %v", err)
+	}
+	if _, err := ParseFrame(make([]byte, 8), 0, true, 0); !errors.Is(err, ErrInvalidFrame) {
+		t.Fatalf("zero dimensions error = %v", err)
+	}
+	data := make([]byte, 8)
+	binary.LittleEndian.PutUint16(data[0:2], 2)
+	binary.LittleEndian.PutUint16(data[2:4], 2)
+	if _, err := ParseFrame(data, 0, true, 0); !errors.Is(err, ErrFrameTruncated) {
+		t.Fatalf("truncated pixels error = %v", err)
+	}
+	if _, err := ParseFrame(data, 0, true, 1); !errors.Is(err, ErrInvalidFrame) {
+		t.Fatalf("invalid stride error = %v", err)
+	}
+}
