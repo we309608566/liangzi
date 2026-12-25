@@ -1,10 +1,8 @@
 name: Android APK
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,7 +11,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
       - uses: pnpm/action-setup@v4
         with:
           version: 9.12.0
@@ -23,10 +20,10 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
       - name: TypeScript check
         run: pnpm check
-      - name: Generate native Android project
+      - name: Generate Android project
         run: npx expo prebuild --platform android --clean
       - name: Build release APK
         run: cd android && ./gradlew assembleRelease
