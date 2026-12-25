@@ -89,13 +89,14 @@ func ParseEmbeddedPalette(data []byte, legacy bool) ([]Color, error) {
 }
 
 // ParseFrame reads one indexed frame at an absolute WIL file offset.
-// The legacy Delphi branch (VerFlag == 0) stores an 8-byte frame header;
-// the current branch stores a 12-byte record including a 4-byte pointer field.
+// Delphi TWMImageInfo is four SmallInt fields plus a pointer. The legacy
+// loader reads the full 12-byte record; the current loader reads SizeOf-4,
+// i.e. only the four SmallInt fields (8 bytes).
 // rowStride is the byte distance between pixel rows; pass 0 for the packed
 // width*height layout used by the original LoadAllData path.
 func ParseFrame(data []byte, offset int64, legacy bool, rowStride int) (Frame, error) {
-	headerSize := 12
-	if legacy { headerSize = 8 }
+	headerSize := 8
+	if legacy { headerSize = 12 }
 	if offset < 0 || offset > int64(len(data)) || int64(headerSize) > int64(len(data))-offset {
 		return Frame{}, fmt.Errorf("%w: frame header at offset %d", ErrFrameTruncated, offset)
 	}
