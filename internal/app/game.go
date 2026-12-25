@@ -642,7 +642,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		bounds := g.sprite.Bounds()
 		// Compose() has already rebased the image to a zero-based canvas.
 		// spriteOffset is source-origin metadata, not a second draw translation.
-		drawX, drawY, scale := spritePlacement(width, screen.Bounds().Dy(), bounds.Dx(), bounds.Dy())
+		drawX, drawY, scale := render.SpritePlacement(width, screen.Bounds().Dy(), bounds.Dx(), bounds.Dy())
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Scale(scale, scale)
 		op.GeoM.Translate(drawX, drawY)
@@ -685,27 +685,6 @@ func drawControl(screen *ebiten.Image, x, y int, label string) {
 	ebitenutil.DrawRect(screen, float64(x), float64(y), controlW, controlH, color.RGBA{R:65,G:72,B:82,A:255})
 	ebitenutil.DebugPrintAt(screen, label, x+5, y+11)
 }
-
-func spritePlacement(viewWidth, viewHeight, spriteWidth, spriteHeight int) (float64, float64, float64) {
-	areaTop := 314.0
-	areaBottom := float64(viewHeight - 12)
-	areaHeight := areaBottom - areaTop
-	if areaHeight < 1 { areaHeight = 1 }
-	scale := 1.0
-	if spriteWidth > 0 && spriteHeight > 0 {
-		maxWidth := float64(viewWidth - 24)
-		if maxWidth < 1 { maxWidth = 1 }
-		scale = minFloat(maxWidth/float64(spriteWidth), areaHeight/float64(spriteHeight))
-		if scale > 1 { scale = 1 }
-	}
-	drawWidth := float64(spriteWidth) * scale
-	drawHeight := float64(spriteHeight) * scale
-	drawX := (float64(viewWidth) - drawWidth) / 2
-	drawY := areaTop + (areaHeight-drawHeight)/2
-	return drawX, drawY, scale
-}
-
-func minFloat(a,b float64) float64 { if a < b { return a }; return b }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int,int) {
 	if outsideWidth < 1 { outsideWidth = 1 }
