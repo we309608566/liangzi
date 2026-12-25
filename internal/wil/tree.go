@@ -1,10 +1,11 @@
 package wil
 
 import (
-	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 // ScanTree recursively discovers paired WIL/WIX libraries beneath root.
@@ -15,7 +16,7 @@ func ScanTree(root string) ([]LibraryEntry, []string, error) {
 		if walkErr != nil {
 			return walkErr
 		}
-		if entry.IsDir() || !isWILFile(path) {
+		if entry.IsDir() || !strings.EqualFold(filepath.Ext(path), ".wil") {
 			return nil
 		}
 		wilPaths = append(wilPaths, path)
@@ -39,12 +40,12 @@ func ScanTree(root string) ([]LibraryEntry, []string, error) {
 			diagnostics = append(diagnostics, wilPath+": companion WIX not found")
 			continue
 		}
-		wilData, readErr := osReadFile(wilPath)
+		wilData, readErr := os.ReadFile(wilPath)
 		if readErr != nil {
 			diagnostics = append(diagnostics, wilPath+": read WIL: "+readErr.Error())
 			continue
 		}
-		wixData, readErr := osReadFile(wixPath)
+		wixData, readErr := os.ReadFile(wixPath)
 		if readErr != nil {
 			diagnostics = append(diagnostics, wixPath+": read WIX: "+readErr.Error())
 			continue
@@ -64,14 +65,10 @@ func ScanTree(root string) ([]LibraryEntry, []string, error) {
 	return libraries, diagnostics, nil
 }
 
-func isWILFile(path string) bool {
-	return strings.EqualFold(filepath.Ext(path), ".wil")
-}
-
 func findCompanionWIX(base string) (string, bool) {
 	dir := filepath.Dir(base)
 	target := strings.ToLower(filepath.Base(base)+".wix")
-	entries, err := osReadDir(dir)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return "", false
 	}
@@ -82,10 +79,3 @@ func findCompanionWIX(base string) (string, bool) {
 	}
 	return "", false
 }
-
-var (
-	osReadFile = os.ReadFile
-	osReadDir = os.ReadDir
-)
-
-var _ = errors.Is
