@@ -198,13 +198,29 @@ func (g *Game) nextHumanVariant(selector, current int) (next int, changed, wrapp
 // advanceHumanVariantSweep walks the actual combinations present in the
 // scanned WIL set. Dress is the fastest-changing selector, followed by hair,
 // weapon and sex, matching an odometer rather than inventing missing assets.
+func (g *Game) firstHumanVariant(selector int) int {
+    for candidate := 0; candidate <= 255; candidate++ {
+        if g.humanVariantAvailable(selector, candidate) { return candidate }
+    }
+    return 0
+}
+
 func (g *Game) advanceHumanVariantSweep() {
     values := []*int{&g.humanDress, &g.humanHair, &g.humanWeapon, &g.humanSex}
     selectors := []int{1, 2, 3, 0}
     for i, selector := range selectors {
         next, changed, wrapped := g.nextHumanVariant(selector, *values[i])
         if changed { *values[i] = next }
-        if changed && !wrapped { return }
+        if changed && !wrapped {
+            if selector == 0 {
+                // Sex-specific body and weapon variants can have different
+                // availability. Rebase dependent selectors before decoding.
+                g.humanDress = g.firstHumanVariant(1)
+                g.humanHair = g.firstHumanVariant(2)
+                g.humanWeapon = g.firstHumanVariant(3)
+            }
+            return
+        }
     }
 }
 
@@ -257,6 +273,9 @@ func (g *Game) advanceOriginalPreview(delta time.Duration) {
                 break
             }
             g.advanceOriginalSequence()
+            // Action frame counts and timings differ; begin the next action
+            // on the next update instead of applying the old action's count.
+            break
         }
     }
     if advanced { g.renderOriginalPreview() }
