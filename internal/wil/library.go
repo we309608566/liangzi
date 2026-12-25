@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/we309608566/liangzi/internal/wix"
 )
@@ -20,6 +21,8 @@ type Library struct {
 	Palette []Color
 	Index *wix.Index
 	wilData []byte
+	wilPath string
+	wilSize int64
 }
 
 // Open joins a WIL image library and its companion WIX index. Version
@@ -45,6 +48,37 @@ func Open(wilData, wixData []byte) (*Library, error) {
 	return &Library{Header:header, Palette:palette, Index:index, wilData:append([]byte(nil), wilData...)}, nil
 }
 
+// OpenFile opens a WIL/WIX pair without retaining the complete WIL file in RAM.
+// Only the header and embedded palette are read during catalog scanning; frame
+// bytes are loaded on demand by Frame.
+func OpenFile(wilPath string, wixData []byte) (*Library, error) {
+	file, err := os.Open(wilPath)
+	if err != nil { return nil, fmt.Errorf("open WIL: %w", err) }
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil { return nil, fmt.Errorf("stat WIL: %w", err) }
+	if info.Size() < CurrentHeaderSize+PaletteSize {
+		return nil, fmt.Errorf("%w: WIL file has only %d bytes", ErrHeaderTooShort, info.Size())
+	}
+	metadata := make([]byte, CurrentHeaderSize+PaletteSize)
+	if _, err := file.ReadAt(metadata, 0); err != nil {
+		return nil, fmt.Errorf("read WIL metadata: %w", err)
+	}
+	legacy := binary.LittleEndian.Uint32(metadata[56:60]) == 0
+	header, err := ParseHeader(metadata, legacy)
+	if err != nil { return nil, err }
+	palette, err := ParseEmbeddedPalette(metadata, legacy)
+	if err != nil { return nil, err }
+	if len(wixData) == 0 { return nil, ErrWIXMissing }
+	index, err := wix.Parse(wixData, legacy)
+	if err != nil { return nil, fmt.Errorf("parse companion WIX: %w", err) }
+	for i, offset := range index.Offsets {
+		if offset < 0 { return nil, fmt.Errorf("%w at index %d: %d", ErrNegativeImageOffset, i, offset) }
+		if int64(offset) >= info.Size() { return nil, fmt.Errorf("WIX offset at index %d exceeds WIL file size: %d >= %d", i, offset, info.Size()) }
+	}
+	return &Library{Header:header, Palette:palette, Index:index, wilPath:wilPath, wilSize:info.Size()}, nil
+}
+
 // Frame decodes the indexed frame using a caller-selected row stride.
 // Use 0 for the packed width*height data layout used by Delphi LoadAllData.
 func (l *Library) Frame(index int, rowStride int) (Frame, error) {
@@ -52,6 +86,9 @@ func (l *Library) Frame(index int, rowStride int) (Frame, error) {
 		return Frame{}, ErrImageIndexOutOfRange
 	}
 	if index >= len(l.Index.Offsets) { return Frame{}, ErrWIXIndexIncomplete }
+	if len(l.wilData) == 0 && l.wilPath != "" {
+		return l.frameFromFile(index, rowStride)
+	}
 	offset := int64(l.Index.Offsets[index])
 	if offset == 0 {
 		return Frame{}, fmt.Errorf("%w: WIX entry %d is zero", ErrInvalidFrame, index)
@@ -92,4 +129,49 @@ func (l *Library) Frame(index int, rowStride int) (Frame, error) {
 		}
 	}
 	return ParseFrame(l.wilData, offset, l.Header.Legacy, rowStride)
+}
+
+func (l *Library) frameFromFile(index, rowStride int) (Frame, error) {
+	offset := int64(l.Index.Offsets[index])
+	headerSize := 8
+	if l.Header.Legacy { headerSize = 12 }
+	file, err := os.Open(l.wilPath)
+	if err != nil { return Frame{}, fmt.Errorf("open WIL frame source: %w", err) }
+	defer file.Close()
+	header := make([]byte, headerSize)
+	if _, err := file.ReadAt(header, offset); err != nil {
+		return Frame{}, fmt.Errorf("%w: read frame header at %d: %v", ErrFrameTruncated, offset, err)
+	}
+	width := int(int16(binary.LittleEndian.Uint16(header[0:2])))
+	height := int(int16(binary.LittleEndian.Uint16(header[2:4])))
+	if width <= 0 || height <= 0 {
+		return Frame{}, fmt.Errorf("%w: dimensions %dx%d", ErrInvalidFrame, width, height)
+	}
+	span := l.wilSize - offset
+	if index+1 < len(l.Index.Offsets) {
+		next := int64(l.Index.Offsets[index+1])
+		if next > offset { span = next-offset }
+	}
+	if rowStride == 0 {
+		rowStride = width
+		packedSize := int64(headerSize) + int64(width)*int64(height)
+		alignedWidth := (width+3)&^3
+		alignedSize := int64(headerSize) + int64(alignedWidth)*int64(height)
+		if span == alignedSize && alignedWidth != width {
+			rowStride = alignedWidth
+		} else if span == packedSize || (span == alignedSize && alignedWidth == width) {
+			rowStride = width
+		}
+	}
+	if rowStride < width { return Frame{}, fmt.Errorf("%w: row stride %d smaller than width %d", ErrInvalidFrame, rowStride, width) }
+	pixelBytes := int64(rowStride)*int64(height)
+	total := int64(headerSize)+pixelBytes
+	if total <= int64(headerSize) || total > span || total > int64(^uint(0)>>1) {
+		return Frame{}, fmt.Errorf("%w: frame at %d needs %d bytes, available %d", ErrFrameTruncated, offset, total, span)
+	}
+	data := make([]byte, int(total))
+	if _, err := file.ReadAt(data, offset); err != nil {
+		return Frame{}, fmt.Errorf("%w: read frame at %d: %v", ErrFrameTruncated, offset, err)
+	}
+	return ParseFrame(data, 0, l.Header.Legacy, rowStride)
 }
