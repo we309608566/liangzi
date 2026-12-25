@@ -1,0 +1,251 @@
+package app
+
+import (
+    "fmt"
+    "path/filepath"
+    "strings"
+    "time"
+
+    "github.com/hajimehoshi/ebiten/v2"
+    "github.com/we309608566/liangzi/internal/composite"
+    "github.com/we309608566/liangzi/internal/wil"
+)
+
+type originalPreviewMode int
+
+const (
+    previewRaw originalPreviewMode = iota
+    previewHuman
+    previewMonster
+)
+
+var humanPreviewActions = []string{
+    "stand", "walk", "run", "rush_left", "rush_right", "war",
+    "hit", "heavy_hit", "big_hit", "spell", "sit_down", "struck", "die",
+}
+
+var monsterPreviewActions = []string{
+    "stand", "walk", "attack", "critical", "struck", "die", "death",
+}
+
+func (g *Game) findOriginalLibrary(baseName, requiredFolder string) *wil.Library {
+    for _, entry := range g.libraries {
+        base := strings.TrimSuffix(filepath.Base(entry.WILPath), filepath.Ext(entry.WILPath))
+        if !strings.EqualFold(base, baseName) { continue }
+        if requiredFolder != "" {
+            path := strings.ToLower(filepath.ToSlash(entry.WILPath))
+            folder := "/" + strings.ToLower(strings.Trim(requiredFolder, "/")) + "/"
+            if !strings.Contains(path, folder) { continue }
+        }
+        return entry.Library
+    }
+    return nil
+}
+
+func (g *Game) setOriginalPreviewMode(mode originalPreviewMode) {
+    g.previewMode = mode
+    g.previewFrame = 0
+    g.previewElapsed = 0
+    g.previewActionIndex = 0
+    g.previewDirection = 0
+    g.playing = false
+    g.renderOriginalPreview()
+}
+
+func (g *Game) originalActionNames() []string {
+    if g.previewMode == previewHuman { return humanPreviewActions }
+    if g.previewMode == previewMonster {
+        out := make([]string, 0, len(monsterPreviewActions))
+        for _, name := range monsterPreviewActions {
+            if _, err := composite.MonsterActionSpec(g.monsterRace, g.monsterAppearance, name); err == nil {
+                out = append(out, name)
+            }
+        }
+        return out
+    }
+    return nil
+}
+
+func (g *Game) currentOriginalAction() string {
+    names := g.originalActionNames()
+    if len(names) == 0 { return "" }
+    if g.previewActionIndex < 0 { g.previewActionIndex = 0 }
+    if g.previewActionIndex >= len(names) { g.previewActionIndex = len(names)-1 }
+    return names[g.previewActionIndex]
+}
+
+func (g *Game) originalFrameSpec() (int, time.Duration, error) {
+    action := g.currentOriginalAction()
+    if action == "" { return 0, defaultFrameDuration, fmt.Errorf("no action available for this original actor") }
+    if g.previewMode == previewHuman {
+        spec, ok := composite.HumanActions[action]
+        if !ok { return 0, defaultFrameDuration, fmt.Errorf("missing original human action %s", action) }
+        return spec.Frames, time.Duration(spec.FrameMS)*time.Millisecond, nil
+    }
+    spec, err := composite.MonsterActionSpec(g.monsterRace, g.monsterAppearance, action)
+    if err != nil { return 0, defaultFrameDuration, err }
+    return spec.Frames, time.Duration(spec.FrameMS)*time.Millisecond, nil
+}
+
+func (g *Game) renderOriginalPreview() {
+    switch g.previewMode {
+    case previewHuman:
+        bodyFileIndex := (g.humanDress-g.humanSex)/2
+        weaponFileIndex := (g.humanWeapon-g.humanSex)/2
+        libs := composite.HumanLibraries{
+            Hair: g.findOriginalLibrary(composite.HumanHairBaseFile, ""),
+            HairImageCount: 0,
+            BodyVariants: make(map[int]*wil.Library),
+            WeaponVariants: make(map[int]*wil.Library),
+        }
+        if libs.Hair != nil { libs.HairImageCount = int(libs.Hair.Header.ImageCount) }
+        if bodyFileIndex >= 50 {
+            libs.BodyVariants[bodyFileIndex] = g.findOriginalLibrary(composite.HumanBodyVariantFile(bodyFileIndex), "Graphics/Human")
+        } else {
+            libs.BodyBase = g.findOriginalLibrary(composite.HumanBodyBaseFile, "")
+        }
+        if weaponFileIndex >= 100 {
+            libs.WeaponVariants[weaponFileIndex] = g.findOriginalLibrary(composite.HumanWeaponVariantFile(weaponFileIndex), "Graphics/Weapon")
+        } else {
+            libs.WeaponBase = g.findOriginalLibrary(composite.HumanWeaponBaseFile, "")
+        }
+        image, origin, refs, err := composite.DecodeHumanFrame(
+            libs, g.humanSex, g.humanDress, g.humanHair, g.humanWeapon,
+            g.currentOriginalAction(), g.previewDirection, g.previewFrame,
+        )
+        if err != nil {
+            g.sprite = nil
+            g.status = "Original human composite: " + err.Error()
+            return
+        }
+        g.sprite = ebiten.NewImageFromImage(image)
+        g.spriteOffsetX, g.spriteOffsetY = origin.X, origin.Y
+        g.frameInfo = fmt.Sprintf(
+            "ORIGINAL HUMAN | sex %d dress %d hair %d weapon %d | %s dir %d frame %d | layers %d",
+            g.humanSex, g.humanDress, g.humanHair, g.humanWeapon,
+            g.currentOriginalAction(), g.previewDirection, g.previewFrame, len(refs),
+        )
+        g.status = "Delphi human composition: Hum + Hair + Weapon with WORDER draw order"
+    case previewMonster:
+        libraryName := composite.MonsterLibraryName(g.monsterAppearance)
+        lib := g.findOriginalLibrary(libraryName, "")
+        image, origin, index, err := composite.DecodeMonsterFrame(
+            lib, g.monsterRace, g.monsterAppearance, g.currentOriginalAction(),
+            g.previewDirection, g.previewFrame,
+        )
+        if err != nil {
+            g.sprite = nil
+            g.status = "Original monster composite: " + err.Error()
+            return
+        }
+        g.sprite = ebiten.NewImageFromImage(image)
+        g.spriteOffsetX, g.spriteOffsetY = origin.X, origin.Y
+        g.frameInfo = fmt.Sprintf(
+            "ORIGINAL MONSTER | race %d appearance %d | %s dir %d frame %d | %s[%d]",
+            g.monsterRace, g.monsterAppearance, g.currentOriginalAction(),
+            g.previewDirection, g.previewFrame, libraryName, index,
+        )
+        g.status = "Delphi monster frame: GetRaceByPM + GetOffset + MonN/Dragon/Effect"
+    }
+}
+
+func (g *Game) adjustOriginalAction(delta int) {
+    names := g.originalActionNames()
+    if len(names) == 0 { return }
+    g.previewActionIndex = (g.previewActionIndex + delta) % len(names)
+    if g.previewActionIndex < 0 { g.previewActionIndex += len(names) }
+    g.previewFrame = 0
+    g.previewElapsed = 0
+    g.renderOriginalPreview()
+}
+
+func (g *Game) adjustOriginalDirection(delta int) {
+    g.previewDirection = (g.previewDirection + delta) % 8
+    if g.previewDirection < 0 { g.previewDirection += 8 }
+    g.previewFrame = 0
+    g.renderOriginalPreview()
+}
+
+func (g *Game) adjustOriginalFrame(delta int) {
+    count, _, err := g.originalFrameSpec()
+    if err != nil { g.status = err.Error(); return }
+    g.previewFrame += delta
+    if g.previewFrame < 0 { g.previewFrame = count-1 }
+    if g.previewFrame >= count { g.previewFrame = 0 }
+    g.previewElapsed = 0
+    g.renderOriginalPreview()
+}
+
+func (g *Game) advanceOriginalPreview(delta time.Duration) {
+    count, frameDuration, err := g.originalFrameSpec()
+    if err != nil || count <= 1 { return }
+    if frameDuration <= 0 { frameDuration = defaultFrameDuration }
+    g.previewElapsed += time.Duration(float64(delta) * g.speed)
+    advanced := false
+    for g.previewElapsed >= frameDuration {
+        g.previewElapsed -= frameDuration
+        g.previewFrame++
+        advanced = true
+        if g.previewFrame >= count {
+            if g.mode == animation.Once {
+                g.previewFrame = count-1
+                g.playing = false
+                break
+            }
+            g.previewFrame = 0
+        }
+    }
+    if advanced { g.renderOriginalPreview() }
+}
+
+func (g *Game) adjustOriginalSelector(delta int) {
+    if g.previewMode == previewHuman {
+        g.humanSelector = (g.humanSelector + delta) % 4
+        if g.humanSelector < 0 { g.humanSelector += 4 }
+    } else if g.previewMode == previewMonster {
+        g.monsterSelector = (g.monsterSelector + delta) % 2
+        if g.monsterSelector < 0 { g.monsterSelector += 2 }
+    }
+    g.renderOriginalPreview()
+}
+
+func (g *Game) adjustOriginalVariant(delta int) {
+    if g.previewMode == previewHuman {
+        switch g.humanSelector {
+        case 0:
+            g.humanSex = (g.humanSex + delta) % 2
+            if g.humanSex < 0 { g.humanSex += 2 }
+        case 1:
+            g.humanDress += delta
+            if g.humanDress < 0 { g.humanDress = 0 }
+            if g.humanDress > 255 { g.humanDress = 255 }
+        case 2:
+            g.humanHair += delta
+            if g.humanHair < 0 { g.humanHair = 0 }
+            if g.humanHair > 255 { g.humanHair = 255 }
+        case 3:
+            g.humanWeapon += delta
+            if g.humanWeapon < 0 { g.humanWeapon = 0 }
+            if g.humanWeapon > 255 { g.humanWeapon = 255 }
+        }
+    } else if g.previewMode == previewMonster {
+        if g.monsterSelector == 0 {
+            races := composite.KnownMonsterRaces()
+            if len(races) > 0 {
+                current := 0
+                for i, race := range races { if race == g.monsterRace { current = i; break } }
+                current = (current + delta) % len(races)
+                if current < 0 { current += len(races) }
+                g.monsterRace = races[current]
+            }
+        } else {
+            g.monsterAppearance += delta
+            if g.monsterAppearance < 0 { g.monsterAppearance = 0 }
+            if g.monsterAppearance > 939 { g.monsterAppearance = 939 }
+        }
+    }
+    g.previewFrame = 0
+    g.previewActionIndex = 0
+    g.previewElapsed = 0
+    g.renderOriginalPreview()
+}
