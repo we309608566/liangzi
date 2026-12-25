@@ -215,24 +215,72 @@ func (g *Game) adjustOriginalSelector(delta int) {
     g.renderOriginalPreview()
 }
 
+func (g *Game) humanVariantAvailable(selector, value int) bool {
+    switch selector {
+    case 0:
+        return value >= 0 && value <= 1
+    case 1:
+        fileIndex := (value-g.humanSex)/2
+        if fileIndex >= 50 { return g.findOriginalLibrary(composite.HumanBodyVariantFile(fileIndex), "Graphics/Human") != nil }
+        return g.findOriginalLibrary(composite.HumanBodyBaseFile, "") != nil
+    case 2:
+        hair := g.findOriginalLibrary(composite.HumanHairBaseFile, "")
+        if hair == nil { return value == 0 }
+        count := int(hair.Header.ImageCount)/composite.HumanFrameCount/2
+        return value >= 0 && value < count
+    case 3:
+        if value < 2 { return value >= 0 }
+        fileIndex := (value-g.humanSex)/2
+        if fileIndex >= 100 { return g.findOriginalLibrary(composite.HumanWeaponVariantFile(fileIndex), "Graphics/Weapon") != nil }
+        return g.findOriginalLibrary(composite.HumanWeaponBaseFile, "") != nil
+    }
+    return false
+}
+
+func (g *Game) stepMonsterAppearance(delta int) bool {
+    if delta == 0 { return true }
+    candidate := g.monsterAppearance
+    for tries:=0; tries<380; tries++ {
+        candidate += delta
+        if candidate < 0 { candidate = 939 }
+        if candidate > 939 { candidate = 0 }
+        name := composite.MonsterLibraryName(candidate)
+        if name == "" { continue }
+        lib := g.findOriginalLibrary(name, "")
+        if lib == nil { continue }
+        actionNames := monsterPreviewActions
+        found := false
+        for _, action := range actionNames {
+            idx, err := composite.MonsterFrameIndex(g.monsterRace, candidate, action, 0, 0)
+            if err == nil && idx >= 0 && idx < int(lib.Header.ImageCount) { found = true; break }
+        }
+        if found { g.monsterAppearance = candidate; return true }
+    }
+    return false
+}
+
 func (g *Game) adjustOriginalVariant(delta int) {
     if g.previewMode == previewHuman {
         switch g.humanSelector {
         case 0:
             g.humanSex = (g.humanSex + delta) % 2
             if g.humanSex < 0 { g.humanSex += 2 }
-        case 1:
-            g.humanDress += delta
-            if g.humanDress < 0 { g.humanDress = 0 }
-            if g.humanDress > 255 { g.humanDress = 255 }
-        case 2:
-            g.humanHair += delta
-            if g.humanHair < 0 { g.humanHair = 0 }
-            if g.humanHair > 255 { g.humanHair = 255 }
-        case 3:
-            g.humanWeapon += delta
-            if g.humanWeapon < 0 { g.humanWeapon = 0 }
-            if g.humanWeapon > 255 { g.humanWeapon = 255 }
+        case 1,2,3:
+            current := g.humanDress
+            if g.humanSelector == 2 { current = g.humanHair }
+            if g.humanSelector == 3 { current = g.humanWeapon }
+            for tries:=0; tries<256; tries++ {
+                next := current + delta
+                if next < 0 { next = 255 }
+                if next > 255 { next = 0 }
+                if g.humanVariantAvailable(g.humanSelector, next) {
+                    if g.humanSelector == 1 { g.humanDress = next }
+                    if g.humanSelector == 2 { g.humanHair = next }
+                    if g.humanSelector == 3 { g.humanWeapon = next }
+                    break
+                }
+                current = next
+            }
         }
     } else if g.previewMode == previewMonster {
         if g.monsterSelector == 0 {
@@ -244,10 +292,8 @@ func (g *Game) adjustOriginalVariant(delta int) {
                 if current < 0 { current += len(races) }
                 g.monsterRace = races[current]
             }
-        } else {
-            g.monsterAppearance += delta
-            if g.monsterAppearance < 0 { g.monsterAppearance = 0 }
-            if g.monsterAppearance > 939 { g.monsterAppearance = 939 }
+        } else if !g.stepMonsterAppearance(delta) {
+            g.status = "No matching original monster appearance/library found for this race"
         }
     }
     g.previewFrame = 0
