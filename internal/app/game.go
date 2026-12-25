@@ -9,6 +9,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/we309608566/liangzi/internal/render"
 	"github.com/we309608566/liangzi/internal/wil"
 )
@@ -16,6 +17,9 @@ import (
 const (
 	androidDataDir = "/storage/emulated/0/mir/Data"
 	desktopAssetDir = "./assets"
+	controlY = 122
+	controlW = 76
+	controlH = 34
 )
 
 type Game struct {
@@ -25,48 +29,90 @@ type Game struct {
 	source string
 	sprite *ebiten.Image
 	frameInfo string
+	library *wil.Library
+	frameIndex int
+	frameCount int
 }
 
 func New() *Game {
-	return &Game{status:"Searching for a WIL/WIX pair..."}
+	return &Game{status: "Searching for a WIL/WIX pair..."}
 }
 
 func (g *Game) Update() error {
 	g.tick++
 	if !g.loaded {
 		g.loaded = true
-		g.loadFirstSprite()
+		g.loadFirstLibrary()
+	}
+	if g.library == nil {
+		return nil
+	}
+
+	if inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) || inpututil.IsKeyJustPressed(ebiten.KeyA) {
+		g.selectFrame(g.frameIndex - 1)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyArrowRight) || inpututil.IsKeyJustPressed(ebiten.KeyD) {
+		g.selectFrame(g.frameIndex + 1)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyHome) {
+		g.selectFrame(0)
+	}
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		x, y := ebiten.CursorPosition()
+		g.handleControlPress(x, y)
+	}
+	for _, id := range ebiten.TouchIDs() {
+		if inpututil.IsTouchJustPressed(id) {
+			x, y := ebiten.TouchPosition(id)
+			g.handleControlPress(x, y)
+		}
 	}
 	return nil
 }
 
-func (g *Game) loadFirstSprite() {
+func (g *Game) loadFirstLibrary() {
 	dirs := []string{desktopAssetDir, androidDataDir}
 	if _, err := os.Stat(androidDataDir); err == nil {
 		dirs = []string{androidDataDir, desktopAssetDir}
 	}
 	for _, dir := range dirs {
 		entries, err := os.ReadDir(dir)
-		if err != nil { continue }
+		if err != nil {
+			continue
+		}
 		for _, entry := range entries {
-			if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".wil") { continue }
+			if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".wil") {
+				continue
+			}
 			wilPath := filepath.Join(dir, entry.Name())
 			wixPath := filepath.Join(dir, strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name()))+".wix")
 			wilBytes, err := os.ReadFile(wilPath)
-			if err != nil { g.status = "Cannot read "+wilPath+": "+err.Error(); continue }
+			if err != nil {
+				g.status = "Cannot read " + wilPath + ": " + err.Error()
+				continue
+			}
 			wixBytes, err := os.ReadFile(wixPath)
-			if err != nil { g.status = "Missing companion WIX: "+wixPath; continue }
+			if err != nil {
+				g.status = "Missing companion WIX: " + wixPath
+				continue
+			}
 			library, err := wil.Open(wilBytes, wixBytes)
-			if err != nil { g.status = "Cannot open "+entry.Name()+": "+err.Error(); continue }
-			if library.Header.ImageCount == 0 { g.status = entry.Name()+" contains no images"; continue }
-			frame, err := library.Frame(0, 0)
-			if err != nil { g.status = "Cannot decode first frame: "+err.Error(); continue }
-			rgba, err := render.ToRGBA(frame, library.Palette, false)
-			if err != nil { g.status = "Cannot render first frame: "+err.Error(); continue }
-			g.sprite = ebiten.NewImageFromImage(rgba)
+			if err != nil {
+				g.status = "Cannot open " + entry.Name() + ": " + err.Error()
+				continue
+			}
+			count := int(library.Header.ImageCount)
+			if len(library.Index.Offsets) < count {
+				count = len(library.Index.Offsets)
+			}
+			if count == 0 {
+				g.status = entry.Name() + " contains no indexed images"
+				continue
+			}
+			g.library = library
+			g.frameCount = count
 			g.source = wilPath
-			g.frameInfo = fmt.Sprintf("Frame 0  %dx%d  offset (%d,%d)", frame.Width, frame.Height, frame.OffsetX, frame.OffsetY)
-			g.status = "Loaded first indexed sprite"
+			g.selectFrame(0)
 			return
 		}
 	}
@@ -75,41 +121,96 @@ func (g *Game) loadFirstSprite() {
 	}
 }
 
+func (g *Game) selectFrame(index int) {
+	if g.library == nil || g.frameCount == 0 {
+		return
+	}
+	if index < 0 {
+		index = 0
+	}
+	if index >= g.frameCount {
+		index = g.frameCount - 1
+	}
+	frame, err := g.library.Frame(index, 0)
+	if err != nil {
+		g.status = fmt.Sprintf("Frame %d decode failed: %v", index, err)
+		return
+	}
+	rgba, err := render.ToRGBA(frame, g.library.Palette, false)
+	if err != nil {
+		g.status = fmt.Sprintf("Frame %d render failed: %v", index, err)
+		return
+	}
+	g.sprite = ebiten.NewImageFromImage(rgba)
+	g.frameIndex = index
+	g.frameInfo = fmt.Sprintf("Frame %d / %d   %dx%d   offset (%d,%d)", index, g.frameCount-1, frame.Width, frame.Height, frame.OffsetX, frame.OffsetY)
+	g.status = "Loaded indexed sprite"
+}
+
+func (g *Game) handleControlPress(x, y int) {
+	if y < controlY || y >= controlY+controlH {
+		return
+	}
+	switch {
+	case x >= 24 && x < 24+controlW:
+		g.selectFrame(g.frameIndex - 1)
+	case x >= 108 && x < 108+controlW:
+		g.selectFrame(g.frameIndex + 1)
+	case x >= 192 && x < 192+controlW:
+		g.selectFrame(0)
+	}
+}
+
 func (g *Game) Draw(screen *ebiten.Image) {
-	screen.Fill(color.RGBA{R:24, G:27, B:31, A:255})
+	screen.Fill(color.RGBA{R: 24, G: 27, B: 31, A: 255})
 	ebitenutil.DebugPrintAt(screen, "wiltester", 24, 20)
 	ebitenutil.DebugPrintAt(screen, "WIX / WIL indexed sprite preview", 24, 44)
 	ebitenutil.DebugPrintAt(screen, g.status, 24, 76)
 	if g.source != "" {
-		ebitenutil.DebugPrintAt(screen, filepath.Base(g.source), 24, 100)
-		ebitenutil.DebugPrintAt(screen, g.frameInfo, 24, 120)
+		ebitenutil.DebugPrintAt(screen, filepath.Base(g.source), 24, 98)
+	}
+	drawControl(screen, 24, controlY, "PREV")
+	drawControl(screen, 108, controlY, "NEXT")
+	drawControl(screen, 192, controlY, "RESET")
+	if g.frameInfo != "" {
+		ebitenutil.DebugPrintAt(screen, g.frameInfo, 24, 170)
 	}
 	if g.sprite != nil {
 		bounds := g.sprite.Bounds()
-		scaleX := 1.0
-		scaleY := 1.0
+		scale := 1.0
 		if bounds.Dx() > 0 && bounds.Dy() > 0 {
-			scaleX = minFloat(420.0/float64(bounds.Dx()), 1.0)
-			scaleY = minFloat(320.0/float64(bounds.Dy()), 1.0)
+			scale = minFloat(420.0/float64(bounds.Dx()), 320.0/float64(bounds.Dy()))
+			if scale > 1 { scale = 1 }
 		}
-		scale := minFloat(scaleX, scaleY)
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Scale(scale, scale)
-		op.GeoM.Translate(24, 160)
+		op.GeoM.Translate(24, 198)
 		screen.DrawImage(g.sprite, op)
 	} else {
-		ebitenutil.DebugPrintAt(screen, "Waiting for valid indexed sprite data...", 24, 160)
+		ebitenutil.DebugPrintAt(screen, "Waiting for valid indexed sprite data...", 24, 198)
 	}
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Update: %d", g.tick), 24, 12)
+	ebitenutil.DebugPrintAt(screen, "Keyboard: Left/Right or A/D to browse, Home to reset", 24, 12)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Update: %d", g.tick), 24, 58)
+}
+
+func drawControl(screen *ebiten.Image, x, y int, label string) {
+	ebitenutil.DrawRect(screen, float64(x), float64(y), controlW, controlH, color.RGBA{R: 65, G: 72, B: 82, A: 255})
+	ebitenutil.DebugPrintAt(screen, label, x+14, y+11)
 }
 
 func minFloat(a, b float64) float64 {
-	if a < b { return a }
+	if a < b {
+		return a
+	}
 	return b
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
-	if outsideWidth < 1 { outsideWidth = 1 }
-	if outsideHeight < 1 { outsideHeight = 1 }
+	if outsideWidth < 1 {
+		outsideWidth = 1
+	}
+	if outsideHeight < 1 {
+		outsideHeight = 1
+	}
 	return outsideWidth, outsideHeight
 }
