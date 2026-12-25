@@ -19,8 +19,9 @@ import (
 const (
 	androidDataDir = "/storage/emulated/0/mir/Data"
 	desktopAssetDir = "./assets"
-	controlY = 122
-	layerControlY = 166
+	controlY = 92
+	layerControlY = 132
+	libraryControlY = 172
 	controlW = 54
 	controlH = 34
 	defaultFrameDuration = 100 * time.Millisecond
@@ -34,6 +35,9 @@ type Game struct {
 	sprite *ebiten.Image
 	frameInfo string
 	library *wil.Library
+	libraries []wil.LibraryEntry
+	layerLibraries []int
+	multiPlayer *animation.MultiTrackPlayer
 	frameIndex int
 	frameCount int
 	layerFrames []int
@@ -47,7 +51,7 @@ type Game struct {
 }
 
 func New() *Game {
-	return &Game{status: "Searching for a WIL/WIX pair...", speed: 1, mode: animation.Loop, layerFrames: []int{0}, lastUpdate: time.Now()}
+	return &Game{status: "Searching for a WIL/WIX pair...", speed: 1, mode: animation.Loop, layerFrames: []int{0}, layerLibraries: []int{0}, lastUpdate: time.Now()}
 }
 
 func (g *Game) Update() error {
@@ -84,87 +88,160 @@ func (g *Game) Update() error {
 		x, y := ebiten.TouchPosition(id)
 		g.handleControlPress(x, y)
 	}
-	if g.playing && g.player != nil {
+	if g.playing && g.multiPlayer != nil {
 		scaled := time.Duration(float64(delta) * g.speed)
-		if err := g.player.Advance(scaled); err != nil {
+		if err := g.multiPlayer.Advance(scaled); err != nil {
 			g.status = "Playback error: " + err.Error()
 			g.playing = false
-		} else if frame, ok := g.player.Current(); ok && frame.SpriteIndex != g.frameIndex {
-			g.renderFrame(frame.SpriteIndex)
+		} else {
+			g.syncTrackFrames()
+			g.renderLayers()
 		}
-		if g.mode == animation.Once && g.player.Finished() { g.playing = false }
+		if g.mode == animation.Once && g.multiPlayer.Finished() { g.playing = false }
 	}
 	return nil
 }
 
 func (g *Game) loadFirstLibrary() {
 	dirs := []string{desktopAssetDir, androidDataDir}
-	if _, err := os.Stat(androidDataDir); err == nil { dirs = []string{androidDataDir, desktopAssetDir} }
-	for _, dir := range dirs {
-		entries, err := os.ReadDir(dir)
-		if err != nil { continue }
-		for _, entry := range entries {
-			if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".wil") { continue }
-			wilPath := filepath.Join(dir, entry.Name())
-			wixPath := filepath.Join(dir, strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name()))+".wix")
-			wilBytes, err := os.ReadFile(wilPath)
-			if err != nil { g.status = "Cannot read " + wilPath + ": " + err.Error(); continue }
-			wixBytes, err := os.ReadFile(wixPath)
-			if err != nil { g.status = "Missing companion WIX: " + wixPath; continue }
-			library, err := wil.Open(wilBytes, wixBytes)
-			if err != nil { g.status = "Cannot open " + entry.Name() + ": " + err.Error(); continue }
-			count := int(library.Header.ImageCount)
-			if len(library.Index.Offsets) < count { count = len(library.Index.Offsets) }
-			if count == 0 { g.status = entry.Name() + " contains no indexed images"; continue }
-			g.library, g.frameCount, g.source = library, count, wilPath
-			g.buildClip()
-			g.selectFrame(0)
-			return
-		}
+	if _, err := os.Stat(androidDataDir); err == nil {
+		dirs = []string{androidDataDir, desktopAssetDir}
 	}
-	if g.status == "Searching for a WIL/WIX pair..." {
-		g.status = "No WIL/WIX pair found. Put paired files in ./assets/ or /storage/emulated/0/mir/Data/."
+	var scanNotes []string
+	for _, dir := range dirs {
+		found, diagnostics, err := wil.ScanDirectory(dir)
+		if err != nil {
+			scanNotes = append(scanNotes, fmt.Sprintf("%s: %v", dir, err))
+			continue
+		}
+		scanNotes = append(scanNotes, diagnostics...)
+		if len(found) == 0 {
+			continue
+		}
+		g.libraries = found
+		g.library = found[0].Library
+		g.source = found[0].WILPath
+		g.frameCount = g.libraryImageCount(0)
+		g.layerFrames = []int{0}
+		g.layerLibraries = []int{0}
+		g.rebuildMultiTrack()
+		g.selectFrame(0)
+		if len(scanNotes) > 0 {
+			g.status = fmt.Sprintf("Loaded %d libraries; %d skipped", len(found), len(scanNotes))
+		}
+		return
+	}
+	if len(scanNotes) > 0 {
+		g.status = "No valid WIL/WIX library. " + strings.Join(scanNotes, " | ")
+	} else {
+		g.status = "No WIL/WIX pair found in ./assets/ or /storage/emulated/0/mir/Data/."
 	}
 }
 
-func (g *Game) buildClip() {
-	frames := make([]animation.Frame, g.frameCount)
-	for i := range frames { frames[i] = animation.Frame{SpriteIndex:i, Duration:defaultFrameDuration} }
-	clip, err := animation.NewClip(frames)
-	if err != nil { g.status = "Cannot create preview timeline: " + err.Error(); return }
-	g.clip = clip
-	g.player, err = animation.NewPlayer(clip, g.mode)
-	if err != nil { g.status = "Cannot start preview timeline: " + err.Error() }
+func (g *Game) libraryImageCount(index int) int {
+	if index < 0 || index >= len(g.libraries) || g.libraries[index].Library == nil {
+		return 0
+	}
+	lib := g.libraries[index].Library
+	count := int(lib.Header.ImageCount)
+	if len(lib.Index.Offsets) < count {
+		count = len(lib.Index.Offsets)
+	}
+	return count
+}
+
+func (g *Game) rebuildMultiTrack() {
+	if len(g.layerLibraries) == 0 {
+		g.multiPlayer = nil
+		return
+	}
+	specs := make([]animation.TrackSpec, 0, len(g.layerLibraries))
+	for _, libraryIndex := range g.layerLibraries {
+		count := g.libraryImageCount(libraryIndex)
+		if count <= 0 {
+			g.multiPlayer = nil
+			g.status = fmt.Sprintf("Selected layer library %d has no indexed frames", libraryIndex)
+			return
+		}
+		frames := make([]animation.Frame, count)
+		for i := range frames {
+			frames[i] = animation.Frame{SpriteIndex: i, Duration: defaultFrameDuration}
+		}
+		clip, err := animation.NewClip(frames)
+		if err != nil {
+			g.multiPlayer = nil
+			g.status = "Cannot create layer timeline: " + err.Error()
+			return
+		}
+		specs = append(specs, animation.TrackSpec{Clip: clip, Mode: g.mode, Speed: 1})
+	}
+	player, err := animation.NewMultiTrackPlayer(specs)
+	if err != nil {
+		g.multiPlayer = nil
+		g.status = "Cannot start multi-track playback: " + err.Error()
+		return
+	}
+	g.multiPlayer = player
+	g.syncTrackFrames()
+}
+
+func (g *Game) syncTrackFrames() {
+	if g.multiPlayer == nil {
+		return
+	}
+	frames := g.multiPlayer.Current()
+	if len(g.layerFrames) != len(frames) {
+		g.layerFrames = make([]int, len(frames))
+	}
+	for i, frame := range frames {
+		g.layerFrames[i] = frame.SpriteIndex
+	}
+	if len(g.layerFrames) > 0 {
+		g.frameIndex = g.layerFrames[0]
+	}
 }
 
 func (g *Game) selectFrame(index int) {
 	if index < 0 { index = 0 }
 	if index >= g.frameCount { index = g.frameCount - 1 }
 	g.renderFrame(index)
-	if g.player != nil {
-		g.player.Reset()
-		if index > 0 { _ = g.player.Advance(time.Duration(index) * defaultFrameDuration) }
-	}
 }
 
 func (g *Game) renderFrame(index int) {
 	if g.library == nil || g.frameCount == 0 { return }
 	if index < 0 { index = 0 }
 	if index >= g.frameCount { index = g.frameCount - 1 }
-	if len(g.layerFrames) == 0 { g.layerFrames = []int{index} }
-	g.layerFrames[0] = index
+	if g.multiPlayer != nil {
+		g.multiPlayer.Reset()
+		if index > 0 { _ = g.multiPlayer.Advance(time.Duration(index) * defaultFrameDuration) }
+		g.syncTrackFrames()
+	} else if len(g.layerFrames) > 0 {
+		g.layerFrames[0] = index
+	}
 	g.frameIndex = index
 	g.renderLayers()
 }
 
 func (g *Game) renderLayers() {
-	if g.library == nil || len(g.layerFrames) == 0 { return }
+	if len(g.layerFrames) == 0 { return }
 	layers := make([]render.Layer, 0, len(g.layerFrames))
 	var firstFrame wil.Frame
 	for i, frameIndex := range g.layerFrames {
-		frame, err := g.library.Frame(frameIndex, 0)
-		if err != nil { g.status = fmt.Sprintf("Layer %d frame %d decode failed: %v", i, frameIndex, err); return }
-		rgba, err := render.ToRGBA(frame, g.library.Palette, false)
+		libraryIndex := 0
+		if i < len(g.layerLibraries) { libraryIndex = g.layerLibraries[i] }
+		if libraryIndex < 0 || libraryIndex >= len(g.libraries) {
+			g.status = fmt.Sprintf("Layer %d has invalid library selection %d", i, libraryIndex)
+			return
+		}
+		lib := g.libraries[libraryIndex].Library
+		frameCount := g.libraryImageCount(libraryIndex)
+		if frameIndex < 0 || frameIndex >= frameCount {
+			g.status = fmt.Sprintf("Layer %d frame %d outside library %s", i, frameIndex, g.libraries[libraryIndex].Name)
+			return
+		}
+		frame, err := lib.Frame(frameIndex, 0)
+		if err != nil { g.status = fmt.Sprintf("Layer %d (%s) frame %d decode failed: %v", i, g.libraries[libraryIndex].Name, frameIndex, err); return }
+		rgba, err := render.ToRGBA(frame, lib.Palette, false)
 		if err != nil { g.status = fmt.Sprintf("Layer %d frame %d render failed: %v", i, frameIndex, err); return }
 		if i == 0 { firstFrame = frame }
 		layers = append(layers, render.Layer{Image: rgba, OffsetX: frame.OffsetX, OffsetY: frame.OffsetY})
@@ -173,23 +250,29 @@ func (g *Game) renderLayers() {
 	if err != nil { g.status = "Layer composition failed: " + err.Error(); return }
 	g.sprite = ebiten.NewImageFromImage(composed)
 	g.frameInfo = fmt.Sprintf("Frame %d/%d | Layers %d (active %d) | %dx%d | origin (%d,%d)", g.frameIndex, g.frameCount-1, len(g.layerFrames), g.activeLayer+1, firstFrame.Width, firstFrame.Height, origin.X, origin.Y)
-	g.status = "Composited indexed sprite layers"
+	g.status = fmt.Sprintf("%d libraries loaded | multi-track composite", len(g.libraries))
 }
 
 func (g *Game) handleLayerControlPress(x int) {
 	switch {
-	case x >= 12 && x < 12+controlW: // Add a new overlay layer.
+	case x >= 12 && x < 12+controlW: // Add an overlay using the active layer's library.
 		if len(g.layerFrames) < 8 {
+			sourceLibrary := 0
+			if g.activeLayer >= 0 && g.activeLayer < len(g.layerLibraries) { sourceLibrary = g.layerLibraries[g.activeLayer] }
 			g.layerFrames = append(g.layerFrames, 0)
+			g.layerLibraries = append(g.layerLibraries, sourceLibrary)
 			g.activeLayer = len(g.layerFrames)-1
+			g.rebuildMultiTrack()
 			g.renderLayers()
 		}
-	case x >= 70 && x < 70+controlW: // Keep the playback/base layer stable.
+	case x >= 70 && x < 70+controlW: // Remove the selected overlay layer.
 		if g.activeLayer == 0 {
 			g.status = "The base playback layer cannot be removed"
 		} else if g.activeLayer < len(g.layerFrames) {
 			g.layerFrames = append(g.layerFrames[:g.activeLayer], g.layerFrames[g.activeLayer+1:]...)
+			g.layerLibraries = append(g.layerLibraries[:g.activeLayer], g.layerLibraries[g.activeLayer+1:]...)
 			if g.activeLayer >= len(g.layerFrames) { g.activeLayer = len(g.layerFrames)-1 }
+			g.rebuildMultiTrack()
 			g.renderLayers()
 		}
 	case x >= 128 && x < 128+controlW: g.adjustLayerFrame(-1)
@@ -214,14 +297,14 @@ func (g *Game) adjustLayerFrame(delta int) {
 
 func (g *Game) resetPlayback() {
 	g.playing = false
-	if g.player != nil { g.player.Reset() }
+	if g.multiPlayer != nil { g.multiPlayer.Reset(); g.syncTrackFrames() }
 	g.selectFrame(0)
 }
 
 func (g *Game) toggleMode() {
 	if g.mode == animation.Loop { g.mode = animation.Once } else { g.mode = animation.Loop }
-	if g.clip != nil { g.player, _ = animation.NewPlayer(g.clip, g.mode) }
 	g.playing = false
+	g.rebuildMultiTrack()
 	g.selectFrame(0)
 }
 
@@ -231,7 +314,37 @@ func (g *Game) adjustSpeed(delta float64) {
 	if g.speed > 4 { g.speed = 4 }
 }
 
+func (g *Game) handleLibraryControlPress(x int) {
+	if g.activeLayer < 0 || g.activeLayer >= len(g.layerLibraries) || len(g.libraries) == 0 {
+		return
+	}
+	current := g.layerLibraries[g.activeLayer]
+	switch {
+	case x >= 12 && x < 12+controlW:
+		current--
+	case x >= 70 && x < 70+controlW:
+		current++
+	default:
+		return
+	}
+	if current < 0 { current = len(g.libraries)-1 }
+	if current >= len(g.libraries) { current = 0 }
+	g.layerLibraries[g.activeLayer] = current
+	g.layerFrames[g.activeLayer] = 0
+	if g.activeLayer == 0 {
+		g.library = g.libraries[current].Library
+		g.source = g.libraries[current].WILPath
+		g.frameCount = g.libraryImageCount(current)
+	}
+	g.rebuildMultiTrack()
+	g.renderLayers()
+}
+
 func (g *Game) handleControlPress(x, y int) {
+	if y >= libraryControlY && y < libraryControlY+controlH {
+		g.handleLibraryControlPress(x)
+		return
+	}
 	if y >= layerControlY && y < layerControlY+controlH {
 		g.handleLayerControlPress(x)
 		return
@@ -263,6 +376,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	for i, label := range labels { drawControl(screen, 12+i*58, controlY, label) }
 	layerLabels := []string{"ADD","DEL","IDX-","IDX+","LYR-","LYR+"}
 	for i, label := range layerLabels { drawControl(screen, 12+i*58, layerControlY, label) }
+	libraryLabels := []string{"LIB-","LIB+","","","",""}
+	for i, label := range libraryLabels { if label != "" { drawControl(screen, 12+i*58, libraryControlY, label) } }
 	if g.frameInfo != "" { ebitenutil.DebugPrintAt(screen, g.frameInfo, 12, 210) }
 	if g.sprite != nil {
 		bounds := g.sprite.Bounds()
