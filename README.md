@@ -18,35 +18,23 @@ Out of scope:
 - maps, networking, combat, login, NPCs, protocols, servers, and game saves
 
 ## Technology
-
 - Go 1.22+
 - Ebitengine v2.8.0
 
-## Run on desktop
-
+## Desktop
 ```sh
 go mod tidy
 go run .
 ```
+The preview scans `./assets/` for the first paired `.wil` and `.wix` files.
 
-The desktop preview scans `./assets/` for the first paired `.wil` and `.wix` files. The directory is intentionally ignored by Git.
+## Android resources
+The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map` and `Wav` directories are not read. Android storage permission and APK packaging are pending milestones.
 
-## Android resource location
-
-The Android application scans:
-
-```
-/storage/emulated/0/mir/Data/
-```
-
-The sibling `Map` and `Wav` directories are not read. Android storage permission handling and APK packaging remain separate milestones; the current preview implementation does not claim to produce an APK.
-
-## Verified format behavior
-
-- WIL and WIX header layouts are selected using the original Delphi `VerFlag == 0` legacy rule.
-- WIL embedded palette entries are read as 256 four-byte RGBQUAD values (B, G, R, reserved).
+## Format notes
+- WIL/WIX layout selection follows Delphi `VerFlag == 0`.
+- Embedded palette is 256 RGBQUAD entries (B, G, R, reserved).
 - WIX entries are signed 32-bit file offsets.
-- Indexed sprite pixels are expanded through the embedded palette; palette index zero is transparent.
-- Frame row stride can be specified explicitly. The packed `width * height` path matches the original Delphi `LoadAllData` read length. The DirectDraw row-padded path remains caller-selectable and must be verified against real assets before becoming a default.
-
-Standalone `.pal` file parsing is not implemented because its format has not yet been verified from the authoritative Delphi source.
+- Palette index zero is transparent.
+- Preview playback currently uses a configurable-in-code 100 ms/frame timing placeholder. This is not claimed to be the original per-animation timing.
+- Standalone `.pal` parsing remains unimplemented because its format is not verified from authoritative Delphi source.
