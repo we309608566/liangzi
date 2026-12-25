@@ -288,8 +288,12 @@ func (g *Game) adjustLayerFrame(delta int) {
 	if g.activeLayer < 0 || g.activeLayer >= len(g.layerFrames) { return }
 	g.playing = false
 	index := g.layerFrames[g.activeLayer] + delta
+	layerCount := g.frameCount
+	if g.activeLayer < len(g.layerLibraries) {
+		layerCount = g.libraryImageCount(g.layerLibraries[g.activeLayer])
+	}
 	if index < 0 { index = 0 }
-	if index >= g.frameCount { index = g.frameCount-1 }
+	if index >= layerCount { index = layerCount-1 }
 	if g.activeLayer == 0 { g.selectFrame(index); return }
 	g.layerFrames[g.activeLayer] = index
 	if g.multiPlayer != nil {
