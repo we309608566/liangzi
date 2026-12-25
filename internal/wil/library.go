@@ -60,8 +60,8 @@ func (l *Library) Frame(index int, rowStride int) (Frame, error) {
 		// Delphi's cached DirectDraw path reads WidthBytes(width) bytes per row
 		// (8-bit rows are DWORD-aligned). Its bulk-load path reads packed rows.
 		// Infer which layout this entry uses from the next absolute WIX offset.
-		headerSize := int64(12)
-		if l.Header.Legacy { headerSize = 8 }
+		headerSize := int64(8)
+		if l.Header.Legacy { headerSize = 12 }
 		if offset >= 0 && offset+headerSize <= int64(len(l.wilData)) {
 			start := int(offset)
 			width := int(int16(binary.LittleEndian.Uint16(l.wilData[start:start+2])))
