@@ -1,6 +1,7 @@
 package wil
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"testing"
@@ -111,4 +112,24 @@ func TestParseFrameRejectsBadOffsetsDimensionsAndTruncation(t *testing.T) {
 	if _, err := ParseFrame(data, 0, true, 1); !errors.Is(err, ErrInvalidFrame) {
 		t.Fatalf("invalid stride error = %v", err)
 	}
+}
+
+func TestDetectWilSignatureRestoresReader(t *testing.T) {
+    reader := bytes.NewReader([]byte("WILIpayload"))
+    signature, err := DetectWilSignature(reader)
+    if err != nil { t.Fatal(err) }
+    if signature != "WILI" { t.Fatalf("signature = %q", signature) }
+    pos, err := reader.Seek(0, 1)
+    if err != nil { t.Fatal(err) }
+    if pos != 0 { t.Fatalf("reader position = %d, want 0", pos) }
+}
+
+func TestDetectWilSignatureRejectsShortInput(t *testing.T) {
+    reader := bytes.NewReader([]byte("WI"))
+    if _, err := DetectWilSignature(reader); err == nil {
+        t.Fatal("expected short signature error")
+    }
+    pos, seekErr := reader.Seek(0, 1)
+    if seekErr != nil { t.Fatal(seekErr) }
+    if pos != 0 { t.Fatalf("reader position = %d, want 0", pos) }
 }
