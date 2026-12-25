@@ -150,16 +150,16 @@ class MainActivity : Activity() {
         ))
         addChineseControls(root, view)
         val permissionButton = TextView(this).apply {
-            text = "文件授权"
+            text = if (hasStorageAccess()) "文件权限：已开" else "文件权限：未开"
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
             setBackgroundColor(Color.rgb(65, 72, 82))
             isClickable = true
             isFocusable = true
             setOnClickListener {
                 if (hasStorageAccess()) {
-                    Toast.makeText(this@MainActivity, "已获得文件管理权限", Toast.LENGTH_SHORT).show()
+                    text = "文件权限：已开"\n                    Toast.makeText(this@MainActivity, "已获得文件管理权限", Toast.LENGTH_SHORT).show()
                 } else {
                     showAllFilesAccessDialog()
                 }
@@ -173,7 +173,7 @@ class MainActivity : Activity() {
     }
 
     private fun addChineseControls(root: FrameLayout, view: EbitenView) {
-        val playback = arrayOf("上一帧", "下一帧", "复位", "播放/暂停", "循环/单次", "速度+")
+        val playback = arrayOf("上一帧", "下一帧", "复位", "播放", "循环", "速度+")
         val layers = arrayOf("加层", "删层", "帧-", "帧+", "层-", "层+")
         addControlRow(root, view, playback, 122)
         addControlRow(root, view, layers, 166)
@@ -186,7 +186,7 @@ class MainActivity : Activity() {
                 text = label
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_PX, 9f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 8f)
                 includeFontPadding = false
                 setBackgroundColor(Color.rgb(65, 72, 82))
                 isClickable = true
