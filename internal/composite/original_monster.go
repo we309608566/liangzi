@@ -79,7 +79,7 @@ func MonsterOffset(appearance int) int {
  case 4: if pos==1{return 600}; return pos*360
  case 5: return pos*430
  case 6: return pos*440
- case 13: return map[int]int{0:0,1:360,2:440,3:550}[pos]
+ case 13: if v,ok:=map[int]int{0:0,1:360,2:440,3:550}[pos]; ok{return v}; return pos*360
  case 17: if pos==2{return 920}; return pos*350
  case 18: return map[int]int{0:0,1:520,2:950}[pos]
  case 19: return map[int]int{0:0,1:370,2:810,3:1250,4:1630,5:2010,6:2390}[pos]
