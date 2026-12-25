@@ -18,6 +18,9 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            // Produce an installable sideload/test APK without storing signing secrets.
+            // This uses Android's standard debug certificate, not a Play Store release key.
+            signingConfig signingConfigs.debug
         }
     }
 
