@@ -50,17 +50,12 @@ func ScanDirectory(dir string) ([]LibraryEntry, []string, error) {
 			diagnostics = append(diagnostics, fmt.Sprintf("%s: companion WIX not found", entry.Name()))
 			continue
 		}
-		wilData, readErr := os.ReadFile(wilPath)
-		if readErr != nil {
-			diagnostics = append(diagnostics, fmt.Sprintf("%s: read WIL: %v", entry.Name(), readErr))
-			continue
-		}
 		wixData, readErr := os.ReadFile(wixPath)
 		if readErr != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("%s: read WIX: %v", entry.Name(), readErr))
 			continue
 		}
-		library, openErr := Open(wilData, wixData)
+		library, openErr := OpenFile(wilPath, wixData)
 		if openErr != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("%s: invalid WIL/WIX pair: %v", entry.Name(), openErr))
 			continue
