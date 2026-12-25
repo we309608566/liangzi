@@ -11,7 +11,7 @@ In scope:
 - WIL sprite-frame decoding
 - embedded WIL RGBQUAD palette expansion
 - multi-library layer selection and composition
-- Delphi-original human composition (body + hair + weapon, including WORDER front/behind draw order)
+- Delphi-original human composition (body + hair + weapon + HumEffect / Effect overlay, including WORDER and direction-dependent draw order)
 - Delphi-original monster frame addressing (race action tables, appearance offsets, Mon/Dragon/Effect library groups)
 - full-catalog preview sweep: every available action and all eight directions, then discovered human equipment combinations or monster appearances
 - independently timed multi-track playback for character/effect/monster combinations
@@ -37,7 +37,7 @@ The Android application searches these resource roots in order: `/storage/emulat
 
 ## Original composite preview
 
-Use the on-screen `HUM` and `MON` selectors (or `H` / `G`) to enter the Delphi-original actor preview. Human frames are resolved from the original 600-frame action blocks and composed from the matching body, hair, and weapon WILs; weapon draw order follows the original `WORDER` table. Monster frames use the original race action table, appearance offset, and the matching `MonN`, `Dragon`, or `Effect` library.
+Use the on-screen `HUM` and `MON` selectors (or `H` / `G`) to enter the Delphi-original actor preview. Human frames are resolved from the original 600-frame action blocks and composed from the matching body, hair, weapon, and effect WILs. Weapon draw order follows the original `WORDER` table; wing/effect overlays use `HumEffect.wil` or the special `Effect.wil` branch and follow the original direction-dependent layer order. Monster frames use the original race action table, appearance offset, and the matching `MonN`, `Dragon`, or `Effect` library.
 
 Press Play (or Space) in Loop mode to sweep the available action set in order, all eight directions, and then the discovered equipment combinations / monster appearances. The sweep only advances through variants whose source WIL frames exist. Once mode plays only the currently selected action and stops at its final frame. Manual action, direction, frame, sex, dress, hair, weapon, race, and appearance controls remain available.
 
