@@ -30,7 +30,7 @@ go run .
 The preview scans the selected resource directory for every paired `.wil` and `.wix` file. It reports incomplete or invalid pairs and continues scanning other libraries. The Android resource directory takes precedence when present.
 
 ## Android resources
-The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map` and `Wav` directories are not read. On Android 11 and later, the launcher requests the system “All files access” permission before scanning this directory. APK packaging is available through the Android workflow.
+The Android application searches these resource roots in order: `/storage/emulated/0/mir/Data/`, `/storage/emulated/0/mir2/data/`, `/storage/emulated/0/Mir/Data/`, and `/sdcard/mir/Data/`. The sibling map and audio folders are not read. On Android 11 and later, the launcher requests the system “All files access” permission before scanning. The Android activity does not force landscape orientation and follows the device orientation. WIL libraries are cataloged from their header, palette, and WIX index; frame pixel data is read from the WIL file on demand to avoid retaining every complete library in memory.
 
 ## Format notes
 - WIL/WIX layout selection follows Delphi `VerFlag == 0`.
@@ -39,6 +39,7 @@ The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map`
 - Palette index zero is transparent.
 - The generic preview currently uses a configurable-in-code 100 ms/frame timing placeholder for each track. This is not claimed to be the original per-animation timing. Delphi-specific effect timing rules must be added only when verified from the original client source.
 - Standalone `.pal` parsing remains unimplemented because its format is not verified from authoritative Delphi source.
+- Files beginning with the `WILI` signature are detected and reported as a separate unsupported variant. Their header/index layout must be verified before decoding; they are not silently treated as standard WIL.
 
 
 ## Android APK
