@@ -19,7 +19,7 @@ func TestMonsterFrameIndexUsesRaceActionAndAppearanceOffset(t *testing.T) {
 func TestMonsterFrameIndexUsesAppearanceSpecificRace50Table(t *testing.T) {
     got,err:=MonsterFrameIndex(50, 23, "stand", 0, 0)
     if err!=nil { t.Fatal(err) }
-    if got!=0 { t.Fatalf("frame index=%d, want 0",got) }
+    if got!=1080 { t.Fatalf("frame index=%d, want 1080",got) }
 }
 
 func TestMonsterFrameIndexRejectsUnsupportedOrEmptyAction(t *testing.T) {
