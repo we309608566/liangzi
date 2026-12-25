@@ -182,9 +182,67 @@ func (g *Game) adjustOriginalFrame(delta int) {
     g.renderOriginalPreview()
 }
 
+// nextHumanVariant returns the next source-backed value for one original
+// equipment selector. wrapped is true when the scan crossed the end.
+func (g *Game) nextHumanVariant(selector, current int) (next int, changed, wrapped bool) {
+    limit := 255
+    if selector == 0 { limit = 1 }
+    for step := 1; step <= limit+1; step++ {
+        candidate := (current + step) % (limit + 1)
+        if !g.humanVariantAvailable(selector, candidate) { continue }
+        return candidate, candidate != current, candidate <= current
+    }
+    return current, false, false
+}
+
+// advanceHumanVariantSweep walks the actual combinations present in the
+// scanned WIL set. Dress is the fastest-changing selector, followed by hair,
+// weapon and sex, matching an odometer rather than inventing missing assets.
+func (g *Game) advanceHumanVariantSweep() {
+    values := []*int{&g.humanDress, &g.humanHair, &g.humanWeapon, &g.humanSex}
+    selectors := []int{1, 2, 3, 0}
+    for i, selector := range selectors {
+        next, changed, wrapped := g.nextHumanVariant(selector, *values[i])
+        if changed { *values[i] = next }
+        if changed && !wrapped { return }
+    }
+}
+
+// advanceOriginalSequence visits every action in the current action table,
+// all eight directions, then advances to the next available appearance or
+// human equipment combination. Every displayed frame still goes through the
+// Delphi-derived frame resolver and layer compositor.
+func (g *Game) advanceOriginalSequence() {
+    names := g.originalActionNames()
+    if len(names) == 0 { return }
+    g.previewFrame = 0
+    if g.previewActionIndex+1 < len(names) {
+        g.previewActionIndex++
+        g.renderOriginalPreview()
+        return
+    }
+    g.previewActionIndex = 0
+    g.previewDirection++
+    if g.previewDirection < 8 {
+        g.renderOriginalPreview()
+        return
+    }
+    g.previewDirection = 0
+    if g.previewMode == previewHuman {
+        g.advanceHumanVariantSweep()
+    } else if g.previewMode == previewMonster {
+        if !g.stepMonsterAppearance(1) {
+            g.status = "No additional original monster appearance found; restarting catalog"
+            g.monsterAppearance = 0
+            _ = g.stepMonsterAppearance(1)
+        }
+    }
+    g.renderOriginalPreview()
+}
+
 func (g *Game) advanceOriginalPreview(delta time.Duration) {
     count, frameDuration, err := g.originalFrameSpec()
-    if err != nil || count <= 1 { return }
+    if err != nil || count <= 0 { return }
     if frameDuration <= 0 { frameDuration = defaultFrameDuration }
     g.previewElapsed += time.Duration(float64(delta) * g.speed)
     advanced := false
@@ -198,7 +256,7 @@ func (g *Game) advanceOriginalPreview(delta time.Duration) {
                 g.playing = false
                 break
             }
-            g.previewFrame = 0
+            g.advanceOriginalSequence()
         }
     }
     if advanced { g.renderOriginalPreview() }
