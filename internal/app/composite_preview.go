@@ -199,7 +199,7 @@ func (g *Game) nextHumanVariant(selector, current int) (next int, changed, wrapp
 
 // advanceHumanVariantSweep walks the actual combinations present in the
 // scanned WIL set. Dress is the fastest-changing selector, followed by hair,
-// weapon and sex, matching an odometer rather than inventing missing assets.
+// weapon, effects and sex, matching an odometer rather than inventing missing assets.
 func (g *Game) firstHumanVariant(selector int) int {
     for candidate := 0; candidate <= 255; candidate++ {
         if g.humanVariantAvailable(selector, candidate) { return candidate }
@@ -250,11 +250,7 @@ func (g *Game) advanceOriginalSequence() {
     if g.previewMode == previewHuman {
         g.advanceHumanVariantSweep()
     } else if g.previewMode == previewMonster {
-        if !g.stepMonsterAppearance(1) {
-            g.status = "No additional original monster appearance found; restarting catalog"
-            g.monsterAppearance = 0
-            _ = g.stepMonsterAppearance(1)
-        }
+        g.advanceMonsterCatalog()
     }
     g.renderOriginalPreview()
 }
@@ -352,11 +348,12 @@ func (g *Game) stepMonsterAppearance(delta int) bool {
     for value:=900; value<=903; value++ { candidates=append(candidates,value) }
     current := -1
     for i,value := range candidates { if value==g.monsterAppearance { current=i; break } }
-    if current < 0 { current=0 }
+    if current < 0 { current=len(candidates)-1 }
     for tries:=0; tries<len(candidates); tries++ {
         current = (current + delta) % len(candidates)
         if current < 0 { current += len(candidates) }
         candidate := candidates[current]
+        if candidate == g.monsterAppearance { continue }
         lib := g.findOriginalLibrary(composite.MonsterLibraryName(candidate), "Data")
         if lib == nil { continue }
         found := false
@@ -367,6 +364,22 @@ func (g *Game) stepMonsterAppearance(delta int) bool {
         if found { g.monsterAppearance = candidate; return true }
     }
     return false
+}
+
+// advanceMonsterCatalog moves through every source-backed appearance for the
+// current race, then advances through the original race/action table.
+func (g *Game) advanceMonsterCatalog() {
+    if g.stepMonsterAppearance(1) { return }
+    races := composite.KnownMonsterRaces()
+    current := 0
+    for i, race := range races { if race == g.monsterRace { current = i; break } }
+    for step:=1; step<=len(races); step++ {
+        g.monsterRace = races[(current+step)%len(races)]
+        g.monsterAppearance = -1
+        if g.stepMonsterAppearance(1) { return }
+    }
+    g.monsterAppearance = 0
+    g.status = "No source-backed monster appearance found in the scanned libraries"
 }
 
 func (g *Game) adjustOriginalVariant(delta int) {
