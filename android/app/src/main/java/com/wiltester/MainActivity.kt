@@ -132,7 +132,7 @@ class MainActivity : Activity() {
     }
 
     private fun addChineseControls(root: FrameLayout, view: EbitenView) {
-        val playback = arrayOf("上一帧", "下一帧", "复位", "播放", "循环", "速度+")
+        val playback = arrayOf("上一帧", "下一帧", "复位", "播放/暂停", "循环/单次", "速度+")
         val layers = arrayOf("加层", "删层", "帧-", "帧+", "层-", "层+")
         addControlRow(root, view, playback, 122)
         addControlRow(root, view, layers, 166)
@@ -162,11 +162,14 @@ class MainActivity : Activity() {
     private fun dispatchGameTap(view: EbitenView, x: Float, y: Float) {
         val downTime = android.os.SystemClock.uptimeMillis()
         val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0)
-        val up = MotionEvent.obtain(downTime, downTime + 40, MotionEvent.ACTION_UP, x, y, 0)
         view.dispatchTouchEvent(down)
-        view.dispatchTouchEvent(up)
         down.recycle()
-        up.recycle()
+        view.postDelayed({
+            val upTime = android.os.SystemClock.uptimeMillis()
+            val up = MotionEvent.obtain(downTime, upTime, MotionEvent.ACTION_UP, x, y, 0)
+            view.dispatchTouchEvent(up)
+            up.recycle()
+        }, 80L)
     }
 
     override fun onPause() {
