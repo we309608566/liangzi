@@ -7,6 +7,7 @@ import (
     "time"
 
     "github.com/hajimehoshi/ebiten/v2"
+    "github.com/we309608566/liangzi/internal/animation"
     "github.com/we309608566/liangzi/internal/composite"
     "github.com/we309608566/liangzi/internal/wil"
 )
@@ -248,4 +249,27 @@ func (g *Game) adjustOriginalVariant(delta int) {
     g.previewActionIndex = 0
     g.previewElapsed = 0
     g.renderOriginalPreview()
+}
+
+func (g *Game) handleOriginalTopControl(x int) {
+    switch {
+    case x >= 12 && x < 70: g.setOriginalPreviewMode(previewRaw)
+    case x >= 70 && x < 128: g.setOriginalPreviewMode(previewHuman)
+    case x >= 128 && x < 186: g.setOriginalPreviewMode(previewMonster)
+    case x >= 186 && x < 244: if g.previewMode != previewRaw { g.adjustOriginalAction(-1) }
+    case x >= 244 && x < 302: if g.previewMode != previewRaw { g.adjustOriginalAction(1) }
+    case x >= 302 && x < 360: if g.previewMode != previewRaw { g.adjustOriginalDirection(1) }
+    }
+}
+
+func (g *Game) handleOriginalBottomControl(x int) {
+    if g.previewMode == previewRaw { return }
+    switch {
+    case x >= 12 && x < 70: g.adjustOriginalSelector(-1)
+    case x >= 70 && x < 128: g.adjustOriginalSelector(1)
+    case x >= 128 && x < 186: g.adjustOriginalVariant(-1)
+    case x >= 186 && x < 244: g.adjustOriginalVariant(1)
+    case x >= 244 && x < 302: g.adjustOriginalFrame(-1)
+    case x >= 302 && x < 360: g.adjustOriginalFrame(1)
+    }
 }
