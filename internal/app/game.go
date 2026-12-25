@@ -184,8 +184,10 @@ func (g *Game) handleLayerControlPress(x int) {
 			g.activeLayer = len(g.layerFrames)-1
 			g.renderLayers()
 		}
-	case x >= 70 && x < 70+controlW: // Remove selected layer.
-		if len(g.layerFrames) > 1 {
+	case x >= 70 && x < 70+controlW: // Keep the playback/base layer stable.
+		if g.activeLayer == 0 {
+			g.status = "The base playback layer cannot be removed"
+		} else if g.activeLayer < len(g.layerFrames) {
 			g.layerFrames = append(g.layerFrames[:g.activeLayer], g.layerFrames[g.activeLayer+1:]...)
 			if g.activeLayer >= len(g.layerFrames) { g.activeLayer = len(g.layerFrames)-1 }
 			g.renderLayers()
