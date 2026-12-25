@@ -105,3 +105,27 @@ func TestMultiTrackSeekChangesOnlySelectedLayer(t *testing.T) {
 		t.Fatalf("seek should affect only selected track, got %+v", got)
 	}
 }
+
+func TestMultiTrackSetSpeedChangesOnlySelectedTrack(t *testing.T) {
+	clip := makeTrackClip(t, 4, 100*time.Millisecond)
+	player, err := NewMultiTrackPlayer([]TrackSpec{
+		{Clip: clip, Mode: Loop, Speed: 1},
+		{Clip: clip, Mode: Loop, Speed: 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := player.SetSpeed(1, 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := player.Advance(100 * time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	got := player.Current()
+	if got[0].SpriteIndex != 1 || got[1].SpriteIndex != 2 {
+		t.Fatalf("per-track speed mismatch: %+v", got)
+	}
+	if err := player.SetSpeed(0, 0); err == nil {
+		t.Fatal("zero speed must be rejected")
+	}
+}
