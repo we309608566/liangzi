@@ -80,6 +80,7 @@ func (g *Game) Update() error {
 	if inpututil.IsKeyJustPressed(ebiten.KeyHome) { g.resetPlayback() }
 	if inpututil.IsKeyJustPressed(ebiten.KeySpace) { g.playing = !g.playing }
 	if inpututil.IsKeyJustPressed(ebiten.KeyM) { g.toggleMode() }
+	if inpututil.IsKeyJustPressed(ebiten.KeyR) { g.reloadLibraries() }
 	if inpututil.IsKeyJustPressed(ebiten.KeyEqual) || inpututil.IsKeyJustPressed(ebiten.KeyKPAdd) { g.adjustSpeed(0.25) }
 	if inpututil.IsKeyJustPressed(ebiten.KeyMinus) || inpututil.IsKeyJustPressed(ebiten.KeyKPSubtract) { g.adjustSpeed(-0.25) }
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
@@ -111,6 +112,10 @@ func (g *Game) loadFirstLibrary() {
 		androidDataDir,
 		"/storage/emulated/0/mir2/data",
 		"/storage/emulated/0/Mir/Data",
+		"/storage/emulated/0/Mir2/Data",
+		"/storage/emulated/0/Mir2/data",
+		"/storage/emulated/0/mir2/Data",
+		"/storage/emulated/0/Mir2",
 		"/sdcard/mir/Data",
 		desktopAssetDir,
 	}
@@ -136,15 +141,36 @@ func (g *Game) loadFirstLibrary() {
 		g.rebuildMultiTrack()
 		g.selectFrame(0)
 		if len(scanNotes) > 0 {
-			g.status = fmt.Sprintf("Loaded %d libraries; %d skipped", len(found), len(scanNotes))
+			g.status = fmt.Sprintf("Loaded %d libraries from %s (%d scan notes)", len(found), dir, len(scanNotes))
+		} else {
+			g.status = fmt.Sprintf("Loaded %d libraries from %s", len(found), dir)
 		}
 		return
 	}
 	if len(scanNotes) > 0 {
 		g.status = "No valid WIL/WIX library. " + strings.Join(scanNotes, " | ")
 	} else {
-		g.status = "No WIL/WIX pair found in ./assets/ or /storage/emulated/0/mir/Data/."
+		g.status = "No WIL/WIX pair found. Expected paired .wil + .wix files in /storage/emulated/0/mir/Data or /storage/emulated/0/mir2/data."
 	}
+}
+
+func (g *Game) reloadLibraries() {
+	g.loaded = true
+	g.libraries = nil
+	g.library = nil
+	g.source = ""
+	g.sprite = nil
+	g.frameInfo = ""
+	g.frameCount = 0
+	g.frameIndex = 0
+	g.layerFrames = []int{0}
+	g.layerLibraries = []int{0}
+	g.layerStarts = []int{0}
+	g.layerEnds = []int{0}
+	g.multiPlayer = nil
+	g.playing = false
+	g.status = "Rescanning WIL/WIX folders..."
+	g.loadFirstLibrary()
 }
 
 func (g *Game) libraryImageCount(index int) int {
@@ -457,6 +483,10 @@ func (g *Game) handleLibraryControlPress(x int) {
 }
 
 func (g *Game) handleControlPress(x, y int) {
+	if y >= 12 && y < 50 && x >= 12 && x < 112 {
+		g.reloadLibraries()
+		return
+	}
 	if y >= libraryControlY && y < libraryControlY+controlH {
 		g.handleLibraryControlPress(x)
 		return
@@ -486,7 +516,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	width := screen.Bounds().Dx()
 	ebitenutil.DebugPrintAt(screen, "wiltester", 12, 20)
 	ebitenutil.DebugPrintAt(screen, "WIX / WIL sprite preview", 12, 44)
-	ebitenutil.DebugPrintAt(screen, g.status, 12, 76)
+	for i, line := range wrapStatus(g.status, maxInt(24, (width-24)/6)) {
+		if i >= 3 { break }
+		ebitenutil.DebugPrintAt(screen, line, 12, 76+i*14)
+	}
 	if g.source != "" { ebitenutil.DebugPrintAt(screen, filepath.Base(g.source), 12, 98) }
 	labels := []string{"PREV","NEXT","RESET",playLabel(g.playing),modeLabel(g.mode),fmt.Sprintf("%.2fx",g.speed)}
 	for i, label := range labels { drawControl(screen, 12+i*58, controlY, label) }
@@ -509,9 +542,27 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		op.GeoM.Translate(12, 238)
 		screen.DrawImage(g.sprite, op)
 	} else { ebitenutil.DebugPrintAt(screen, "Waiting for valid indexed sprite data...", 12, 238) }
-	ebitenutil.DebugPrintAt(screen, "Keys: arrows browse | Space play | M mode | +/- speed | Home reset", 12, 12)
+	ebitenutil.DebugPrintAt(screen, "Keys: arrows browse | R rescan | Space play | M mode", 12, 12)
+	drawControl(screen, 12, 12, "SCAN")
 	_ = width
 }
+
+func wrapStatus(value string, maxChars int) []string {
+	if maxChars < 12 { maxChars = 12 }
+	var lines []string
+	for _, part := range strings.Split(value, " | ") {
+		for len(part) > maxChars {
+			cut := maxChars
+			if index := strings.LastIndex(part[:maxChars], " "); index > 0 { cut = index }
+			lines = append(lines, part[:cut])
+			part = strings.TrimSpace(part[cut:])
+		}
+		if part != "" { lines = append(lines, part) }
+	}
+	return lines
+}
+
+func maxInt(a, b int) int { if a > b { return a }; return b }
 
 func playLabel(playing bool) string { if playing { return "PAUSE" }; return "PLAY" }
 func modeLabel(mode animation.PlaybackMode) string { if mode == animation.Once { return "ONCE" }; return "LOOP" }
