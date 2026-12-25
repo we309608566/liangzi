@@ -11,6 +11,7 @@ import (
 
 var (
 	ErrWIXMissing = errors.New("WIX index data is missing")
+	ErrUnsupportedWILVariant = errors.New("unsupported WIL variant: WILI signature requires a separate header decoder")
 	ErrImageIndexOutOfRange = errors.New("WIL image index out of range")
 	ErrWIXIndexIncomplete = errors.New("WIX index does not contain this image")
 	ErrNegativeImageOffset = errors.New("WIX contains a negative image offset")
@@ -29,6 +30,7 @@ type Library struct {
 // detection mirrors the original Delphi loader: VerFlag == 0 selects the
 // legacy header/frame layout and causes the WIX version field to be omitted.
 func Open(wilData, wixData []byte) (*Library, error) {
+	if len(wilData) >= 4 && string(wilData[:4]) == "WILI" { return nil, ErrUnsupportedWILVariant }
 	if len(wilData) < CurrentHeaderSize {
 		return nil, fmt.Errorf("%w: cannot inspect version flag", ErrHeaderTooShort)
 	}
@@ -61,8 +63,12 @@ func OpenFile(wilPath string, wixData []byte) (*Library, error) {
 		return nil, fmt.Errorf("%w: WIL file has only %d bytes", ErrHeaderTooShort, info.Size())
 	}
 	metadata := make([]byte, CurrentHeaderSize+PaletteSize)
-	if _, err := file.ReadAt(metadata, 0); err != nil {
+	if _, err := file.ReadAt(metadata[:CurrentHeaderSize], 0); err != nil {
 		return nil, fmt.Errorf("read WIL metadata: %w", err)
+	}
+	if string(metadata[:4]) == "WILI" { return nil, ErrUnsupportedWILVariant }
+	if _, err := file.ReadAt(metadata[CurrentHeaderSize:], CurrentHeaderSize); err != nil {
+		return nil, fmt.Errorf("read WIL palette: %w", err)
 	}
 	legacy := binary.LittleEndian.Uint32(metadata[56:60]) == 0
 	header, err := ParseHeader(metadata, legacy)
