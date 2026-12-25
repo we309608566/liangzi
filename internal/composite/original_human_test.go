@@ -24,8 +24,8 @@ func TestHumanLayersUse600FrameEquipmentBlocks(t *testing.T) {
 }
 
 func TestHumanLayersApplyWeaponOrderTable(t *testing.T) {
-    // Male walk action begins at frame 64; the original WORDER table marks it front-facing.
-    layers, err := HumanLayers(0, 1, 0, 2, 3600, "walk", 0, 0)
+    // The male walk direction-one frame is 72; the original WORDER table marks it front-facing.
+    layers, err := HumanLayers(0, 1, 0, 2, 3600, "walk", 1, 0)
     if err != nil { t.Fatal(err) }
     if len(layers) != 2 { t.Fatalf("got %d layers, want body and weapon", len(layers)) }
     if layers[0].Kind != Body || layers[1].Kind != Weapon {
