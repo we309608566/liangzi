@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-func testClip(t *testing.T, count int, duration time.Duration) *Clip {
+func makeTrackClip(t *testing.T, count int, duration time.Duration) *Clip {
 	t.Helper()
 	frames := make([]Frame, count)
 	for i := range frames {
@@ -19,8 +19,8 @@ func testClip(t *testing.T, count int, duration time.Duration) *Clip {
 }
 
 func TestMultiTrackPlayersAdvanceIndependently(t *testing.T) {
-	slow := testClip(t, 4, 100*time.Millisecond)
-	fast := testClip(t, 3, 100*time.Millisecond)
+	slow := makeTrackClip(t, 4, 100*time.Millisecond)
+	fast := makeTrackClip(t, 3, 100*time.Millisecond)
 	player, err := NewMultiTrackPlayer([]TrackSpec{
 		{Clip: slow, Mode: Loop, Speed: 1},
 		{Clip: fast, Mode: Loop, Speed: 2},
@@ -38,8 +38,8 @@ func TestMultiTrackPlayersAdvanceIndependently(t *testing.T) {
 }
 
 func TestMultiTrackOnceFinishesOnlyWhenEveryTrackFinishes(t *testing.T) {
-	short := testClip(t, 1, 100*time.Millisecond)
-	long := testClip(t, 3, 100*time.Millisecond)
+	short := makeTrackClip(t, 1, 100*time.Millisecond)
+	long := makeTrackClip(t, 3, 100*time.Millisecond)
 	player, err := NewMultiTrackPlayer([]TrackSpec{
 		{Clip: short, Mode: Once, Speed: 1},
 		{Clip: long, Mode: Once, Speed: 1},
@@ -62,7 +62,7 @@ func TestMultiTrackOnceFinishesOnlyWhenEveryTrackFinishes(t *testing.T) {
 }
 
 func TestMultiTrackRejectsInvalidSpeed(t *testing.T) {
-	clip := testClip(t, 1, time.Millisecond)
+	clip := makeTrackClip(t, 1, time.Millisecond)
 	for _, speed := range []float64{0, -1} {
 		if _, err := NewMultiTrackPlayer([]TrackSpec{{Clip: clip, Mode: Loop, Speed: speed}}); err == nil {
 			t.Fatalf("expected speed %v to be rejected", speed)
@@ -71,7 +71,7 @@ func TestMultiTrackRejectsInvalidSpeed(t *testing.T) {
 }
 
 func TestMultiTrackReset(t *testing.T) {
-	clip := testClip(t, 3, 10*time.Millisecond)
+	clip := makeTrackClip(t, 3, 10*time.Millisecond)
 	player, err := NewMultiTrackPlayer([]TrackSpec{{Clip: clip, Mode: Loop, Speed: 1}})
 	if err != nil {
 		t.Fatal(err)
