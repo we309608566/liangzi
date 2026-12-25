@@ -218,15 +218,21 @@ func (g *Game) syncTrackFrames() {
 }
 
 func (g *Game) selectFrame(index int) {
-	if index < 0 { index = 0 }
-	if index >= g.frameCount { index = g.frameCount - 1 }
+	start, end := 0, g.frameCount-1
+	if len(g.layerStarts) > 0 { start = g.layerStarts[0] }
+	if len(g.layerEnds) > 0 { end = g.layerEnds[0] }
+	if index < start { index = start }
+	if index > end { index = end }
 	g.renderFrame(index)
 }
 
 func (g *Game) renderFrame(index int) {
 	if g.library == nil || g.frameCount == 0 { return }
-	if index < 0 { index = 0 }
-	if index >= g.frameCount { index = g.frameCount - 1 }
+	start, end := 0, g.frameCount-1
+	if len(g.layerStarts) > 0 { start = g.layerStarts[0] }
+	if len(g.layerEnds) > 0 { end = g.layerEnds[0] }
+	if index < start { index = start }
+	if index > end { index = end }
 	if g.multiPlayer != nil {
 		if err := g.multiPlayer.SeekSprite(0, index); err != nil {
 			g.status = "Cannot seek base layer: " + err.Error()
@@ -331,8 +337,11 @@ func (g *Game) adjustLayerFrame(delta int) {
 	if g.activeLayer < len(g.layerLibraries) {
 		layerCount = g.libraryImageCount(g.layerLibraries[g.activeLayer])
 	}
-	if index < 0 { index = 0 }
-	if index >= layerCount { index = layerCount-1 }
+	start, end := 0, layerCount-1
+	if g.activeLayer < len(g.layerStarts) { start = g.layerStarts[g.activeLayer] }
+	if g.activeLayer < len(g.layerEnds) { end = g.layerEnds[g.activeLayer] }
+	if index < start { index = start }
+	if index > end { index = end }
 	if g.activeLayer == 0 { g.selectFrame(index); return }
 	g.layerFrames[g.activeLayer] = index
 	if g.multiPlayer != nil {
@@ -347,14 +356,18 @@ func (g *Game) adjustLayerFrame(delta int) {
 func (g *Game) resetPlayback() {
 	g.playing = false
 	if g.multiPlayer != nil { g.multiPlayer.Reset(); g.syncTrackFrames() }
-	g.selectFrame(0)
+	start := 0
+	if len(g.layerStarts) > 0 { start = g.layerStarts[0] }
+	g.selectFrame(start)
 }
 
 func (g *Game) toggleMode() {
 	if g.mode == animation.Loop { g.mode = animation.Once } else { g.mode = animation.Loop }
 	g.playing = false
 	g.rebuildMultiTrack()
-	g.selectFrame(0)
+	start := 0
+	if len(g.layerStarts) > 0 { start = g.layerStarts[0] }
+	g.selectFrame(start)
 }
 
 func (g *Game) adjustSpeed(delta float64) {
