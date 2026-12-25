@@ -357,7 +357,7 @@ func (g *Game) stepMonsterAppearance(delta int) bool {
         current = (current + delta) % len(candidates)
         if current < 0 { current += len(candidates) }
         candidate := candidates[current]
-        lib := g.findOriginalLibrary(composite.MonsterLibraryName(candidate), "")
+        lib := g.findOriginalLibrary(composite.MonsterLibraryName(candidate), "Data")
         if lib == nil { continue }
         found := false
         for _, action := range monsterPreviewActions {
