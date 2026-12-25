@@ -204,7 +204,6 @@ func (g *Game) reloadLibraries() {
 	g.sprite = nil
 	g.spriteOffsetX, g.spriteOffsetY = 0, 0
 	g.frameInfo = ""
-	g.spriteOffsetX, g.spriteOffsetY = 0, 0
 	g.previewMode = previewRaw
 	g.frameCount = 0
 	g.frameIndex = 0
