@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 )
 
 const (
@@ -119,4 +120,18 @@ func ParseFrame(data []byte, offset int64, legacy bool, rowStride int) (Frame, e
 	}
 	pixels := append([]byte(nil), data[int(pixelStart):int(pixelStart+pixelLength)]...)
 	return Frame{Width:width, Height:height, OffsetX:px, OffsetY:py, RowStride:rowStride, Pixels:pixels}, nil
+}
+
+// DetectWilSignature identifies a WIL container variant and restores the
+// reader position. WILI is a separate format and must never enter ParseFrame.
+func DetectWilSignature(reader io.ReadSeeker) (string, error) {
+    if _, err := reader.Seek(0, io.SeekStart); err != nil { return "", err }
+    sig := make([]byte, 4)
+    n, err := io.ReadFull(reader, sig)
+    if err != nil {
+        if _, seekErr := reader.Seek(0, io.SeekStart); seekErr != nil { return "", seekErr }
+        return "", fmt.Errorf("read WIL signature (%d/4 bytes): %w", n, err)
+    }
+    if _, err := reader.Seek(0, io.SeekStart); err != nil { return "", err }
+    return string(sig), nil
 }
