@@ -109,7 +109,7 @@ func (g *Game) loadFirstLibrary() {
 	}
 	var scanNotes []string
 	for _, dir := range dirs {
-		found, diagnostics, err := wil.ScanDirectory(dir)
+		found, diagnostics, err := wil.ScanTree(dir)
 		if err != nil {
 			scanNotes = append(scanNotes, fmt.Sprintf("%s: %v", dir, err))
 			continue
