@@ -14,9 +14,9 @@ func TestHumanLayersUse600FrameEquipmentBlocks(t *testing.T) {
     if len(layers) != 3 { t.Fatalf("got %d layers, want 3", len(layers)) }
     // Stand frame zero is WORDER=0 for male: weapon is behind body.
     want := []LayerFrame{
-        {Kind: Weapon, Index: 1800, DrawOrder: 0},
-        {Kind: Body, Index: 1200, DrawOrder: 1},
-        {Kind: Hair, Index: 1200, DrawOrder: 2},
+        {Kind: Weapon, FileIndex: 1, Index: 1800, DrawOrder: 0},
+        {Kind: Body, FileIndex: 1, Index: 1200, DrawOrder: 1},
+        {Kind: Hair, FileIndex: -1, Index: 1200, DrawOrder: 2},
     }
     for i := range want {
         if layers[i] != want[i] { t.Fatalf("layer %d = %+v, want %+v", i, layers[i], want[i]) }
@@ -37,4 +37,16 @@ func TestHumanFrameRejectsInvalidActionCoordinates(t *testing.T) {
     if _, err := HumanFrame("unknown", 0, 0); err == nil { t.Fatal("expected unknown action error") }
     if _, err := HumanFrame("stand", 8, 0); err == nil { t.Fatal("expected direction error") }
     if _, err := HumanFrame("stand", 0, 4); err == nil { t.Fatal("expected ordinal error") }
+}
+
+func TestHumanLayersSelectExternalWILByOriginalFileIndex(t *testing.T) {
+    layers, err := HumanLayers(1, 101, 1, 201, 3600, "stand", 0, 0)
+    if err != nil { t.Fatal(err) }
+    var body, hair, weapon LayerFrame
+    for _, layer := range layers {
+        switch layer.Kind { case Body: body=layer; case Hair: hair=layer; case Weapon: weapon=layer }
+    }
+    if body.FileIndex!=50 || body.Index!=600 { t.Fatalf("external body ref=%+v, want file 50 frame 600",body) }
+    if weapon.FileIndex!=100 || weapon.Index!=600 { t.Fatalf("external weapon ref=%+v, want file 100 frame 600",weapon) }
+    if hair.FileIndex!=-1 || hair.Index!=1800 { t.Fatalf("hair ref=%+v, want global hair frame 1800",hair) }
 }
