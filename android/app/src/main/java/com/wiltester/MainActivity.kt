@@ -126,7 +126,7 @@ class MainActivity : Activity() {
         if (openedStorageSettings) {
             openedStorageSettings = false
             if (hasStorageAccess()) {
-                permissionStatusView?.text = "文件权限：已开"
+                permissionStatusView?.text = "已授权"
                 createGameView()
                 Toast.makeText(this, "文件访问权限已开启", Toast.LENGTH_SHORT).show()
             } else {
@@ -152,10 +152,10 @@ class MainActivity : Activity() {
         ))
         addChineseControls(root, view)
         permissionStatusView = TextView(this).apply {
-            text = if (hasStorageAccess()) "文件权限：已开" else "文件权限：未开"
+            text = if (hasStorageAccess()) "已授权" else "文件授权"
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 5f)
             setBackgroundColor(Color.rgb(65, 72, 82))
             isClickable = true
             isFocusable = true
@@ -189,7 +189,7 @@ class MainActivity : Activity() {
                 text = label
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 8f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 5f)
                 includeFontPadding = false
                 setBackgroundColor(Color.rgb(65, 72, 82))
                 isClickable = true
