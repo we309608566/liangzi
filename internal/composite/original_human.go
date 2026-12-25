@@ -42,6 +42,7 @@ var HumanActions = map[string]Action{
     "sit_down": {456,2,0,300},
     "struck": {472,3,5,70},
     "die": {536,4,4,120},
+    "death_pose": {539,1,7,0},
 }
 
 type LayerKind string
