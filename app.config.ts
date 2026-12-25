@@ -16,9 +16,10 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
-    ["expo-build-properties", {
-      android: { buildArchs: ["armeabi-v7a", "arm64-v8a"], minSdkVersion: 24 }
-    }]
+    "expo-asset",
+    ["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }],
+    ["expo-splash-screen", { resizeMode: "contain", backgroundColor: "#07111F" }],
+    ["expo-build-properties", { android: { buildArchs: ["armeabi-v7a", "arm64-v8a"], minSdkVersion: 24 } }]
   ],
   experiments: { typedRoutes: true }
 };
