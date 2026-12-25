@@ -97,6 +97,8 @@ func (g *Game) renderOriginalPreview() {
         libs := composite.HumanLibraries{
             Hair: g.findOriginalLibrary(composite.HumanHairBaseFile, ""),
             HairImageCount: 0,
+            Wing: g.findOriginalLibrary(composite.HumanWingBaseFile, ""),
+            Effect: g.findOriginalLibrary(composite.HumanSpecialEffectBaseFile, ""),
             BodyVariants: make(map[int]*wil.Library),
             WeaponVariants: make(map[int]*wil.Library),
         }
@@ -111,8 +113,8 @@ func (g *Game) renderOriginalPreview() {
         } else {
             libs.WeaponBase = g.findOriginalLibrary(composite.HumanWeaponBaseFile, "")
         }
-        image, origin, refs, err := composite.DecodeHumanFrame(
-            libs, g.humanSex, g.humanDress, g.humanHair, g.humanWeapon,
+        image, origin, refs, err := composite.DecodeHumanFrameWithEffect(
+            libs, g.humanSex, g.humanDress, g.humanHair, g.humanWeapon, g.humanEffect, g.previewFrame,
             g.currentOriginalAction(), g.previewDirection, g.previewFrame,
         )
         if err != nil {
@@ -125,8 +127,8 @@ func (g *Game) renderOriginalPreview() {
         g.sprite = ebiten.NewImageFromImage(image)
         g.spriteOffsetX, g.spriteOffsetY = origin.X, origin.Y
         g.frameInfo = fmt.Sprintf(
-            "ORIGINAL HUMAN | sex %d dress %d hair %d weapon %d | %s dir %d frame %d | layers %d",
-            g.humanSex, g.humanDress, g.humanHair, g.humanWeapon,
+            "ORIGINAL HUMAN | sex %d dress %d hair %d weapon %d effect %d | %s dir %d frame %d | layers %d",
+            g.humanSex, g.humanDress, g.humanHair, g.humanWeapon, g.humanEffect,
             g.currentOriginalAction(), g.previewDirection, g.previewFrame, len(refs),
         )
         g.status = "Delphi human composition: Hum + Hair + Weapon with WORDER draw order"
@@ -283,7 +285,7 @@ func (g *Game) advanceOriginalPreview(delta time.Duration) {
 
 func (g *Game) adjustOriginalSelector(delta int) {
     if g.previewMode == previewHuman {
-        g.humanSelector = (g.humanSelector + delta) % 4
+        g.humanSelector = (g.humanSelector + delta) % 5
         if g.humanSelector < 0 { g.humanSelector += 4 }
     } else if g.previewMode == previewMonster {
         g.monsterSelector = (g.monsterSelector + delta) % 2
@@ -323,6 +325,10 @@ func (g *Game) humanVariantAvailable(selector, value int) bool {
             index = composite.HumanFrameCount*g.humanSex + frame
         }
         return lib != nil && index >= 0 && index < int(lib.Header.ImageCount)
+    case 4:
+        if value == 0 { return true }
+        if value == 50 { return g.findOriginalLibrary(composite.HumanSpecialEffectBaseFile, "") != nil }
+        return value >= 1 && value < 50 && g.findOriginalLibrary(composite.HumanWingBaseFile, "") != nil
     }
     return false
 }
@@ -358,10 +364,11 @@ func (g *Game) adjustOriginalVariant(delta int) {
         case 0:
             g.humanSex = (g.humanSex + delta) % 2
             if g.humanSex < 0 { g.humanSex += 2 }
-        case 1,2,3:
+        case 1,2,3,4:
             current := g.humanDress
             if g.humanSelector == 2 { current = g.humanHair }
             if g.humanSelector == 3 { current = g.humanWeapon }
+            if g.humanSelector == 4 { current = g.humanEffect }
             for tries:=0; tries<256; tries++ {
                 next := current + delta
                 if next < 0 { next = 255 }
@@ -370,6 +377,7 @@ func (g *Game) adjustOriginalVariant(delta int) {
                     if g.humanSelector == 1 { g.humanDress = next }
                     if g.humanSelector == 2 { g.humanHair = next }
                     if g.humanSelector == 3 { g.humanWeapon = next }
+                    if g.humanSelector == 4 { g.humanEffect = next }
                     break
                 }
                 current = next
