@@ -101,10 +101,10 @@ func MonsterOffset(appearance int) int {
 // WMon2..WMon28, WDragon, or WEffect.
 func MonsterLibraryName(appearance int) string {
  group:=appearance/10
- if group==80{return "WDragon"}
- if group==90{return "WEffect"}
- if group==0{return "WMon"}
- if group>=1 && group<=27{return fmt.Sprintf("WMon%d",group+1)}
+ if group==80{return "Dragon"}
+ if group==90{return "Effect"}
+ if group==0{return "Mon1"}
+ if group>=1 && group<=27{return fmt.Sprintf("Mon%d",group+1)}
  return ""
 }
 
