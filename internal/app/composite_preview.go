@@ -22,11 +22,11 @@ const (
 
 var humanPreviewActions = []string{
     "stand", "walk", "run", "rush_left", "rush_right", "war",
-    "hit", "heavy_hit", "big_hit", "spell", "sit_down", "struck", "die",
+    "hit", "heavy_hit", "big_hit", "spell", "sit_down", "struck", "die", "death_pose",
 }
 
 var monsterPreviewActions = []string{
-    "stand", "walk", "attack", "critical", "struck", "die", "death",
+    "stand", "walk", "attack", "critical", "struck", "die", "death", "death_pose",
 }
 
 func (g *Game) findOriginalLibrary(baseName, requiredFolder string) *wil.Library {
