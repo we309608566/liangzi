@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-: "${ANDROID_HOME:?ANDROID_HOME must point to the Android SDK}"
+: "\${ANDROID_HOME:?ANDROID_HOME must point to the Android SDK}"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 
 mkdir -p android/app/libs android/app/build/outputs/apk/release
@@ -26,4 +26,4 @@ ebitenmobile bind -target android -tags android -javapkg com.wiltester -o androi
 
 cd android
 gradle --no-daemon --stacktrace :app:assembleRelease
-printf '\\nAPK: %s\\n' "$ROOT/android/app/build/outputs/apk/release/app-release.apk"
+printf '\nAPK: %s\n' "$ROOT/android/app/build/outputs/apk/release/app-release.apk"
