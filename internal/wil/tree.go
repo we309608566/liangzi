@@ -12,18 +12,26 @@ import (
 // Results are sorted by relative WIL path for stable catalog ordering.
 func ScanTree(root string) ([]LibraryEntry, []string, error) {
 	var wilPaths []string
+	var diagnostics []string
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
-			return walkErr
+			if filepath.Clean(path) == filepath.Clean(root) {
+				return walkErr
+			}
+			diagnostics = append(diagnostics, path+": cannot scan: "+walkErr.Error())
+			if entry != nil && entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
 		}
-		if entry.IsDir() || !strings.EqualFold(filepath.Ext(path), ".wil") {
+		if entry == nil || entry.IsDir() || !strings.EqualFold(filepath.Ext(path), ".wil") {
 			return nil
 		}
 		wilPaths = append(wilPaths, path)
 		return nil
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, diagnostics, err
 	}
 	sort.Slice(wilPaths, func(i, j int) bool {
 		ri, _ := filepath.Rel(root, wilPaths[i])
@@ -32,7 +40,6 @@ func ScanTree(root string) ([]LibraryEntry, []string, error) {
 	})
 
 	var libraries []LibraryEntry
-	var diagnostics []string
 	for _, wilPath := range wilPaths {
 		base := wilPath[:len(wilPath)-len(filepath.Ext(wilPath))]
 		wixPath, found := findCompanionWIX(base)
