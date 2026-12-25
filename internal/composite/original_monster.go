@@ -140,6 +140,22 @@ func MonsterFrameIndex(race, appearance int, action string, direction, ordinal i
  return MonsterOffset(appearance)+a.Start+direction*(a.Frames+a.Skip)+ordinal,nil
 }
 
+// MonsterActionFits verifies that every frame in an action exists for all eight
+// directions in the selected WIL. A first-frame-only check can accept a partial
+// appearance and fail halfway through playback when a later direction is reached.
+func MonsterActionFits(race, appearance int, action string, imageCount int) bool {
+    if imageCount <= 0 { return false }
+    spec, err := MonsterActionSpec(race, appearance, action)
+    if err != nil || spec.Frames <= 0 { return false }
+    for direction := 0; direction < 8; direction++ {
+        for ordinal := 0; ordinal < spec.Frames; ordinal++ {
+            index, indexErr := MonsterFrameIndex(race, appearance, action, direction, ordinal)
+            if indexErr != nil || index < 0 || index >= imageCount { return false }
+        }
+    }
+    return true
+}
+
 // KnownMonsterRaces returns races with an explicit GetRaceByPM entry.
 func KnownMonsterRaces() []int {
  out:=make([]int,0,len(monsterRaceActions)+1)
