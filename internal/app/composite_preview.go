@@ -22,7 +22,7 @@ const (
 
 var humanPreviewActions = []string{
     "stand", "walk", "run", "rush_left", "rush_right", "war",
-    "hit", "heavy_hit", "big_hit", "spell", "sit_down", "struck", "die", "death_pose",
+    "hit", "heavy_hit", "big_hit", "fire_hit_ready", "spell", "sit_down", "struck", "die", "death_pose",
 }
 
 var monsterPreviewActions = []string{
