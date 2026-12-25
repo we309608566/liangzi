@@ -111,18 +111,24 @@ func MonsterLibraryName(appearance int) string {
 // MonsterFrameIndex resolves one original monster animation frame.
 // race selects GetRaceByPM's action table; appearance selects both image
 // library and GetOffset; direction/ordinal use the selected action's stride.
-func MonsterFrameIndex(race, appearance int, action string, direction, ordinal int) (int,error) {
+func MonsterActionSpec(race, appearance int, action string) (Action, error) {
  tableID,ok:=monsterRaceActions[race]
  if race==50 {
    tableID,ok=race50AppearanceActions[appearance]
    if !ok { tableID,ok=35,true }
  }
- if !ok { return 0,fmt.Errorf("unsupported original monster race %d",race) }
+ if !ok { return Action{},fmt.Errorf("unsupported original monster race %d",race) }
  table,ok:=monsterActions[tableID]
- if !ok { return 0,fmt.Errorf("missing original monster action table MA%d",tableID) }
+ if !ok { return Action{},fmt.Errorf("missing original monster action table MA%d",tableID) }
  a,ok:=table[action]
- if !ok { return 0,fmt.Errorf("unknown original monster action %q",action) }
- if a.Frames<=0 { return 0,fmt.Errorf("monster race %d action %s has no frames",race,action) }
+ if !ok { return Action{},fmt.Errorf("unknown original monster action %q",action) }
+ if a.Frames<=0 { return Action{},fmt.Errorf("monster race %d action %s has no frames",race,action) }
+ return a,nil
+}
+
+func MonsterFrameIndex(race, appearance int, action string, direction, ordinal int) (int,error) {
+ a,err:=MonsterActionSpec(race,appearance,action)
+ if err!=nil { return 0,err }
  if direction<0 || direction>7 { return 0,fmt.Errorf("direction %d outside 0..7",direction) }
  if ordinal<0 || ordinal>=a.Frames { return 0,fmt.Errorf("frame %d outside action frame count %d",ordinal,a.Frames) }
  return MonsterOffset(appearance)+a.Start+direction*(a.Frames+a.Skip)+ordinal,nil
