@@ -77,8 +77,7 @@ func (g *Game) Update() error {
 		x, y := ebiten.CursorPosition()
 		g.handleControlPress(x, y)
 	}
-	for _, id := range ebiten.TouchIDs() {
-		if inpututil.IsTouchJustPressed(id) {
+	for _, id := range inpututil.AppendJustPressedTouchIDs(nil) {
 			x, y := ebiten.TouchPosition(id)
 			g.handleControlPress(x, y)
 		}
