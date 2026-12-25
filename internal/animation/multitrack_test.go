@@ -106,6 +106,24 @@ func TestMultiTrackSeekChangesOnlySelectedLayer(t *testing.T) {
 	}
 }
 
+func TestMultiTrackSeekSpriteUsesSourceIndex(t *testing.T) {
+	clip, err := NewClip([]Frame{
+		{SpriteIndex: 12, Duration: 10 * time.Millisecond},
+		{SpriteIndex: 14, Duration: 10 * time.Millisecond},
+		{SpriteIndex: 18, Duration: 10 * time.Millisecond},
+	})
+	if err != nil { t.Fatal(err) }
+	player, err := NewMultiTrackPlayer([]TrackSpec{{Clip: clip, Mode: Loop, Speed: 1}})
+	if err != nil { t.Fatal(err) }
+	if err := player.SeekSprite(0, 18); err != nil { t.Fatal(err) }
+	if got := player.Current()[0].SpriteIndex; got != 18 {
+		t.Fatalf("source sprite index = %d, want 18", got)
+	}
+	if err := player.SeekSprite(0, 13); err == nil {
+		t.Fatal("missing source sprite index must be rejected")
+	}
+}
+
 func TestMultiTrackSetSpeedChangesOnlySelectedTrack(t *testing.T) {
 	clip := makeTrackClip(t, 4, 100*time.Millisecond)
 	player, err := NewMultiTrackPlayer([]TrackSpec{
