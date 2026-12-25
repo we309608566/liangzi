@@ -32,7 +32,7 @@ class QencryptStorageModule : Module() {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
       }
-      false
+      hasAccess()
     }
     AsyncFunction("primaryStorageRoot") { Environment.getExternalStorageDirectory().absolutePath }
     AsyncFunction("listDirectory") { path: String -> listDirectory(path) }
@@ -85,10 +85,15 @@ class QencryptStorageModule : Module() {
 
   private fun copyFile(source: File, target: File, overwrite: Boolean): Map<String, Any> {
     if (!source.isFile || !source.canRead()) throw Exception("Source file is not readable")
+    target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw Exception("Cannot create destination directory") }
     if (target.exists() && !overwrite) throw Exception("Target already exists")
-    target.parentFile?.mkdirs()
-    source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-    return entry(target)
+    val temp = File(target.parentFile, ".${target.name}.${System.nanoTime()}.partial")
+    try {
+      source.inputStream().buffered().use { input -> temp.outputStream().buffered().use { output -> input.copyTo(output) } }
+      if (target.exists() && !target.delete()) throw Exception("Cannot replace destination")
+      if (!temp.renameTo(target)) throw Exception("Cannot finalize copied file")
+      return entry(target)
+    } finally { if (temp.exists()) temp.delete() }
   }
 
   private fun listDirectory(path: String): List<Map<String, Any>> {
@@ -148,24 +153,26 @@ class QencryptStorageModule : Module() {
 
   private fun transform(sourcePath: String, directory: String, outputName: String, password: String, taskId: String): Map<String, Any> {
     if (password.isEmpty()) throw Exception("Password cannot be empty")
+    if (taskId.isBlank()) throw Exception("Task ID cannot be empty")
     val source = asFile(sourcePath)
     if (!source.isFile || !source.canRead()) throw Exception("Source file is not readable")
     val outDir = asFile(directory)
     if (!outDir.exists() && !outDir.mkdirs()) throw Exception("Cannot create output directory")
     val target = File(outDir, safeName(outputName))
     if (target.exists()) throw Exception("Target already exists")
+    val temp = File(outDir, ".${target.name}.${System.nanoTime()}.partial")
     val digest = MessageDigest.getInstance("SHA-256").digest(password.toByteArray(Charsets.UTF_8))
     var seed = 0L
     for (i in 0 until 8) seed = (seed shl 8) or (digest[i].toLong() and 0xffL)
     val random = Random(seed)
     val control = Control()
-    controls[taskId] = control
+    if (controls.putIfAbsent(taskId, control) != null) throw Exception("Duplicate task ID")
     val total = source.length()
     var processed = 0L
     val buffer = ByteArray(8192)
     try {
       FileInputStream(source).use { input ->
-        FileOutputStream(target).use { output ->
+        FileOutputStream(temp).use { output ->
           while (true) {
             if (control.stopped.get()) throw InterruptedException("Task stopped")
             while (control.paused.get() && !control.stopped.get()) Thread.sleep(100)
@@ -185,9 +192,11 @@ class QencryptStorageModule : Module() {
       if (total == 0L) {
         sendEvent("onTransformProgress", mapOf("taskId" to taskId, "progress" to 100.0, "processedBytes" to 0L, "totalBytes" to 0L))
       }
+      if (!temp.renameTo(target)) throw Exception("Cannot finalize transformed file")
       return entry(target)
     } catch (e: Exception) {
-      target.delete()
+      temp.delete()
+      if (e is InterruptedException) throw Exception("Task stopped")
       throw e
     } finally {
       controls.remove(taskId)
