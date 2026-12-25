@@ -440,6 +440,7 @@ func (g *Game) resetPlayback() {
 func (g *Game) toggleMode() {
 	if g.mode == animation.Loop { g.mode = animation.Once } else { g.mode = animation.Loop }
 	g.playing = false
+	if g.previewMode != previewRaw { g.previewFrame = 0; g.previewElapsed = 0; g.renderOriginalPreview(); return }
 	g.rebuildMultiTrack()
 	start := 0
 	if len(g.layerStarts) > 0 { start = g.layerStarts[0] }
