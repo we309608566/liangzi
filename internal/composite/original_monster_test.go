@@ -42,3 +42,17 @@ func TestMonsterDeathAndSkeletonUseOriginalSpecialDirectionStride(t *testing.T) 
     if err!=nil { t.Fatal(err) }
     if pose!=279 { t.Fatalf("static death pose frame=%d, want 279",pose) }
 }
+
+func TestMonsterActionFitsRequiresAllDirectionsAndFrames(t *testing.T) {
+    // MA9 walk uses 6 frames + 2 skipped frames per direction, beginning at 64.
+    // Its last displayed frame is 64 + 7*8 + 5 = 125.
+    if !MonsterActionFits(9, 0, "walk", 126) {
+        t.Fatal("complete MA9 walk should fit in 126 frames")
+    }
+    if MonsterActionFits(9, 0, "walk", 125) {
+        t.Fatal("partial MA9 walk must be rejected")
+    }
+    if MonsterActionFits(9, 0, "critical", 1000) {
+        t.Fatal("zero-frame action must be rejected")
+    }
+}
