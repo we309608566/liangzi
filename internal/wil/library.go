@@ -11,7 +11,7 @@ import (
 
 var (
 	ErrWIXMissing = errors.New("WIX index data is missing")
-	ErrUnsupportedWILVariant = errors.New("unsupported WIL variant: WILI signature requires a separate header decoder")
+	ErrUnsupportedWILVariant = errors.New("unsupported WILI format: detected signature WILI; a separate WILI parser is required")
 	ErrImageIndexOutOfRange = errors.New("WIL image index out of range")
 	ErrWIXIndexIncomplete = errors.New("WIX index does not contain this image")
 	ErrNegativeImageOffset = errors.New("WIX contains a negative image offset")
@@ -59,14 +59,22 @@ func OpenFile(wilPath string, wixData []byte) (*Library, error) {
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil { return nil, fmt.Errorf("stat WIL: %w", err) }
-	if info.Size() < LegacyHeaderSize+PaletteSize {
-		return nil, fmt.Errorf("%w: WIL file has only %d bytes", ErrHeaderTooShort, info.Size())
-	}
-	probe := make([]byte, CurrentHeaderSize)
-	if _, err := file.ReadAt(probe, 0); err != nil {
-		return nil, fmt.Errorf("read WIL header probe: %w", err)
-	}
-	if string(probe[:4]) == "WILI" { return nil, ErrUnsupportedWILVariant }
+    // Detect the container signature before applying any standard-WIL
+    // minimum-size or header assumptions. WILI must never fall through.
+    signature := make([]byte, 4)
+    if _, err := file.ReadAt(signature, 0); err != nil {
+        return nil, fmt.Errorf("%s: read WIL signature: %w", wilPath, err)
+    }
+    if string(signature) == "WILI" {
+        return nil, fmt.Errorf("%s: detected signature WILI: %w; needs a separate WILI parser, current standard WIL loader refuses to parse it", wilPath, ErrUnsupportedWILVariant)
+    }
+    if info.Size() < LegacyHeaderSize+PaletteSize {
+        return nil, fmt.Errorf("%s: %w: WIL file has only %d bytes", wilPath, ErrHeaderTooShort, info.Size())
+    }
+    probe := make([]byte, CurrentHeaderSize)
+    if _, err := file.ReadAt(probe, 0); err != nil {
+        return nil, fmt.Errorf("%s: read WIL header probe: %w", wilPath, err)
+    }
 	legacy := binary.LittleEndian.Uint32(probe[56:60]) == 0
 	headerSize := CurrentHeaderSize
 	if legacy { headerSize = LegacyHeaderSize }
@@ -88,7 +96,9 @@ func OpenFile(wilPath string, wixData []byte) (*Library, error) {
 	return &Library{Header:header, Palette:palette, Index:index, wilPath:wilPath, wilSize:info.Size()}, nil
 }
 
-// Frame decodes the indexed frame using a caller-selected row stride.
+// Frame decodes a standard WIL indexed frame using a caller-selected row stride.
+// WILI support, when implemented, must use a separate LoadWiliFrame path;
+// it must never share this standard LoadFrame/Frame decoding flow.
 // Use 0 for the packed width*height data layout used by Delphi LoadAllData.
 func (l *Library) Frame(index int, rowStride int) (Frame, error) {
 	if l == nil || index < 0 || int64(index) >= int64(l.Header.ImageCount) {
