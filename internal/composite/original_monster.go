@@ -120,6 +120,11 @@ func MonsterActionSpec(race, appearance int, action string) (Action, error) {
  if !ok { return Action{},fmt.Errorf("unsupported original monster race %d",race) }
  table,ok:=monsterActions[tableID]
  if !ok { return Action{},fmt.Errorf("missing original monster action table MA%d",tableID) }
+ if action == "death_pose" {
+   a,exists:=table["die"]
+   if !exists || a.Frames<=0 { return Action{},fmt.Errorf("monster race %d has no death pose",race) }
+   return Action{Start:a.Start+a.Frames-1,Frames:1,Skip:a.Frames+a.Skip-1,FrameMS:0},nil
+ }
  a,ok:=table[action]
  if !ok { return Action{},fmt.Errorf("unknown original monster action %q",action) }
  if a.Frames<=0 { return Action{},fmt.Errorf("monster race %d action %s has no frames",race,action) }
@@ -131,6 +136,7 @@ func MonsterFrameIndex(race, appearance int, action string, direction, ordinal i
  if err!=nil { return 0,err }
  if direction<0 || direction>7 { return 0,fmt.Errorf("direction %d outside 0..7",direction) }
  if ordinal<0 || ordinal>=a.Frames { return 0,fmt.Errorf("frame %d outside action frame count %d",ordinal,a.Frames) }
+ if action == "death" { return MonsterOffset(appearance)+a.Start+direction+ordinal,nil }
  return MonsterOffset(appearance)+a.Start+direction*(a.Frames+a.Skip)+ordinal,nil
 }
 
