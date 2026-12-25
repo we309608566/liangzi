@@ -33,3 +33,12 @@ func TestMonsterLibraryNamesFollowOriginalGroups(t *testing.T) {
         if got:=MonsterLibraryName(appearance); got!=want { t.Errorf("MonsterLibraryName(%d)=%q, want %q",appearance,got,want) }
     }
 }
+
+func TestMonsterDeathAndSkeletonUseOriginalSpecialDirectionStride(t *testing.T) {
+    death,err:=MonsterFrameIndex(42,10,"death",1,0)
+    if err!=nil { t.Fatal(err) }
+    if death!=341 { t.Fatalf("skeleton direction frame=%d, want 341",death) }
+    pose,err:=MonsterFrameIndex(42,10,"death_pose",1,0)
+    if err!=nil { t.Fatal(err) }
+    if pose!=279 { t.Fatalf("static death pose frame=%d, want 279",pose) }
+}
