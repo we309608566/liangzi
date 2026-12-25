@@ -1,22 +1,46 @@
-# 素材测试（MaterialTester）
+# wiltester
 
-Android 本地素材管理与加解密工具，基于 Expo SDK 57、React Native 0.86、TypeScript、Expo Router。
+Standalone Mir2 WIX/WIL/PAL asset inspection and animation test application.
 
-## 项目身份
-- 应用显示名称：素材测试
-- 英文名称：MaterialTester
-- Android applicationId：`com.we309608566.materialtester`
-- 当前版本：`0.1.0`
+## Project boundary
 
-## 目标功能
-- Android 共享存储素材浏览、扩展名筛选与搜索
-- 应用私有 data/video/pic 目录
-- 兼容原 Java/E4A 文件加解密格式
-- 大文件流式处理、任务进度、暂停、恢复与终止
-- 图片和视频预览、操作记录
+This repository root is the complete wiltester project. The application is independent: it does not import, execute, or consume source code or build outputs from MaterialTester, MonoGame, or another game project.
 
-## 当前状态
-本仓库已清除此前误建的项目文件和旧工作流，并重新建立 MaterialTester 的应用身份、Expo 配置及基础入口。原始源码包 `quantum-box-android-source.zip` 已在本次会话中可用，但尚未完整导入 GitHub；当前入口仅为恢复阶段基础界面，不代表上述功能已完成。
+In scope:
+- WIX index inspection
+- WIL sprite-frame decoding
+- PAL palette loading
+- multi-layer animation composition and playback
+- playback speed, loop/once mode, and reset
+- diagnostic logging
 
-## 构建验收
-完整源码导入后再恢复 CI / Android APK 工作流。APK 必须通过云端原生构建并验证安装后才会发布。
+Out of scope:
+- maps, networking, combat, login, NPCs, protocols, servers, and game saves
+
+## Technology
+
+- Go 1.22+
+- Ebitengine v2.8.0
+
+## Run on desktop
+
+```sh
+go mod tidy
+go run .
+```
+
+Desktop test assets are read from `./assets/`. Put only the WIX/WIL/PAL test files needed for the current inspection there; this directory is intentionally ignored by Git.
+
+## Android resource location
+
+The Android application is intended to read test assets from:
+
+```
+/storage/emulated/0/mir/Data/
+```
+
+The sibling `Map` and `Wav` directories are not read by this tool. Android storage permission and APK packaging are a separate implementation milestone; this initial commit is only the desktop application shell and does not claim to produce an APK.
+
+## Format correctness
+
+No binary layout, frame offset, palette rule, or animation sequence is guessed in this shell. WIX/WIL/PAL readers will be implemented against verified format evidence and covered by fixture-based tests before being connected to the renderer.
