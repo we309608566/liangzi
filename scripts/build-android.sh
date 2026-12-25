@@ -13,7 +13,7 @@ go install github.com/hajimehoshi/ebiten/v2/cmd/ebitenmobile@v2.8.0
 # module. Keep its bind generator package in this module graph so gobind can
 # resolve it when loading the generated Android binding package.
 go get github.com/ebitengine/gomobile/bind@v0.0.0-20240911145611-4856209ac325
-ebitenmobile bind -target android -javapkg com.wiltester -o android/app/libs/wiltester.aar ./mobile
+ebitenmobile bind -target android -tags android -javapkg com.wiltester -o android/app/libs/wiltester.aar ./mobile
 
 cd android
 gradle --no-daemon --stacktrace :app:assembleRelease
