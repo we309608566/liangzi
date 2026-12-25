@@ -9,9 +9,11 @@ import (
 )
 
 type HumanLibraries struct {
-    Body *wil.Library
+    BodyBase *wil.Library
+    BodyVariants map[int]*wil.Library // keyed by Delphi (dress-sex)/2
     Hair *wil.Library
-    Weapon *wil.Library
+    WeaponBase *wil.Library
+    WeaponVariants map[int]*wil.Library // keyed by Delphi (weapon-sex)/2
     HairImageCount int
 }
 
@@ -24,9 +26,11 @@ func DecodeHumanFrame(libs HumanLibraries, sex, dress, hair, weapon int, action 
     for _, ref := range refs {
         var lib *wil.Library
         switch ref.Kind {
-        case Body: lib = libs.Body
+        case Body:
+            if ref.FileIndex >= 50 { lib = libs.BodyVariants[ref.FileIndex] } else { lib = libs.BodyBase }
         case Hair: lib = libs.Hair
-        case Weapon: lib = libs.Weapon
+        case Weapon:
+            if ref.FileIndex >= 100 { lib = libs.WeaponVariants[ref.FileIndex] } else { lib = libs.WeaponBase }
         default: return nil, image.Point{}, nil, fmt.Errorf("unknown human layer %q", ref.Kind)
         }
         if lib == nil { return nil, image.Point{}, nil, fmt.Errorf("missing %s WIL library", ref.Kind) }
