@@ -11,10 +11,13 @@ import android.widget.FrameLayout
 import com.wiltester.mobile.EbitenView
 
 class MainActivity : Activity() {
+    private var awaitingStoragePermission = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+            awaitingStoragePermission = true
             val intent = Intent(
                 Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                 Uri.parse("package:$packageName")
@@ -27,5 +30,14 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(container)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (awaitingStoragePermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            Environment.isExternalStorageManager()) {
+            awaitingStoragePermission = false
+            recreate()
+        }
     }
 }

@@ -38,3 +38,26 @@ The Android application scans `/storage/emulated/0/mir/Data/`. The sibling `Map`
 - Palette index zero is transparent.
 - Preview playback currently uses a configurable-in-code 100 ms/frame timing placeholder. This is not claimed to be the original per-animation timing.
 - Standalone `.pal` parsing remains unimplemented because its format is not verified from authoritative Delphi source.
+
+
+## Android APK
+
+The Android host is under `android/`. It embeds the Ebitengine view generated from `mobile/`.
+
+On a machine with Go 1.22+, JDK 17, Android SDK/NDK, and Gradle 8.9 configured:
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+scripts/build-android.sh
+```
+
+The unsigned debug-purpose release APK is written to
+`android/app/build/outputs/apk/release/app-release-unsigned.apk`.
+It can be installed after enabling installation from the source app. It is not
+a Play Store-signed release. The `Android APK` GitHub Actions workflow builds
+the same artifact and retains it as a workflow artifact for 14 days.
+
+On Android 11 and later, the app asks the user to grant “All files access”
+so it can scan `/storage/emulated/0/mir/Data/`. Put matching `.wil` and
+`.wix` files in that directory. `Map` and `Wav` are not read.
