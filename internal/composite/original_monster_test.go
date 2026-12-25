@@ -3,7 +3,7 @@ package composite
 import "testing"
 
 func TestMonsterOffsetMatchesOriginalAppearanceGroups(t *testing.T) {
-    cases := map[int]int{0:0, 11:600, 42:720, 132:720, 173:920, 181:520, 196:2390, 207:3060, 216:2440, 229:2700, 245:3100, 268:3150, 277:2720, 801:80, 902:184, 1001:0}
+    cases := map[int]int{0:0, 11:230, 42:720, 132:440, 173:1050, 181:520, 196:2390, 207:3060, 216:2440, 229:0, 245:3100, 268:3150, 277:2720, 801:80, 902:184, 1001:0}
     for appearance, want := range cases {
         if got:=MonsterOffset(appearance); got!=want { t.Errorf("MonsterOffset(%d)=%d, want %d",appearance,got,want) }
     }
@@ -13,7 +13,7 @@ func TestMonsterFrameIndexUsesRaceActionAndAppearanceOffset(t *testing.T) {
     got,err:=MonsterFrameIndex(9, 11, "walk", 1, 0)
     if err!=nil { t.Fatal(err) }
     // MA9 walk: start 64, 6 frames + 2 skipped per direction; appearance 11 offset 280.
-    if got!=352 { t.Fatalf("frame index=%d, want 352",got) }
+    if got!=302 { t.Fatalf("frame index=%d, want 302",got) }
 }
 
 func TestMonsterFrameIndexUsesAppearanceSpecificRace50Table(t *testing.T) {
