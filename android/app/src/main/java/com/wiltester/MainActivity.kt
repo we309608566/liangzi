@@ -171,7 +171,7 @@ class MainActivity : Activity() {
         val permissionParams = FrameLayout.LayoutParams(92, 38, Gravity.TOP or Gravity.RIGHT)
         permissionParams.topMargin = 12
         permissionParams.rightMargin = 12
-        root.addView(permissionStatusView, permissionParams)
+        permissionStatusView?.let { root.addView(it, permissionParams) }
         setContentView(root)
     }
 
