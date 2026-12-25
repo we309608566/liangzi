@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-: "${ANDROID_HOME:?`ANDROID_HOME must point to the Android SDK`}"
+: "${ANDROID_HOME:?ANDROID_HOME must point to the Android SDK}"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 
 mkdir -p android/app/libs android/app/build/outputs/apk/release
