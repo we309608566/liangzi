@@ -59,18 +59,21 @@ func OpenFile(wilPath string, wixData []byte) (*Library, error) {
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil { return nil, fmt.Errorf("stat WIL: %w", err) }
-	if info.Size() < CurrentHeaderSize+PaletteSize {
+	if info.Size() < LegacyHeaderSize+PaletteSize {
 		return nil, fmt.Errorf("%w: WIL file has only %d bytes", ErrHeaderTooShort, info.Size())
 	}
-	metadata := make([]byte, CurrentHeaderSize+PaletteSize)
-	if _, err := file.ReadAt(metadata[:CurrentHeaderSize], 0); err != nil {
-		return nil, fmt.Errorf("read WIL metadata: %w", err)
+	probe := make([]byte, CurrentHeaderSize)
+	if _, err := file.ReadAt(probe, 0); err != nil {
+		return nil, fmt.Errorf("read WIL header probe: %w", err)
 	}
-	if string(metadata[:4]) == "WILI" { return nil, ErrUnsupportedWILVariant }
-	if _, err := file.ReadAt(metadata[CurrentHeaderSize:], CurrentHeaderSize); err != nil {
-		return nil, fmt.Errorf("read WIL palette: %w", err)
+	if string(probe[:4]) == "WILI" { return nil, ErrUnsupportedWILVariant }
+	legacy := binary.LittleEndian.Uint32(probe[56:60]) == 0
+	headerSize := CurrentHeaderSize
+	if legacy { headerSize = LegacyHeaderSize }
+	metadata := make([]byte, headerSize+PaletteSize)
+	if _, err := file.ReadAt(metadata, 0); err != nil {
+		return nil, fmt.Errorf("read WIL header and palette: %w", err)
 	}
-	legacy := binary.LittleEndian.Uint32(metadata[56:60]) == 0
 	header, err := ParseHeader(metadata, legacy)
 	if err != nil { return nil, err }
 	palette, err := ParseEmbeddedPalette(metadata, legacy)
