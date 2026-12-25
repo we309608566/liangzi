@@ -1,36 +1,172 @@
 package com.wiltester
 
+import android.Manifest
 import android.app.Activity
-import android.os.Bundle
+import android.app.AlertDialog
+import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.util.TypedValue
 import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
 import com.wiltester.mobile.EbitenView
 import go.Seq
 
 class MainActivity : Activity() {
     private var gameView: EbitenView? = null
+    private var container: FrameLayout? = null
+    private var permissionDialogVisible = false
+    private var openedStorageSettings = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-
-        // Ebitengine v2.8.0 requires the gomobile context to be set
-        // before constructing EbitenView.
         Seq.setContext(applicationContext)
+        ensureStorageAccess()
+    }
 
-        val view = EbitenView(this)
-        gameView = view
-        val container = FrameLayout(this)
-        container.addView(view, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
-        ))
-        setContentView(container)
+    private fun hasStorageAccess(): Boolean {
+        return if (Build.VERSION.SDK_INT >= 30) {
+            Environment.isExternalStorageManager()
+        } else {
+            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    private fun ensureStorageAccess() {
+        if (hasStorageAccess()) {
+            createGameView()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            showAllFilesAccessDialog()
+        } else {
+            val permissions = mutableListOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            if (Build.VERSION.SDK_INT <= 28) permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            requestPermissions(permissions.toTypedArray(), 4101)
+        }
+    }
+
+    private fun showAllFilesAccessDialog() {
+        if (permissionDialogVisible || isFinishing) return
+        permissionDialogVisible = true
+        AlertDialog.Builder(this)
+            .setTitle("需要文件访问权限")
+            .setMessage("wiltester 需要读取 /mir/Data/ 中的 WIL 和 WIX 素材文件。请在系统页面开启“允许访问所有文件”。")
+            .setPositiveButton("去授权") { _, _ ->
+                permissionDialogVisible = false
+                try {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    openedStorageSettings = true
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "无法打开授权页面，请到应用设置中开启文件访问权限", Toast.LENGTH_LONG).show()
+                    createGameView()
+                }
+            }
+            .setNegativeButton("暂不") { _, _ ->
+                permissionDialogVisible = false
+                createGameView()
+            }
+            .setOnCancelListener {
+                permissionDialogVisible = false
+                createGameView()
+            }
+            .show()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4101) {
+            if (hasStorageAccess()) {
+                createGameView()
+            } else {
+                Toast.makeText(this, "未获得文件读取权限，无法加载 WIL/WIX 素材", Toast.LENGTH_LONG).show()
+                createGameView()
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         gameView?.resumeGame()
+        if (openedStorageSettings) {
+            openedStorageSettings = false
+            if (hasStorageAccess()) {
+                createGameView()
+                Toast.makeText(this, "文件访问权限已开启", Toast.LENGTH_SHORT).show()
+            } else {
+                showAllFilesAccessDialog()
+            }
+        }
+    }
+
+    private fun createGameView() {
+        if (gameView != null || isFinishing) return
+        val view = EbitenView(this)
+        gameView = view
+        val root = FrameLayout(this)
+        container = root
+        root.addView(view, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        addChineseControls(root, view)
+        setContentView(root)
+    }
+
+    private fun addChineseControls(root: FrameLayout, view: EbitenView) {
+        val playback = arrayOf("上一帧", "下一帧", "复位", "播放", "循环", "速度+")
+        val layers = arrayOf("加层", "删层", "帧-", "帧+", "层-", "层+")
+        addControlRow(root, view, playback, 122)
+        addControlRow(root, view, layers, 166)
+    }
+
+    private fun addControlRow(root: FrameLayout, view: EbitenView, labels: Array<String>, top: Int) {
+        labels.forEachIndexed { index, label ->
+            val left = 12 + index * 58
+            val button = TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, 9f)
+                includeFontPadding = false
+                setBackgroundColor(Color.rgb(65, 72, 82))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { dispatchGameTap(view, left + 27f, top + 17f) }
+            }
+            val params = FrameLayout.LayoutParams(54, 34, Gravity.TOP or Gravity.LEFT)
+            params.leftMargin = left
+            params.topMargin = top
+            root.addView(button, params)
+        }
+    }
+
+    private fun dispatchGameTap(view: EbitenView, x: Float, y: Float) {
+        val downTime = android.os.SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0)
+        val up = MotionEvent.obtain(downTime, downTime + 40, MotionEvent.ACTION_UP, x, y, 0)
+        view.dispatchTouchEvent(down)
+        view.dispatchTouchEvent(up)
+        down.recycle()
+        up.recycle()
     }
 
     override fun onPause() {
@@ -40,6 +176,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         gameView = null
+        container = null
         super.onDestroy()
     }
 }
