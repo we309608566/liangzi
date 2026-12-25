@@ -186,6 +186,7 @@ class MainActivity : Activity() {
 
     private fun addControlRow(root: FrameLayout, view: EbitenView, labels: Array<String>, top: Int) {
         labels.forEachIndexed { index, label ->
+            if (label.isBlank()) return@forEachIndexed
             val left = 12 + index * 58
             val button = TextView(this).apply {
                 text = label
