@@ -7,6 +7,12 @@ import (
 )
 
 // TrackSpec describes one independently timed animation layer.
+var (
+	ErrInvalidTrack = fmt.Errorf("animation track index out of range")
+	ErrInvalidTrackFrame = fmt.Errorf("animation track frame index out of range")
+)
+
+// TrackSpec describes one independently timed animation layer.
 type TrackSpec struct {
 	Clip  *Clip
 	Mode  PlaybackMode
