@@ -40,6 +40,7 @@ const (
 
 type LayerFrame struct {
     Kind LayerKind
+    FileIndex int // Delphi external-library selector; -1 means the global/base WIL.
     Index int
     DrawOrder int
 }
@@ -62,8 +63,12 @@ func HumanLayers(sex, dress, hair, weapon, hairImageCount int, action string, di
     frame, err := HumanFrame(action, direction, ordinal)
     if err != nil { return nil, err }
     layers := make([]LayerFrame, 0, 3)
+    bodyFileIndex := (dress-sex)/2
     bodyIndex := HumanFrameCount*dress + frame
+    if bodyFileIndex >= 50 { bodyIndex = HumanFrameCount*sex + frame }
+    weaponFileIndex := (weapon-sex)/2
     weaponIndex := HumanFrameCount*weapon + frame
+    if weaponFileIndex >= 100 { weaponIndex = HumanFrameCount*sex + frame }
     hairCount := hairImageCount / HumanFrameCount / 2
     if hairCount < 1 { hairCount = 1 }
     if hair > hairCount-1 { hair = hairCount-1 }
@@ -74,14 +79,14 @@ func HumanLayers(sex, dress, hair, weapon, hairImageCount int, action string, di
     // WORDER is indexed by sex and the current human action frame.
     behind := WeaponBehind(sex, frame)
     if weapon >= 2 && behind {
-        layers = append(layers, LayerFrame{Kind: Weapon, Index: weaponIndex, DrawOrder: 0})
+        layers = append(layers, LayerFrame{Kind: Weapon, FileIndex: weaponFileIndex, Index: weaponIndex, DrawOrder: 0})
     }
-    layers = append(layers, LayerFrame{Kind: Body, Index: bodyIndex, DrawOrder: 1})
+    layers = append(layers, LayerFrame{Kind: Body, FileIndex: bodyFileIndex, Index: bodyIndex, DrawOrder: 1})
     if hairIndex >= 0 {
-        layers = append(layers, LayerFrame{Kind: Hair, Index: hairIndex, DrawOrder: 2})
+        layers = append(layers, LayerFrame{Kind: Hair, FileIndex: -1, Index: hairIndex, DrawOrder: 2})
     }
     if weapon >= 2 && !behind {
-        layers = append(layers, LayerFrame{Kind: Weapon, Index: weaponIndex, DrawOrder: 3})
+        layers = append(layers, LayerFrame{Kind: Weapon, FileIndex: weaponFileIndex, Index: weaponIndex, DrawOrder: 3})
     }
     return layers, nil
 }
