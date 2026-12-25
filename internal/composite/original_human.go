@@ -53,6 +53,8 @@ const (
     Hair LayerKind = "hair"
     Weapon LayerKind = "weapon"
     Wing LayerKind = "wing"
+    Effect LayerKind = "effect"
+    Wing LayerKind = "wing"
     SpecialEffect LayerKind = "special_effect"
 )
 
@@ -77,6 +79,13 @@ func HumanFrame(action string, direction, ordinal int) (int, error) {
 // hairImageCount is the image count of WHairImg.wil (the original global hair library).
 // The caller decodes each referenced frame and composites using its own px/py offsets.
 func HumanLayers(sex, dress, hair, weapon, hairImageCount int, action string, direction, ordinal int) ([]LayerFrame, error) {
+    return HumanLayersWithEffect(sex, dress, hair, weapon, 0, hairImageCount, action, direction, ordinal)
+}
+
+// HumanLayersWithEffect includes the original HumEffect / Effect overlay.
+// For directions 3..5 Delphi draws the wing behind the actor; for the other
+// directions it draws the overlay after the body, hair, and weapon.
+func HumanLayersWithEffect(sex, dress, hair, weapon, effect, hairImageCount int, action string, direction, ordinal int) ([]LayerFrame, error) {
     if sex < 0 || sex > 1 { return nil, fmt.Errorf("sex %d outside 0..1", sex) }
     frame, err := HumanFrame(action, direction, ordinal)
     if err != nil { return nil, err }
@@ -96,6 +105,16 @@ func HumanLayers(sex, dress, hair, weapon, hairImageCount int, action string, di
 
     // WORDER is indexed by sex and the current human action frame.
     behind := WeaponBehind(sex, frame)
+    wingBehind := direction >= 3 && direction <= 5
+    if effect > 0 && wingBehind {
+        if effect == 50 {
+            layers = append(layers, LayerFrame{Kind: Effect, FileIndex: -1, Index: 352 + ordinal%20, DrawOrder: 0})
+        } else {
+            effectIndex := (effect-1)*HumanFrameCount + frame
+            if frame < 64 { effectIndex = (effect-1)*HumanFrameCount + direction*8 + ordinal%8 }
+            layers = append(layers, LayerFrame{Kind: Wing, FileIndex: -1, Index: effectIndex, DrawOrder: 0})
+        }
+    }
     if weapon >= 2 && behind {
         layers = append(layers, LayerFrame{Kind: Weapon, FileIndex: weaponFileIndex, Index: weaponIndex, DrawOrder: 0})
     }
@@ -105,6 +124,15 @@ func HumanLayers(sex, dress, hair, weapon, hairImageCount int, action string, di
     }
     if weapon >= 2 && !behind {
         layers = append(layers, LayerFrame{Kind: Weapon, FileIndex: weaponFileIndex, Index: weaponIndex, DrawOrder: 3})
+    }
+    if effect > 0 && !wingBehind {
+        if effect == 50 {
+            layers = append(layers, LayerFrame{Kind: Effect, FileIndex: -1, Index: 352 + ordinal%20, DrawOrder: 4})
+        } else {
+            effectIndex := (effect-1)*HumanFrameCount + frame
+            if frame < 64 { effectIndex = (effect-1)*HumanFrameCount + direction*8 + ordinal%8 }
+            layers = append(layers, LayerFrame{Kind: Wing, FileIndex: -1, Index: effectIndex, DrawOrder: 4})
+        }
     }
     return layers, nil
 }
