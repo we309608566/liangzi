@@ -428,6 +428,8 @@ func (g *Game) handleLibraryControlPress(x int) {
 	if current >= len(g.libraries) { current = 0 }
 	g.layerLibraries[g.activeLayer] = current
 	g.layerFrames[g.activeLayer] = 0
+	if g.activeLayer < len(g.layerStarts) { g.layerStarts[g.activeLayer] = 0 }
+	if g.activeLayer < len(g.layerEnds) { g.layerEnds[g.activeLayer] = g.libraryImageCount(current)-1 }
 	if g.activeLayer == 0 {
 		g.library = g.libraries[current].Library
 		g.source = g.libraries[current].WILPath
