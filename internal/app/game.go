@@ -184,14 +184,13 @@ func (g *Game) loadFirstLibrary() {
 		g.layerEnds = []int{g.frameCount - 1}
 		g.rebuildMultiTrack()
 		g.selectFrame(firstFrame)
-		if !visible {
-			g.status = fmt.Sprintf("Libraries found, but no visible decoded pixels in the first %d frames of each library", 256)
-		}
 		if warning := firstWILIDiagnostic(scanNotes); warning != "" {
 			// Keep unsupported WILI visible even when other standard libraries
 			// loaded successfully; otherwise the scanner silently hides the reason
 			// Hum.wil was skipped.
 			g.status = warning
+		} else if !visible {
+			g.status = fmt.Sprintf("Libraries found, but no visible decoded pixels in the first %d frames of each library", 256)
 		} else if len(scanNotes) > 0 {
 			g.status = fmt.Sprintf("Loaded %d libraries across resource roots (%d scan notes)", len(g.libraries), len(scanNotes))
 		} else {
