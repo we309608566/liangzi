@@ -212,8 +212,10 @@ func (g *Game) renderFrame(index int) {
 	if index < 0 { index = 0 }
 	if index >= g.frameCount { index = g.frameCount - 1 }
 	if g.multiPlayer != nil {
-		g.multiPlayer.Reset()
-		if index > 0 { _ = g.multiPlayer.Advance(time.Duration(index) * defaultFrameDuration) }
+		if err := g.multiPlayer.Seek(0, index); err != nil {
+			g.status = "Cannot seek base layer: " + err.Error()
+			return
+		}
 		g.syncTrackFrames()
 	} else if len(g.layerFrames) > 0 {
 		g.layerFrames[0] = index
@@ -249,7 +251,17 @@ func (g *Game) renderLayers() {
 	composed, origin, err := render.Compose(layers)
 	if err != nil { g.status = "Layer composition failed: " + err.Error(); return }
 	g.sprite = ebiten.NewImageFromImage(composed)
-	g.frameInfo = fmt.Sprintf("Frame %d/%d | Layers %d (active %d) | %dx%d | origin (%d,%d)", g.frameIndex, g.frameCount-1, len(g.layerFrames), g.activeLayer+1, firstFrame.Width, firstFrame.Height, origin.X, origin.Y)
+	activeLibrary := 0
+	if g.activeLayer >= 0 && g.activeLayer < len(g.layerLibraries) { activeLibrary = g.layerLibraries[g.activeLayer] }
+	activeName := "unknown"
+	activeCount := 0
+	if activeLibrary >= 0 && activeLibrary < len(g.libraries) {
+		activeName = g.libraries[activeLibrary].Name
+		activeCount = g.libraryImageCount(activeLibrary)
+	}
+	activeFrame := 0
+	if g.activeLayer >= 0 && g.activeLayer < len(g.layerFrames) { activeFrame = g.layerFrames[g.activeLayer] }
+	g.frameInfo = fmt.Sprintf("LIB %d/%d %s | LAYER %d/%d | FRAME %d/%d | %dx%d | origin (%d,%d)", activeLibrary+1, len(g.libraries), activeName, g.activeLayer+1, len(g.layerFrames), activeFrame, activeCount-1, firstFrame.Width, firstFrame.Height, origin.X, origin.Y)
 	g.status = fmt.Sprintf("%d libraries loaded | multi-track composite", len(g.libraries))
 }
 
