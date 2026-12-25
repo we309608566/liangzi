@@ -84,6 +84,21 @@ func (m *MultiTrackPlayer) Seek(trackIndex, frameIndex int) error {
 	return nil
 }
 
+// SeekSprite selects a sprite by its source-library index. It maps the
+// source index to the selected track's timeline position.
+func (m *MultiTrackPlayer) SeekSprite(trackIndex, spriteIndex int) error {
+	if m == nil || trackIndex < 0 || trackIndex >= len(m.players) {
+		return ErrInvalidTrack
+	}
+	player := m.players[trackIndex]
+	for timelineIndex, frame := range player.clip.frames {
+		if frame.SpriteIndex == spriteIndex {
+			return m.Seek(trackIndex, timelineIndex)
+		}
+	}
+	return ErrInvalidTrackFrame
+}
+
 // SetSpeed changes one layer's speed multiplier without resetting its frame.
 func (m *MultiTrackPlayer) SetSpeed(trackIndex int, speed float64) error {
 	if m == nil || trackIndex < 0 || trackIndex >= len(m.players) {
