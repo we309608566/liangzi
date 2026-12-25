@@ -37,6 +37,7 @@ type Game struct {
 	library *wil.Library
 	libraries []wil.LibraryEntry
 	layerLibraries []int
+	layerSpeeds []float64
 	multiPlayer *animation.MultiTrackPlayer
 	frameIndex int
 	frameCount int
@@ -51,7 +52,7 @@ type Game struct {
 }
 
 func New() *Game {
-	return &Game{status: "Searching for a WIL/WIX pair...", speed: 1, mode: animation.Loop, layerFrames: []int{0}, layerLibraries: []int{0}, lastUpdate: time.Now()}
+	return &Game{status: "Searching for a WIL/WIX pair...", speed: 1, mode: animation.Loop, layerFrames: []int{0}, layerLibraries: []int{0}, layerSpeeds: []float64{1}, lastUpdate: time.Now()}
 }
 
 func (g *Game) Update() error {
@@ -173,7 +174,9 @@ func (g *Game) rebuildMultiTrack() {
 			g.status = "Cannot create layer timeline: " + err.Error()
 			return
 		}
-		specs = append(specs, animation.TrackSpec{Clip: clip, Mode: g.mode, Speed: 1})
+		speed := 1.0
+		if len(g.layerSpeeds) > len(specs) { speed = g.layerSpeeds[len(specs)] }
+		specs = append(specs, animation.TrackSpec{Clip: clip, Mode: g.mode, Speed: speed})
 	}
 	player, err := animation.NewMultiTrackPlayer(specs)
 	if err != nil {
@@ -261,7 +264,9 @@ func (g *Game) renderLayers() {
 	}
 	activeFrame := 0
 	if g.activeLayer >= 0 && g.activeLayer < len(g.layerFrames) { activeFrame = g.layerFrames[g.activeLayer] }
-	g.frameInfo = fmt.Sprintf("LIB %d/%d %s | LAYER %d/%d | FRAME %d/%d | %dx%d | origin (%d,%d)", activeLibrary+1, len(g.libraries), activeName, g.activeLayer+1, len(g.layerFrames), activeFrame, activeCount-1, firstFrame.Width, firstFrame.Height, origin.X, origin.Y)
+	activeSpeed := 1.0
+	if g.activeLayer >= 0 && g.activeLayer < len(g.layerSpeeds) { activeSpeed = g.layerSpeeds[g.activeLayer] }
+	g.frameInfo = fmt.Sprintf("LIB %d/%d %s | LAYER %d/%d | FRAME %d/%d | SPEED %.2fx | %dx%d | origin (%d,%d)", activeLibrary+1, len(g.libraries), activeName, g.activeLayer+1, len(g.layerFrames), activeFrame, activeCount-1, activeSpeed, firstFrame.Width, firstFrame.Height, origin.X, origin.Y)
 	g.status = fmt.Sprintf("%d libraries loaded | multi-track composite", len(g.libraries))
 }
 
@@ -273,6 +278,7 @@ func (g *Game) handleLayerControlPress(x int) {
 			if g.activeLayer >= 0 && g.activeLayer < len(g.layerLibraries) { sourceLibrary = g.layerLibraries[g.activeLayer] }
 			g.layerFrames = append(g.layerFrames, 0)
 			g.layerLibraries = append(g.layerLibraries, sourceLibrary)
+			g.layerSpeeds = append(g.layerSpeeds, 1)
 			g.activeLayer = len(g.layerFrames)-1
 			g.rebuildMultiTrack()
 			g.renderLayers()
@@ -283,6 +289,7 @@ func (g *Game) handleLayerControlPress(x int) {
 		} else if g.activeLayer < len(g.layerFrames) {
 			g.layerFrames = append(g.layerFrames[:g.activeLayer], g.layerFrames[g.activeLayer+1:]...)
 			g.layerLibraries = append(g.layerLibraries[:g.activeLayer], g.layerLibraries[g.activeLayer+1:]...)
+			g.layerSpeeds = append(g.layerSpeeds[:g.activeLayer], g.layerSpeeds[g.activeLayer+1:]...)
 			if g.activeLayer >= len(g.layerFrames) { g.activeLayer = len(g.layerFrames)-1 }
 			g.rebuildMultiTrack()
 			g.renderLayers()
@@ -336,6 +343,23 @@ func (g *Game) adjustSpeed(delta float64) {
 	if g.speed > 4 { g.speed = 4 }
 }
 
+func (g *Game) adjustLayerSpeed(delta float64) {
+	if g.activeLayer < 0 || g.activeLayer >= len(g.layerSpeeds) {
+		return
+	}
+	speed := g.layerSpeeds[g.activeLayer] + delta
+	if speed < 0.25 { speed = 0.25 }
+	if speed > 4 { speed = 4 }
+	g.layerSpeeds[g.activeLayer] = speed
+	if g.multiPlayer != nil {
+		if err := g.multiPlayer.SetSpeed(g.activeLayer, speed); err != nil {
+			g.status = "Cannot change selected layer speed: " + err.Error()
+			return
+		}
+	}
+	g.status = fmt.Sprintf("Layer %d speed %.2fx", g.activeLayer+1, speed)
+}
+
 func (g *Game) handleLibraryControlPress(x int) {
 	if g.activeLayer < 0 || g.activeLayer >= len(g.layerLibraries) || len(g.libraries) == 0 {
 		return
@@ -346,6 +370,12 @@ func (g *Game) handleLibraryControlPress(x int) {
 		current--
 	case x >= 70 && x < 70+controlW:
 		current++
+	case x >= 128 && x < 128+controlW:
+		g.adjustLayerSpeed(-0.25)
+		return
+	case x >= 186 && x < 186+controlW:
+		g.adjustLayerSpeed(0.25)
+		return
 	default:
 		return
 	}
@@ -398,7 +428,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	for i, label := range labels { drawControl(screen, 12+i*58, controlY, label) }
 	layerLabels := []string{"ADD","DEL","IDX-","IDX+","LYR-","LYR+"}
 	for i, label := range layerLabels { drawControl(screen, 12+i*58, layerControlY, label) }
-	libraryLabels := []string{"LIB-","LIB+","","","",""}
+	libraryLabels := []string{"LIB-","LIB+","SPD-","SPD+","",""}
 	for i, label := range libraryLabels { if label != "" { drawControl(screen, 12+i*58, libraryControlY, label) } }
 	if g.frameInfo != "" { ebitenutil.DebugPrintAt(screen, g.frameInfo, 12, 210) }
 	if g.sprite != nil {
