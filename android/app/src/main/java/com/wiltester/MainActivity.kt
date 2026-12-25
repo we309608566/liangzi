@@ -178,8 +178,10 @@ class MainActivity : Activity() {
     private fun addChineseControls(root: FrameLayout, view: EbitenView) {
         val playback = arrayOf("上一帧", "下一帧", "复位", "播放", "循环", "速度+")
         val layers = arrayOf("加层", "删层", "帧-", "帧+", "层-", "层+")
-        addControlRow(root, view, playback, 122)
-        addControlRow(root, view, layers, 166)
+        val libraries = arrayOf("库-", "库+", "", "", "", "")
+        addControlRow(root, view, playback, 92)
+        addControlRow(root, view, layers, 132)
+        addControlRow(root, view, libraries, 172)
     }
 
     private fun addControlRow(root: FrameLayout, view: EbitenView, labels: Array<String>, top: Int) {
