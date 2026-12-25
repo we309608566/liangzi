@@ -1,0 +1,23 @@
+# Go
+/bin/
+/dist/
+/build/
+*.apk
+*.aab
+*.aar
+*.so
+*.test
+coverage.out
+
+# Android / Gradle generated files
+.gradle/
+local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/.idea/
+
+# Local resources and diagnostics
+assets/
+*.log
+.DS_Store
