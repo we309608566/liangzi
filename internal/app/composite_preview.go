@@ -79,7 +79,6 @@ func (g *Game) setOriginalPreviewMode(mode originalPreviewMode) {
 func (g *Game) originalActionNames() []string {
     if g.previewMode == previewHuman { return humanPreviewActions }
     if g.previewMode == previewMonster {
-        libraryName := composite.MonsterLibraryName(g.monsterAppearance)
         lib := g.findMonsterLibrary(g.monsterAppearance)
         if lib == nil { return nil }
         imageCount := int(lib.Header.ImageCount)
