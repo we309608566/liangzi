@@ -232,6 +232,7 @@ func (g *Game) advanceHumanVariantSweep() {
 // human equipment combination. Every displayed frame still goes through the
 // Delphi-derived frame resolver and layer compositor.
 func (g *Game) advanceOriginalSequence() {
+    g.previewElapsed = 0
     names := g.originalActionNames()
     if len(names) == 0 { return }
     g.previewFrame = 0
