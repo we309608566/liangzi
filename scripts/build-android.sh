@@ -9,6 +9,10 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin
 
 mkdir -p android/app/libs android/app/build/outputs/apk/release
 go install github.com/hajimehoshi/ebiten/v2/cmd/ebitenmobile@v2.8.0
+# Ebitengine 2.8.0's gomobile binding tool invokes gobind from a temporary
+# module. Keep its bind generator package in this module graph so gobind can
+# resolve it when loading the generated Android binding package.
+go get github.com/ebitengine/gomobile/bind@v0.0.0-20240911145611-4856209ac325
 ebitenmobile bind -target android -javapkg com.wiltester -o android/app/libs/wiltester.aar ./mobile
 
 cd android
