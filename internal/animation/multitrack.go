@@ -84,6 +84,18 @@ func (m *MultiTrackPlayer) Seek(trackIndex, frameIndex int) error {
 	return nil
 }
 
+// SetSpeed changes one layer's speed multiplier without resetting its frame.
+func (m *MultiTrackPlayer) SetSpeed(trackIndex int, speed float64) error {
+	if m == nil || trackIndex < 0 || trackIndex >= len(m.players) {
+		return ErrInvalidTrack
+	}
+	if math.IsNaN(speed) || math.IsInf(speed, 0) || speed <= 0 {
+		return fmt.Errorf("track speed must be finite and positive")
+	}
+	m.speeds[trackIndex] = speed
+	return nil
+}
+
 // Current returns the current frame for every layer in draw order.
 func (m *MultiTrackPlayer) Current() []Frame {
 	if m == nil {
