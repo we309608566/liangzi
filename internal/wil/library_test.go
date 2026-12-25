@@ -74,6 +74,49 @@ func TestOpenAndFrameRejectInvalidIndex(t *testing.T) {
 	}
 }
 
+func TestFrameInfersDelphiAlignedRowsFromNextWIXOffset(t *testing.T) {
+	const frameOffset = CurrentHeaderSize + PaletteSize
+	const firstStride = 8 // WidthBytes(5): 8-bit rows are DWORD-aligned.
+	const firstFrameSize = 12 + firstStride*2
+	secondOffset := frameOffset + firstFrameSize
+
+	wilData := make([]byte, secondOffset+12+4)
+	wilData[0] = 6
+	copy(wilData[1:], "WEMADE")
+	binary.LittleEndian.PutUint32(wilData[44:48], 2)
+	binary.LittleEndian.PutUint32(wilData[48:52], 256)
+	binary.LittleEndian.PutUint32(wilData[52:56], PaletteSize)
+	binary.LittleEndian.PutUint32(wilData[56:60], 1)
+	binary.LittleEndian.PutUint16(wilData[frameOffset:frameOffset+2], 5)
+	binary.LittleEndian.PutUint16(wilData[frameOffset+2:frameOffset+4], 2)
+	copy(wilData[frameOffset+12:frameOffset+12+firstStride*2], []byte{
+		1, 2, 3, 4, 5, 0, 0, 0,
+		6, 7, 8, 9, 10, 0, 0, 0,
+	})
+	binary.LittleEndian.PutUint16(wilData[secondOffset:secondOffset+2], 1)
+	binary.LittleEndian.PutUint16(wilData[secondOffset+2:secondOffset+4], 1)
+	wilData[secondOffset+12] = 11
+
+	wixData := make([]byte, 52+8)
+	wixData[0] = 6
+	copy(wixData[1:], "WEMADE")
+	binary.LittleEndian.PutUint32(wixData[44:48], 2)
+	binary.LittleEndian.PutUint32(wixData[48:52], 1)
+	binary.LittleEndian.PutUint32(wixData[52:56], uint32(frameOffset))
+	binary.LittleEndian.PutUint32(wixData[56:60], uint32(secondOffset))
+
+	library, err := Open(wilData, wixData)
+	if err != nil { t.Fatal(err) }
+	frame, err := library.Frame(0, 0)
+	if err != nil { t.Fatal(err) }
+	if frame.RowStride != firstStride || len(frame.Pixels) != firstStride*2 {
+		t.Fatalf("expected inferred stride %d, got stride=%d bytes=%d", firstStride, frame.RowStride, len(frame.Pixels))
+	}
+	if frame.Pixels[8] != 6 || frame.Pixels[12] != 10 {
+		t.Fatalf("aligned second row decoded incorrectly: %v", frame.Pixels)
+	}
+}
+
 func TestOpenRejectsNegativeWIXOffset(t *testing.T) {
 	wilData := makeLibraryWIL(false, CurrentHeaderSize+PaletteSize)
 	wixData := makeWIXForLibrary(false, -1)
