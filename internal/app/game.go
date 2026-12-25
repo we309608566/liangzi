@@ -641,23 +641,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.frameInfo != "" { ebitenutil.DebugPrintAt(screen, g.frameInfo, 12, 294) }
 	if g.sprite != nil {
 		bounds := g.sprite.Bounds()
-		scale := 1.0
-		areaTop := 314.0
-		areaBottom := float64(screen.Bounds().Dy() - 12)
-		areaHeight := areaBottom - areaTop
-		if areaHeight < 1 { areaHeight = 1 }
-		if bounds.Dx() > 0 && bounds.Dy() > 0 {
-			maxWidth := float64(width - 24)
-			if maxWidth < 1 { maxWidth = 1 }
-			scale = minFloat(maxWidth/float64(bounds.Dx()), areaHeight/float64(bounds.Dy()))
-			if scale > 1 { scale = 1 }
-		}
 		// Compose() has already rebased the image to a zero-based canvas.
 		// spriteOffset is source-origin metadata, not a second draw translation.
-		drawWidth := float64(bounds.Dx()) * scale
-		drawHeight := float64(bounds.Dy()) * scale
-		drawX := (float64(width) - drawWidth) / 2
-		drawY := areaTop + (areaHeight-drawHeight)/2
+		drawX, drawY, scale := spritePlacement(width, screen.Bounds().Dy(), bounds.Dx(), bounds.Dy())
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Scale(scale, scale)
 		op.GeoM.Translate(drawX, drawY)
@@ -699,6 +685,25 @@ func modeLabel(mode animation.PlaybackMode) string { if mode == animation.Once {
 func drawControl(screen *ebiten.Image, x, y int, label string) {
 	ebitenutil.DrawRect(screen, float64(x), float64(y), controlW, controlH, color.RGBA{R:65,G:72,B:82,A:255})
 	ebitenutil.DebugPrintAt(screen, label, x+5, y+11)
+}
+
+func spritePlacement(viewWidth, viewHeight, spriteWidth, spriteHeight int) (float64, float64, float64) {
+	areaTop := 314.0
+	areaBottom := float64(viewHeight - 12)
+	areaHeight := areaBottom - areaTop
+	if areaHeight < 1 { areaHeight = 1 }
+	scale := 1.0
+	if spriteWidth > 0 && spriteHeight > 0 {
+		maxWidth := float64(viewWidth - 24)
+		if maxWidth < 1 { maxWidth = 1 }
+		scale = minFloat(maxWidth/float64(spriteWidth), areaHeight/float64(spriteHeight))
+		if scale > 1 { scale = 1 }
+	}
+	drawWidth := float64(spriteWidth) * scale
+	drawHeight := float64(spriteHeight) * scale
+	drawX := (float64(viewWidth) - drawWidth) / 2
+	drawY := areaTop + (areaHeight-drawHeight)/2
+	return drawX, drawY, scale
 }
 
 func minFloat(a,b float64) float64 { if a < b { return a }; return b }
