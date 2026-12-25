@@ -580,7 +580,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	topLabels := []string{"RAW","HUM","MON","ACT-","ACT+","DIR+"}
 	for i, label := range topLabels { drawControl(screen, 12+i*58, 212, label) }
 	bottomLabels := []string{"SEL-","SEL+","VAR-","VAR+","FR-","FR+"}
-	if g.previewMode == previewHuman { bottomLabels[0] = "SEL:"+[]string{"SEX","DRESS","HAIR","WEAP"}[g.humanSelector] }
+	if g.previewMode == previewHuman { bottomLabels[0] = "SEL:"+[]string{"SEX","DRESS","HAIR","WEAP","EFF"}[g.humanSelector] }
 	if g.previewMode == previewMonster { bottomLabels[0] = "SEL:"+[]string{"RACE","APPR"}[g.monsterSelector] }
 	for i, label := range bottomLabels { drawControl(screen, 12+i*58, 252, label) }
 	if g.frameInfo != "" { ebitenutil.DebugPrintAt(screen, g.frameInfo, 12, 294) }
