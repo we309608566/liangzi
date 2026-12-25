@@ -106,9 +106,14 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) loadFirstLibrary() {
-	dirs := []string{desktopAssetDir, androidDataDir}
-	if _, err := os.Stat(androidDataDir); err == nil {
-		dirs = []string{androidDataDir, desktopAssetDir}
+	// Android users may keep the same resource set under either the historical
+	// /mir/Data folder or the newer lowercase /mir2/data layout.
+	dirs := []string{
+		androidDataDir,
+		"/storage/emulated/0/mir2/data",
+		"/storage/emulated/0/Mir/Data",
+		"/sdcard/mir/Data",
+		desktopAssetDir,
 	}
 	var scanNotes []string
 	for _, dir := range dirs {
