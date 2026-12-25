@@ -33,7 +33,22 @@ type Game struct {
 	status string
 	source string
 	sprite *ebiten.Image
+	spriteOffsetX int
+	spriteOffsetY int
 	frameInfo string
+	previewMode originalPreviewMode
+	humanSex int
+	humanDress int
+	humanHair int
+	humanWeapon int
+	humanSelector int
+	monsterRace int
+	monsterAppearance int
+	monsterSelector int
+	previewActionIndex int
+	previewDirection int
+	previewFrame int
+	previewElapsed time.Duration
 	library *wil.Library
 	libraries []wil.LibraryEntry
 	layerLibraries []int
@@ -70,15 +85,24 @@ func (g *Game) Update() error {
 		return nil
 	}
 
+	if inpututil.IsKeyJustPressed(ebiten.KeyH) { g.setOriginalPreviewMode(previewHuman) }
+	if inpututil.IsKeyJustPressed(ebiten.KeyG) { g.setOriginalPreviewMode(previewMonster) }
+	if inpututil.IsKeyJustPressed(ebiten.KeyC) { g.setOriginalPreviewMode(previewRaw) }
+	if inpututil.IsKeyJustPressed(ebiten.KeyQ) && g.previewMode != previewRaw { g.adjustOriginalAction(-1) }
+	if inpututil.IsKeyJustPressed(ebiten.KeyE) && g.previewMode != previewRaw { g.adjustOriginalAction(1) }
+	if inpututil.IsKeyJustPressed(ebiten.KeyZ) && g.previewMode != previewRaw { g.adjustOriginalDirection(-1) }
+	if inpututil.IsKeyJustPressed(ebiten.KeyX) && g.previewMode != previewRaw { g.adjustOriginalDirection(1) }
 	if inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) || inpututil.IsKeyJustPressed(ebiten.KeyA) {
 		g.playing = false
-		g.selectFrame(g.frameIndex - 1)
+		if g.previewMode == previewRaw { g.selectFrame(g.frameIndex - 1) } else { g.adjustOriginalFrame(-1) }
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyArrowRight) || inpututil.IsKeyJustPressed(ebiten.KeyD) {
 		g.playing = false
-		g.selectFrame(g.frameIndex + 1)
+		if g.previewMode == previewRaw { g.selectFrame(g.frameIndex + 1) } else { g.adjustOriginalFrame(1) }
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyHome) { g.resetPlayback() }
+	if inpututil.IsKeyJustPressed(ebiten.KeyHome) {
+		if g.previewMode == previewRaw { g.resetPlayback() } else { g.previewFrame = 0; g.previewElapsed = 0; g.renderOriginalPreview() }
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeySpace) { g.playing = !g.playing }
 	if inpututil.IsKeyJustPressed(ebiten.KeyM) { g.toggleMode() }
 	if inpututil.IsKeyJustPressed(ebiten.KeyR) { g.reloadLibraries() }
@@ -91,6 +115,10 @@ func (g *Game) Update() error {
 	for _, id := range inpututil.AppendJustPressedTouchIDs(nil) {
 		x, y := ebiten.TouchPosition(id)
 		g.handleControlPress(x, y)
+	}
+	if g.previewMode != previewRaw {
+		if g.playing { g.advanceOriginalPreview(delta) }
+		return nil
 	}
 	if g.playing && g.multiPlayer != nil {
 		scaled := time.Duration(float64(delta) * g.speed)
@@ -177,6 +205,7 @@ func (g *Game) reloadLibraries() {
 	g.library = nil
 	g.source = ""
 	g.sprite = nil
+	g.spriteOffsetX, g.spriteOffsetY = 0, 0
 	g.frameInfo = ""
 	g.frameCount = 0
 	g.frameIndex = 0
@@ -320,6 +349,7 @@ func (g *Game) renderLayers() {
 	composed, origin, err := render.Compose(layers)
 	if err != nil { g.status = "Layer composition failed: " + err.Error(); return }
 	g.sprite = ebiten.NewImageFromImage(composed)
+	g.spriteOffsetX, g.spriteOffsetY = origin.X, origin.Y
 	activeLibrary := 0
 	if g.activeLayer >= 0 && g.activeLayer < len(g.layerLibraries) { activeLibrary = g.layerLibraries[g.activeLayer] }
 	activeName := "unknown"
@@ -504,6 +534,8 @@ func (g *Game) handleControlPress(x, y int) {
 		g.reloadLibraries()
 		return
 	}
+	if y >= 212 && y < 246 { g.handleOriginalTopControl(x); return }
+	if y >= 252 && y < 286 { g.handleOriginalBottomControl(x); return }
 	if y >= libraryControlY && y < libraryControlY+controlH {
 		g.handleLibraryControlPress(x)
 		return
@@ -544,7 +576,11 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	for i, label := range layerLabels { drawControl(screen, 12+i*58, layerControlY, label) }
 	libraryLabels := []string{"LIB-","LIB+","SPD-","SPD+","RNG-","RNG+"}
 	for i, label := range libraryLabels { if label != "" { drawControl(screen, 12+i*58, libraryControlY, label) } }
-	if g.frameInfo != "" { ebitenutil.DebugPrintAt(screen, g.frameInfo, 12, 210) }
+	topLabels := []string{"RAW","HUM","MON","ACT-","ACT+","DIR+"}
+	for i, label := range topLabels { drawControl(screen, 12+i*58, 212, label) }
+	bottomLabels := []string{"SEL-","SEL+","VAR-","VAR+","FR-","FR+"}
+	for i, label := range bottomLabels { drawControl(screen, 12+i*58, 252, label) }
+	if g.frameInfo != "" { ebitenutil.DebugPrintAt(screen, g.frameInfo, 12, 294) }
 	if g.sprite != nil {
 		bounds := g.sprite.Bounds()
 		scale := 1.0
@@ -556,10 +592,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		}
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Scale(scale, scale)
-		op.GeoM.Translate(12, 238)
+		op.GeoM.Translate(12+float64(g.spriteOffsetX)*scale, 322+float64(g.spriteOffsetY)*scale)
 		screen.DrawImage(g.sprite, op)
-	} else { ebitenutil.DebugPrintAt(screen, "Waiting for valid indexed sprite data...", 12, 238) }
-	ebitenutil.DebugPrintAt(screen, "Keys: arrows browse | R rescan | Space play | M mode", 12, 12)
+	} else { ebitenutil.DebugPrintAt(screen, "Waiting for valid indexed sprite data...", 12, 322) }
+	ebitenutil.DebugPrintAt(screen, "H human | G monster | C raw | Q/E action | Z/X direction | R rescan", 12, 12)
 	drawControl(screen, 12, 12, "SCAN")
 	_ = width
 }
