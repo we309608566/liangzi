@@ -64,6 +64,20 @@ func (m *MultiTrackPlayer) Advance(delta time.Duration) error {
 	return nil
 }
 
+// Seek sets one layer to a frame without changing the other layer positions.
+func (m *MultiTrackPlayer) Seek(trackIndex, frameIndex int) error {
+	if m == nil || trackIndex < 0 || trackIndex >= len(m.players) {
+		return ErrInvalidTrack
+	}
+	player := m.players[trackIndex]
+	if frameIndex < 0 || frameIndex >= len(player.clip.frames) {
+		return ErrInvalidTrackFrame
+	}
+	player.Reset()
+	player.index = frameIndex
+	return nil
+}
+
 // Current returns the current frame for every layer in draw order.
 func (m *MultiTrackPlayer) Current() []Frame {
 	if m == nil {
