@@ -1,16 +1,11 @@
 package com.wiltester
 
-import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Color
+import android.database.Cursor
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.Settings
+import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.MotionEvent
 import android.util.TypedValue
@@ -19,123 +14,19 @@ import android.widget.TextView
 import android.widget.Toast
 import com.wiltester.mobile.EbitenView
 import go.Seq
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
 
 class MainActivity : Activity() {
     private var gameView: EbitenView? = null
-    private var container: FrameLayout? = null
-    private var permissionDialogVisible = false
-    private var openedStorageSettings = false
-    private var permissionStatusView: TextView? = null
+    private var importStatusView: TextView? = null
+    private val pickResourcesRequest = 4102
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Seq.setContext(applicationContext)
-        ensureStorageAccess()
-    }
-
-    private fun hasStorageAccess(): Boolean {
-        return if (Build.VERSION.SDK_INT >= 30) {
-            Environment.isExternalStorageManager()
-        } else {
-            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-        }
-    }
-
-    private fun ensureStorageAccess() {
-        if (hasStorageAccess()) {
-            createGameView()
-            return
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            showAllFilesAccessDialog()
-        } else {
-            val permissions = mutableListOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-            if (Build.VERSION.SDK_INT <= 28) permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            requestPermissions(permissions.toTypedArray(), 4101)
-        }
-    }
-
-    private fun showAllFilesAccessDialog() {
-        if (permissionDialogVisible || isFinishing) return
-        permissionDialogVisible = true
-        AlertDialog.Builder(this)
-            .setTitle("需要文件访问权限")
-            .setMessage("wiltester 需要读取 /mir/Data/ 中的 WIL 和 WIX 素材文件。请在系统页面开启“允许访问所有文件”。")
-            .setPositiveButton("去授权") { _, _ ->
-                permissionDialogVisible = false
-                openAllFilesSettings()
-            }
-            .setNegativeButton("暂不") { _, _ ->
-                permissionDialogVisible = false
-                createGameView()
-            }
-            .setOnCancelListener {
-                permissionDialogVisible = false
-                createGameView()
-            }
-            .show()
-    }
-
-    private fun openAllFilesSettings() {
-        openedStorageSettings = true
-        try {
-            startActivity(Intent(
-                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                Uri.parse("package:$packageName")
-            ))
-        } catch (_: Exception) {
-            try {
-                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-            } catch (_: Exception) {
-                openedStorageSettings = false
-                Toast.makeText(this, "系统未提供文件管理授权页面，请到系统设置中的应用权限手动开启", Toast.LENGTH_LONG).show()
-                showAppDetailsFallback()
-            }
-        }
-    }
-
-    private fun showAppDetailsFallback() {
-        try {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        } catch (_: Exception) {
-            createGameView()
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 4101) {
-            if (hasStorageAccess()) {
-                createGameView()
-            } else {
-                Toast.makeText(this, "未获得文件读取权限，无法加载 WIL/WIX 素材", Toast.LENGTH_LONG).show()
-                createGameView()
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        gameView?.resumeGame()
-        if (openedStorageSettings) {
-            openedStorageSettings = false
-            if (hasStorageAccess()) {
-                permissionStatusView?.text = "已授权"
-                createGameView()
-                Toast.makeText(this, "文件访问权限已开启", Toast.LENGTH_SHORT).show()
-            } else {
-                AlertDialog.Builder(this)
-                    .setTitle("尚未获得文件管理权限")
-                    .setMessage("未开启权限前，无法读取 /mir/Data/ 中的 WIL/WIX 素材。你可以重新打开系统授权页，或暂时进入程序。")
-                    .setPositiveButton("重新授权") { _, _ -> openAllFilesSettings() }
-                    .setNegativeButton("暂时进入") { _, _ -> createGameView() }
-                    .show()
-            }
-        }
+        createGameView()
     }
 
     private fun createGameView() {
@@ -143,34 +34,123 @@ class MainActivity : Activity() {
         val view = EbitenView(this)
         gameView = view
         val root = FrameLayout(this)
-        container = root
         root.addView(view, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        addChineseControls(root, view)
-        permissionStatusView = TextView(this).apply {
-            text = if (hasStorageAccess()) "已授权" else "文件授权"
+        val importButton = TextView(this).apply {
+            text = "选择 WIL/WIX"
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 5f)
-            setBackgroundColor(Color.rgb(65, 72, 82))
+            setTextColor(android.graphics.Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setBackgroundColor(android.graphics.Color.rgb(65, 72, 82))
             isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                if (hasStorageAccess()) {
-                    permissionStatusView?.text = "文件权限：已开"
-                    Toast.makeText(this@MainActivity, "已获得文件管理权限", Toast.LENGTH_SHORT).show()
-                } else {
-                    showAllFilesAccessDialog()
-                }
-            }
+            setOnClickListener { openResourcePicker() }
         }
-        val permissionParams = FrameLayout.LayoutParams(92, 38, Gravity.TOP or Gravity.RIGHT)
-        permissionParams.topMargin = 12
-        permissionParams.rightMargin = 12
-        permissionStatusView?.let { root.addView(it, permissionParams) }
+        val importParams = FrameLayout.LayoutParams(112, 42, Gravity.TOP or Gravity.LEFT)
+        importParams.leftMargin = 12
+        importParams.topMargin = 12
+        root.addView(importButton, importParams)
+        importStatusView = TextView(this).apply {
+            text = "请选择成对的 .wil 和 .wix 文件"
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(android.graphics.Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setBackgroundColor(android.graphics.Color.rgb(38, 43, 50))
+            setPadding(8, 0, 8, 0)
+        }
+        val statusParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, 32, Gravity.TOP or Gravity.RIGHT
+        )
+        statusParams.topMargin = 16
+        statusParams.rightMargin = 12
+        root.addView(importStatusView, statusParams)
+        addChineseControls(root, view)
         setContentView(root)
+    }
+
+    private fun openResourcePicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("*/*"))
+        }
+        startActivityForResult(intent, pickResourcesRequest)
+    }
+
+    @Deprecated("Deprecated in Android API; retained for broad device compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != pickResourcesRequest || resultCode != RESULT_OK || data == null) return
+        val selected = LinkedHashSet<Uri>()
+        data.data?.let { selected.add(it) }
+        data.clipData?.let { clip ->
+            for (i in 0 until clip.itemCount) selected.add(clip.getItemAt(i).uri)
+        }
+        if (selected.isEmpty()) {
+            Toast.makeText(this, "没有选择文件", Toast.LENGTH_SHORT).show()
+            return
+        }
+        importStatusView?.text = "正在导入 ${selected.size} 个文件…"
+        Thread {
+            val result = importSelectedFiles(selected.toList())
+            runOnUiThread {
+                importStatusView?.text = result
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                gameView?.let { dispatchGameTap(it, 30f, 29f) }
+            }
+        }.start()
+    }
+
+    private fun importSelectedFiles(uris: List<Uri>): String {
+        val externalRoot = getExternalFilesDir(null) ?: return "无法访问应用专属存储目录"
+        val parent = File(externalRoot, "wiltester-resources")
+        val staging = File(externalRoot, "wiltester-resources-importing")
+        staging.deleteRecursively()
+        if (!staging.mkdirs() && !staging.isDirectory) return "无法创建素材缓存目录"
+        var copied = 0
+        val names = HashSet<String>()
+        try {
+            for (uri in uris) {
+                val name = queryDisplayName(uri) ?: continue
+                val lower = name.lowercase(Locale.ROOT)
+                if (!lower.endsWith(".wil") && !lower.endsWith(".wix")) continue
+                val safeName = File(name).name
+                if (!names.add(safeName.lowercase(Locale.ROOT))) {
+                    return "文件名重复：$safeName，请分批选择不同目录中的素材"
+                }
+                val input = contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("无法读取 $safeName")
+                input.use { source ->
+                    FileOutputStream(File(staging, safeName)).use { output -> source.copyTo(output) }
+                }
+                copied++
+            }
+            if (copied == 0) return "未找到 .wil 或 .wix 文件"
+            val hasWil = staging.listFiles()?.any { it.extension.equals("wil", true) } == true
+            val hasWix = staging.listFiles()?.any { it.extension.equals("wix", true) } == true
+            if (!hasWil || !hasWix) return "请选择至少一个 WIL 和一个 WIX 文件"
+            parent.deleteRecursively()
+            if (!staging.renameTo(parent)) throw IllegalStateException("无法提交素材缓存")
+            return "已导入 $copied 个文件，正在扫描配对库"
+        } catch (error: Exception) {
+            return "素材导入失败：${error.message ?: error.javaClass.simpleName}"
+        } finally {
+            if (staging.exists()) staging.deleteRecursively()
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        var cursor: Cursor? = null
+        return try {
+            cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            if (cursor != null && cursor.moveToFirst()) {
+                cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
+            } else null
+        } finally {
+            cursor?.close()
+        }
     }
 
     private fun addChineseControls(root: FrameLayout, view: EbitenView) {
@@ -189,10 +169,10 @@ class MainActivity : Activity() {
             val button = TextView(this).apply {
                 text = label
                 gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
+                setTextColor(android.graphics.Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 5f)
                 includeFontPadding = false
-                setBackgroundColor(Color.rgb(65, 72, 82))
+                setBackgroundColor(android.graphics.Color.rgb(65, 72, 82))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { dispatchGameTap(view, left + 27f, top + 17f) }
@@ -224,8 +204,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         gameView = null
-        container = null
-        permissionStatusView = null
+        importStatusView = null
         super.onDestroy()
     }
 }
