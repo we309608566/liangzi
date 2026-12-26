@@ -27,6 +27,7 @@ import com.ybmir2.preview.logic.GroupWindowCache
 import com.ybmir2.preview.logic.HumanActionTable
 import com.ybmir2.preview.logic.HumActorSceneBuilder
 import com.ybmir2.preview.logic.HumActorSceneRenderer
+import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
@@ -53,6 +54,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var frameCount = 0
     @Volatile private var selectedFrame = 0
     @Volatile private var humActorLibraryReady = false
+    @Volatile private var humActorLibraryIds: Map<String, Int> = emptyMap()
+    @Volatile private var humHairImageCount = 0
+    @Volatile private var humBodyLibraryPath: String? = null
     @Volatile private var renderHumActor = false
     @Volatile private var surfaceWidth = 1
     @Volatile private var surfaceHeight = 1
@@ -201,9 +205,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                                 currentFrame = selectedFrame.coerceIn(0, 599),
                                 weapon = 0,
                                 hairFeature = 0,
-                                hairImageCount = 0
+                                hairImageCount = humHairImageCount
                             ),
-                            mapOf("WHumImg" to 1)
+                            humActorLibraryIds
                         )
                         if (!HumActorSceneRenderer.render(
                                 scene, surfaceWidth / 2f, surfaceHeight / 2f
@@ -324,6 +328,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     status.text = "扫描素材目录失败：${it.message ?: "未知错误"}"
                     return@runOnUiThread
                 }
+                val humSet = HumLibraryRegistry.ensureOpen(found)
+                humActorLibraryReady = humSet.ready
+                humActorLibraryIds = humSet.libraryIds
+                humHairImageCount = humSet.hairImageCount
+                humBodyLibraryPath = humSet.bodyLibraryPath
                 libraries = found
                 isUpdatingLibrarySpinner = true
                 librarySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
@@ -341,7 +350,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun openLibrary(library: WilLibrary) {
         stopAnimationLoop()
         renderHumActor = false
-        humActorLibraryReady = false
         val oldCache = groupCache
         groupCache = null
         glView.queueEvent {
@@ -358,16 +366,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             val count = if (ok) NativeSpriteBridge.nativeImageCount() else 0
             val error = if (ok) "" else NativeSpriteBridge.nativeLastError()
             val isHumLibrary = library.name.equals("Hum", ignoreCase = true)
-            val actorReady = if (ok && isHumLibrary) {
-                val path = library.wil.absolutePath
-                when (humActorLibraryPath) {
-                    path -> true
-                    null -> NativeSpriteBridge.nativeOpenLibrary(
-                        1, library.wil.absolutePath, library.wix.absolutePath
-                    ).also { opened -> if (opened) humActorLibraryPath = path }
-                    else -> false
-                }
-            } else false
+            val actorReady = ok && isHumLibrary &&
+                humActorLibraryReady &&
+                library.wil.absolutePath == humBodyLibraryPath
             runOnUiThread {
                 humActorLibraryReady = actorReady
                 renderHumActor = isHumLibrary && actorReady
@@ -528,8 +529,4 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         super.onDestroy()
     }
 
-    companion object {
-        // Native library ID 1 survives Activity recreation while the process stays alive.
-        @Volatile private var humActorLibraryPath: String? = null
-    }
 }
