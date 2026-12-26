@@ -44,3 +44,18 @@ base combination (dress 0, sex 0, no weapon, no hair) so no unverified appearanc
 IDs are invented. The native multi-library renderer receives the body library
 key `WHumImg` mapped to ID 1. Hair, weapon, alternate dress/weapon libraries,
 and their user-selectable appearance controls remain follow-up work.
+
+
+### Shared Hum library registry
+
+`HumLibraryRegistry` now resolves the Delphi shared libraries only from the
+canonical `Data` directory (directory and file matching are case-insensitive
+for Android copies): `Hum.wil`, `Hair.wil`, and `Weapon.wil`. The registry
+assigns stable process-lifetime native IDs 1, 2, and 3 to `WHumImg`,
+`WHairImg`, and `WWeapon`, respectively. It rejects missing or duplicate
+candidates and refuses to silently rebind IDs to different paths. It opens all
+three native parsers during library scanning, and reads the hair library's
+actual image count for the Hum frame lookup. The scene currently draws the
+base body only; the registry and builder are ready for the later UI-driven
+hair/weapon feature selections. Unit tests cover canonical path resolution,
+ambiguous files, and case-insensitive Data directory matching.

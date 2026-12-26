@@ -65,7 +65,7 @@ object HumLibraryRegistry {
                     opened.asReversed().forEach(NativeSpriteBridge::nativeCloseLibrary)
                     return Resolution(
                         false, emptyMap(), 0, null,
-                        "打开 ${binding.library.name}.wil 失败：${NativeSpriteBridge.nativeLastError()}"
+                        "打开 ${binding.library.name}.wil 失败（native parser rejected this WIL/WIX pair）"
                     )
                 }
                 opened += binding.nativeId
