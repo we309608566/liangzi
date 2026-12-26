@@ -7,31 +7,51 @@ import com.dongyimanhuang.engine.wil.WilNativeHelper
 
 /**
  * Dumps paired library names and contiguous runs of valid WIL frame records.
- * A run is split only by an invalid/missing index, not by frame dimensions:
- * dimensions may legitimately vary between frames of one animation.
+ * The same report is kept in memory so it can be copied from the preview screen
+ * on a phone without requiring ADB/logcat access.
  */
 object DumpDiagnostics {
     private const val TAG = "MirDump"
+    private val report = StringBuilder()
+
+    @Synchronized
+    fun reset() {
+        report.setLength(0)
+        report.append("Mir2 WIL/WIX diagnostics\\n")
+        report.append("Tag: ").append(TAG).append('\\n')
+    }
+
+    @Synchronized
+    fun snapshot(): String = report.toString()
+
+    @Synchronized
+    private fun record(level: String, message: String, error: Throwable? = null) {
+        report.append(level).append(' ').append(message).append('\\n')
+        when (level) {
+            "W" -> if (error == null) Log.w(TAG, message) else Log.w(TAG, message, error)
+            else -> if (error == null) Log.i(TAG, message) else Log.i(TAG, message, error)
+        }
+    }
 
     fun libraries(entries: List<WilLibraryEntry>, count: (String) -> Int) {
-        Log.i(TAG, "===== paired libraries: ${entries.size} =====")
+        record("I", "===== paired libraries: ${entries.size} =====")
         entries.forEachIndexed { index, entry ->
             val frames = runCatching { count(entry.stem) }
-                .onFailure { Log.w(TAG, "count failed: ${entry.stem}", it) }
+                .onFailure { record("W", "count failed: ${entry.stem}: ${it.message}") }
                 .getOrDefault(0)
-            Log.i(TAG, "LIB[${index + 1}/${entries.size}] stem=${entry.stem} frames=$frames wil=${entry.wilFile.absolutePath} wix=${entry.wixFile.absolutePath}")
+            record("I", "LIB[${index + 1}/${entries.size}] stem=${entry.stem} frames=$frames wil=${entry.wilFile.absolutePath} wix=${entry.wixFile.absolutePath}")
         }
-        Log.i(TAG, "===== paired library list end =====")
+        record("I", "===== paired library list end =====")
     }
 
     fun frameSegments(lib: String) {
         val rows = WilNativeHelper.loadIndexInfo(lib).values.sortedBy { it.index }
         if (rows.isEmpty()) {
-            Log.w(TAG, "SEGMENTS library=$lib metadata empty")
+            record("W", "SEGMENTS library=$lib metadata empty")
             return
         }
 
-        Log.i(TAG, "SEGMENTS library=$lib validRows=${rows.size}")
+        record("I", "SEGMENTS library=$lib validRows=${rows.size}")
         var first: WilFrameInfo? = null
         var previous: WilFrameInfo? = null
         var minWidth = Int.MAX_VALUE
@@ -43,7 +63,7 @@ object DumpDiagnostics {
             val start = first ?: return
             val end = previous ?: return
             val count = end.index - start.index + 1
-            Log.i(TAG, "SEGMENT library=$lib start=${start.index} end=${end.index} count=$count width=$minWidth..$maxWidth height=$minHeight..$maxHeight")
+            record("I", "SEGMENT library=$lib start=${start.index} end=${end.index} count=$count width=$minWidth..$maxWidth height=$minHeight..$maxHeight")
         }
 
         for (row in rows) {
@@ -64,6 +84,6 @@ object DumpDiagnostics {
             previous = row
         }
         flush()
-        Log.i(TAG, "===== segment scan end library=$lib =====")
+        record("I", "===== segment scan end library=$lib =====")
     }
 }
