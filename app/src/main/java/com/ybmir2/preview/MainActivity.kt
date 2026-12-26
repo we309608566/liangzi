@@ -337,7 +337,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             if (player.isPlaying) {
                 player.pause()
                 playButton.text = "播放"
-                stopAnimationLoop()
+                if (humEffectRuntime.hasActiveEffect) startAnimationLoop() else stopAnimationLoop()
             } else {
                 if (!player.loop && player.group != null && player.framePosition >= player.group!!.frameIndices.lastIndex) player.reset()
                 player.play()
@@ -353,6 +353,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 else {
                     player.seekTo(progress)
                     selectedFrame = player.sourceFrameIndex ?: group.startIndex
+                    humEffectRuntime.updateHitActionFrame(player.framePosition)
                 }
                 glView.requestRender()
                 updateStatus()
@@ -464,7 +465,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         super.onResume()
         if (::glView.isInitialized) glView.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() && libraries.isEmpty()) scanLibraries()
-        if (activeGroup != null && player.isPlaying) startAnimationLoop()
+        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect) startAnimationLoop()
     }
 
     override fun onPause() {
@@ -657,6 +658,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         val group = activeGroup ?: return
         if (direction < 0) player.stepBack() else player.stepForward()
         selectedFrame = player.sourceFrameIndex ?: group.startIndex
+        humEffectRuntime.updateHitActionFrame(player.framePosition)
         frameBar.progress = player.framePosition
         glView.requestRender()
         updateStatus()
