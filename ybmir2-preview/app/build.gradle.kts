@@ -5,11 +5,11 @@ plugins {
 android {
     namespace = "com.ybmir2.preview"
     compileSdk = 34
+    ndkVersion = "27.2.12479018"
     defaultConfig {
         applicationId = "com.ybmir2.preview"
         minSdk = 24
         targetSdk = 34
-        ndkVersion = "27.2.12479018"
         versionCode = 1
         versionName = "0.1.0"
         externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
