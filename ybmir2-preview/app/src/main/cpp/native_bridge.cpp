@@ -105,7 +105,7 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeDecodeAndRender(JNIEnv*, jc
 }
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderScene(
-    JNIEnv* env, jclass, jintArray frameIndices, jfloatArray offsetsXY) {
+    JNIEnv* env, jclass, jintArray frameIndices, jfloatArray offsetsXY, jfloat anchorX, jfloat anchorY) {
     if (!frameIndices || !offsetsXY) return JNI_FALSE;
     const jsize count = env->GetArrayLength(frameIndices);
     if (env->GetArrayLength(offsetsXY) != count * 2) return JNI_FALSE;
@@ -135,7 +135,7 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderScene(
             }
             commands.emplace_back(std::move(command));
         }
-        canvas.renderScene(commands, 0.0f, 0.0f);
+        canvas.renderScene(commands, anchorX, anchorY);
     }
     env->ReleaseIntArrayElements(frameIndices, indices, JNI_ABORT);
     env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
