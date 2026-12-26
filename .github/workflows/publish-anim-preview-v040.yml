@@ -3,7 +3,13 @@ on:
   push:
     branches:
       - hum-minimal-v0.3.0
+    paths:
+      - 'android-engine/**'
+      - '.github/workflows/publish-anim-preview-v040.yml'
   workflow_dispatch:
+concurrency:
+  group: android-animation-preview-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
