@@ -155,6 +155,25 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 else Log.w(TAG, "MirDump skip candidate segment scan: $lib missing or ambiguous")
             }
 
+            // Skill/effect libraries are discovered from the actual paired WIL/WIX
+            // filenames. Do not assume every installation uses only Prguse.wil.
+            val skillPrefixes = listOf("prguse", "magic", "skills", "skill", "spell", "effect", "eff")
+            val skillLibraries = paired
+                .map { it.stem }
+                .distinctBy { it.lowercase() }
+                .filter { stem -> skillPrefixes.any { stem.lowercase().startsWith(it) } }
+            DumpDiagnostics.recordSkillCandidates(skillLibraries)
+
+            // Summarize raw index records for every discovered monster and skill
+            // library. This bypasses strict render-layout validation so a rejected
+            // renderer library still appears in the diagnostic report.
+            val diagnosticLibraries = (monsterLibraries + skillLibraries)
+                .distinctBy { it.lowercase() }
+            diagnosticLibraries.forEach { lib ->
+                val rawRows = WilNativeHelper.loadRawIndexInfo(lib)
+                DumpDiagnostics.rawFrameSegments(lib, rawRows, rawRows.size)
+            }
+
             // Raw-frame mode: one preview item per valid index. Monster frame blocks
             // and skill offsets are deliberately not inferred from contiguous runs.
             val groups = mutableListOf<AnimGroup>()
