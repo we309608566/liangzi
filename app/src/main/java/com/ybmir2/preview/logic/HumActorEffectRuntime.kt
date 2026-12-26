@@ -56,6 +56,17 @@ class HumActorEffectRuntime {
         )
     }
 
+    val hasActiveEffect: Boolean
+        get() {
+            val state = snapshot()
+            return state.hitAction != null || state.weaponBreakClock.active
+        }
+
+    @Synchronized
+    fun reset() {
+        current = Snapshot()
+    }
+
     fun sceneInput(direction: Int): HumActorEffectSceneBuilder.Input {
         val state = snapshot()
         return HumActorEffectSceneBuilder.Input(

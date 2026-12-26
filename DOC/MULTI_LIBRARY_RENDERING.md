@@ -87,3 +87,28 @@ Source: `GameOfMir/MirClient/Actor.pas` at fixed commit
 3552-3585; `THumActor.DrawChr` near lines 3938-3960. `GameOfMir/MirClient/magiceff.pas`,
 `GetEffectBase` near lines 334-401. Activation event wiring, state-to-builder
 connection, texture pinning and live compositing remain follow-up work.
+
+
+## Runtime integration in the Android preview
+
+`HumActorEffectRuntime` is the event-driven state holder for the two Hum effects.
+The MainActivity preview now composes its snapshot into the Hum scene on the GL
+renderer thread. It does not infer effects from action names or raw WIL indices.
+
+The Hum-only preview row exposes two explicit diagnostic controls:
+- `受击层测试` starts/stops a POWER_HIT overlay preview; while the selected action
+  group plays, its relative frame position is supplied to the hit-effect resolver.
+- `武器破碎测试` sends the explicit weapon-break event and advances its independent
+  120ms clock through the existing Choreographer update loop.
+
+Changing action groups ends the hit preview. Weapon-break continues independently
+until its five-frame clock completes. Pausing the actor animation does not pause an
+active effect; the frame callback remains alive only while the actor animation or
+an effect is active. Switching away from the Hum library clears the preview effect
+state. These controls are diagnostic triggers, not a claim that a game network or
+combat-event source has been connected.
+
+`HumActorSceneRenderer` pins the base and overlay frame set together and releases
+obsolete frame pins on subsequent renders. The Magic/Magic2 library IDs are taken
+from the explicit Hum library registry map; a missing optional effect library
+suppresses only its own overlay.
