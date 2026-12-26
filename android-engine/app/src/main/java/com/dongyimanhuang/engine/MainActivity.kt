@@ -174,9 +174,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 DumpDiagnostics.rawFrameSegments(lib, rawRows, rawRows.size)
             }
 
-            // Until the ten-year Magic/Mon definition tables are loaded, do not
-            // turn index diagnostics into guessed gameplay animations.
-            // The diagnostic scan remains available in MirDump.
+            // Do not promote index diagnostics into gameplay animations.
+            // Ten-year Magic/Mon groups will be populated from their authoritative
+            // definition tables once those files are available and parsed.
             val groups = emptyList<AnimGroup>()
 
             val humCount = libraryCount("Hum")

@@ -1,0 +1,51 @@
+name: Publish Android animation preview v0.5.16
+on:
+  push:
+    branches:
+      - hum-minimal-v0.3.0
+    paths:
+      - 'android-engine/**'
+      - '.github/workflows/publish-anim-preview-v040.yml'
+  workflow_dispatch:
+concurrency:
+  group: android-animation-preview-v0.5.16-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hum-minimal-v0.3.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Install Android SDK components
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Build release APK
+        working-directory: android-engine
+        run: gradle assembleRelease
+      - name: Publish GitHub Release and APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: anim-preview-v0.5.16
+          target_commitish: hum-minimal-v0.3.0
+          name: Mir2 动画素材预览器 v0.5.16
+          body: |
+            Android release APK built from commit ${{ github.sha }}.
+            Built by GitHub Actions from branch hum-minimal-v0.3.0.
+          generate_release_notes: true
+          files: android-engine/app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true

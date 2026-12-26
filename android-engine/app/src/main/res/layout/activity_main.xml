@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="#101210">
+    <TextView android:id="@+id/tv_diagnostic" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="5dp"
+        android:text="正在扫描 WIL/WIX 配对库…" android:textColor="#e8d7b5" android:textSize="10sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="112dp"
+        android:orientation="vertical" android:padding="3dp" android:background="#191b18">
+        <com.dongyimanhuang.engine.ui.EntityPreviewItemView
+            android:id="@+id/hum_preview" android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal" android:padding="3dp">
+        <Button android:id="@+id/btn_previous" android:layout_width="wrap_content"
+            android:layout_height="40dp" android:text="上一页" android:textSize="10sp" />
+        <TextView android:id="@+id/tv_page" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:text="第 1 / 1 页"
+            android:textColor="#e8d7b5" android:textSize="11sp" />
+        <Button android:id="@+id/btn_next" android:layout_width="wrap_content"
+            android:layout_height="40dp" android:text="下一页" android:textSize="10sp" />
+        <Spinner android:id="@+id/spinner_speed" android:layout_width="72dp"
+            android:layout_height="40dp" android:entries="@array/speed_list" />
+        <Switch android:id="@+id/switch_autoplay" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:checked="true" android:text="播放"
+            android:textColor="#e8d7b5" android:textSize="10sp" />
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true">
+        <GridLayout android:id="@+id/grid_container" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:columnCount="4" android:useDefaultMargins="false" />
+    </ScrollView>
+</LinearLayout>
