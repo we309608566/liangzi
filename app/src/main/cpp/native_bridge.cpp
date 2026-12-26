@@ -182,7 +182,10 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeOpenLibrary(JNIEnv* env, jc
     std::lock_guard<std::mutex> lock(parserMutex);
     auto candidate = std::make_unique<ybmir2::WilParser>();
     const bool ok = candidate->open(w, x);
-    if (ok) libraryParsers[static_cast<uint32_t>(libraryId)] = std::move(candidate);
+    if (ok) {
+        canvas.releaseLibrary(static_cast<uint32_t>(libraryId));
+        libraryParsers[static_cast<uint32_t>(libraryId)] = std::move(candidate);
+    }
     else LOGE("WIL library %d open failed: %s", libraryId, candidate->error().c_str());
     env->ReleaseStringUTFChars(wil, w); env->ReleaseStringUTFChars(wix, x);
     return ok ? JNI_TRUE : JNI_FALSE;
@@ -210,6 +213,7 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativePreloadLibraryFrames(JNIEnv
     jint* indices = env->GetIntArrayElements(frames, nullptr);
     if (!indices) return JNI_FALSE;
     bool ok = true;
+    std::vector<uint32_t> pinnedFrames;
     {
         std::lock_guard<std::mutex> lock(parserMutex);
         auto* selected = parserFor(static_cast<uint32_t>(libraryId));
@@ -217,16 +221,20 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativePreloadLibraryFrames(JNIEnv
         for (jsize i = 0; ok && i < count; ++i) {
             if (indices[i] < 0) { ok = false; break; }
             const uint32_t frame = static_cast<uint32_t>(indices[i]);
+            bool prepared = false;
             if (canvas.hasCachedLibraryFrame(static_cast<uint32_t>(libraryId), frame)) {
                 ybmir2::DecodedSprite unused;
-                if (!canvas.preloadLibraryFrame(static_cast<uint32_t>(libraryId), frame, unused)) ok = false;
+                prepared = canvas.preloadLibraryFrame(static_cast<uint32_t>(libraryId), frame, unused);
             } else {
                 ybmir2::DecodedSprite sprite;
-                if (!selected->decodeFrame(frame, sprite) || !canvas.preloadLibraryFrame(static_cast<uint32_t>(libraryId), frame, sprite)) ok = false;
+                prepared = selected->decodeFrame(frame, sprite) &&
+                    canvas.preloadLibraryFrame(static_cast<uint32_t>(libraryId), frame, sprite);
             }
+            if (!prepared) { ok = false; break; }
+            pinnedFrames.push_back(frame);
         }
-        if (!ok) for (jsize i = 0; i < count; ++i)
-            if (indices[i] >= 0) canvas.releaseLibraryFrame(static_cast<uint32_t>(libraryId), static_cast<uint32_t>(indices[i]));
+        if (!ok) for (const uint32_t frame : pinnedFrames)
+            canvas.releaseLibraryFrame(static_cast<uint32_t>(libraryId), frame);
     }
     env->ReleaseIntArrayElements(frames, indices, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
