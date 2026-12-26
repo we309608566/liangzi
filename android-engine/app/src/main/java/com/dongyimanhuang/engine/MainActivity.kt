@@ -120,8 +120,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             }
 
             DumpDiagnostics.libraries(paired, ::libraryCount)
-            DumpDiagnostics.frameSegments("Hum")
-            DumpDiagnostics.frameSegments("Prguse")
+            if (libraryCount("Hum") > 0) DumpDiagnostics.frameSegments("Hum")
+            else Log.w(TAG, "MirDump skip Hum segment scan: missing or ambiguous paired library")
+            if (libraryCount("Prguse") > 0) DumpDiagnostics.frameSegments("Prguse")
+            else Log.w(TAG, "MirDump skip Prguse segment scan: missing or ambiguous paired library")
             val groups = mutableListOf<AnimGroup>()
 
             fun appendIfValid(group: AnimGroup, category: String) {
