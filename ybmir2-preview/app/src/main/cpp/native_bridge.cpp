@@ -40,7 +40,10 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeDecodeAndRender(JNIEnv*, jc
     if (index < 0) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(parserMutex);
     if (currentIndex != static_cast<uint32_t>(index)) {
-        if (!parser.decodeFrame(static_cast<uint32_t>(index), currentSprite)) return JNI_FALSE;
+        if (!parser.decodeFrame(static_cast<uint32_t>(index), currentSprite)) {
+            canvas.render(UINT32_MAX, {}, 0, 0);
+            return JNI_FALSE;
+        }
         currentIndex = static_cast<uint32_t>(index);
     }
     canvas.render(currentIndex, currentSprite, x, y);
