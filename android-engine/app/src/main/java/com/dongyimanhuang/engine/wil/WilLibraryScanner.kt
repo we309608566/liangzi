@@ -22,7 +22,7 @@ class WilLibraryScanner(private val rootPath: String) {
     }
     fun findUnique(lib: String): WilLibraryEntry? {
         val matches = scan().filter { it.stem.equals(lib, true) }
-        require(matches.size <= 1) { "Ambiguous library '$lib': " + matches.joinToString { it.wil.absolutePath } }
+        require(matches.size <= 1) { "Ambiguous library '$lib': " + matches.joinToString { it.wilFile.absolutePath } }
         return matches.singleOrNull()
     }
 }
