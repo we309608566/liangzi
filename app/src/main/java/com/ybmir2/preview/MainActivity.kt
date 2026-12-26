@@ -264,6 +264,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             setRenderer(object : GLSurfaceView.Renderer {
                 override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
                     NativeSpriteBridge.nativeSurfaceCreated()
+                    HumActorSceneRenderer.invalidate()
                     groupCache?.invalidate()
                 }
                 override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -525,6 +526,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         groupCache = null
         glView.queueEvent {
             oldCache?.clear()
+            HumActorSceneRenderer.invalidate()
             NativeSpriteBridge.nativeResetTextures()
         }
         activeGroup = null

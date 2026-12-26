@@ -91,3 +91,14 @@ optional WIL/WIX pair is absent or rejected by the native parser, body preview
 remains available and only that component's selector is reduced to its
 available alternatives. This avoids making a valid base Hum installation
 unusable because an optional appearance library is missing.
+
+
+### Hum actor texture pinning
+
+`HumActorSceneRenderer` now pins the current actor-part textures through the
+multi-library cache. When the animation advances, it preloads the new body's,
+hair's, and weapon's current frames on the GL thread, then releases frames no
+longer used. The cache therefore reuses GPU textures across draws instead of
+decoding every Hum component on every render. EGL surface/context recreation
+and library switching invalidate the renderer's local pin set together with
+the underlying GL texture cache.
