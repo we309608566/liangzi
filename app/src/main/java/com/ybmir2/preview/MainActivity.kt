@@ -27,6 +27,8 @@ import com.ybmir2.preview.logic.GroupWindowCache
 import com.ybmir2.preview.logic.HumanActionTable
 import com.ybmir2.preview.logic.HumActorSceneBuilder
 import com.ybmir2.preview.logic.HumActorSceneRenderer
+import com.ybmir2.preview.logic.HumActorEffectRuntime
+import com.ybmir2.preview.logic.HumActorEffectSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.OriginalAnimConfig
@@ -38,6 +40,7 @@ import javax.microedition.khronos.opengles.GL10
 class MainActivity : Activity(), Choreographer.FrameCallback {
     private val worker = Executors.newSingleThreadExecutor()
     private val player = AnimPlayer { advanceGroup() }
+    private val humEffectRuntime = HumActorEffectRuntime()
     private lateinit var glView: GLSurfaceView
     private lateinit var librarySpinner: Spinner
     private lateinit var groupSpinner: Spinner
@@ -49,6 +52,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var loopCheck: CheckBox
     private lateinit var autoNextCheck: CheckBox
     private lateinit var actorRow: LinearLayout
+    private lateinit var effectRow: LinearLayout
+    private lateinit var hitEffectButton: Button
+    private lateinit var weaponBreakButton: Button
     private lateinit var actorSexSpinner: Spinner
     private lateinit var actorDressSpinner: Spinner
     private lateinit var actorWeaponSpinner: Spinner
@@ -57,6 +63,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var actorDress = 0
     @Volatile private var actorWeapon = 0
     @Volatile private var actorHairFeature = 0
+    @Volatile private var actorDirection = 0
     private var actorDressValues = listOf(0)
     private var actorWeaponValues = listOf(0)
     private var actorHairValues = listOf(0)
@@ -213,6 +220,34 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             visibility = android.view.View.GONE
         }
         root.addView(actorRow, LinearLayout.LayoutParams(-1, dp(42)))
+        hitEffectButton = Button(this).apply { text = "受击层测试" }
+        weaponBreakButton = Button(this).apply { text = "武器破碎测试" }
+        effectRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(hitEffectButton, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(weaponBreakButton, LinearLayout.LayoutParams(0, dp(40), 1f))
+            visibility = android.view.View.GONE
+        }
+        root.addView(effectRow, LinearLayout.LayoutParams(-1, dp(42)))
+        hitEffectButton.setOnClickListener {
+            if (humEffectRuntime.snapshot().hitAction != null) {
+                humEffectRuntime.finishHitAction()
+                hitEffectButton.text = "受击层测试"
+            } else {
+                humEffectRuntime.beginHitAction(HumActorEffectSceneBuilder.HitAction.POWER_HIT)
+                humEffectRuntime.updateHitActionFrame(player.framePosition)
+                hitEffectButton.text = "结束受击"
+            }
+            glView.requestRender()
+            if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect) startAnimationLoop()
+            else stopAnimationLoop()
+        }
+        weaponBreakButton.setOnClickListener {
+            humEffectRuntime.triggerWeaponBreak()
+            glView.requestRender()
+            startAnimationLoop()
+        }
         actorSexSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("性别 0", "性别 1"))
         actorSexSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -277,7 +312,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                         // Preview one Hum actor using the selected source-counted appearance.
                         // selectedFrame is the semantic action's current frame (0..599),
                         // not a global frame number from an unrelated WIL library.
-                        val scene = HumActorSceneBuilder.build(
+                        val baseScene = HumActorSceneBuilder.build(
                             HumActorSceneBuilder.Actor(
                                 dress = actorDress,
                                 sex = actorSex,
@@ -287,6 +322,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                                 hairImageCount = humHairImageCount
                             ),
                             humActorLibraryIds
+                        )
+                        val scene = HumActorEffectSceneBuilder.append(
+                            base = baseScene,
+                            input = humEffectRuntime.sceneInput(actorDirection),
+                            libraryIds = humActorLibraryIds
                         )
                         if (!HumActorSceneRenderer.render(
                                 scene, surfaceWidth / 2f, surfaceHeight / 2f
@@ -320,7 +360,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         directionSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                if (!isUpdatingGroupSpinners && position in 0..7 && hasDirectionalGroups) selectUiGroup()
+                if (!isUpdatingGroupSpinners && position in 0..7) {
+                    actorDirection = position
+                    if (hasDirectionalGroups) selectUiGroup()
+                    glView.requestRender()
+                }
             }
         }
         speedSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -353,6 +397,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 else {
                     player.seekTo(progress)
                     selectedFrame = player.sourceFrameIndex ?: group.startIndex
+                    humEffectRuntime.updateHitActionFrame(player.framePosition)
                     humEffectRuntime.updateHitActionFrame(player.framePosition)
                 }
                 glView.requestRender()
@@ -524,6 +569,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         stopAnimationLoop()
         renderHumActor = false
         actorRow.visibility = android.view.View.GONE
+        effectRow.visibility = android.view.View.GONE
+        humEffectRuntime.reset()
+        hitEffectButton.text = "受击层测试"
         val oldCache = groupCache
         groupCache = null
         glView.queueEvent {
@@ -547,6 +595,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             runOnUiThread {
                 renderHumActor = isHumLibrary && actorReady
                 actorRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
+                effectRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 if (renderHumActor) refreshActorOptions()
                 frameCount = count
                 selectedFrame = 0
@@ -632,6 +681,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun selectGroup(group: AnimGroupDef) {
+        humEffectRuntime.finishHitAction()
+        hitEffectButton.text = "受击层测试"
         activeGroup = group
         val groupIndex = groupDefs.indexOf(group)
         selectedGroupIndex = groupIndex
@@ -659,6 +710,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (direction < 0) player.stepBack() else player.stepForward()
         selectedFrame = player.sourceFrameIndex ?: group.startIndex
         humEffectRuntime.updateHitActionFrame(player.framePosition)
+        humEffectRuntime.updateHitActionFrame(player.framePosition)
         frameBar.progress = player.framePosition
         glView.requestRender()
         updateStatus()
@@ -674,7 +726,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun startAnimationLoop() {
-        if (frameLoopActive || activeGroup == null || !player.isPlaying) return
+        val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect
+        if (frameLoopActive || !needsFrame) return
         frameLoopActive = true
         Choreographer.getInstance().postFrameCallback(this)
     }
@@ -687,17 +740,26 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!frameLoopActive) return
-        val group = activeGroup ?: run { stopAnimationLoop(); return }
-        player.tick(frameTimeNanos)
-        selectedFrame = player.sourceFrameIndex ?: group.startIndex
-        frameBar.progress = player.framePosition
+        val group = activeGroup
+        if (player.isPlaying && group != null) {
+            player.tick(frameTimeNanos)
+            selectedFrame = player.sourceFrameIndex ?: group.startIndex
+            frameBar.progress = player.framePosition
+            humEffectRuntime.updateHitActionFrame(player.framePosition)
+            if (!player.isPlaying) {
+                humEffectRuntime.finishHitAction()
+                hitEffectButton.text = "受击层测试"
+            }
+        }
+        humEffectRuntime.tick(frameTimeNanos / 1_000_000L)
         glView.requestRender()
         updateStatus()
-        if (player.isPlaying) Choreographer.getInstance().postFrameCallback(this)
-        else {
+        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect) {
+            Choreographer.getInstance().postFrameCallback(this)
+        } else {
             frameLoopActive = false
-            playButton.text = "播放"
         }
+        if (!player.isPlaying) playButton.text = "播放"
     }
 
     override fun onDestroy() {
