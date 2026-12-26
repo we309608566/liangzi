@@ -28,6 +28,7 @@ class AnimControlPanel(
         prev.setOnClickListener { if (batches.goPrevPage()) onRefresh() }
         next.setOnClickListener { if (batches.goNextPage()) onRefresh() }
         auto.setOnCheckedChangeListener { _, checked -> autoEnabled = checked; autoElapsed = 0L }
+        speed.setSelection(1)
         speed.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 currentSpeed = floatArrayOf(0.5f, 1f, 2f, 3f, 5f).getOrElse(position) { 1f }
