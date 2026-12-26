@@ -86,7 +86,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     if (matches.size != 1) {
                         Log.w(TAG, "skip library=$lib: expected one WIL/WIX pair, found ${matches.size}")
                         0
-                    } else WilNativeHelper.count(lib)
+                    } else WilNativeHelper.count(lib).also { count ->
+                        Log.i(TAG, "library frames=$lib count=$count")
+                    }
                 }
             }
 
@@ -109,7 +111,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 for (direction in 0..7) {
                     for (action in HumAction.values()) {
                         val segment = HumAddressing.segment(action, direction)
-                        appendIfValid(AnimGroup("Hum", "人物 dir$direction ${action.name}", segment.start, segment.count, segment.loop), "Hum")
+                        appendIfValid(AnimGroup("Hum", "人物 dir$direction ${action.label}", segment.start, segment.count, segment.loop), "Hum")
                     }
                 }
             }
