@@ -1,20 +1,41 @@
 # WIL/WIX parser support boundary
 
-## Implemented in this branch
+## Delphi layout verified from the authoritative source
 
-The native parser currently implements the paired `#ILIB` / `#INDX` layout documented by the existing Android resource reader in this repository:
+The layout is grounded in `GameOfMir/MirClient/WIL.pas` and
+`GameOfMir/MirClient/wmUtil.pas` at commit
+`98711dad31567d9a7e272956f6c5a2487000848`.
 
-- WIL header: 56 bytes; palette begins at byte 56 and occupies 1024 bytes.
-- WIX header: 48 bytes; image count is read at offset 44; 32-bit offsets follow the header.
-- Sprite record size: 12 bytes when the WIL version flag at offset 40 is zero, otherwise 8 bytes.
-- 8-bit indexed pixels use palette entries; palette index zero is transparent.
-- 16-bit pixels are decoded as RGB565; zero is transparent.
-- Sprite rows are read bottom-up and emitted as top-down RGBA.
+- `TWMImageHeader` contains Delphi `String[40]`, then ImageCount, ColorCount,
+  PaletteSize and VerFlag. The short-string title occupies 41 bytes; the integer
+  fields align so ImageCount is at byte 44 and VerFlag at byte 56.
+- The Delphi loader reads a 256-entry `TRgbQuad` palette. For legacy files
+  (VerFlag = 0), it rewinds four bytes and the palette starts at byte 56. For
+  current files (VerFlag != 0), the palette starts at byte 60.
+- `TWMIndexHeader` has IndexCount at byte 44. The index table starts at byte 48
+  for legacy files and byte 52 for current files.
+- `TWMImageInfo` is 12 bytes in the current layout; the legacy loader reads
+  `SizeOf(TWMImageInfo) - 4`, i.e. 8 bytes. The first four signed 16-bit fields
+  are width, height, px and py.
+- `WidthBytes(width)` is `((width * 8 + 31) / 32) * 4`: indexed 8-bit pixels
+  with DWORD-aligned rows. The source sets transparent color index 0 and copies
+  rows bottom-up.
 
-Every offset, record, dimension, stride, and payload length is checked before allocation or read.
+The native parser now follows these two version-dependent header/record layouts.
+It accepts the literal `#ILIB/#INDX` title form used by this branch and Delphi
+Pascal short-string titles (length byte followed by printable title bytes).
+It does not infer semantic action groups from WIX offsets.
 
 ## Explicitly not implemented
 
-The observed `WILI` signature is detected and rejected with a diagnostic. Its header and paired index layout have not yet been established, so it is intentionally not treated as `#ILIB` or any other guessed layout.
+The observed `WILI` signature is detected and rejected with a diagnostic. Its
+header and paired index/record layout have not yet been established, so it is
+intentionally not treated as a Delphi `TWMImageHeader` file.
 
-This parser does not derive action groups from WIX. WIX provides image offsets, not semantic action names or group boundaries. Group definitions must come from verified INI/source configuration or user-supplied exact parameters.
+Actual ten-year resource-set validation remains pending. A successful compile is
+not proof that every supplied WIL/WIX pair uses one of these layouts.
+
+## Source references
+
+- [WIL.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/WIL.pas)
+- [wmUtil.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/wmUtil.pas)
