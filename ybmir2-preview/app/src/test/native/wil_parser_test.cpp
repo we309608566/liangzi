@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -81,11 +82,70 @@ static void runLayout(const fs::path& dir, bool legacy) {
     assert(sprite.rgba[8] == 40 && sprite.rgba[9] == 50 && sprite.rgba[10] == 60 && sprite.rgba[11] == 255);
     std::cout << (legacy ? "legacy" : "current") << " WIL/WIX layout passed\n";
 }
+static void runAnniversaryLayout(const fs::path& dir, bool rgb565) {
+    const size_t wilHeader = 56u, wixHeader = 48u, recordSize = 8u;
+    const uint32_t recordOffset = static_cast<uint32_t>(wilHeader + 1024u);
+    std::vector<uint8_t> wil(wilHeader + 1024u + recordSize + 8u, 0);
+    std::memcpy(wil.data(), "#ILIB", 5);
+    put32(wil, 40, 1u); // This layout's version field is at +40.
+    put32(wil, 44, 1u);
+    put32(wil, 48, rgb565 ? 512u : 256u);
+    if (rgb565) {
+        // Bottom row first: green, transparent; top row: red, transparent.
+        put16(wil, recordOffset, 2);
+        put16(wil, recordOffset + 2, 2);
+        put16(wil, recordOffset + 4, -1);
+        put16(wil, recordOffset + 6, 2);
+        put16(wil, recordOffset + recordSize + 0, 0x07e0);
+        put16(wil, recordOffset + recordSize + 2, 0);
+        put16(wil, recordOffset + recordSize + 4, 0xf800);
+        put16(wil, recordOffset + recordSize + 6, 0);
+    } else {
+        put16(wil, recordOffset, 2);
+        put16(wil, recordOffset + 2, 2);
+        put16(wil, recordOffset + 4, -1);
+        put16(wil, recordOffset + 6, 2);
+        wil[recordOffset + recordSize + 0] = 2;
+        wil[recordOffset + recordSize + 1] = 0;
+        wil[recordOffset + recordSize + 4] = 1;
+        wil[recordOffset + recordSize + 5] = 0;
+        wil[wilHeader + 4] = 30; wil[wilHeader + 5] = 20; wil[wilHeader + 6] = 10;
+        wil[wilHeader + 8] = 60; wil[wilHeader + 9] = 50; wil[wilHeader + 10] = 40;
+    }
+    std::vector<uint8_t> wix(wixHeader + 4u, 0);
+    std::memcpy(wix.data(), "#INDX", 5);
+    put32(wix, 44, 1u);
+    put32(wix, wixHeader, recordOffset);
+    const fs::path wilPath = dir / (rgb565 ? "anniversary565.wil" : "anniversary8.wil");
+    const fs::path wixPath = dir / (rgb565 ? "anniversary565.wix" : "anniversary8.wix");
+    writeFile(wilPath, wil);
+    writeFile(wixPath, wix);
+
+    ybmir2::WilParser parser;
+    assert(parser.open(wilPath.string(), wixPath.string()));
+    ybmir2::SpriteFrameInfo info;
+    assert(parser.getFrameInfo(0, info));
+    assert(info.width == 2 && info.height == 2 && info.recordSize == recordSize);
+    ybmir2::DecodedSprite sprite;
+    assert(parser.decodeFrame(0, sprite));
+    assert(sprite.rgba.size() == 16u);
+    if (rgb565) {
+        assert(sprite.rgba[0] == 255 && sprite.rgba[1] == 0 && sprite.rgba[2] == 0 && sprite.rgba[3] == 255);
+        assert(sprite.rgba[8] == 0 && sprite.rgba[9] == 255 && sprite.rgba[10] == 0 && sprite.rgba[11] == 255);
+        assert(sprite.rgba[7] == 0);
+    } else {
+        assert(sprite.rgba[0] == 10 && sprite.rgba[1] == 20 && sprite.rgba[2] == 30 && sprite.rgba[3] == 255);
+        assert(sprite.rgba[8] == 40 && sprite.rgba[9] == 50 && sprite.rgba[10] == 60 && sprite.rgba[11] == 255);
+    }
+    std::cout << (rgb565 ? "#ILIB RGB565" : "#ILIB indexed-8") << " layout passed\\n";
+}
 int main() {
     const fs::path dir = fs::temp_directory_path() / "ybmir2_wil_parser_test";
     fs::create_directories(dir);
     runLayout(dir, true);
     runLayout(dir, false);
+    runAnniversaryLayout(dir, false);
+    runAnniversaryLayout(dir, true);
 
     const fs::path wiliPath = dir / "wili.wil";
     const fs::path wixPath = dir / "wili.wix";
