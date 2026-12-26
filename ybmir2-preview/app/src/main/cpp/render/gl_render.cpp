@@ -94,8 +94,15 @@ void GLRenderer::drawCachedSprite(uint32_t index, float anchorX, float anchorY) 
     if (it == textures_.end()) return;
     const Texture& t = it->second;
     // Delphi DrawChr places the bitmap at baseX + px, baseY + py.
-    const float left = anchorX + float(t.hotX), top = anchorY + float(t.hotY);
-    const float right = left + float(t.width), bottom = top + float(t.height);
+    // Fit oversized sprites inside either portrait or landscape preview surfaces.
+    // Keep the original pixel size whenever it already fits; never distort aspect ratio.
+    const float fitX = (float(width_) * 0.90f) / float(t.width);
+    const float fitY = (float(height_) * 0.90f) / float(t.height);
+    const float scale = std::min(1.0f, std::min(fitX, fitY));
+    const float left = anchorX + float(t.hotX) * scale;
+    const float top = anchorY + float(t.hotY) * scale;
+    const float right = left + float(t.width) * scale;
+    const float bottom = top + float(t.height) * scale;
     const GLfloat vertices[] = {
         left, top, 0.f, 0.f, right, top, 1.f, 0.f,
         left, bottom, 0.f, 1.f, right, bottom, 1.f, 1.f
