@@ -50,9 +50,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     }
     wilSize_ = static_cast<uint64_t>(ws);
     const uint64_t wixSize = static_cast<uint64_t>(xs);
-    // Delphi TWMImageHeader is 60 bytes: String[40] (41 bytes), alignment,
-    // then ImageCount, ColorCount, PaletteSize and VerFlag.
-    if (wilSize_ < 60u || wixSize < 48u) {
+    if (wilSize_ < 56u + 1024u || wixSize < 48u) {
         error_ = "WIL/WIX file is shorter than the minimum supported header"; return false;
     }
 
@@ -65,41 +63,66 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         format_ = "WILI (unsupported)";
         return false;
     }
-    if (!isHeaderTitle(wh, "#ILIB")) {
-        error_ = "Unsupported WIL title; expected #ILIB or a Delphi String[40] title";
-        format_ = "unknown";
-        return false;
-    }
 
+    // Two distinct supported families are deliberately kept separate:
+    // 1) the literal #ILIB/#INDX anniversary layout used by the existing Android
+    //    engine, and 2) Delphi TWMImageHeader/TWMIndexHeader Pascal short strings.
+    const bool anniversary = std::memcmp(wh, "#ILIB", 5) == 0;
     const uint32_t count = u32(wh + 44);
-    const uint32_t versionFlag = u32(wh + 56);
     if (count == 0 || count > 1000000u) {
         error_ = "Invalid WIL image count"; return false;
     }
-    // Delphi WIL.pas: VerFlag == 0 selects the legacy 8-byte image record
-    // and 56-byte WIL / 48-byte WIX headers. Nonzero selects 12-byte
-    // records and 60-byte WIL / 52-byte WIX headers.
-    const bool legacy = versionFlag == 0u;
-    wilHeaderSize_ = legacy ? 56u : 60u;
-    const uint32_t wixHeaderSize = legacy ? 48u : 52u;
-    recordSize_ = legacy ? 8u : 12u;
 
-    // Delphi LoadPalette always reads 256 TRgbQuad entries; LoadDxImage uses
-    // WidthBytes(width), so pixel rows are 8-bit indexed and DWORD aligned.
-    bytesPerPixel_ = 1u;
-    constexpr uint64_t paletteBytes = 256u * 4u;
-    const uint64_t pixelDataStart = uint64_t(wilHeaderSize_) + paletteBytes;
+    uint32_t wixHeaderSize = 0;
+    uint64_t pixelDataStart = 0;
+    if (anniversary) {
+        // Preserve the existing NativeEngine.cpp #ILIB rules exactly: the
+        // version field is at +40; WIL/WIX headers are 56/48 bytes; records
+        // are 12 bytes for version 0 and 8 bytes otherwise.
+        const uint32_t colorCountRaw = u32(wh + 48);
+        const uint32_t colorCount = (colorCountRaw < 1u || colorCountRaw > 65536u)
+            ? 256u : colorCountRaw;
+        const uint32_t versionFlag = u32(wh + 40);
+        wilHeaderSize_ = 56u;
+        wixHeaderSize = 48u;
+        recordSize_ = versionFlag == 0u ? 12u : 8u;
+        bytesPerPixel_ = colorCount > 256u ? 2u : 1u;
+        pixelDataStart = 1080u;
+        format_ = "#ILIB/#INDX anniversary";
+    } else {
+        // Delphi String[40] is a Pascal short string (length byte + text),
+        // with integer fields aligned so ImageCount is at byte 44.
+        if (!isHeaderTitle(wh, "#ILIB")) {
+            error_ = "Unsupported WIL title; expected #ILIB or a Delphi String[40] title";
+            format_ = "unknown";
+            return false;
+        }
+        const uint32_t versionFlag = u32(wh + 56);
+        const bool legacy = versionFlag == 0u;
+        wilHeaderSize_ = legacy ? 56u : 60u;
+        wixHeaderSize = legacy ? 48u : 52u;
+        recordSize_ = legacy ? 8u : 12u;
+        bytesPerPixel_ = 1u;
+        pixelDataStart = uint64_t(wilHeaderSize_) + 1024u;
+        format_ = legacy ? "Delphi WIL/WIX legacy layout" : "Delphi WIL/WIX current layout";
+    }
+
     if (wilSize_ < pixelDataStart || wixSize < wixHeaderSize + 4u) {
         error_ = "WIL palette or WIX index header is truncated"; return false;
     }
-
     uint8_t xh[52]{};
     if (!readAt(wix, 0, xh, wixHeaderSize)) {
         error_ = "Cannot read WIX header"; return false;
     }
-    if (!isHeaderTitle(xh, "#INDX")) {
-        error_ = "Unsupported WIX title; expected #INDX or a Delphi String[40] title"; return false;
+    if (anniversary) {
+        if (std::memcmp(xh, "#INDX", 5) != 0) {
+            error_ = "Anniversary WIL requires a paired #INDX WIX file"; return false;
+        }
+    } else if (!isHeaderTitle(xh, "#INDX")) {
+        error_ = "Unsupported WIX title; expected #INDX or a Delphi String[40] title";
+        return false;
     }
+
     const uint32_t indexCount = u32(xh + 44);
     if (indexCount != count ||
         uint64_t(wixHeaderSize) + uint64_t(indexCount) * 4u > wixSize) {
@@ -117,7 +140,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         }
         const uint32_t offset = u32(b);
         parsed[i] = offset;
-        if (offset == 0u) continue;
+        if (offset == 0u || (anniversary && offset < pixelDataStart)) continue;
         if (offset < pixelDataStart || uint64_t(offset) + recordSize_ > wilSize_) {
             error_ = "WIX contains an offset outside the WIL image-data region"; return false;
         }
@@ -130,7 +153,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         if (w <= 0 || h <= 0 || w > 8192 || h > 8192) {
             error_ = "Invalid sprite dimensions in WIL record"; return false;
         }
-        const uint64_t stride = ((uint64_t(w) * 8u + 31u) / 32u) * 4u;
+        const uint64_t stride = ((uint64_t(w) * bytesPerPixel_ * 8u + 31u) / 32u) * 4u;
         const uint64_t pixelBytes = stride * uint64_t(h);
         if (uint64_t(offset) + recordSize_ + pixelBytes > wilSize_) {
             error_ = "Sprite pixel payload extends beyond WIL file"; return false;
@@ -138,7 +161,6 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     }
     offsets_ = std::move(parsed);
     wilPath_ = wilPath;
-    format_ = legacy ? "Delphi WIL/WIX legacy layout" : "Delphi WIL/WIX current layout";
     error_.clear();
     return true;
 }
