@@ -32,6 +32,19 @@ TSpriteLib::TSpriteLib(std::string libraryName)
 void TSpriteLib::setSourcePath(std::string path) {
     std::lock_guard<std::mutex> lock(mutex_);
     sourcePath_ = std::move(path);
+    sourceFile_ = std::make_shared<std::ifstream>(sourcePath_, std::ios::binary);
+    if (!sourceFile_->good()) sourceFile_.reset();
+}
+
+bool TSpriteLib::readSourceAt(uint64_t offset, uint8_t* output, size_t size) {
+    if (!output || size == 0) return false;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!sourceFile_ || !sourceFile_->good()) return false;
+    sourceFile_->clear();
+    sourceFile_->seekg(static_cast<std::streamoff>(offset), std::ios::beg);
+    if (!sourceFile_->good()) return false;
+    sourceFile_->read(reinterpret_cast<char*>(output), static_cast<std::streamsize>(size));
+    return sourceFile_->gcount() == static_cast<std::streamsize>(size);
 }
 
 void TSpriteLib::setIndex(std::vector<TSprite> index) {
