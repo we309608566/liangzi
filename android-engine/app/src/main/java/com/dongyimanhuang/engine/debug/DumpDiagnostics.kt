@@ -50,6 +50,15 @@ object DumpDiagnostics {
         if (libraries.isEmpty()) record("W", "No candidate monster/object library matched the configured prefixes")
     }
 
+    fun rawFrameDimensions(lib: String, rows: List<WilFrameInfo>, total: Int) {
+        val valid = rows.count { it.width > 0 && it.height > 0 }
+        val invalid = rows.size - valid
+        record("I", "===== NATIVE RAW DIMENSIONS library=$lib total=$total returned=${rows.size} valid=$valid invalid=$invalid =====")
+        rows.forEach { row ->
+            record("I", "NATIVE_FRAME library=$lib index=${row.index} offset=${row.offset} width=${row.width} height=${row.height} px=${row.px} py=${row.py} recordSize=${row.recordSize}")
+        }
+        record("I", "===== NATIVE RAW DIMENSIONS END library=$lib =====")
+    }
     fun frameSegments(lib: String) {
         val rows = WilNativeHelper.loadIndexInfo(lib).values.sortedBy { it.index }
         if (rows.isEmpty()) {
