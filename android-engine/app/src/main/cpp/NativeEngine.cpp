@@ -571,19 +571,26 @@ void beginStep(std::chrono::steady_clock::time_point now){
  // Official TPlayScene.CanRun checks both the intermediate and destination tiles.
  const int nextX=int(worldTileX)+stepDx,nextY=int(worldTileY)+stepDy;
  if(!canMoveTo(nextX,nextY)||(activeRun&&!canMoveTo(nextX+stepDx,nextY+stepDy))){
-  walking=false;walkProgress=0.0;humanActor.playAnimation("Stand",false);return;
+  walking=false;walkProgress=0.0;
+  if(humanDecodeReady.load(std::memory_order_acquire))humanActor.playAnimation("Stand",false);
+  return;
  }
  walkFrame=0;walkProgress=0.0;walking=true;walkClock=now;
- humanActor.setDirection(static_cast<uint8_t>(direction));
- humanActor.playAnimation(activeRun?"Run":"Walk",false);
+ if(humanDecodeReady.load(std::memory_order_acquire)){
+  humanActor.setDirection(static_cast<uint8_t>(direction));
+  humanActor.playAnimation(activeRun?"Run":"Walk",false);
+ }
 }
 void updateActor(std::chrono::steady_clock::time_point now){
- if(actorAnimationClock.time_since_epoch().count()==0)actorAnimationClock=now;
- const auto animationDelta=std::chrono::duration_cast<std::chrono::milliseconds>(
-     now-actorAnimationClock).count();
- if(animationDelta>0)humanActor.update(static_cast<uint32_t>(
-     std::min<int64_t>(animationDelta,60000)));
- actorAnimationClock=now;
+ const bool actorReady=humanDecodeReady.load(std::memory_order_acquire);
+ if(actorReady){
+  if(actorAnimationClock.time_since_epoch().count()==0)actorAnimationClock=now;
+  const auto animationDelta=std::chrono::duration_cast<std::chrono::milliseconds>(
+      now-actorAnimationClock).count();
+  if(animationDelta>0)humanActor.update(static_cast<uint32_t>(
+      std::min<int64_t>(animationDelta,60000)));
+  actorAnimationClock=now;
+ }
  if(moveRequested&&!walking)beginStep(now);
  // Carry the exact step boundary forward instead of restarting the clock at the
  // render timestamp. This removes the small pause that accumulated between tiles.
@@ -603,7 +610,7 @@ void updateActor(std::chrono::steady_clock::time_point now){
   if(moveRequested)beginStep(walkClock);
  }
  if(!walking){
-  if(!moveRequested)humanActor.playAnimation("Stand",false);
+  if(actorReady&&!moveRequested)humanActor.playAnimation("Stand",false);
   if(now-standClock>=std::chrono::milliseconds(200)){
    const auto ticks=std::chrono::duration_cast<std::chrono::milliseconds>(now-standClock).count()/200;
    standFrame=(standFrame+int(ticks))%4;
