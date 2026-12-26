@@ -44,6 +44,12 @@ object DumpDiagnostics {
         record("I", "===== paired library list end =====")
     }
 
+    fun recordMonsterCandidates(libraries: List<String>) {
+        record("I", "===== candidate monster/object libraries: ${libraries.size} =====")
+        libraries.forEach { record("I", "MONSTER_CANDIDATE library=$it") }
+        if (libraries.isEmpty()) record("W", "No candidate monster/object library matched the configured prefixes")
+    }
+
     fun frameSegments(lib: String) {
         val rows = WilNativeHelper.loadIndexInfo(lib).values.sortedBy { it.index }
         if (rows.isEmpty()) {
