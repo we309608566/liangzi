@@ -318,6 +318,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 groupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
                     groupDefs.map { it.name })
                 groupSpinner.isEnabled = groupDefs.isNotEmpty()
+                frameBar.max = (count - 1).coerceAtLeast(0)
                 val restore = pendingRestore
                 if (restore != null && restore.getString("restore_library") == library.wil.absolutePath) {
                     val restoreGroup = restore.getInt("restore_group", -1)
@@ -344,7 +345,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     }
                     pendingRestore = null
                 }
-                frameBar.max = (count - 1).coerceAtLeast(0)
                 frameBar.isEnabled = count > 0
                 frameBar.progress = 0
                 playButton.isEnabled = groupDefs.isNotEmpty()
