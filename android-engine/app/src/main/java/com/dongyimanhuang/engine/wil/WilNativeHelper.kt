@@ -24,8 +24,11 @@ object WilNativeHelper {
             }
         }
         executor.execute {
+            // NativeEngine expects a library stem ("Hum"), not a filename ("Hum.wil").
+            // Keep the public AnimGroup values exactly as supplied, including ".wil".
+            val libraryStem = libName.substringBeforeLast('.', libName)
             val bitmap = try {
-                val packed = MainActivity.decodeWilImageNative(rootPath, libName, frameIndex)
+                val packed = MainActivity.decodeWilImageNative(rootPath, libraryStem, frameIndex)
                 if (packed != null && packed.size >= 3 &&
                     packed[0] in 1..8192 && packed[1] in 1..8192 &&
                     packed[0].toLong() * packed[1].toLong() <= 4L * 1024L * 1024L &&
