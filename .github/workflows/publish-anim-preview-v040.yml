@@ -1,4 +1,4 @@
-name: Publish Android animation preview v0.5.18
+name: Publish Android animation preview v0.5.19
 on:
   push:
     branches:
@@ -8,7 +8,7 @@ on:
       - '.github/workflows/publish-anim-preview-v040.yml'
   workflow_dispatch:
 concurrency:
-  group: android-animation-preview-v0.5.18-${{ github.ref }}
+  group: android-animation-preview-v0.5.19-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -40,9 +40,9 @@ jobs:
       - name: Publish GitHub Release and APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: anim-preview-v0.5.18
+          tag_name: anim-preview-v0.5.19
           target_commitish: hum-minimal-v0.3.0
-          name: Mir2 动画素材预览器 v0.5.18
+          name: Mir2 动画素材预览器 v0.5.19
           body: |
             Android release APK built from commit ${{ github.sha }}.
             Built by GitHub Actions from branch hum-minimal-v0.3.0.

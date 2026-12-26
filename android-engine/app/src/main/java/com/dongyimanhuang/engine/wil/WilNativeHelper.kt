@@ -16,7 +16,8 @@ data class WilFrameInfo(val index:Int,val offset:Int,val width:Int,val height:In
 
 object WilNativeHelper {
     const val rootPath = "/storage/emulated/0/mir2"
-    private const val DATA = "$rootPath/Data"
+    // Android storage is case-sensitive. The target resource contract is /mir2/data.
+    private const val DATA = "$rootPath/data"
     private const val TAG = "WilNative"
     private val main = Handler(Looper.getMainLooper())
     private val counts = ConcurrentHashMap<String, Int>()
