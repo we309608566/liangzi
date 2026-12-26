@@ -99,7 +99,11 @@ class MainActivity : Activity() {
             runOnUiThread {
                 importStatusView?.text = result
                 Toast.makeText(this, result, Toast.LENGTH_LONG).show()
-                gameView?.let { dispatchGameTap(it, 30f, 29f) }
+                // Only rescan after a successful import. A failed/cancelled import
+                // must not trigger a misleading scan of the previous resource set.
+                if (result.startsWith("已导入 ")) {
+                    gameView?.let { dispatchGameTap(it, 30f, 29f) }
+                }
             }
         }.start()
     }
