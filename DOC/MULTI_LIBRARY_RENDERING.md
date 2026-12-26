@@ -85,8 +85,7 @@ Source: `GameOfMir/MirClient/Actor.pas` at fixed commit
 `98711dad31567d9a7e272956f6c5a2487000848`: `CalcActorFrame` near lines
 3318-3356 and action completion near 3650; `THumActor.Run` near lines
 3552-3585; `THumActor.DrawChr` near lines 3938-3960. `GameOfMir/MirClient/magiceff.pas`,
-`GetEffectBase` near lines 334-401. Activation event wiring, state-to-builder
-connection, texture pinning and live compositing remain follow-up work.
+`GetEffectBase` near lines 334-401. The Delphi source also establishes the draw placement: the base weapon/body/hair passes are drawn first (with weapon position selected by WORDER), then other actor overlays such as wings and bubble defence, then the active spell overlay, then the hit overlay, and finally the weapon-break overlay. Both hit and weapon-break overlays use the same actor draw origin (`dx`, `dy`) plus their own decoded sprite `ax`/`ay` offsets and the actor shift. The Android preview currently composes the base Hum parts followed by hit and weapon-break overlays in that verified relative order, with all parts sent through one actor origin so the native renderer applies each frame's own Delphi offsets. Spell overlays, wings, bubble defence, and other independent effects are not yet part of this Hum preview scene. The actual game combat/network event source remains follow-up work; the current Android buttons are explicit diagnostic triggers only.
 
 
 ## Runtime integration in the Android preview

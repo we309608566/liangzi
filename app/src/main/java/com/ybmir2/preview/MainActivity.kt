@@ -398,7 +398,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     player.seekTo(progress)
                     selectedFrame = player.sourceFrameIndex ?: group.startIndex
                     humEffectRuntime.updateHitActionFrame(player.framePosition)
-                    humEffectRuntime.updateHitActionFrame(player.framePosition)
                 }
                 glView.requestRender()
                 updateStatus()
@@ -709,7 +708,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         val group = activeGroup ?: return
         if (direction < 0) player.stepBack() else player.stepForward()
         selectedFrame = player.sourceFrameIndex ?: group.startIndex
-        humEffectRuntime.updateHitActionFrame(player.framePosition)
         humEffectRuntime.updateHitActionFrame(player.framePosition)
         frameBar.progress = player.framePosition
         glView.requestRender()
