@@ -36,6 +36,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var glView: GLSurfaceView
     private lateinit var librarySpinner: Spinner
     private lateinit var groupSpinner: Spinner
+    private lateinit var directionSpinner: Spinner
     private lateinit var speedSpinner: Spinner
     private lateinit var frameBar: SeekBar
     private lateinit var status: TextView
@@ -53,6 +54,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private var frameLoopActive = false
     private var pendingRestore: Bundle? = null
     private var selectedGroupIndex = -1
+    private var actionNames: List<String> = emptyList()
+    private var hasDirectionalGroups = false
+    private var isUpdatingGroupSpinners = false
     @Volatile private var isScanningLibraries = false
     private var isUpdatingLibrarySpinner = false
 
@@ -106,6 +110,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
 
         groupSpinner = Spinner(this)
+        directionSpinner = Spinner(this)
         speedSpinner = Spinner(this)
         speedSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("0.25x", "0.5x", "1x", "2x", "4x"))
@@ -125,7 +130,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(10), 0, dp(10), 0)
-                addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(44)))
+                addView(groupSpinner, LinearLayout.LayoutParams(0, dp(44), 1f))
+                addView(directionSpinner, LinearLayout.LayoutParams(dp(92), dp(44)))
             }
             root.addView(groupRow, LinearLayout.LayoutParams(-1, dp(46)))
             val optionRow = LinearLayout(this).apply {
@@ -153,6 +159,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 setPadding(dp(10), dp(2), dp(10), dp(2))
             }
             rowTwo.addView(groupSpinner, LinearLayout.LayoutParams(0, dp(46), 3f))
+            rowTwo.addView(directionSpinner, LinearLayout.LayoutParams(dp(88), dp(46)))
             rowTwo.addView(speedSpinner, LinearLayout.LayoutParams(0, dp(46), 1f))
             rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, dp(46)))
             rowTwo.addView(autoNextCheck, LinearLayout.LayoutParams(-2, dp(46)))
@@ -197,9 +204,14 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         groupSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                if (position in groupDefs.indices && position == groupSpinner.selectedItemPosition && position != selectedGroupIndex) {
-                    selectGroup(groupDefs[position])
-                }
+                if (!isUpdatingGroupSpinners && position in actionNames.indices) selectUiGroup()
+            }
+        }
+        directionSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, (0..7).map { "方向 $it" })
+        directionSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!isUpdatingGroupSpinners && position in 0..7 && hasDirectionalGroups) selectUiGroup()
             }
         }
         speedSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -338,16 +350,28 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                         groupSnapshot.getOrNull(index)?.let { NativeSpriteBridge.nativeReleaseFrames(it.indices.toIntArray()) }
                     }
                 ).also { it.setGroupCount(groupSnapshot.size) }
-                groupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-                    groupDefs.map { it.name })
-                groupSpinner.isEnabled = groupDefs.isNotEmpty()
+                hasDirectionalGroups = groupDefs.any { it.direction != null }
+                actionNames = if (hasDirectionalGroups) groupDefs.map { it.name.substringBeforeLast(" 方向") }.distinct()
+                    else groupDefs.map { it.name }
+                isUpdatingGroupSpinners = true
+                groupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, actionNames)
+                groupSpinner.isEnabled = actionNames.isNotEmpty()
+                directionSpinner.visibility = if (hasDirectionalGroups) android.view.View.VISIBLE else android.view.View.GONE
+                directionSpinner.isEnabled = hasDirectionalGroups
+                directionSpinner.setSelection(0)
+                isUpdatingGroupSpinners = false
                 frameBar.max = (count - 1).coerceAtLeast(0)
                 val restore = pendingRestore
                 if (restore != null && restore.getString("restore_library") == library.wil.absolutePath) {
                     val restoreGroup = restore.getInt("restore_group", -1)
                     if (restoreGroup in groupDefs.indices) {
-                        groupSpinner.setSelection(restoreGroup)
-                        if (selectedGroupIndex != restoreGroup) selectGroup(groupDefs[restoreGroup])
+                        val restored = groupDefs[restoreGroup]
+                        val actionName = if (hasDirectionalGroups) restored.name.substringBeforeLast(" 方向") else restored.name
+                        isUpdatingGroupSpinners = true
+                        groupSpinner.setSelection(actionNames.indexOf(actionName).coerceAtLeast(0))
+                        restored.direction?.let { directionSpinner.setSelection(it) }
+                        isUpdatingGroupSpinners = false
+                        if (selectedGroupIndex != restoreGroup) selectGroup(restored)
                         val restoreFrame = restore.getInt("restore_frame", 0)
                             .coerceIn(0, groupDefs[restoreGroup].frameCount - 1)
                         player.seekTo(restoreFrame)
@@ -380,6 +404,16 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 if (!ok) Toast.makeText(this, error, Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    private fun selectUiGroup() {
+        val action = actionNames.getOrNull(groupSpinner.selectedItemPosition) ?: return
+        val direction = if (hasDirectionalGroups) directionSpinner.selectedItemPosition else null
+        val group = groupDefs.firstOrNull {
+            val name = if (hasDirectionalGroups) it.name.substringBeforeLast(" 方向") else it.name
+            name == action && (!hasDirectionalGroups || it.direction == direction)
+        } ?: return
+        if (groupDefs.indexOf(group) != selectedGroupIndex) selectGroup(group)
     }
 
     private fun selectGroup(group: AnimGroupDef) {
