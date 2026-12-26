@@ -12,6 +12,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -35,7 +36,7 @@ jobs:
       - name: Build Android binding and APK
         run: |
           chmod +x scripts/build-android.sh
-          scripts/build-android.sh
+          bash -x scripts/build-android.sh
       - uses: actions/upload-artifact@v4
         with:
           name: wiltester-android-apk
