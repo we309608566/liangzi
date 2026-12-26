@@ -41,7 +41,7 @@ object ContiguousAnimGroupBuilder {
         }
 
         for (row in sorted) {
-            val valid = row.offset > 0 && row.width > 0 && row.height > 0
+            val valid = row.width > 0 && row.height > 0
             if (!valid) {
                 flush()
                 continue
