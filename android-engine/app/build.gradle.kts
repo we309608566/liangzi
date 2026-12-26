@@ -27,4 +27,11 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
+    buildTypes {
+        getByName("release") {
+            // Test-distribution signing: installable without a user-supplied keystore.
+            // A production signing key can replace this before a store release.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
