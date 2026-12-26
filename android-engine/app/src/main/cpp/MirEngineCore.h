@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <fstream>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -60,6 +61,7 @@ public:
     const std::string& name() const { return name_; }
     void setSourcePath(std::string path);
     const std::string& sourcePath() const { return sourcePath_; }
+    bool readSourceAt(uint64_t offset, uint8_t* output, size_t size);
 
     void setIndex(std::vector<TSprite> index);
     size_t spriteCount() const;
@@ -82,6 +84,7 @@ private:
 
     std::string name_;
     std::string sourcePath_;
+    std::shared_ptr<std::ifstream> sourceFile_;
     std::vector<TSprite> index_; // Kept resident when decoded bitmaps are evicted.
     TPalette palette_;
     mutable std::mutex mutex_;
