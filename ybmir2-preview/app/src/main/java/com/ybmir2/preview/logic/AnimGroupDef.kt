@@ -9,5 +9,5 @@ data class AnimGroupDef(
     val loop: Boolean
 ) {
     val indices: List<Int> get() = (startIndex until (startIndex + frameCount)).toList()
-    fun toPlayerGroup() = AnimPlayer.Group(name, indices, frameTimeMs, loop)
+    fun toPlayerGroup() = AnimPlayer.Group(name, indices, frameTimeMs.toInt(), loop)
 }
