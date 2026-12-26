@@ -80,6 +80,13 @@ class HumLayerCompositionTest {
         assertEquals(listOf(HumLayerComposition.Layer.BODY), unknown)
     }
 
+    @Test fun frameResolverUsesTheDelphiWorderTable() {
+        val behind = HumLayerComposition.resolveForFrame(0, 0, true, true, true, false)
+        val front = HumLayerComposition.resolveForFrame(0, 8, true, true, true, false)
+        assertEquals(listOf(HumLayerComposition.Layer.BACK_WEAPON, HumLayerComposition.Layer.BODY, HumLayerComposition.Layer.HAIR), behind)
+        assertEquals(listOf(HumLayerComposition.Layer.BODY, HumLayerComposition.Layer.HAIR, HumLayerComposition.Layer.FRONT_WEAPON), front)
+    }
+
     @Test fun absentBodyAndHairDoNotCreatePlaceholderLayers() {
         assertEquals(
             emptyList<HumLayerComposition.Layer>(),

@@ -28,6 +28,15 @@ object HumLayerComposition {
         val weaponGlimmerPresent: Boolean = false
     )
 
+    /** Resolve weapon depth from Delphi WORDER[sex, currentFrame]. */
+    fun resolveForFrame(
+        sex: Int, currentFrame: Int, bodyPresent: Boolean, hairPresent: Boolean,
+        weaponPresent: Boolean, weaponHidden: Boolean, weaponGlimmerPresent: Boolean = false
+    ): List<Layer> = resolve(
+        Input(bodyPresent, hairPresent, weaponPresent, weaponHidden,
+            WorderTable.order(sex, currentFrame), weaponGlimmerPresent)
+    )
+
     fun resolve(input: Input): List<Layer> {
         val hasWeapon = input.weaponPresent && !input.weaponHidden &&
             input.weaponOrder in setOf(0, 1)
