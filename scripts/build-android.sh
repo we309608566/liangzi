@@ -32,7 +32,7 @@ build_apk() {
   cd android
   gradle --no-daemon --stacktrace :app:assembleRelease
   test -s app/build/outputs/apk/release/app-release.apk
-  printf '\\nAPK: %s\\n' "$ROOT/android/app/build/outputs/apk/release/app-release.apk"
+  printf '\nAPK: %s\n' "$ROOT/android/app/build/outputs/apk/release/app-release.apk"
 }
 
 case "${1:-all}" in
