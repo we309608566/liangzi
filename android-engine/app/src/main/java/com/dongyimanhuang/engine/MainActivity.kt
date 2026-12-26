@@ -83,7 +83,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     hum==null -> diagnostic.text="未找到唯一的 Data/Hum.wil + Hum.wix 配对"
                     count<=0 -> diagnostic.text="Hum 库存在，但 C++ 布局校验失败或帧数为 0"
                     info.isEmpty() -> diagnostic.text="Hum 帧数=$count，但索引锚点信息读取失败"
-                    count<=181 -> diagnostic.text="Hum 帧数=$count；不足以覆盖当前待机/行走/跑步段（至少 182）"
+                    count<=189 -> diagnostic.text="Hum 帧数=$count；不足以覆盖当前待机/行走/跑步段（至少 190）"
                     else -> diagnostic.text="Hum 配对成功 · 帧数=$count · 锚点索引=${info.size}"
                 }
                 if(hum!=null && count>0 && info.isNotEmpty()) {
