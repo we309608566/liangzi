@@ -638,9 +638,9 @@ Java_com_dongyimanhuang_engine_MainActivity_nativeGetWilIndexInfo(
  // Each row: index, WIL byte offset, width, height, anchorX, anchorY, record size.
  const size_t count=library.offsets.size();
  if(count>1000000)return nullptr;
- // Bound JNI and TextView allocations on low-memory Android devices.
- static constexpr size_t MAX_INDEX_PREVIEW_ROWS=250;
- const size_t displayCount=std::min(count,MAX_INDEX_PREVIEW_ROWS);
+ // Return metadata for the complete index table. Rendering uses these rows
+ // for anchors, so a preview-only cap would make later frames appear missing.
+ const size_t displayCount=count;
  const jsize total=jsize(displayCount*7u);
  jintArray result=env->NewIntArray(total);
  if(!result)return nullptr;
