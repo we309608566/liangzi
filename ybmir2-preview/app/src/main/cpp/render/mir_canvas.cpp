@@ -7,5 +7,6 @@ void MirCanvas::render(uint32_t frameIndex, const DecodedSprite& sprite, float a
     renderer_.clear();
     renderer_.drawSprite(frameIndex, sprite, anchorX, anchorY);
 }
+void MirCanvas::clearTextures() { if (ready_) renderer_.clearTextures(); }
 void MirCanvas::release() { renderer_.release(); ready_ = false; }
 }
