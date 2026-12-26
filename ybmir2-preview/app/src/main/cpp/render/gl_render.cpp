@@ -41,15 +41,22 @@ void GLRenderer::clear() {
     glClearColor(0.08f, 0.08f, 0.08f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 }
-bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite) {
+bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite, bool pinForWindow) {
     if (!program_ || sprite.width <= 0 || sprite.height <= 0 || sprite.rgba.empty()) return false;
-    if (textures_.find(index) != textures_.end()) return true;
-    // The group-window owner explicitly releases frames outside its five-group
-    // window. Keep a defensive cap for raw-index scrubbing and malformed groups.
+    auto existing = textures_.find(index);
+    if (existing != textures_.end()) {
+        if (pinForWindow) existing->second.pinned = true;
+        return true;
+    }
+    // Evict only unpinned raw-index textures. Group-window textures stay resident
+    // until GroupWindowCache explicitly releases their action group.
     if (textures_.size() >= 64u) {
-        auto victim = textures_.begin();
-        if (victim->second.id) glDeleteTextures(1, &victim->second.id);
-        textures_.erase(victim);
+        auto victim = std::find_if(textures_.begin(), textures_.end(),
+            [](const auto& item) { return !item.second.pinned; });
+        if (victim != textures_.end()) {
+            if (victim->second.id) glDeleteTextures(1, &victim->second.id);
+            textures_.erase(victim);
+        }
     }
     Texture texture;
     glGenTextures(1, &texture.id);
@@ -63,7 +70,7 @@ bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite) {
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sprite.width, sprite.height, 0,
                  GL_RGBA, GL_UNSIGNED_BYTE, sprite.rgba.data());
     texture.width = sprite.width; texture.height = sprite.height;
-    texture.hotX = sprite.hotX; texture.hotY = sprite.hotY;
+    texture.hotX = sprite.hotX; texture.hotY = sprite.hotY; texture.pinned = pinForWindow;
     textures_.emplace(index, texture);
     return true;
 }
