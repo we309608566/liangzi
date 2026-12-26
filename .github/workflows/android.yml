@@ -1,0 +1,63 @@
+name: Android APK
+
+on:
+  push:
+    branches: [wiltester]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build Android binding and APK
+        run: |
+          chmod +x scripts/build-android.sh
+          scripts/build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiltester-android-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/wiltester'
+    needs: build-apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wiltester-android-apk
+          path: release-assets
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref == 'refs/heads/wiltester' && format('wiltester 0.1.0 development build {0}', github.run_number) || format('wiltester {0}', github.ref_name) }}
+          tag_name: ${{ github.ref == 'refs/heads/wiltester' && format('v0.1.0-wiltester.{0}', github.run_number) || github.ref_name }}
+          target_commitish: wiltester
+          prerelease: ${{ github.ref == 'refs/heads/wiltester' }}
+          generate_release_notes: true
+          files: release-assets/app-release.apk
