@@ -3,25 +3,26 @@ package com.dongyimanhuang.engine.wil
 import java.io.File
 import java.util.Locale
 
-data class WilLibraryEntry(val stem: String, val wilFile: File, val wixFile: File)
+data class WilLibraryEntry(val stem: String, val wil: File, val wix: File)
 
-/** Enumerates real WIL/WIX pairs under <root>/Data, pairing in the same folder. */
 class WilLibraryScanner(private val rootPath: String) {
     fun scan(): List<WilLibraryEntry> {
-        val dataRoot = File(rootPath, "Data")
-        if (!dataRoot.isDirectory) return emptyList()
-        val result = mutableListOf<WilLibraryEntry>()
-        dataRoot.walkTopDown().forEach { wil ->
-            if (!wil.isFile || !wil.extension.equals("wil", ignoreCase = true)) return@forEach
-            val expectedWix = wil.nameWithoutExtension + ".wix"
-            val wix = wil.parentFile?.listFiles()?.firstOrNull {
-                it.isFile && it.name.equals(expectedWix, ignoreCase = true)
+        val data = File(rootPath, "Data")
+        if (!data.isDirectory) return emptyList()
+        val entries = mutableListOf<WilLibraryEntry>()
+        data.walkTopDown().forEach { file ->
+            if (!file.isFile || !file.extension.equals("wil", true)) return@forEach
+            val wix = file.parentFile?.listFiles()?.firstOrNull {
+                it.isFile && it.extension.equals("wix", true) &&
+                    it.nameWithoutExtension.equals(file.nameWithoutExtension, true)
             } ?: return@forEach
-            result += WilLibraryEntry(wil.nameWithoutExtension, wil, wix)
+            entries += WilLibraryEntry(file.nameWithoutExtension, file, wix)
         }
-        return result.sortedWith(
-            compareBy<WilLibraryEntry> { it.stem.lowercase(Locale.ROOT) }
-                .thenBy { it.wilFile.absolutePath.lowercase(Locale.ROOT) }
-        )
+        return entries.sortedBy { it.wil.absolutePath.lowercase(Locale.ROOT) }
+    }
+    fun findUnique(lib: String): WilLibraryEntry? {
+        val matches = scan().filter { it.stem.equals(lib, true) }
+        require(matches.size <= 1) { "Ambiguous library '$lib': " + matches.joinToString { it.wil.absolutePath } }
+        return matches.singleOrNull()
     }
 }
