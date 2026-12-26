@@ -1,7 +1,6 @@
 package com.ybmir2.preview.logic
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HumanActionTableTest {
@@ -21,7 +20,7 @@ class HumanActionTableTest {
         assertEquals(6, spell.frameCount)
         assertEquals(2, spell.skipCount)
         assertEquals(60, spell.frameTimeMs)
-        assertTrue(!spell.usesTick)
+        assertEquals(0, spell.usesTick)
     }
 
     @Test fun expandsEachBuiltInHumanActionToEightDirections() {
