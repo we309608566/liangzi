@@ -15,6 +15,7 @@ struct TAnimationDef {
     std::vector<uint32_t> spriteIndices;
     uint32_t frameDelayMs = 100;
     uint32_t directionFrameOffset = 0;
+    std::vector<uint32_t> frameDelaysMs;
     bool loop = true;
     bool oneShot = false;
     std::string returnAnimation;
@@ -57,7 +58,11 @@ public:
     float y() const { return y_; }
     void setDirection(uint8_t direction) { direction_ = direction & 7u; }
     uint8_t direction() const { return direction_; }
-    uint32_t currentSprite() const { return player_.currentSprite(); }
+    uint32_t currentSprite() const {
+        const auto& def = player_.definition();
+        return player_.currentSprite() +
+               (def ? uint32_t(direction_) * def->directionFrameOffset : 0u);
+    }
     const TAnimationPlayer& animationPlayer() const { return player_; }
 
 private:
