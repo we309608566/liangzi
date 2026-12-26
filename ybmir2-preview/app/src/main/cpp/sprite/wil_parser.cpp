@@ -63,10 +63,8 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     const uint32_t colorCount = u32(wh + 48);
     const uint32_t versionFlag = u32(wh + 40);
     if (count == 0 || count > 1000000u) { error_ = "Invalid WIL image count"; return false; }
-    if (colorCount != 256u && colorCount != 65536u) {
-        error_ = "Unsupported palette/color depth in #ILIB header"; return false;
-    }
-    bytesPerPixel_ = colorCount > 256u ? 2u : 1u;
+    const uint32_t effectiveColorCount = (colorCount < 1u || colorCount > 65536u) ? 256u : colorCount;
+    bytesPerPixel_ = effectiveColorCount > 256u ? 2u : 1u;
     wilHeaderSize_ = 56u;
     recordSize_ = versionFlag == 0u ? 12u : 8u;
 
@@ -86,7 +84,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         }
         const uint32_t offset = u32(b);
         parsed[i] = offset;
-        if (offset == 0) continue;
+        if (offset < 1080u) continue;
         if (uint64_t(offset) + recordSize_ > wilSize_) {
             error_ = "WIX contains an offset outside the WIL file"; return false;
         }
@@ -121,7 +119,7 @@ void WilParser::close() {
 uint32_t WilParser::imageCount() const { return static_cast<uint32_t>(offsets_.size()); }
 
 bool WilParser::getFrameInfo(uint32_t index, SpriteFrameInfo& out) const {
-    if (index >= offsets_.size() || offsets_[index] == 0 || wilPath_.empty()) return false;
+    if (index >= offsets_.size() || offsets_[index] < 1080u || wilPath_.empty()) return false;
     std::ifstream wil(wilPath_, std::ios::binary);
     if (!wil) return false;
     uint8_t info[12]{};
