@@ -58,16 +58,15 @@ object DumpDiagnostics {
 
     /**
      * Summarize the raw WIX index rows without using the strict renderer loader.
-     * A row is metadata-valid when the index offset exists and its native record
-     * header reports positive dimensions. Pixel payload validity is intentionally
+     * A row is metadata-valid when its native record header reports positive dimensions. Pixel payload validity is intentionally
      * not inferred here; that remains a separate decode test.
      */
     fun rawFrameSegments(lib: String, rows: List<WilFrameInfo>, total: Int) {
-        val validRows = rows.filter { it.offset > 0 && it.width > 0 && it.height > 0 }
+        val validRows = rows.filter { it.width > 0 && it.height > 0 }
         val invalid = total - validRows.size
         record("I", "RAW_SEGMENTS library=$lib total=$total returned=${rows.size} metadataValid=${validRows.size} invalid=${invalid.coerceAtLeast(0)}")
         if (validRows.isEmpty()) {
-            record("W", "RAW_SEGMENTS library=$lib no positive-offset frame records")
+            record("W", "RAW_SEGMENTS library=$lib no positive-dimension frame records")
             return
         }
         var first: WilFrameInfo? = null
@@ -86,7 +85,7 @@ object DumpDiagnostics {
         }
 
         for (row in rows) {
-            val valid = row.offset > 0 && row.width > 0 && row.height > 0
+            val valid = row.width > 0 && row.height > 0
             if (!valid) {
                 if (previous != null) flush()
                 first = null
