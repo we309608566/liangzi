@@ -61,8 +61,10 @@ class AnimGridItemView @JvmOverloads constructor(ctx: Context, attrs: AttributeS
         WilNativeHelper.decodeFrameAsync(g.libFileName, frame) { bitmap: Bitmap? ->
             if (requestGeneration == generation && group === g) {
                 image.setImageBitmap(bitmap)
+                // Keep the completed frame id: the animation may remain on this
+                // frame for several render ticks. Clearing it here caused the
+                // same frame to be requested repeatedly until the next frame.
                 decodePending = false
-                lastRequestedFrame = -1
             }
         }
     }
