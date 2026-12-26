@@ -36,17 +36,20 @@ object WilNativeHelper {
             .onFailure { Log.e(TAG,"count failed: $lib",it) }.getOrDefault(0)
             .also { Log.i(TAG,"imageCount library=$lib count=$it") }
     }
-    fun loadIndexInfo(lib:String):Map<Int,WilFrameInfo> {
-        infos[lib.lowercase()]?.let{return it}
+    fun loadRawIndexInfo(lib:String):List<WilFrameInfo> {
         val raw=runCatching { MainActivity.getWilIndexInfoNative(DATA,lib) }
-            .onFailure { Log.e(TAG,"index info failed: $lib",it) }.getOrNull() ?: return emptyMap()
-        val out=HashMap<Int,WilFrameInfo>()
+            .onFailure { Log.e(TAG,"raw index info failed: $lib",it) }.getOrNull() ?: return emptyList()
+        val out=ArrayList<WilFrameInfo>(raw.size/7)
         var i=0
         while(i+6<raw.size){
-            val row=WilFrameInfo(raw[i],raw[i+1],raw[i+2],raw[i+3],raw[i+4],raw[i+5],raw[i+6])
-            if(row.width>0&&row.height>0)out[row.index]=row
+            out += WilFrameInfo(raw[i],raw[i+1],raw[i+2],raw[i+3],raw[i+4],raw[i+5],raw[i+6])
             i+=7
         }
+        return out
+    }
+    fun loadIndexInfo(lib:String):Map<Int,WilFrameInfo> {
+        infos[lib.lowercase()]?.let{return it}
+        val out=loadRawIndexInfo(lib).filter { it.width>0&&it.height>0 }.associateBy { it.index }
         infos[lib.lowercase()]=out
         return out
     }
