@@ -12,7 +12,7 @@ data class DirectionalActionDef(
     val skipCount: Int,
     val frameTimeMs: Int,
     val loop: Boolean,
-    val usesTick: Boolean = false
+    val usesTick: Int = 0
 ) {
     init {
         require(name.isNotBlank()) { "Action name must not be blank" }
@@ -20,6 +20,7 @@ data class DirectionalActionDef(
         require(frameCount > 0) { "Action frameCount must be positive" }
         require(skipCount >= 0) { "Action skipCount must be non-negative" }
         require(frameTimeMs > 0) { "Action frameTimeMs must be positive" }
+        require(usesTick >= 0) { "usesTick must be non-negative" }
         require(start.toLong() + 7L * (frameCount.toLong() + skipCount) + frameCount <= Int.MAX_VALUE) {
             "Directional action frame range overflows Int"
         }
