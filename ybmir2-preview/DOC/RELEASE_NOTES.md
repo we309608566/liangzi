@@ -9,9 +9,11 @@ five-group GLES texture window.
   - Legacy: WIL palette at byte 56, WIX offsets at byte 48, 8-byte image records.
   - Current: WIL palette at byte 60, WIX offsets at byte 52, 12-byte image records.
 - Delphi Pascal `String[40]` title recognition alongside the branch's literal magic titles.
-- 8-bit indexed pixels, DWORD-aligned rows, palette index zero transparency, bottom-up row handling.
+- Delphi 8-bit indexed pixels and anniversary 8-bit/RGB565 pixels, DWORD-aligned rows,
+  palette index zero transparency, bottom-up row handling.
 - Sprite offsets applied as Delphi does: base draw coordinate plus `px/py`.
-- Native host fixtures for both header layouts and explicit WILI rejection.
+- Native host fixtures for Delphi legacy/current and anniversary indexed-8/RGB565 layouts,
+  plus explicit WILI rejection.
 - GLES texture preload/release connected to the center group and two groups on either side.
 - Group-window textures are pinned until release; failed partial group preloads are rolled back.
 - Cache window rebuild after EGL context recreation.
