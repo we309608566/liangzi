@@ -9,6 +9,7 @@ public:
     void resize(int width, int height);
     void clear();
     void drawSprite(uint32_t index, const DecodedSprite& sprite, float anchorX, float anchorY);
+    void clearTextures();
     void release();
 private:
     struct Texture { GLuint id = 0; int width = 0; int height = 0; int hotX = 0; int hotY = 0; };
