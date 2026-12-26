@@ -41,28 +41,45 @@ void GLRenderer::clear() {
     glClearColor(0.08f, 0.08f, 0.08f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 }
-void GLRenderer::drawSprite(uint32_t index, const DecodedSprite& sprite, float anchorX, float anchorY) {
-    if (!program_ || sprite.width <= 0 || sprite.height <= 0 || sprite.rgba.empty()) return;
-    auto it = textures_.find(index);
-    if (it == textures_.end()) {
-        if (textures_.size() >= 64u) {
-            auto victim = textures_.begin();
-            if (victim->second.id) glDeleteTextures(1, &victim->second.id);
-            textures_.erase(victim);
-        }
-        Texture texture;
-        glGenTextures(1, &texture.id);
-        glBindTexture(GL_TEXTURE_2D, texture.id);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sprite.width, sprite.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, sprite.rgba.data());
-        texture.width = sprite.width; texture.height = sprite.height;
-        texture.hotX = sprite.hotX; texture.hotY = sprite.hotY;
-        it = textures_.emplace(index, texture).first;
+bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite) {
+    if (!program_ || sprite.width <= 0 || sprite.height <= 0 || sprite.rgba.empty()) return false;
+    if (textures_.find(index) != textures_.end()) return true;
+    // The group-window owner explicitly releases frames outside its five-group
+    // window. Keep a defensive cap for raw-index scrubbing and malformed groups.
+    if (textures_.size() >= 64u) {
+        auto victim = textures_.begin();
+        if (victim->second.id) glDeleteTextures(1, &victim->second.id);
+        textures_.erase(victim);
     }
+    Texture texture;
+    glGenTextures(1, &texture.id);
+    if (!texture.id) return false;
+    glBindTexture(GL_TEXTURE_2D, texture.id);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sprite.width, sprite.height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, sprite.rgba.data());
+    texture.width = sprite.width; texture.height = sprite.height;
+    texture.hotX = sprite.hotX; texture.hotY = sprite.hotY;
+    textures_.emplace(index, texture);
+    return true;
+}
+bool GLRenderer::hasTexture(uint32_t index) const {
+    return textures_.find(index) != textures_.end();
+}
+void GLRenderer::releaseSprite(uint32_t index) {
+    const auto it = textures_.find(index);
+    if (it == textures_.end()) return;
+    if (it->second.id) glDeleteTextures(1, &it->second.id);
+    textures_.erase(it);
+}
+void GLRenderer::drawCachedSprite(uint32_t index, float anchorX, float anchorY) {
+    if (!program_) return;
+    const auto it = textures_.find(index);
+    if (it == textures_.end()) return;
     const Texture& t = it->second;
     const float left = anchorX - float(t.hotX), top = anchorY - float(t.hotY);
     const float right = left + float(t.width), bottom = top + float(t.height);
@@ -79,6 +96,9 @@ void GLRenderer::drawSprite(uint32_t index, const DecodedSprite& sprite, float a
     glVertexAttribPointer(uv_, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), vertices + 2);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glDisableVertexAttribArray(position_); glDisableVertexAttribArray(uv_);
+}
+void GLRenderer::drawSprite(uint32_t index, const DecodedSprite& sprite, float anchorX, float anchorY) {
+    if (preloadSprite(index, sprite)) drawCachedSprite(index, anchorX, anchorY);
 }
 void GLRenderer::clearTextures() {
     for (auto& item : textures_) if (item.second.id) glDeleteTextures(1, &item.second.id);
