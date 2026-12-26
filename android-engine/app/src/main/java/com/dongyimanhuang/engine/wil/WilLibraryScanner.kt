@@ -3,7 +3,7 @@ package com.dongyimanhuang.engine.wil
 import java.io.File
 import java.util.Locale
 
-data class WilLibraryEntry(val stem: String, val wil: File, val wix: File)
+data class WilLibraryEntry(val stem: String, val wilFile: File, val wixFile: File)
 
 class WilLibraryScanner(private val rootPath: String) {
     fun scan(): List<WilLibraryEntry> {
