@@ -23,6 +23,7 @@ import com.ybmir2.preview.logic.AnimGroupDef
 import com.ybmir2.preview.logic.AnimPlayer
 import com.ybmir2.preview.logic.AssetFileManager
 import com.ybmir2.preview.logic.GroupWindowCache
+import com.ybmir2.preview.logic.HumanActionTable
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
