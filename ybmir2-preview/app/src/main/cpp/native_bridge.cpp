@@ -3,6 +3,7 @@
 #include <mutex>
 #include <algorithm>
 #include <vector>
+#include <utility>
 #include <string>
 #include "sprite/wil_parser.h"
 #include "render/mir_canvas.h"
