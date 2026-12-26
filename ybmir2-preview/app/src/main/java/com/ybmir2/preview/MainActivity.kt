@@ -155,6 +155,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 playButton.text = "播放"
                 stopAnimationLoop()
             } else {
+                if (!player.loop && player.group != null && player.framePosition >= player.group!!.frameIndices.lastIndex) player.reset()
                 player.play()
                 playButton.text = "暂停"
                 startAnimationLoop()
