@@ -180,14 +180,15 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             val humEnd = humGroup.startFrameIndex.toLong() + humGroup.frameCount
             val hasHum = humCount > 0 && humGroup.startFrameIndex >= 0 && humGroup.frameCount > 0 && humEnd <= humCount
 
-            // Candidate frame offsets are intentionally retained as provisional configuration.
-            // Runtime validation prevents missing libraries and out-of-range blocks from crashing.
-            MonsterConfig.list.forEach { define ->
-                runCatching { MonsterConfig.buildMonsterGroups(define) }
-                    .onSuccess { list -> list.forEach { appendIfValid(it, "Monster-provisional") } }
-                    .onFailure { Log.w(TAG, "invalid monster definition: " + define.name, it) }
+            // Native-only index diagnostic: include every index row, including invalid dimensions.
+            val monsterDiagnosticLibrary = monsterLibraries.firstOrNull { it.equals("Mon1", true) }
+                ?: monsterLibraries.firstOrNull()
+            if (monsterDiagnosticLibrary != null) {
+                val rawRows = WilNativeHelper.loadRawIndexInfo(monsterDiagnosticLibrary)
+                DumpDiagnostics.rawFrameDimensions(monsterDiagnosticLibrary, rawRows, libraryCount(monsterDiagnosticLibrary))
+            } else {
+                DumpDiagnostics.rawFrameDimensions("NONE", emptyList(), 0)
             }
-            SkillConfig.list.forEach { appendIfValid(it, "Skill-provisional") }
 
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
