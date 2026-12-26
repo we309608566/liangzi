@@ -27,12 +27,16 @@ void TAnimationPlayer::stop() {
 
 void TAnimationPlayer::update(uint32_t deltaMs) {
     if (!playing_ || !definition_ || definition_->spriteIndices.empty()) return;
-    const uint32_t delay = std::max<uint32_t>(1u, definition_->frameDelayMs);
     uint64_t accumulated = uint64_t(elapsedInFrameMs_) + deltaMs;
 
-    // Advance through every elapsed frame boundary in order. No frame is
-    // skipped by arithmetic jumps; one-shot completion is observed exactly.
-    while (accumulated >= delay && playing_) {
+    // Every frame may carry its own delay; the action-level delay is fallback.
+    // Advance sequentially through boundaries so no intermediate frame index
+    // is skipped by a direct frame-number calculation.
+    while (playing_) {
+        const uint32_t delay = framePosition_ < definition_->frameDelaysMs.size()
+            ? std::max<uint32_t>(1u, definition_->frameDelaysMs[framePosition_])
+            : std::max<uint32_t>(1u, definition_->frameDelayMs);
+        if (accumulated < delay) break;
         accumulated -= delay;
         if (framePosition_ + 1u < definition_->spriteIndices.size()) {
             ++framePosition_;
@@ -44,8 +48,8 @@ void TAnimationPlayer::update(uint32_t deltaMs) {
             finished_ = true;
         }
     }
-    elapsedInFrameMs_ = static_cast<uint32_t>(
-        std::min<uint64_t>(accumulated, delay - 1u));
+    elapsedInFrameMs_ = static_cast<uint32_t>(std::min<uint64_t>(
+        accumulated, uint64_t(UINT32_MAX)));
 }
 
 uint32_t TAnimationPlayer::currentSprite() const {
