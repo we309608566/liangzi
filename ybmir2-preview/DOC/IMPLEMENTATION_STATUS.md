@@ -22,15 +22,15 @@ existing `android-engine/` project.
   preloading/release through JNI. It rebuilds the window after GL context recreation
   and does not own or clear the native WIX index table.
 - Native `WilParser` for the Delphi legacy/current WIL/WIX header layouts, including
-  Pascal short-string titles, version-dependent palette/index offsets and 8/12-byte image records; the separate
+  Pascal short-string titles, version-dependent palette/index offsets and 8/12-byte image records. The separate
   anniversary #ILIB path retains its +40 version flag, 56/48-byte headers, 8/12-byte
-  records and 8-bit/RGB565 pixel modes. Both paths include bounds checks and source-correct
+  records and 8-bit/RGB565 pixel modes. Both paths include bounds checks and Delphi-correct
   positive frame offsets.
 - Explicit `WILI` signature detection and rejection with a diagnostic. The observed
   WILI variant is not silently interpreted as #ILIB.
 - GLES2 sprite renderer and `MirCanvas` entry point; the current implementation draws
-  one decoded sprite using Delphi positive `px/py` offsets. Five-group frames are pinned
-  until explicit release; raw-index textures are evictable, and partial group preloads roll back.
+  one decoded sprite using Delphi positive `px/py` offsets. Five-group frames use reference-counted pins until explicit release; raw-index textures
+  are evictable, and partial group preloads roll back.
 - JNI bridge, Kotlin WIL/WIX pair scanner, GBK INI reader, Android landscape shell,
   two-level library/action-group selection for the explicitly configured libraries,
   frame stepping, speed selection, loop and auto-next controls. Unknown libraries
@@ -49,9 +49,10 @@ existing `android-engine/` project.
   Hum, m001-m007, m010, m012, and Prguse group ranges are copied unchanged from the
   existing approved OriginalAnimConfig; they are not claimed as a general INI parser.
 - Full multi-layer scene composition, Y-sort, and multi-sprite scene objects.
-- The Delphi-layout parser and native group-cache changes are newer than v0.1.0.
-  Their current CI run must finish before a v0.1.1 release is made. Real-device
-  acceptance is still outstanding.
+- The v0.1.1 candidate includes the separate Delphi and anniversary parser paths,
+  reference-counted five-group texture caching, and the corrected positive px/py draw
+  offsets. The latest CI run passed; the GitHub Release publication is the next step.
+  Real-device acceptance is still outstanding.
 
 ## Build and acceptance status
 
@@ -59,6 +60,7 @@ GitHub Actions run #29 and run #31 passed the JVM unit tests and produced Debug 
 APKs for arm64-v8a and armeabi-v7a. GitHub Release v0.1.0 exists and is signed with the
 generated Android debug key for preview installation. It is not production-signed.
 
-The latest Delphi-layout parser corrections are newer than v0.1.0 and must pass CI before
-a follow-up release is made. The physical-device acceptance step remains outstanding;
+CI run 52013914291 passed native parser fixtures, JVM unit tests, Debug and Release APK
+builds, and artifact upload. The v0.1.1 Release is not published yet. The physical-device
+acceptance step remains outstanding;
 CI success does not claim that the APK has been installed or tested on the user phone.
