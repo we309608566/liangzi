@@ -51,7 +51,7 @@ class MainActivity : Activity() {
         importParams.leftMargin = 12
         importParams.topMargin = 12
         root.addView(importButton, importParams)
-        importStatusView = TextView(this).apply {
+        val statusView = TextView(this).apply {
             text = "请选择成对的 .wil 和 .wix 文件"
             gravity = Gravity.CENTER_VERTICAL
             setTextColor(android.graphics.Color.WHITE)
@@ -64,7 +64,8 @@ class MainActivity : Activity() {
         )
         statusParams.topMargin = 16
         statusParams.rightMargin = 12
-        root.addView(importStatusView, statusParams)
+        importStatusView = statusView
+        root.addView(statusView, statusParams)
         addChineseControls(root, view)
         setContentView(root)
     }
