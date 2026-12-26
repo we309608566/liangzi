@@ -102,3 +102,12 @@ longer used. The cache therefore reuses GPU textures across draws instead of
 decoding every Hum component on every render. EGL surface/context recreation
 and library switching invalidate the renderer's local pin set together with
 the underlying GL texture cache.
+
+
+### Optional component rendering behavior
+
+The actor renderer requires a valid BODY part, but missing optional HAIR or
+WEAPON library bindings no longer cancel the entire actor draw. The builder
+continues to report missing library keys for diagnostics; the renderer draws
+the available body and any available components. A scene without BODY remains
+non-renderable even if an optional component happened to resolve.

@@ -38,6 +38,32 @@ class HumActorSceneBuilderTest {
         assertEquals(setOf("WHumImg"), result.missingLibraryKeys)
     }
 
+    @Test fun missingOptionalHairDoesNotSuppressBodyRendering() {
+        val result = HumActorSceneBuilder.build(
+            HumActorSceneBuilder.Actor(
+                dress = 0, sex = 0, currentFrame = 8, weapon = 0,
+                hairFeature = 2, hairImageCount = 3600
+            ),
+            mapOf("WHumImg" to 1)
+        )
+        assertEquals(listOf(HumLayerComposition.Layer.BODY), result.parts.map { it.layer })
+        assertEquals(setOf("WHairImg"), result.missingLibraryKeys)
+        assertTrue(HumActorSceneRenderer.canRender(result))
+    }
+
+    @Test fun missingBodyCannotBeHiddenByAnAvailableOptionalPart() {
+        val result = HumActorSceneBuilder.build(
+            HumActorSceneBuilder.Actor(
+                dress = 0, sex = 0, currentFrame = 8, weapon = 0,
+                hairFeature = 2, hairImageCount = 3600
+            ),
+            mapOf("WHairImg" to 2)
+        )
+        assertEquals(listOf(HumLayerComposition.Layer.HAIR), result.parts.map { it.layer })
+        assertEquals(setOf("WHumImg"), result.missingLibraryKeys)
+        assertTrue(!HumActorSceneRenderer.canRender(result))
+    }
+
     @Test fun hiddenWeaponIsNotEmitted() {
         val result = HumActorSceneBuilder.build(
             HumActorSceneBuilder.Actor(

@@ -28,6 +28,7 @@ import com.ybmir2.preview.logic.HumanActionTable
 import com.ybmir2.preview.logic.HumActorSceneBuilder
 import com.ybmir2.preview.logic.HumActorSceneRenderer
 import com.ybmir2.preview.logic.HumLibraryRegistry
+import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors

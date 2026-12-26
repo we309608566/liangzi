@@ -19,6 +19,10 @@ object HumActorSceneRenderer {
         pinnedFrames = emptySet()
     }
 
+    /** A base body is mandatory; unavailable optional parts do not suppress it. */
+    fun canRender(scene: HumActorSceneBuilder.Result): Boolean =
+        scene.parts.any { it.layer == HumLayerComposition.Layer.BODY }
+
     private fun releaseFrames(frames: Set<FrameKey>) {
         for ((libraryId, entries) in frames.groupBy { it.libraryId }) {
             NativeSpriteBridge.nativeReleaseLibraryFrames(
@@ -32,7 +36,7 @@ object HumActorSceneRenderer {
         anchorX: Float,
         anchorY: Float
     ): Boolean {
-        if (scene.parts.isEmpty() || scene.missingLibraryKeys.isNotEmpty()) {
+        if (!canRender(scene)) {
             releaseFrames(pinnedFrames)
             pinnedFrames = emptySet()
             return false
