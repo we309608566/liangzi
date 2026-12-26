@@ -26,7 +26,7 @@ class AnimControlPanel(
 
     init {
         prev.setOnClickListener { if (batches.goPrevPage()) onRefresh() }
-        next.setOnClickListener { if (batches.goNextPageAuto()) onRefresh() }
+        next.setOnClickListener { if (batches.goNextPage()) onRefresh() }
         auto.setOnCheckedChangeListener { _, checked -> autoEnabled = checked; autoElapsed = 0L }
         speed.setSelection(1)
         speed.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -43,7 +43,7 @@ class AnimControlPanel(
         autoElapsed += deltaMs.coerceAtLeast(0L)
         if (autoElapsed >= 2000L) {
             autoElapsed %= 2000L
-            if (batches.goNextPage()) onRefresh()
+            if (batches.goNextPageAuto()) onRefresh()
         }
     }
 }
