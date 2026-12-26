@@ -346,7 +346,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     pendingRestore = null
                 }
                 frameBar.isEnabled = count > 0
-                frameBar.progress = 0
+                frameBar.progress = if (activeGroup != null) player.framePosition else 0
                 playButton.isEnabled = groupDefs.isNotEmpty()
                 glView.requestRender()
                 status.text = when {
