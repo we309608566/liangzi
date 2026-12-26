@@ -28,6 +28,24 @@ class ActionSequenceBuilderTest {
         assertFalse(direction3.loop)
     }
 
+    @Test fun actionTableKeepsAllConfiguredActionKindsAcrossEightDirections() {
+        val actions = listOf(
+            DirectionalActionDef("待机", 0, 3, 1, 100, true),
+            DirectionalActionDef("行走", 32, 6, 2, 80, true),
+            DirectionalActionDef("攻击", 96, 5, 1, 70, false),
+            DirectionalActionDef("暴击", 144, 4, 1, 70, false),
+            DirectionalActionDef("受击", 176, 2, 1, 90, false),
+            DirectionalActionDef("死亡", 200, 7, 0, 110, false)
+        )
+
+        val built = ActionSequenceBuilder.allDirections(actions)
+
+        assertEquals(48, built.size)
+        assertEquals("待机 方向0", built.first().name)
+        assertEquals("死亡 方向7", built.last().name)
+        assertEquals(listOf(249, 250, 251, 252, 253, 254, 255), built.last().spriteIndices)
+    }
+
     @Test fun humanKeepsUseTickAndActionTiming() {
         val def = DirectionalActionDef(
             name = "人物施法",
