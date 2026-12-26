@@ -81,7 +81,8 @@ void GLRenderer::drawCachedSprite(uint32_t index, float anchorX, float anchorY) 
     const auto it = textures_.find(index);
     if (it == textures_.end()) return;
     const Texture& t = it->second;
-    const float left = anchorX - float(t.hotX), top = anchorY - float(t.hotY);
+    // Delphi DrawChr places the bitmap at baseX + px, baseY + py.
+    const float left = anchorX + float(t.hotX), top = anchorY + float(t.hotY);
     const float right = left + float(t.width), bottom = top + float(t.height);
     const GLfloat vertices[] = {
         left, top, 0.f, 0.f, right, top, 1.f, 0.f,
