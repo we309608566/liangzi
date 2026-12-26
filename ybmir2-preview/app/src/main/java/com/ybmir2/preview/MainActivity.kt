@@ -51,6 +51,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var surfaceHeight = 1
     private var frameLoopActive = false
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = 5894 or 1024 or 512
@@ -67,7 +69,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         val rowOne = LinearLayout(this).apply {
             orientation = if (portrait) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(10, 4, 10, 4)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
         }
         librarySpinner = Spinner(this)
         status = TextView(this).apply {
@@ -75,13 +77,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             maxLines = 1
         }
         if (portrait) {
-            rowOne.addView(librarySpinner, LinearLayout.LayoutParams(-1, 42))
-            rowOne.addView(status, LinearLayout.LayoutParams(-1, 32))
-            root.addView(rowOne, LinearLayout.LayoutParams(-1, 82))
+            rowOne.addView(librarySpinner, LinearLayout.LayoutParams(-1, dp(42)))
+            rowOne.addView(status, LinearLayout.LayoutParams(-1, dp(32)))
+            root.addView(rowOne, LinearLayout.LayoutParams(-1, dp(82)))
         } else {
-            rowOne.addView(librarySpinner, LinearLayout.LayoutParams(0, 48, 2f))
-            rowOne.addView(status, LinearLayout.LayoutParams(0, 48, 3f))
-            root.addView(rowOne, LinearLayout.LayoutParams(-1, 54))
+            rowOne.addView(librarySpinner, LinearLayout.LayoutParams(0, dp(48), 2f))
+            rowOne.addView(status, LinearLayout.LayoutParams(0, dp(48), 3f))
+            root.addView(rowOne, LinearLayout.LayoutParams(-1, dp(54)))
         }
 
         groupSpinner = Spinner(this)
@@ -103,36 +105,42 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             val groupRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(10, 0, 10, 0)
-                addView(groupSpinner, LinearLayout.LayoutParams(-1, 44))
+                setPadding(dp(10), 0, dp(10), 0)
+                addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(44)))
             }
-            root.addView(groupRow, LinearLayout.LayoutParams(-1, 46))
-            val controlRow = LinearLayout(this).apply {
+            root.addView(groupRow, LinearLayout.LayoutParams(-1, dp(46)))
+            val optionRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(4, 0, 4, 0)
-                addView(speedSpinner, LinearLayout.LayoutParams(0, 44, 1.1f))
-                addView(loopCheck, LinearLayout.LayoutParams(-2, 44))
-                addView(autoNextCheck, LinearLayout.LayoutParams(-2, 44))
-                addView(previous, LinearLayout.LayoutParams(40, 44))
-                addView(playButton, LinearLayout.LayoutParams(0, 44, 1f))
-                addView(next, LinearLayout.LayoutParams(40, 44))
+                setPadding(dp(8), 0, dp(8), 0)
+                addView(speedSpinner, LinearLayout.LayoutParams(0, dp(44), 1f))
+                addView(loopCheck, LinearLayout.LayoutParams(0, dp(44), 1f))
+                addView(autoNextCheck, LinearLayout.LayoutParams(0, dp(44), 1f))
             }
-            root.addView(controlRow, LinearLayout.LayoutParams(-1, 48))
+            root.addView(optionRow, LinearLayout.LayoutParams(-1, dp(46)))
+            val transportRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(dp(8), 0, dp(8), 0)
+                addView(previous, LinearLayout.LayoutParams(0, dp(44), 1f))
+                addView(playButton, LinearLayout.LayoutParams(0, dp(44), 2f))
+                addView(next, LinearLayout.LayoutParams(0, dp(44), 1f))
+            }
+            root.addView(transportRow, LinearLayout.LayoutParams(-1, dp(46)))
         } else {
             val rowTwo = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(10, 2, 10, 2)
+                setPadding(dp(10), dp(2), dp(10), dp(2))
             }
-            rowTwo.addView(groupSpinner, LinearLayout.LayoutParams(0, 46, 3f))
-            rowTwo.addView(speedSpinner, LinearLayout.LayoutParams(0, 46, 1f))
-            rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, 46))
+            rowTwo.addView(groupSpinner, LinearLayout.LayoutParams(0, dp(46), 3f))
+            rowTwo.addView(speedSpinner, LinearLayout.LayoutParams(0, dp(46), 1f))
+            rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, dp(46)))
             rowTwo.addView(autoNextCheck, LinearLayout.LayoutParams(-2, 46))
-            rowTwo.addView(previous, LinearLayout.LayoutParams(48, 46))
+            rowTwo.addView(previous, LinearLayout.LayoutParams(dp(48), dp(46)))
             rowTwo.addView(playButton, LinearLayout.LayoutParams(-2, 46))
             rowTwo.addView(next, LinearLayout.LayoutParams(48, 46))
-            root.addView(rowTwo, LinearLayout.LayoutParams(-1, 50))
+            root.addView(rowTwo, LinearLayout.LayoutParams(-1, dp(50)))
         }
 
         frameBar = SeekBar(this).apply { max = 0; isEnabled = false }
