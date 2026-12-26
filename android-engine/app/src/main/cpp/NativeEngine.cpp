@@ -618,6 +618,62 @@ Java_com_dongyimanhuang_engine_MainActivity_nativeGetWilImageCount(
  return static_cast<jint>(std::min<size_t>(library.offsets.size(),static_cast<size_t>(std::numeric_limits<jint>::max())));
 }
 
+
+bool loadRawWilIndexForDiagnostics(const std::string&root,const std::string&base,MapLibrary&lib){
+ std::string wilPath,wixPath;
+ if(!findNamedFile(root,base+".wil",0,wilPath)||!findNamedFile(root,base+".wix",0,wixPath))return false;
+ std::ifstream wil(wilPath,std::ios::binary),wix(wixPath,std::ios::binary);
+ if(!wil.good()||!wix.good())return false;
+ wil.seekg(0,std::ios::end);const uint64_t ws=uint64_t(wil.tellg());
+ wix.seekg(0,std::ios::end);const uint64_t xs=uint64_t(wix.tellg());
+ unsigned char whdr[60]{};
+ if(ws<56u+1024u||xs<48u||!readAt(wil,0,whdr,56))return false;
+ const bool anniversary=std::memcmp(whdr,"#ILIB",5)==0;
+ const uint32_t imageCount=U32(whdr+44);
+ if(imageCount==0||imageCount>1000000)return false;
+ uint32_t wilHeader=56u,wixHeader=48u,recordSize=8u,indexCount=0;
+ if(anniversary){
+  unsigned char ix[48]{};
+  if(xs<48u||!readAt(wix,0,ix,48u)||std::memcmp(ix,"#INDX",5)!=0)return false;
+  indexCount=U32(ix+44);
+  if(indexCount!=imageCount||uint64_t(48u)+uint64_t(indexCount)*4u>xs)return false;
+  const uint32_t versionFlag=U32(whdr+40);
+  recordSize=versionFlag==0?12u:8u;
+ }else{
+  bool modern=false,legacy=false;
+  if(ws>=60u+1024u&&xs>=52u&&U32(whdr+56)!=0){
+   unsigned char ix[52]{};
+   if(readAt(wix,0,ix,52u)){
+    const uint32_t n=U32(ix+44);
+    modern=U32(ix+48)!=0&&n>=imageCount&&n<=1000000&&uint64_t(52u)+uint64_t(n)*4u<=xs;
+    if(modern){wilHeader=60u;wixHeader=52u;recordSize=12u;indexCount=n;}
+   }
+  }
+  if(xs>=48u){
+   unsigned char ix[48]{};
+   if(readAt(wix,0,ix,48u)){
+    const uint32_t n=U32(ix+44);
+    legacy=n>=imageCount&&n<=1000000&&uint64_t(48u)+uint64_t(n)*4u<=xs;
+    if(legacy&& !modern){wilHeader=56u;wixHeader=48u;recordSize=8u;indexCount=n;}
+   }
+  }
+  // Do not guess between two structurally plausible standard layouts.
+  if(modern==legacy)return false;
+ }
+ if(indexCount==0||indexCount>1000000||uint64_t(wixHeader)+uint64_t(indexCount)*4u>xs)return false;
+ lib=MapLibrary{};
+ lib.wilPath=wilPath;lib.wilSize=ws;lib.wilHeader=wilHeader;lib.wixHeader=wixHeader;
+ lib.recordSize=recordSize;lib.offsets.resize(indexCount);
+ for(uint32_t i=0;i<indexCount;i++){
+  unsigned char b[4]{};
+  if(!readAt(wix,uint64_t(wixHeader)+uint64_t(i)*4u,b,4u))return false;
+  lib.offsets[i]=U32(b);
+ }
+ LOGI("WIL/WIX raw diagnostic index ready: %s (%u rows, %s layout, record=%u)",
+      wilPath.c_str(),indexCount,anniversary?"#ILIB/#INDX":"standard",recordSize);
+ return true;
+}
+
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_dongyimanhuang_engine_MainActivity_nativeGetWilIndexInfo(
     JNIEnv* env,jclass,jstring rootPath,jstring libraryName){
@@ -646,6 +702,47 @@ Java_com_dongyimanhuang_engine_MainActivity_nativeGetWilIndexInfo(
  if(!result)return nullptr;
  std::vector<jint> rows(static_cast<size_t>(total),0);
  for(size_t i=0;i<displayCount;i++){
+  const uint32_t off=library.offsets[i];
+  rows[i*7u]=jint(i);
+  rows[i*7u+1]=jint(off);
+  rows[i*7u+6]=jint(library.recordSize);
+  if(off<library.wilHeader+1024u||uint64_t(off)+library.recordSize>library.wilSize)continue;
+  unsigned char info[12]{};
+  if(!readAt(wil,off,info,library.recordSize))continue;
+  rows[i*7u+2]=jint(I16(info));
+  rows[i*7u+3]=jint(I16(info+2));
+  rows[i*7u+4]=jint(I16(info+4));
+  rows[i*7u+5]=jint(I16(info+6));
+ }
+ env->SetIntArrayRegion(result,0,total,rows.data());
+ return result;
+}
+
+
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_dongyimanhuang_engine_MainActivity_nativeGetWilRawIndexInfo(
+    JNIEnv* env,jclass,jstring rootPath,jstring libraryName){
+ const char*rootChars=env->GetStringUTFChars(rootPath,nullptr);
+ const char*nameChars=env->GetStringUTFChars(libraryName,nullptr);
+ if(!rootChars||!nameChars){
+  if(rootChars)env->ReleaseStringUTFChars(rootPath,rootChars);
+  if(nameChars)env->ReleaseStringUTFChars(libraryName,nameChars);
+  return nullptr;
+ }
+ const std::string root(rootChars),name(nameChars);
+ env->ReleaseStringUTFChars(rootPath,rootChars);
+ env->ReleaseStringUTFChars(libraryName,nameChars);
+ MapLibrary library;
+ if(!loadRawWilIndexForDiagnostics(root,name,library))return nullptr;
+ std::ifstream wil(library.wilPath,std::ios::binary);
+ if(!wil.good())return nullptr;
+ const size_t count=library.offsets.size();
+ if(count>1000000)return nullptr;
+ const jsize total=jsize(count*7u);
+ jintArray result=env->NewIntArray(total);
+ if(!result)return nullptr;
+ std::vector<jint> rows(static_cast<size_t>(total),0);
+ for(size_t i=0;i<count;i++){
   const uint32_t off=library.offsets[i];
   rows[i*7u]=jint(i);
   rows[i*7u+1]=jint(off);
