@@ -53,13 +53,14 @@ data class BuiltActionSequence(
     val frameTimeMs: Int,
     val loop: Boolean,
     val direction: Int? = null,
-    val usesTick: Boolean = false,
+    val usesTick: Int = 0,
     val layer: Int? = null,
     val attachmentMode: String? = null
 ) {
     init {
         require(spriteIndices.isNotEmpty())
         require(frameTimeMs > 0)
+        require(usesTick >= 0)
         require(spriteIndices.all { it >= 0 })
     }
 
