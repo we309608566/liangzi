@@ -136,8 +136,19 @@ class MainActivity : Activity() {
             val hasWil = staging.listFiles()?.any { it.extension.equals("wil", true) } == true
             val hasWix = staging.listFiles()?.any { it.extension.equals("wix", true) } == true
             if (!hasWil || !hasWix) return "请选择至少一个 WIL 和一个 WIX 文件"
-            parent.deleteRecursively()
-            if (!staging.renameTo(parent)) throw IllegalStateException("无法提交素材缓存")
+            // Replace the previous import transactionally: preserve the last
+            // working resource set until the new staging directory is in place.
+            val backup = File(externalRoot, "wiltester-resources-previous")
+            backup.deleteRecursively()
+            val hadPrevious = parent.exists()
+            if (hadPrevious && !parent.renameTo(backup)) {
+                throw IllegalStateException("无法暂存上一组素材")
+            }
+            if (!staging.renameTo(parent)) {
+                if (hadPrevious) backup.renameTo(parent)
+                throw IllegalStateException("无法提交素材缓存")
+            }
+            backup.deleteRecursively()
             return "已导入 $copied 个文件，正在扫描配对库"
         } catch (error: Exception) {
             return "素材导入失败：${error.message ?: error.javaClass.simpleName}"
