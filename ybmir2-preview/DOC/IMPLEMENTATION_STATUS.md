@@ -51,7 +51,7 @@ existing `android-engine/` project.
 - Full multi-layer scene composition, Y-sort, and multi-sprite scene objects.
 - The v0.1.1 candidate includes the separate Delphi and anniversary parser paths,
   reference-counted five-group texture caching, and the corrected positive px/py draw
-  offsets. The latest CI run passed; the GitHub Release publication is the next step.
+  offsets. The latest CI run passed; this commit requests publication of GitHub Release v0.1.1.
   Real-device acceptance is still outstanding.
 
 ## Build and acceptance status
