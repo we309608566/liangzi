@@ -19,7 +19,6 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import com.dongyimanhuang.engine.anim.AnimGroup
-import com.dongyimanhuang.engine.anim.ContiguousAnimGroupBuilder
 import com.dongyimanhuang.engine.anim.HumAction
 import com.dongyimanhuang.engine.anim.HumAddressing
 import com.dongyimanhuang.engine.debug.DumpDiagnostics
@@ -175,32 +174,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 DumpDiagnostics.rawFrameSegments(lib, rawRows, rawRows.size)
             }
 
-            // One preview cell represents one contiguous run of valid native WIL
-            // records. Keep invalid rows in the input so they split adjacent runs.
-            // These are scan-derived preview segments, not semantic attack/idle
-            // definitions; loop/action meaning remains configuration data.
-            val groups = mutableListOf<AnimGroup>()
-            val rawPreviewPrefixes = listOf("mon", "mob", "m0", "creature", "object",
-                "prguse", "magic", "skills", "skill", "spell", "effect", "eff")
-            val rawPreviewLibraries = paired
-                .map { it.stem }
-                .distinctBy { it.lowercase() }
-                .filter { stem -> rawPreviewPrefixes.any { stem.lowercase().startsWith(it) } }
-
-            rawPreviewLibraries.forEach { lib ->
-                if (libraryCount(lib) <= 0) return@forEach
-                val rawRows = WilNativeHelper.loadRawIndexInfo(lib)
-                val libraryGroups = ContiguousAnimGroupBuilder.build(lib, rawRows)
-                Log.i(TAG, "segment preview library=$lib rawRows=${rawRows.size} groups=${libraryGroups.size}")
-                libraryGroups.forEachIndexed { index, group ->
-                    Log.i(TAG, "AnimBuild[$index] ${group.groupTitle} start=${group.startFrameIndex} count=${group.frameCount} loop=${group.isLoop}")
-                }
-                groups += libraryGroups
-            }
-            Log.i(TAG, "===== AnimBuild total groups=${groups.size} =====")
-            groups.forEachIndexed { index, group ->
-                Log.i(TAG, "AnimBuild[$index] lib=${group.libFileName} title=${group.groupTitle} start=${group.startFrameIndex} count=${group.frameCount} loop=${group.isLoop}")
-            }
+            // Until the ten-year Magic/Mon definition tables are loaded, do not
+            // turn index diagnostics into guessed gameplay animations.
+            // The diagnostic scan remains available in MirDump.
+            val groups = emptyList<AnimGroup>()
 
             val humCount = libraryCount("Hum")
             val humSegment = HumAddressing.segment(HumAction.Stand, 0)

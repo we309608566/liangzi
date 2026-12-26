@@ -1,25 +1,65 @@
 package com.dongyimanhuang.engine.anim
 
-class AnimPlayer(var start: Int, var count: Int, var loop: Boolean = true) {
-    constructor(group: AnimGroup) : this(group.startFrameIndex, group.frameCount, group.isLoop)
+/**
+ * Plays a configured animation definition. One-shot groups stop on their final
+ * sprite; looping groups wrap to the first sprite. Frame timing comes from the
+ * definition when supplied, rather than assuming every frame has one duration.
+ */
+class AnimPlayer(private val definition: AnimGroup) {
+    constructor(start: Int, count: Int, loop: Boolean = true) : this(
+        AnimGroup(
+            libFileName = "",
+            groupTitle = "animation",
+            startFrameIndex = start,
+            frameCount = count,
+            isLoop = loop
+        )
+    )
 
     private var offset = 0
     private var accumulatedMs = 0L
     var speed = 1f
         set(value) { field = value.coerceIn(0.25f, 8f) }
     var playing = true
+        private set
+    var isFinished = false
+        private set
 
-    fun reset() { offset = 0; accumulatedMs = 0L }
+    val currentFrameIndex: Int
+        get() = definition.startFrameIndex + offset
+
+    val currentFrameOffset: Int
+        get() = offset
+
+    fun reset() {
+        offset = 0
+        accumulatedMs = 0L
+        isFinished = false
+        playing = true
+    }
+
+    fun setPlaying(value: Boolean) {
+        if (!isFinished) playing = value
+    }
 
     fun update(deltaMs: Long): Int {
-        if (count <= 0) return start
-        if (!playing) return start + offset
+        if (definition.frameCount <= 0 || !playing || isFinished) return currentFrameIndex
         accumulatedMs += deltaMs.coerceIn(0L, 250L)
-        val interval = (100f / speed).toLong().coerceAtLeast(1L)
-        while (accumulatedMs >= interval) {
+        while (playing && !isFinished) {
+            val interval = (definition.delayForFrame(offset) / speed)
+                .toLong().coerceAtLeast(1L)
+            if (accumulatedMs < interval) break
             accumulatedMs -= interval
-            if (offset + 1 < count) offset++ else if (loop) offset = 0
+            if (offset + 1 < definition.frameCount) {
+                offset++
+            } else if (definition.isLoop) {
+                offset = 0
+            } else {
+                offset = definition.frameCount - 1
+                isFinished = true
+                playing = false
+            }
         }
-        return start + offset
+        return currentFrameIndex
     }
 }
