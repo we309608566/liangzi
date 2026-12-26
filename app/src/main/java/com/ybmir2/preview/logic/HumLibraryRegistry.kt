@@ -74,20 +74,17 @@ object HumLibraryRegistry {
     }
 
     fun resolve(libraries: List<WilLibrary>): List<Binding>? {
-        val bindings = mutableListOf<Binding>()
-        for ((key, id) in ids) {
-            val fileName = when (key) {
-                "WHumImg" -> "Hum"
-                "WHairImg" -> "Hair"
-                else -> "Weapon"
-            }
+        fun uniqueDataLibrary(name: String): WilLibrary? {
             val candidates = libraries.filter {
-                it.name.equals(fileName, ignoreCase = true) &&
+                it.name.equals(name, ignoreCase = true) &&
                     it.wil.parentFile?.name.equals("Data", ignoreCase = true)
             }
-            val selected = candidates.singleOrNull() ?: return null
-            bindings += Binding(key, id, selected)
+            return candidates.singleOrNull()
         }
+        val body = uniqueDataLibrary("Hum") ?: return null
+        val bindings = mutableListOf(Binding("WHumImg", ids.getValue("WHumImg"), body))
+        uniqueDataLibrary("Hair")?.let { bindings += Binding("WHairImg", ids.getValue("WHairImg"), it) }
+        uniqueDataLibrary("Weapon")?.let { bindings += Binding("WWeapon", ids.getValue("WWeapon"), it) }
         return bindings
     }
 
@@ -96,43 +93,56 @@ object HumLibraryRegistry {
         val bindings = resolve(libraries) ?: return Resolution(
             ready = false, libraryIds = emptyMap(), hairImageCount = 0,
             bodyLibraryPath = null,
-            error = "Data/Hum.wil、Data/Hair.wil、Data/Weapon.wil 必须各有且仅有一组 WIL/WIX"
+            error = "缺少唯一的 Data/Hum.wil + Data/Hum.wix"
         )
-        val desired = bindings.associate { it.nativeId to it.library.wil.absolutePath }
-        if (openedPaths.isNotEmpty() && openedPaths != desired) {
+        val bodyBinding = bindings.first { it.key == "WHumImg" }
+        val desiredBodyPath = bodyBinding.library.wil.absolutePath
+        val existingBodyPath = openedPaths[bodyBinding.nativeId]
+        if (existingBodyPath != null && existingBodyPath != desiredBodyPath) {
             return Resolution(
                 ready = false, libraryIds = emptyMap(), hairImageCount = 0,
                 bodyLibraryPath = null,
-                error = "原生图库已用另一组 Data 路径初始化；为避免错误复用 native ID，本次不切换"
+                error = "Hum 原生图库已绑定到另一条 Data 路径；为避免错误复用 native ID，本次不切换"
             )
         }
-        if (openedPaths.isEmpty()) {
-            val opened = mutableListOf<Int>()
-            for (binding in bindings) {
-                val ok = NativeSpriteBridge.nativeOpenLibrary(
-                    binding.nativeId,
-                    binding.library.wil.absolutePath,
-                    binding.library.wix.absolutePath
-                )
-                if (!ok) {
-                    opened.asReversed().forEach { libraryId -> NativeSpriteBridge.nativeCloseLibrary(libraryId) }
-                    return Resolution(
-                        ready = false, libraryIds = emptyMap(), hairImageCount = 0,
-                        bodyLibraryPath = null,
-                        error = "打开 ${binding.library.name}.wil 失败（native parser rejected this WIL/WIX pair）"
-                    )
+
+        for (binding in bindings) {
+            val path = binding.library.wil.absolutePath
+            val existingPath = openedPaths[binding.nativeId]
+            if (existingPath != null) {
+                if (existingPath != path && binding.key == "WHumImg") {
+                    return Resolution(false, emptyMap(), 0, null,
+                        error = "Hum 原生图库路径冲突，拒绝复用 native ID")
                 }
-                opened += binding.nativeId
+                continue
             }
-            openedPaths = desired
+            val ok = NativeSpriteBridge.nativeOpenLibrary(
+                binding.nativeId, path, binding.library.wix.absolutePath
+            )
+            if (ok) {
+                openedPaths = openedPaths + (binding.nativeId to path)
+            } else if (binding.key == "WHumImg") {
+                return Resolution(
+                    ready = false, libraryIds = emptyMap(), hairImageCount = 0,
+                    bodyLibraryPath = null,
+                    error = "打开 Data/Hum.wil 失败（native parser rejected this WIL/WIX pair）"
+                )
+            }
+            // Hair and Weapon are optional. A missing or invalid optional pair
+            // disables only that component; it must not disable body rendering.
         }
+
+        val activeIds = bindings.filter {
+            openedPaths[it.nativeId] == it.library.wil.absolutePath
+        }.associate { it.key to it.nativeId }
         return Resolution(
-            ready = true,
-            libraryIds = ids.toMap(),
-            hairImageCount = NativeSpriteBridge.nativeLibraryImageCount(ids.getValue("WHairImg")),
-            bodyLibraryPath = desired.getValue(ids.getValue("WHumImg")),
+            ready = "WHumImg" in activeIds,
+            libraryIds = activeIds,
+            hairImageCount = activeIds["WHairImg"]?.let(NativeSpriteBridge::nativeLibraryImageCount) ?: 0,
+            bodyLibraryPath = desiredBodyPath,
             bodyImageCount = NativeSpriteBridge.nativeLibraryImageCount(ids.getValue("WHumImg")),
-            weaponImageCount = NativeSpriteBridge.nativeLibraryImageCount(ids.getValue("WWeapon"))
+            weaponImageCount = activeIds["WWeapon"]?.let(NativeSpriteBridge::nativeLibraryImageCount) ?: 0,
+            error = null
         )
     }
 }

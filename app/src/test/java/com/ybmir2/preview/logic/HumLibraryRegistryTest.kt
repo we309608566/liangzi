@@ -17,9 +17,22 @@ class HumLibraryRegistryTest {
         assertEquals(listOf(1, 2, 3), result.map { it.nativeId })
     }
 
-    @Test fun rejectsMissingOrAmbiguousBaseLibraries() {
-        assertNull(HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair"))))
-        assertNull(HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Hum"))))
+    @Test fun onlyTheBodyLibraryIsRequiredForBaseActorPreview() {
+        val result = HumLibraryRegistry.resolve(listOf(lib("Hum")))
+        assertNotNull(result)
+        assertEquals(listOf("WHumImg"), result!!.map { it.key })
+    }
+
+    @Test fun rejectsMissingOrAmbiguousBodyLibrary() {
+        assertNull(HumLibraryRegistry.resolve(listOf(lib("Hair"), lib("Weapon"))))
+        assertNull(HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hum"))))
+    }
+
+    @Test fun optionalHairAndWeaponLibrariesAreIndependentlyResolved() {
+        val result = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair"), lib("Weapon")))
+        assertEquals(listOf("WHumImg", "WHairImg", "WWeapon"), result!!.map { it.key })
+        val bodyAndHair = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair")))
+        assertEquals(listOf("WHumImg", "WHairImg"), bodyAndHair!!.map { it.key })
     }
 
     @Test fun externalHumanAndWeaponLibrariesRequireExactGraphicsSubfolders() {

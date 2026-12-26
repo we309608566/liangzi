@@ -83,3 +83,11 @@ native IDs use disjoint stable ranges (10,000+FileIdx for Human and
 20,000+FileIdx for Weapon), so the base Data library IDs are never rebound.
 Unavailable or ambiguous external files remain absent from the scene rather
 than falling back to a different WIL.
+
+
+The shared body library `Data/Hum.wil` is mandatory for actor preview;
+`Data/Hair.wil` and `Data/Weapon.wil` are optional components. If either
+optional WIL/WIX pair is absent or rejected by the native parser, body preview
+remains available and only that component's selector is reduced to its
+available alternatives. This avoids making a valid base Hum installation
+unusable because an optional appearance library is missing.
