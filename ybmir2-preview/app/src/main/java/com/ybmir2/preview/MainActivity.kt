@@ -52,6 +52,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private var frameLoopActive = false
     private var pendingRestore: Bundle? = null
     private var selectedGroupIndex = -1
+    @Volatile private var isScanningLibraries = false
+    private var isUpdatingLibrarySpinner = false
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
@@ -188,7 +190,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         librarySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                if (position in libraries.indices) openLibrary(libraries[position])
+                if (!isUpdatingLibrarySpinner && position in libraries.indices) openLibrary(libraries[position])
             }
         }
         groupSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -272,17 +274,27 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun scanLibraries() {
+        if (isScanningLibraries) return
+        isScanningLibraries = true
         status.text = "正在扫描 WIL/WIX 配对…"
         worker.execute {
-            val found = AssetFileManager().scanLibraries()
+            val result = runCatching { AssetFileManager().scanLibraries() }
             runOnUiThread {
+                isScanningLibraries = false
+                val found = result.getOrElse {
+                    status.text = "扫描素材目录失败：${it.message ?: "未知错误"}"
+                    return@runOnUiThread
+                }
                 libraries = found
+                isUpdatingLibrarySpinner = true
                 librarySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
                     found.map { "${it.name}  (${it.wil.parentFile?.name ?: ""})" })
                 val restorePath = pendingRestore?.getString("restore_library")
                 val restoreIndex = found.indexOfFirst { it.wil.absolutePath == restorePath }
                 if (restoreIndex >= 0) librarySpinner.setSelection(restoreIndex)
+                isUpdatingLibrarySpinner = false
                 if (found.isEmpty()) status.text = "未找到配对的 WIL/WIX；检查 mir2 目录及授权"
+                else librarySpinner.selectedItemPosition.takeIf { it in found.indices }?.let { openLibrary(found[it]) }
             }
         }
     }
@@ -296,6 +308,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             NativeSpriteBridge.nativeResetTextures()
         }
         activeGroup = null
+        selectedGroupIndex = -1
         player.pause()
         playButton.isEnabled = false
         status.text = "正在验证 ${library.name}…"
