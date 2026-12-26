@@ -6,6 +6,9 @@ on:
     paths:
       - "android-engine/**"
       - ".github/workflows/android-anim-preview.yml"
+concurrency:
+  group: android-anim-preview-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
