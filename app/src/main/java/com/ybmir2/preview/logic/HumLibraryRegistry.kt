@@ -53,8 +53,9 @@ object HumLibraryRegistry {
         val desired = bindings.associate { it.nativeId to it.library.wil.absolutePath }
         if (openedPaths.isNotEmpty() && openedPaths != desired) {
             return Resolution(
-                false, emptyMap(), 0, null,
-                "原生图库已用另一组 Data 路径初始化；为避免错误复用 native ID，本次不切换"
+                ready = false, libraryIds = emptyMap(), hairImageCount = 0,
+                bodyLibraryPath = null,
+                error = "原生图库已用另一组 Data 路径初始化；为避免错误复用 native ID，本次不切换"
             )
         }
         if (openedPaths.isEmpty()) {
@@ -68,8 +69,9 @@ object HumLibraryRegistry {
                 if (!ok) {
                     opened.asReversed().forEach(NativeSpriteBridge::nativeCloseLibrary)
                     return Resolution(
-                        false, emptyMap(), 0, null,
-                        "打开 ${binding.library.name}.wil 失败（native parser rejected this WIL/WIX pair）"
+                        ready = false, libraryIds = emptyMap(), hairImageCount = 0,
+                        bodyLibraryPath = null,
+                        error = "打开 ${binding.library.name}.wil 失败（native parser rejected this WIL/WIX pair）"
                     )
                 }
                 opened += binding.nativeId
