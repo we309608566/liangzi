@@ -18,11 +18,11 @@ jobs:
       - name: Install Ebitengine Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev libgl1-mesa-dev libasound2-dev
+          sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev libgl1-mesa-dev libasound2-dev xvfb
       - name: Resolve and verify module graph
         run: go mod tidy
       - name: Test
-        run: go test ./...
+        run: xvfb-run -a go test ./...
       - name: Build desktop application
         run: |
           mkdir -p dist
