@@ -52,7 +52,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var actorDressSpinner: Spinner
     private lateinit var actorWeaponSpinner: Spinner
     private lateinit var actorHairSpinner: Spinner
-    private var actorSex = 0
+    @Volatile private var actorSex = 0
     @Volatile private var actorDress = 0
     @Volatile private var actorWeapon = 0
     @Volatile private var actorHairFeature = 0
@@ -265,7 +265,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 }
                 override fun onDrawFrame(gl: GL10?) {
                     if (renderHumActor && humActorLibraryReady) {
-                        // Preview one source-backed base Hum actor (dress=0, sex=0).
+                        // Preview one Hum actor using the selected source-counted appearance.
                         // selectedFrame is the semantic action's current frame (0..599),
                         // not a global frame number from an unrelated WIL library.
                         val scene = HumActorSceneBuilder.build(
@@ -458,6 +458,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun openLibrary(library: WilLibrary) {
         stopAnimationLoop()
         renderHumActor = false
+        actorRow.visibility = android.view.View.GONE
         val oldCache = groupCache
         groupCache = null
         glView.queueEvent {
