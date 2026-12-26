@@ -1,8 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#101210">
- <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-  <com.dongyimanhuang.engine.ui.CharacterView android:id="@+id/character_view" android:layout_width="match_parent" android:layout_height="match_parent"/>
-  <TextView android:id="@+id/tv_diagnostic" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="top" android:padding="8dp" android:textColor="#e8d7b5" android:text="正在检查 Hum.wil / Hum.wix…"/>
- </FrameLayout>
- <include android:id="@+id/control_panel_root" layout="@layout/control_panel"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#101210">
+    <TextView
+        android:id="@+id/tv_diagnostic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="6dp"
+        android:text="正在扫描 WIL/WIX 配对库…"
+        android:textColor="#e8d7b5"
+        android:textSize="11sp" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+        <GridLayout
+            android:id="@+id/grid_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="4"
+            android:useDefaultMargins="false" />
+    </ScrollView>
 </LinearLayout>
