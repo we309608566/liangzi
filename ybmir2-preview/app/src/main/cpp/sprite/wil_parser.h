@@ -37,6 +37,7 @@ private:
     std::string error_;
     std::string format_;
     uint64_t wilSize_ = 0;
+    uint32_t imageCount_ = 0;
     uint32_t wilHeaderSize_ = 0;
     uint32_t recordSize_ = 0;
     uint32_t bytesPerPixel_ = 0;
