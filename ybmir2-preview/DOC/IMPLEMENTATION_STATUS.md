@@ -51,7 +51,7 @@ existing `android-engine/` project.
 - Full multi-layer scene composition, Y-sort, and multi-sprite scene objects.
 - The v0.1.1 candidate includes the separate Delphi and anniversary parser paths,
   reference-counted five-group texture caching, and the corrected positive px/py draw
-  offsets. The latest CI run passed; this commit requests publication of GitHub Release v0.1.1.
+  offsets. GitHub Release v0.1.1 is published with Debug and Release APK assets.
   Real-device acceptance is still outstanding.
 
 ## Build and acceptance status
@@ -60,7 +60,8 @@ GitHub Actions run #29 and run #31 passed the JVM unit tests and produced Debug 
 APKs for arm64-v8a and armeabi-v7a. GitHub Release v0.1.0 exists and is signed with the
 generated Android debug key for preview installation. It is not production-signed.
 
-CI run 52013914291 passed native parser fixtures, JVM unit tests, Debug and Release APK
-builds, and artifact upload. The v0.1.1 Release is not published yet. The physical-device
-acceptance step remains outstanding;
-CI success does not claim that the APK has been installed or tested on the user phone.
+CI run 52014221841 passed native parser fixtures, JVM unit tests, Debug and Release APK
+builds, artifact upload, and GitHub Release publication. Release page:
+https://github.com/we309608566/liangzi/releases/tag/ybmir2-preview-v0.1.1
+The physical-device acceptance step remains outstanding; CI success does not claim that
+the APK has been installed or tested on the user phone.
