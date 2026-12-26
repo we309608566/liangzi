@@ -8,6 +8,10 @@ public:
     bool init();
     void resize(int width, int height);
     void clear();
+    bool preloadSprite(uint32_t index, const DecodedSprite& sprite);
+    bool hasTexture(uint32_t index) const;
+    void releaseSprite(uint32_t index);
+    void drawCachedSprite(uint32_t index, float anchorX, float anchorY);
     void drawSprite(uint32_t index, const DecodedSprite& sprite, float anchorX, float anchorY);
     void clearTextures();
     void release();
