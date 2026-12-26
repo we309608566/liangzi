@@ -8,5 +8,6 @@ object NativeSpriteBridge {
     external fun nativeDecodeAndRender(index: Int, anchorX: Float, anchorY: Float): Boolean
     external fun nativeSurfaceCreated()
     external fun nativeSurfaceChanged(width: Int, height: Int)
+    external fun nativeResetTextures()
     external fun nativeClear()
 }
