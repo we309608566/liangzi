@@ -28,7 +28,7 @@ class CharacterView @JvmOverloads constructor(context:Context,attrs:AttributeSet
         invalidate()
     }
     fun setSpeed(value:Float){player?.speed=value}
-    fun setPlaying(value:Boolean){player?.playing=value}
+    fun setPlaying(value:Boolean){player?.setPlaying(value)}
 
     fun tick(deltaMs:Long) {
         val p=player?:return
