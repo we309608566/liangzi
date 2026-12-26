@@ -121,6 +121,14 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             }
             SkillConfig.list.forEach { appendIfValid(it, "Skill") }
 
+            // JNI index-table reads can be relatively expensive. Warm every
+            // accepted library here, off the UI thread, before the first tick.
+            groups.map { it.libFileName }.distinctBy { it.lowercase() }.forEach { lib ->
+                val rows = WilNativeHelper.loadIndexInfo(lib)
+                Log.i(TAG, "index metadata library=$lib rows=${rows.size}")
+                if (rows.isEmpty()) Log.w(TAG, "index metadata unavailable for $lib; affected frames will remain blank")
+            }
+
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 initializing = false
