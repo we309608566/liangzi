@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:padding="4dp"
+    android:background="#24241f">
+    <Button android:id="@+id/btn_prev" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minWidth="0dp" android:text="上一组" />
+    <Button android:id="@+id/btn_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minWidth="0dp" android:text="下一组" />
+    <Switch android:id="@+id/sw_auto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="自动" android:textColor="#ffffff" />
+    <Spinner android:id="@+id/sp_speed" android:layout_width="72dp" android:layout_height="wrap_content" android:entries="@array/speed_list" />
+</LinearLayout>
