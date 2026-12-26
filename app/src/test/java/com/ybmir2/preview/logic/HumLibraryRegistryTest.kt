@@ -22,6 +22,25 @@ class HumLibraryRegistryTest {
         assertNull(HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Hum"))))
     }
 
+    @Test fun externalHumanAndWeaponLibrariesRequireExactGraphicsSubfolders() {
+        val human = lib("50", "Graphics/Human")
+        val weapon = lib("100", "Graphics/Weapon")
+        val wrong = lib("50", "Data")
+        val humanBinding = HumLibraryRegistry.resolveExternal(listOf(human, weapon, wrong), "HumExternal:50")
+        val weaponBinding = HumLibraryRegistry.resolveExternal(listOf(human, weapon, wrong), "WeaponExternal:100")
+        assertEquals(10_050, humanBinding?.nativeId)
+        assertEquals(human.wil.absolutePath, humanBinding?.library?.wil?.absolutePath)
+        assertEquals(20_100, weaponBinding?.nativeId)
+        assertNull(HumLibraryRegistry.resolveExternal(listOf(wrong), "HumExternal:50"))
+        assertNull(HumLibraryRegistry.resolveExternal(listOf(human), "WeaponExternal:50"))
+    }
+
+    @Test fun externalFileIndexOnlyAcceptsGraphicsHumanOrWeapon() {
+        assertEquals(50, HumLibraryRegistry.externalFileIndex(lib("50", "Graphics/Human"), "Human"))
+        assertEquals(100, HumLibraryRegistry.externalFileIndex(lib("100", "Graphics/Weapon"), "Weapon"))
+        assertNull(HumLibraryRegistry.externalFileIndex(lib("50", "Data"), "Human"))
+    }
+
     @Test fun dataDirectoryMatchingIsCaseInsensitive() {
         assertNotNull(HumLibraryRegistry.resolve(
             listOf(lib("Hum", "data"), lib("Hair", "DATA"), lib("Weapon", "Data"))

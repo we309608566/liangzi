@@ -23,7 +23,55 @@ object HumLibraryRegistry {
     data class Binding(val key: String, val nativeId: Int, val library: WilLibrary)
 
     private val ids = linkedMapOf("WHumImg" to 1, "WHairImg" to 2, "WWeapon" to 3)
+    private val externalHumBaseId = 10_000
+    private val externalWeaponBaseId = 20_000
     @Volatile private var openedPaths: Map<Int, String> = emptyMap()
+    private val externalOpenedPaths = linkedMapOf<Int, String>()
+
+    fun externalFileIndex(library: WilLibrary, folder: String): Int? {
+        if (!library.wil.parentFile?.name.equals(folder, ignoreCase = true) ||
+            !library.wil.parentFile?.parentFile?.name.equals("Graphics", ignoreCase = true)) return null
+        return library.name.toIntOrNull()
+    }
+
+    fun resolveExternal(libraries: List<WilLibrary>, key: String): Binding? {
+        val match = Regex("^(HumExternal|WeaponExternal):(\\d+)$").matchEntire(key) ?: return null
+        val kind = match.groupValues[1]
+        val fileIndex = match.groupValues[2].toIntOrNull() ?: return null
+        val folder = if (kind == "HumExternal") "Human" else "Weapon"
+        val minimum = if (kind == "HumExternal") 50 else 100
+        if (fileIndex < minimum) return null
+        val candidates = libraries.filter { library ->
+            library.name == fileIndex.toString() &&
+                library.wil.parentFile?.name.equals(folder, ignoreCase = true) &&
+                library.wil.parentFile?.parentFile?.name.equals("Graphics", ignoreCase = true)
+        }
+        val library = candidates.singleOrNull() ?: return null
+        val nativeId = (if (kind == "HumExternal") externalHumBaseId else externalWeaponBaseId) + fileIndex
+        return Binding(key, nativeId, library)
+    }
+
+    @Synchronized
+    fun ensureExternalOpen(libraries: List<WilLibrary>, keys: Set<String>): Map<String, Int> {
+        val result = linkedMapOf<String, Int>()
+        for (key in keys.sorted()) {
+            val binding = resolveExternal(libraries, key) ?: continue
+            val path = binding.library.wil.absolutePath
+            val existing = externalOpenedPaths[binding.nativeId]
+            if (existing != null) {
+                if (existing == path) result[key] = binding.nativeId
+                continue
+            }
+            val opened = NativeSpriteBridge.nativeOpenLibrary(
+                binding.nativeId, path, binding.library.wix.absolutePath
+            )
+            if (opened) {
+                externalOpenedPaths[binding.nativeId] = path
+                result[key] = binding.nativeId
+            }
+        }
+        return result
+    }
 
     fun resolve(libraries: List<WilLibrary>): List<Binding>? {
         val bindings = mutableListOf<Binding>()

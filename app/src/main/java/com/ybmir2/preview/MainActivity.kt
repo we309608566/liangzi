@@ -216,6 +216,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 if (!isUpdatingActorSpinners) {
                     actorSex = position.coerceIn(0, 1)
                     refreshActorOptions()
+                    refreshActorLibraryBindings()
                     glView.requestRender()
                 }
             }
@@ -225,6 +226,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 if (!isUpdatingActorSpinners) {
                     actorDress = actorDressValues.getOrElse(position) { 0 }
+                    refreshActorLibraryBindings()
                     glView.requestRender()
                 }
             }
@@ -234,6 +236,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 if (!isUpdatingActorSpinners) {
                     actorWeapon = actorWeaponValues.getOrElse(position) { 0 }
+                    refreshActorLibraryBindings()
                     glView.requestRender()
                 }
             }
@@ -353,14 +356,52 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         })
     }
 
+    private fun refreshActorLibraryBindings() {
+        if (!humActorLibraryReady || libraries.isEmpty()) return
+        val bodyKey = HumResourceLookup.body(actorDress, actorSex, selectedFrame.coerceIn(0, 599)).libraryKey
+        val weaponKey = if (actorWeapon >= 2) {
+            HumResourceLookup.weapon(actorWeapon, actorSex, selectedFrame.coerceIn(0, 599)).libraryKey
+        } else null
+        val externalKeys = setOf(bodyKey, weaponKey).filterNotNull()
+            .filter { it.startsWith("HumExternal:") || it.startsWith("WeaponExternal:") }.toSet()
+        if (externalKeys.isEmpty()) {
+            glView.requestRender()
+            return
+        }
+        val snapshot = libraries
+        worker.execute {
+            val opened = HumLibraryRegistry.ensureExternalOpen(snapshot, externalKeys)
+            runOnUiThread {
+                if (opened.isNotEmpty()) {
+                    val merged = humActorLibraryIds.toMutableMap()
+                    merged.putAll(opened)
+                    humActorLibraryIds = merged
+                }
+                glView.requestRender()
+                if (opened.size != externalKeys.size) {
+                    status.text = "外部装备图库缺失或无法打开：${(externalKeys - opened.keys).joinToString()}"
+                }
+            }
+        }
+    }
+
     private fun refreshActorOptions() {
         val dressLimit = (humBodyImageCount / HumLibraryRegistry.HUMAN_FRAME).coerceAtMost(100)
-        actorDressValues = (0 until dressLimit)
-            .filter { (it - actorSex) / 2 < 50 }
-            .ifEmpty { listOf(0) }
+        val builtInDresses = (0 until dressLimit)
+            .filter { (it - actorSex) / 2 in 0 until 50 }
+        val externalDresses = libraries.mapNotNull { library ->
+            HumLibraryRegistry.externalFileIndex(library, "Human")
+                ?.takeIf { it >= 50 }?.let { it * 2 + actorSex }
+        }
+        actorDressValues = (builtInDresses + externalDresses).distinct().sorted().ifEmpty { listOf(0) }
         val weaponLimit = (humWeaponImageCount / HumLibraryRegistry.HUMAN_FRAME).coerceAtMost(200)
-        actorWeaponValues = listOf(0) + (2 until weaponLimit)
-            .filter { (it - actorSex) / 2 < 100 }
+        val builtInWeapons = (2 until weaponLimit)
+            .filter { (it - actorSex) / 2 in 0 until 100 }
+        val externalWeapons = libraries.mapNotNull { library ->
+            HumLibraryRegistry.externalFileIndex(library, "Weapon")
+                ?.takeIf { it >= 100 }?.let { it * 2 + actorSex }
+        }
+        actorWeaponValues = (listOf(0) + builtInWeapons + externalWeapons).distinct().sorted()
         val hairLimit = humHairImageCount / HumLibraryRegistry.HUMAN_FRAME / 2
         actorHairValues = (0 until hairLimit).toList().ifEmpty { listOf(0) }
 
@@ -370,9 +411,19 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
         isUpdatingActorSpinners = true
         actorDressSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-            actorDressValues.map { "衣服 $it" })
+            actorDressValues.map {
+                val fileIndex = (it - actorSex) / 2
+                if (fileIndex >= 50) "衣服 $it (外部$fileIndex)" else "衣服 $it"
+            })
         actorWeaponSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-            actorWeaponValues.map { if (it == 0) "无武器" else "武器 $it" })
+            actorWeaponValues.map {
+                val fileIndex = (it - actorSex) / 2
+                when {
+                    it == 0 -> "无武器"
+                    fileIndex >= 100 -> "武器 $it (外部$fileIndex)"
+                    else -> "武器 $it"
+                }
+            })
         actorHairSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             actorHairValues.map { if (it == 0) "无头发" else "发型 $it" })
         actorDressSpinner.setSelection(actorDressValues.indexOf(actorDress).coerceAtLeast(0))
@@ -380,6 +431,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         actorHairSpinner.setSelection(actorHairValues.indexOf(actorHairFeature).coerceAtLeast(0))
         actorSexSpinner.setSelection(actorSex)
         isUpdatingActorSpinners = false
+        refreshActorLibraryBindings()
     }
 
     private fun ensureStorageAccess() {

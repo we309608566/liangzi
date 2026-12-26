@@ -69,3 +69,17 @@ opened Data libraries (600 images per Hum frame set), and are constrained to
 the built-in Delphi library ranges. Weapon value 0 and hair feature 0 mean no
 weapon/no hair. External Graphics/Human and Graphics/Weapon variants are not
 offered until their separate WIL/WIX files are explicitly resolved and opened.
+
+
+### Delphi external equipment libraries
+
+The Delphi lookup paths are confirmed by `Share.pas` and `ClMain.pas`:
+`Graphics/Human/{FileIdx}.wil` for body variants with FileIdx >= 50, and
+`Graphics/Weapon/{FileIdx}.wil` for weapon variants with FileIdx >= 100.
+The preview now discovers only numeric WIL/WIX pairs in those exact Graphics
+subdirectories, exposes corresponding feature values in the single-actor
+selectors, and opens the selected external parser on the worker thread. External
+native IDs use disjoint stable ranges (10,000+FileIdx for Human and
+20,000+FileIdx for Weapon), so the base Data library IDs are never rebound.
+Unavailable or ambiguous external files remain absent from the scene rather
+than falling back to a different WIL.
