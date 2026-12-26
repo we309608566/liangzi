@@ -1,5 +1,4 @@
 #include "gl_render.h"
-#include <android/log.h>
 #include <cstddef>
 namespace ybmir2 {
 namespace {
@@ -60,8 +59,7 @@ void GLRenderer::drawSprite(uint32_t index, const DecodedSprite& sprite, float a
         it = textures_.emplace(index, texture).first;
     }
     const Texture& t = it->second;
-    const float left = anchorX - float(t.hotX);
-    const float top = anchorY - float(t.hotY);
+    const float left = anchorX - float(t.hotX), top = anchorY - float(t.hotY);
     const float right = left + float(t.width), bottom = top + float(t.height);
     const GLfloat vertices[] = {
         left, top, 0.f, 0.f, right, top, 1.f, 0.f,
@@ -77,9 +75,12 @@ void GLRenderer::drawSprite(uint32_t index, const DecodedSprite& sprite, float a
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glDisableVertexAttribArray(position_); glDisableVertexAttribArray(uv_);
 }
-void GLRenderer::release() {
+void GLRenderer::clearTextures() {
     for (auto& item : textures_) if (item.second.id) glDeleteTextures(1, &item.second.id);
     textures_.clear();
+}
+void GLRenderer::release() {
+    clearTextures();
     if (program_) glDeleteProgram(program_);
     program_ = 0;
 }
