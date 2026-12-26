@@ -11,7 +11,7 @@ class WilLibraryScanner(private val rootPath: String) {
         val dataRoot = File(rootPath, "Data")
         if (!dataRoot.isDirectory) return emptyList()
         val result = mutableListOf<WilLibraryEntry>()
-        dataRoot.walkTopDown().onEnter { it.depth <= 16 }.forEach { wil ->
+        dataRoot.walkTopDown().forEach { wil ->
             if (!wil.isFile || !wil.extension.equals("wil", ignoreCase = true)) return@forEach
             val expectedWix = wil.nameWithoutExtension + ".wix"
             val wix = wil.parentFile?.listFiles()?.firstOrNull {
