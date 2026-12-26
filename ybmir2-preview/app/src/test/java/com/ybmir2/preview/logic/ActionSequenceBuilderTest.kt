@@ -54,13 +54,13 @@ class ActionSequenceBuilderTest {
             skipCount = 1,
             frameTimeMs = 85,
             loop = true,
-            usesTick = true
+            usesTick = 3
         )
 
         val sequence = ActionSequenceBuilder.human(def, 2)
 
         assertEquals(listOf(30, 31, 32, 33), sequence.spriteIndices)
-        assertTrue(sequence.usesTick)
+        assertEquals(3, sequence.usesTick)
         assertTrue(sequence.loop)
         assertEquals(85, sequence.frameTimeMs)
     }
