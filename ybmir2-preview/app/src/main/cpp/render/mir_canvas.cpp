@@ -5,23 +5,35 @@ namespace ybmir2 {
 bool MirCanvas::setup() { ready_ = renderer_.init(); return ready_; }
 void MirCanvas::resize(int width, int height) { if (ready_) renderer_.resize(width, height); }
 bool MirCanvas::preloadFrame(uint32_t frameIndex, const DecodedSprite& sprite) {
-    return ready_ && renderer_.preloadSprite(frameIndex, sprite, true);
+    return preloadLibraryFrame(0, frameIndex, sprite);
+}
+bool MirCanvas::preloadLibraryFrame(uint32_t libraryId, uint32_t frameIndex, const DecodedSprite& sprite) {
+    const uint64_t key = (uint64_t(libraryId) << 32) | uint64_t(frameIndex);
+    return ready_ && renderer_.preloadSprite(key, sprite, true);
 }
 bool MirCanvas::hasCachedFrame(uint32_t frameIndex) const {
-    return ready_ && renderer_.hasTexture(frameIndex);
+    return hasCachedLibraryFrame(0, frameIndex);
+}
+bool MirCanvas::hasCachedLibraryFrame(uint32_t libraryId, uint32_t frameIndex) const {
+    const uint64_t key = (uint64_t(libraryId) << 32) | uint64_t(frameIndex);
+    return ready_ && renderer_.hasTexture(key);
 }
 void MirCanvas::releaseFrame(uint32_t frameIndex) {
-    if (ready_) renderer_.releaseSprite(frameIndex);
+    releaseLibraryFrame(0, frameIndex);
+}
+void MirCanvas::releaseLibraryFrame(uint32_t libraryId, uint32_t frameIndex) {
+    const uint64_t key = (uint64_t(libraryId) << 32) | uint64_t(frameIndex);
+    if (ready_) renderer_.releaseSprite(key);
 }
 void MirCanvas::renderCached(uint32_t frameIndex, float anchorX, float anchorY) {
     if (!ready_) return;
     renderer_.clear();
-    renderer_.drawCachedSprite(frameIndex, anchorX, anchorY);
+    renderer_.drawCachedSprite(uint64_t(frameIndex), anchorX, anchorY);
 }
 void MirCanvas::render(uint32_t frameIndex, const DecodedSprite& sprite, float anchorX, float anchorY) {
     if (!ready_) return;
     renderer_.clear();
-    renderer_.drawSprite(frameIndex, sprite, anchorX, anchorY);
+    renderer_.drawSprite(uint64_t(frameIndex), sprite, anchorX, anchorY);
 }
 void MirCanvas::renderScene(const std::vector<SpriteDrawCommand>& commands, float anchorX, float anchorY) {
     if (!ready_) return;
@@ -36,8 +48,9 @@ void MirCanvas::renderScene(const std::vector<SpriteDrawCommand>& commands, floa
         const auto& command = commands[index];
         const float x = anchorX + command.offsetX;
         const float y = anchorY + command.offsetY;
-        if (command.useCachedTexture) renderer_.drawCachedSprite(command.frameIndex, x, y);
-        else renderer_.drawSprite(command.frameIndex, command.sprite, x, y);
+        const uint64_t key = (uint64_t(command.libraryId) << 32) | uint64_t(command.frameIndex);
+        if (command.useCachedTexture) renderer_.drawCachedSprite(key, x, y);
+        else renderer_.drawSprite(key, command.sprite, x, y);
     }
 }
 void MirCanvas::clearTextures() { if (ready_) renderer_.clearTextures(); }
