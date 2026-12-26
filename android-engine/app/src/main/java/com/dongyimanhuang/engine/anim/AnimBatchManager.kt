@@ -21,8 +21,9 @@ class AnimBatchManager(private val sourceList: List<AnimGroup>) {
     }
 
     fun goNextPage(): Boolean {
-        if (getTotalPageCount() == 0) return false
-        currentPageIndex = (currentPageIndex + 1) % getTotalPageCount()
+        val pageCount = getTotalPageCount()
+        if (pageCount <= 1) return false
+        currentPageIndex = (currentPageIndex + 1) % pageCount
         return true
     }
 }
