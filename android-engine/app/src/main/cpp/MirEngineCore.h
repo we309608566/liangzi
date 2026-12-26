@@ -60,7 +60,7 @@ public:
 
     const std::string& name() const { return name_; }
     void setSourcePath(std::string path);
-    const std::string& sourcePath() const { return sourcePath_; }
+    std::string sourcePath() const;
     bool readSourceAt(uint64_t offset, uint8_t* output, size_t size);
 
     void setIndex(std::vector<TSprite> index);
@@ -68,7 +68,7 @@ public:
     bool spriteAt(uint32_t index, TSprite& out) const;
 
     void setPalette(const TPalette& palette);
-    const TPalette& palette() const { return palette_; }
+    TPalette palette() const;
 
     bool cacheBitmap(uint32_t index, std::shared_ptr<const TSpriteBitmap> bitmap);
     std::shared_ptr<const TSpriteBitmap> bitmap(uint32_t index);
