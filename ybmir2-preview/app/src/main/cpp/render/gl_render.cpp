@@ -43,12 +43,13 @@ void GLRenderer::clear() {
     glClear(GL_COLOR_BUFFER_BIT);
 }
 bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite, bool pinForWindow) {
-    if (!program_ || sprite.width <= 0 || sprite.height <= 0 || sprite.rgba.empty()) return false;
+    if (!program_) return false;
     auto existing = textures_.find(index);
     if (existing != textures_.end()) {
         if (pinForWindow) ++existing->second.pinCount;
         return true;
     }
+    if (sprite.width <= 0 || sprite.height <= 0 || sprite.rgba.empty()) return false;
     // Evict only unpinned raw-index textures. Group-window textures stay resident
     // until GroupWindowCache explicitly releases their action group.
     if (textures_.size() >= 64u) {
