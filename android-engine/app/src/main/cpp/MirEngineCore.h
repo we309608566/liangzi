@@ -18,6 +18,7 @@ struct TColor {
 
 class TPalette {
 public:
+    TPalette();
     static constexpr size_t COLOR_COUNT = 256;
     static constexpr uint8_t TRANSPARENT_INDEX = 0;
 
