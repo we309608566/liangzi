@@ -2,6 +2,8 @@ package com.dongyimanhuang.engine
 
 import android.app.Activity
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -9,6 +11,7 @@ import android.os.Environment
 import android.provider.Settings
 import android.util.Log
 import android.view.Choreographer
+import android.widget.Toast
 import android.widget.AdapterView
 import android.widget.Button
 import android.widget.GridLayout
@@ -47,6 +50,18 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         window.decorView.systemUiVisibility = 5894 or 1024 or 512
         setContentView(R.layout.activity_main)
         diagnostic = findViewById(R.id.tv_diagnostic)
+        diagnostic.isLongClickable = true
+        diagnostic.setOnLongClickListener {
+            val report = DumpDiagnostics.snapshot()
+            if (report.isBlank()) {
+                Toast.makeText(this, "诊断日志尚未生成", Toast.LENGTH_SHORT).show()
+            } else {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("MirDump", report))
+                Toast.makeText(this, "MirDump 诊断日志已复制，可粘贴发送", Toast.LENGTH_LONG).show()
+            }
+            true
+        }
         pageLabel = findViewById(R.id.tv_page)
         previousButton = findViewById(R.id.btn_previous)
         nextButton = findViewById(R.id.btn_next)
@@ -107,6 +122,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (initialized || initializing) return
         initializing = true
         Thread({
+            DumpDiagnostics.reset()
             val paired = WilLibraryScanner(WilNativeHelper.rootPath).scan()
             paired.forEach { Log.i(TAG, "paired library stem=" + it.stem + " wil=" + it.wilFile.absolutePath + " wix=" + it.wixFile.absolutePath) }
             val unique = paired.groupBy { it.stem.lowercase() }
