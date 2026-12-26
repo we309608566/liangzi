@@ -92,6 +92,15 @@ class AnimPlayer(
         return framePosition
     }
 
+    fun seekTo(position: Int): Int {
+        val current = group ?: return framePosition
+        framePosition = position.coerceIn(0, current.frameIndices.lastIndex)
+        accumulatedNs = 0L
+        lastTickNs = 0L
+        autoNextSent = false
+        return framePosition
+    }
+
     fun stepForward(): Int {
         val current = group ?: return framePosition
         framePosition = (framePosition + 1).coerceAtMost(current.frameIndices.lastIndex)
