@@ -21,6 +21,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private var lastFrameNanos = 0L
     private var frameLoopActive = false
     private var initialized = false
+    private var permissionWarningShown = false
     private lateinit var batches: AnimBatchManager
     private lateinit var grid: AnimGridAdapter
     private lateinit var controls: AnimControlPanel
@@ -56,7 +57,14 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     override fun onResume() {
         super.onResume()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() && !initialized) initializePreview()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (Environment.isExternalStorageManager() && !initialized) {
+                initializePreview()
+            } else if (!Environment.isExternalStorageManager() && !initialized && !permissionWarningShown) {
+                permissionWarningShown = true
+                Toast.makeText(this, "请在系统设置中允许本应用访问所有文件后返回", Toast.LENGTH_LONG).show()
+            }
+        }
         if (initialized) startFrameLoop()
     }
 
