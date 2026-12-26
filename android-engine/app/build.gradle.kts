@@ -12,8 +12,8 @@ android {
         applicationId = "com.dongyimanhuang.engine"
         minSdk = 24
         targetSdk = 34
-        versionCode = 23
-        versionName = "0.5.6"
+        versionCode = 24
+        versionName = "0.5.7"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") } }
     }
