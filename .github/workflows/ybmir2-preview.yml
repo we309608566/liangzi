@@ -30,6 +30,13 @@ jobs:
       - name: Install Android SDK components
         run: |
           sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Run native WIL/WIX parser fixture tests
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror \
+            ybmir2-preview/app/src/test/native/wil_parser_test.cpp \
+            ybmir2-preview/app/src/main/cpp/sprite/wil_parser.cpp \
+            -o /tmp/wil_parser_test
+          /tmp/wil_parser_test
       - name: Run unit tests and build APKs
         run: |
           gradle -p ybmir2-preview :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
