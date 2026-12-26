@@ -59,3 +59,13 @@ actual image count for the Hum frame lookup. The scene currently draws the
 base body only; the registry and builder are ready for the later UI-driven
 hair/weapon feature selections. Unit tests cover canonical path resolution,
 ambiguous files, and case-insensitive Data directory matching.
+
+
+### Single-character appearance controls
+
+The Hum preview UI now exposes one actor's sex, dress, weapon, and hair-feature
+selectors. Option ranges are derived from the actual image counts of the three
+opened Data libraries (600 images per Hum frame set), and are constrained to
+the built-in Delphi library ranges. Weapon value 0 and hair feature 0 mean no
+weapon/no hair. External Graphics/Human and Graphics/Weapon variants are not
+offered until their separate WIL/WIX files are explicitly resolved and opened.

@@ -8,6 +8,8 @@ import com.ybmir2.preview.jni.NativeSpriteBridge
  * for Android copies); ambiguous duplicate files are rejected rather than guessed.
  */
 object HumLibraryRegistry {
+    const val HUMAN_FRAME = 600
+
     data class Resolution(
         val ready: Boolean,
         val libraryIds: Map<String, Int>,
