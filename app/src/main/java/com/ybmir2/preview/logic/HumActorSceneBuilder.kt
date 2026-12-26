@@ -15,8 +15,7 @@ object HumActorSceneBuilder {
         val weapon: Int,
         val hairFeature: Int,
         val hairImageCount: Int,
-        val weaponHidden: Boolean = false,
-        val weaponGlimmerPresent: Boolean = false
+        val weaponHidden: Boolean = false
     )
 
     data class Part(
@@ -46,8 +45,7 @@ object HumActorSceneBuilder {
             bodyPresent = true,
             hairPresent = hair != null,
             weaponPresent = weapon != null,
-            weaponHidden = actor.weaponHidden,
-            weaponGlimmerPresent = actor.weaponGlimmerPresent
+            weaponHidden = actor.weaponHidden
         )
 
         val refs = mutableMapOf<HumLayerComposition.Layer, HumResourceLookup.FrameRef>()
@@ -60,7 +58,6 @@ object HumActorSceneBuilder {
                 HumLayerComposition.Layer.FRONT_WEAPON
             }
             refs[weaponLayer] = weapon
-            if (actor.weaponGlimmerPresent) refs[HumLayerComposition.Layer.WEAPON_GLIMMER] = weapon
         }
 
         val missing = linkedSetOf<String>()
