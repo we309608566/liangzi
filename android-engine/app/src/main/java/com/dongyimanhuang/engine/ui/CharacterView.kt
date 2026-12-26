@@ -38,6 +38,6 @@ class CharacterView @JvmOverloads constructor(context:Context,attrs:AttributeSet
     }
     override fun onDraw(canvas:Canvas) {
         super.onDraw(canvas)
-        scene.draw(canvas,width*0.5f,height*0.72f)
+        scene.draw(canvas,width*0.5f,height*0.5f)
     }
 }
