@@ -6,84 +6,68 @@ import android.os.Looper
 import android.util.Log
 import com.dongyimanhuang.engine.MainActivity
 import java.util.LinkedHashMap
-import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
+data class WilFrameInfo(val index:Int,val offset:Int,val width:Int,val height:Int,val px:Int,val py:Int,val recordSize:Int)
+
 object WilNativeHelper {
     const val rootPath = "/storage/emulated/0/mir2"
-    private val dataRootPath = "$rootPath/Data"
+    private const val DATA = "$rootPath/Data"
     private const val TAG = "WilNative"
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val frameCounts = ConcurrentHashMap<String, Int>()
-    private val executor = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64))
-    private val cache = object : LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 8
+    private val main = Handler(Looper.getMainLooper())
+    private val counts = ConcurrentHashMap<String, Int>()
+    private val infos = ConcurrentHashMap<String, Map<Int, WilFrameInfo>>()
+    private val pending = ConcurrentHashMap.newKeySet<String>()
+    private val callbacks = ConcurrentHashMap<String, MutableList<(Bitmap?) -> Unit>>()
+    private val executor = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(32))
+    private val cache = object : LinkedHashMap<String, Bitmap>(12, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 12
     }
-
-    private fun stem(fileName: String): String = fileName.substringBeforeLast('.', fileName)
-
-    /** Calls the existing MainActivity JNI export; zero means native layout validation failed. */
-    fun imageCount(libFileName: String): Int {
-        val libraryStem = stem(libFileName)
-        return try {
-            MainActivity.getWilImageCountNative(dataRootPath, libraryStem).also { count ->
-                Log.i(TAG, "imageCount library=$libraryStem count=$count")
-            }
-        } catch (t: Throwable) {
-            Log.e(TAG, "imageCount failed: $libraryStem", t)
-            0
-        }
+    fun count(lib:String):Int = counts.getOrPut(lib.lowercase()) {
+        runCatching { MainActivity.getWilImageCountNative(DATA,lib) }
+            .onFailure { Log.e(TAG,"count failed: $lib",it) }.getOrDefault(0)
+            .also { Log.i(TAG,"imageCount library=$lib count=$it") }
     }
-
-    fun setKnownFrameCounts(counts: Map<String, Int>) {
-        frameCounts.clear()
-        counts.forEach { (name, count) -> frameCounts[name.lowercase(Locale.ROOT)] = count }
+    fun loadIndexInfo(lib:String):Map<Int,WilFrameInfo> {
+        infos[lib.lowercase()]?.let{return it}
+        val raw=runCatching { MainActivity.getWilIndexInfoNative(DATA,lib) }
+            .onFailure { Log.e(TAG,"index info failed: $lib",it) }.getOrNull() ?: return emptyMap()
+        val out=HashMap<Int,WilFrameInfo>()
+        var i=0
+        while(i+6<raw.size){
+            val row=WilFrameInfo(raw[i],raw[i+1],raw[i+2],raw[i+3],raw[i+4],raw[i+5],raw[i+6])
+            if(row.width>0&&row.height>0)out[row.index]=row
+            i+=7
+        }
+        infos[lib.lowercase()]=out
+        return out
     }
-
-    fun decodeFrameAsync(libFileName: String, frameIndex: Int, callback: (Bitmap?) -> Unit) {
-        val libraryStem = stem(libFileName)
-        val normalized = libraryStem.lowercase(Locale.ROOT)
-        val knownCount = frameCounts[normalized]
-        if (frameIndex < 0 || (knownCount != null && frameIndex >= knownCount)) {
-            Log.w(TAG, "frame out of range: $libraryStem@$frameIndex count=$knownCount")
-            mainHandler.post { callback(null) }
-            return
-        }
-        val key = normalized + ":" + frameIndex
-        synchronized(cache) {
-            cache[key]?.let { bitmap ->
-                mainHandler.post { callback(bitmap) }
-                return
-            }
-        }
+    fun decodeAsync(lib:String,index:Int,callback:(Bitmap?)->Unit) {
+        val key=lib.lowercase()+":"+index
+        synchronized(cache){cache[key]?.let{main.post{callback(it)};return}}
+        synchronized(callbacks){callbacks.getOrPut(key){mutableListOf()}.add(callback);if(!pending.add(key))return}
         try {
             executor.execute {
-                val bitmap = try {
-                    // Restrict lookup to Data so another same-named file cannot shadow this pair.
-                    val packed = MainActivity.decodeWilImageNative(dataRootPath, libraryStem, frameIndex)
-                    if (packed != null && packed.size >= 3 &&
-                        packed[0] in 1..8192 && packed[1] in 1..8192 &&
-                        packed[0].toLong() * packed[1].toLong() <= 4L * 1024L * 1024L &&
-                        packed.size.toLong() == 2L + packed[0].toLong() * packed[1].toLong()) {
-                        Bitmap.createBitmap(packed, 2, packed[0], packed[0], packed[1], Bitmap.Config.ARGB_8888)
-                    } else {
-                        Log.w(TAG, "native decode returned empty: $libraryStem@$frameIndex")
-                        null
-                    }
-                } catch (t: Throwable) {
-                    Log.e(TAG, "native decode failed: $libraryStem@$frameIndex", t)
-                    null
-                }
-                if (bitmap != null) synchronized(cache) { cache[key] = bitmap }
-                mainHandler.post { callback(bitmap) }
+                val bitmap=try {
+                    val p=MainActivity.decodeWilImageNative(DATA,lib,index)
+                    if(p!=null&&p.size>=3&&p[0] in 1..8192&&p[1] in 1..8192&&
+                        p.size.toLong()==2L+p[0].toLong()*p[1].toLong())
+                        Bitmap.createBitmap(p,2,p[0],p[0],p[1],Bitmap.Config.ARGB_8888) else null
+                } catch(t:Throwable){Log.w(TAG,"decode failed $lib@$index",t);null}
+                if(bitmap!=null)synchronized(cache){cache[key]=bitmap}
+                val waiting=synchronized(callbacks){callbacks.remove(key).orEmpty()}
+                pending.remove(key)
+                main.post{waiting.forEach{it(bitmap)}}
             }
-        } catch (t: RejectedExecutionException) {
-            Log.w(TAG, "decode queue full: $libraryStem@$frameIndex")
-            mainHandler.post { callback(null) }
+        } catch(e:RejectedExecutionException) {
+            pending.remove(key)
+            val waiting=synchronized(callbacks){callbacks.remove(key).orEmpty()}
+            Log.w(TAG,"decode queue full $lib@$index")
+            main.post{waiting.forEach{it(null)}}
         }
     }
 }
