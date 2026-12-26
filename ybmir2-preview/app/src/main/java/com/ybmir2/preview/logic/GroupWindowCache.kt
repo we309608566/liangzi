@@ -28,6 +28,12 @@ class GroupWindowCache(
         reconcile()
     }
 
+    /** Rebuild GPU-backed entries after EGL recreates the GL context. */
+    fun invalidate() {
+        loaded.clear()
+        reconcile()
+    }
+
     fun clear() {
         loaded.toList().forEach(release)
         loaded.clear()
