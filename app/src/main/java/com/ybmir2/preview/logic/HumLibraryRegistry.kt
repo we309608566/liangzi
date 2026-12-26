@@ -13,6 +13,8 @@ object HumLibraryRegistry {
         val libraryIds: Map<String, Int>,
         val hairImageCount: Int,
         val bodyLibraryPath: String?,
+        val bodyImageCount: Int = 0,
+        val weaponImageCount: Int = 0,
         val error: String? = null
     )
 
@@ -76,7 +78,9 @@ object HumLibraryRegistry {
             ready = true,
             libraryIds = ids.toMap(),
             hairImageCount = NativeSpriteBridge.nativeLibraryImageCount(ids.getValue("WHairImg")),
-            bodyLibraryPath = desired.getValue(ids.getValue("WHumImg"))
+            bodyLibraryPath = desired.getValue(ids.getValue("WHumImg")),
+            bodyImageCount = NativeSpriteBridge.nativeLibraryImageCount(ids.getValue("WHumImg")),
+            weaponImageCount = NativeSpriteBridge.nativeLibraryImageCount(ids.getValue("WWeapon"))
         )
     }
 }

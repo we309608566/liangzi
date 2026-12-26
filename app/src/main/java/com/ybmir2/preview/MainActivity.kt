@@ -47,6 +47,21 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var playButton: Button
     private lateinit var loopCheck: CheckBox
     private lateinit var autoNextCheck: CheckBox
+    private lateinit var actorRow: LinearLayout
+    private lateinit var actorSexSpinner: Spinner
+    private lateinit var actorDressSpinner: Spinner
+    private lateinit var actorWeaponSpinner: Spinner
+    private lateinit var actorHairSpinner: Spinner
+    private var actorSex = 0
+    @Volatile private var actorDress = 0
+    @Volatile private var actorWeapon = 0
+    @Volatile private var actorHairFeature = 0
+    private var actorDressValues = listOf(0)
+    private var actorWeaponValues = listOf(0)
+    private var actorHairValues = listOf(0)
+    private var isUpdatingActorSpinners = false
+    @Volatile private var humBodyImageCount = 0
+    @Volatile private var humWeaponImageCount = 0
     private var libraries: List<WilLibrary> = emptyList()
     private var groupDefs: List<AnimGroupDef> = emptyList()
     private var activeGroup: AnimGroupDef? = null
@@ -178,6 +193,61 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             root.addView(rowTwo, LinearLayout.LayoutParams(-1, dp(50)))
         }
 
+        actorSexSpinner = Spinner(this)
+        actorDressSpinner = Spinner(this)
+        actorWeaponSpinner = Spinner(this)
+        actorHairSpinner = Spinner(this)
+        actorRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), 0, dp(6), 0)
+            addView(actorSexSpinner, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(actorDressSpinner, LinearLayout.LayoutParams(0, dp(40), 1.4f))
+            addView(actorWeaponSpinner, LinearLayout.LayoutParams(0, dp(40), 1.4f))
+            addView(actorHairSpinner, LinearLayout.LayoutParams(0, dp(40), 1.2f))
+            visibility = android.view.View.GONE
+        }
+        root.addView(actorRow, LinearLayout.LayoutParams(-1, dp(42)))
+        actorSexSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("性别 0", "性别 1"))
+        actorSexSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!isUpdatingActorSpinners) {
+                    actorSex = position.coerceIn(0, 1)
+                    refreshActorOptions()
+                    glView.requestRender()
+                }
+            }
+        }
+        actorDressSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!isUpdatingActorSpinners) {
+                    actorDress = actorDressValues.getOrElse(position) { 0 }
+                    glView.requestRender()
+                }
+            }
+        }
+        actorWeaponSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!isUpdatingActorSpinners) {
+                    actorWeapon = actorWeaponValues.getOrElse(position) { 0 }
+                    glView.requestRender()
+                }
+            }
+        }
+        actorHairSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!isUpdatingActorSpinners) {
+                    actorHairFeature = actorHairValues.getOrElse(position) { 0 }
+                    glView.requestRender()
+                }
+            }
+        }
+
         frameBar = SeekBar(this).apply { max = 0; isEnabled = false }
         root.addView(frameBar, LinearLayout.LayoutParams(-1, dp(42)))
 
@@ -200,11 +270,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                         // not a global frame number from an unrelated WIL library.
                         val scene = HumActorSceneBuilder.build(
                             HumActorSceneBuilder.Actor(
-                                dress = 0,
-                                sex = 0,
+                                dress = actorDress,
+                                sex = actorSex,
                                 currentFrame = selectedFrame.coerceIn(0, 599),
-                                weapon = 0,
-                                hairFeature = 0,
+                                weapon = actorWeapon,
+                                hairFeature = actorHairFeature,
                                 hairImageCount = humHairImageCount
                             ),
                             humActorLibraryIds
@@ -283,6 +353,35 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         })
     }
 
+    private fun refreshActorOptions() {
+        val dressLimit = (humBodyImageCount / HumLibraryRegistry.HUMAN_FRAME).coerceAtMost(100)
+        actorDressValues = (0 until dressLimit)
+            .filter { (it - actorSex) / 2 < 50 }
+            .ifEmpty { listOf(0) }
+        val weaponLimit = (humWeaponImageCount / HumLibraryRegistry.HUMAN_FRAME).coerceAtMost(200)
+        actorWeaponValues = listOf(0) + (2 until weaponLimit)
+            .filter { (it - actorSex) / 2 < 100 }
+        val hairLimit = humHairImageCount / HumLibraryRegistry.HUMAN_FRAME / 2
+        actorHairValues = (0 until hairLimit).toList().ifEmpty { listOf(0) }
+
+        if (actorDress !in actorDressValues) actorDress = actorDressValues.first()
+        if (actorWeapon !in actorWeaponValues) actorWeapon = 0
+        if (actorHairFeature !in actorHairValues) actorHairFeature = 0
+
+        isUpdatingActorSpinners = true
+        actorDressSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            actorDressValues.map { "衣服 $it" })
+        actorWeaponSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            actorWeaponValues.map { if (it == 0) "无武器" else "武器 $it" })
+        actorHairSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            actorHairValues.map { if (it == 0) "无头发" else "发型 $it" })
+        actorDressSpinner.setSelection(actorDressValues.indexOf(actorDress).coerceAtLeast(0))
+        actorWeaponSpinner.setSelection(actorWeaponValues.indexOf(actorWeapon).coerceAtLeast(0))
+        actorHairSpinner.setSelection(actorHairValues.indexOf(actorHairFeature).coerceAtLeast(0))
+        actorSexSpinner.setSelection(actorSex)
+        isUpdatingActorSpinners = false
+    }
+
     private fun ensureStorageAccess() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             if (!Environment.isExternalStorageManager()) {
@@ -334,6 +433,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 humActorLibraryReady = humSet?.ready == true
                 humActorLibraryIds = humSet?.libraryIds ?: emptyMap()
                 humHairImageCount = humSet?.hairImageCount ?: 0
+                humBodyImageCount = humSet?.bodyImageCount ?: 0
+                humWeaponImageCount = humSet?.weaponImageCount ?: 0
                 humBodyLibraryPath = humSet?.bodyLibraryPath
                 libraries = scanned
                 isUpdatingLibrarySpinner = true
@@ -378,6 +479,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 library.wil.absolutePath == humBodyLibraryPath
             runOnUiThread {
                 renderHumActor = isHumLibrary && actorReady
+                actorRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
+                if (renderHumActor) refreshActorOptions()
                 frameCount = count
                 selectedFrame = 0
                 val configuredGroups = if (library.name.equals("Hum", ignoreCase = true)) {
