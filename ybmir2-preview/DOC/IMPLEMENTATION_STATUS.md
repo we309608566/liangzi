@@ -18,8 +18,9 @@ existing `android-engine/` project.
 
 - `AnimPlayer`: monotonic-clock frame stepping, speeds 0.25/0.5/1/2/4, loop,
   single-step, pause/play, and one-shot auto-next notification.
-- `GroupWindowCache`: bounded five-group scheduling window with release callbacks.
-  It does not own or clear the native WIX index table.
+- `GroupWindowCache`: bounded five-group scheduling window connected to GLES texture
+  preloading/release through JNI. It rebuilds the window after GL context recreation
+  and does not own or clear the native WIX index table.
 - Native `WilParser` for the Delphi legacy/current WIL/WIX header layouts, including
   Pascal short-string titles, version-dependent palette/index offsets and 8/12-byte
   image records, 8-bit indexed pixels, transparent index zero, bounds checks, and
@@ -32,7 +33,8 @@ existing `android-engine/` project.
   two-level library/action-group selection for the explicitly configured libraries,
   frame stepping, speed selection, loop and auto-next controls. Unknown libraries
   remain in raw-index inspection mode instead of receiving guessed action groups.
-- JVM tests for animation timing, five-group window behavior, and GBK INI parsing.
+- JVM tests for animation timing, five-group window behavior, GL-context cache rebuild,
+  and GBK INI parsing. Native host fixtures cover both Delphi WIL/WIX layouts and WILI rejection.
 - GitHub Actions build workflow for this standalone Android module.
 
 ## Not yet implemented / must not be guessed
@@ -43,10 +45,10 @@ existing `android-engine/` project.
 - INI-driven Magic.ini / Monster.ini action-group discovery. The currently exposed
   Hum, m001-m007, m010, m012, and Prguse group ranges are copied unchanged from the
   existing approved OriginalAnimConfig; they are not claimed as a general INI parser.
-- Full multi-layer scene composition, Y-sort, multi-sprite scene objects, and the
-  five-group cache wired to real decoded action groups.
-- The current parser correction has not yet completed CI; release v0.1.0 remains the
-  previous build. Real-device acceptance is still outstanding.
+- Full multi-layer scene composition, Y-sort, and multi-sprite scene objects.
+- The Delphi-layout parser and native group-cache changes are newer than v0.1.0.
+  Their current CI run must finish before a v0.1.1 release is made. Real-device
+  acceptance is still outstanding.
 
 ## Build and acceptance status
 
