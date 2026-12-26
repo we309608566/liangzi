@@ -19,7 +19,7 @@ data class DirectionalActionDef(
         require(start >= 0) { "Action start must be non-negative" }
         require(frameCount > 0) { "Action frameCount must be positive" }
         require(skipCount >= 0) { "Action skipCount must be non-negative" }
-        require(frameTimeMs > 0) { "Action frameTimeMs must be positive" }
+        require(frameTimeMs > 0) { "frameTimeMs must be positive" }
         require(usesTick >= 0) { "usesTick must be non-negative" }
         require(start.toLong() + 7L * (frameCount.toLong() + skipCount) + frameCount <= Int.MAX_VALUE) {
             "Directional action frame range overflows Int"
@@ -40,7 +40,7 @@ data class MagicEffectDef(
         require(name.isNotBlank()) { "Effect name must not be blank" }
         require(start >= 0) { "Effect start must be non-negative" }
         require(frameCount > 0) { "Effect frameCount must be positive" }
-        require(frameTimeMs > 0) { "Effect frameTimeMs must be positive" }
+        require(frameTimeMs > 0) { "frameTimeMs must be positive" }
         require(start.toLong() + frameCount <= Int.MAX_VALUE) { "Effect frame range overflows Int" }
         require(attachmentMode.isNotBlank()) { "Effect attachmentMode must not be blank" }
     }
@@ -64,7 +64,13 @@ data class BuiltActionSequence(
         require(spriteIndices.all { it >= 0 })
     }
 
-    fun toPlayerGroup() = AnimPlayer.Group(name, spriteIndices, frameTimeMs, loop)
+    fun toPlayerGroup() = AnimPlayer.Group(
+        name, spriteIndices, frameTimeMs, loop,
+        usesTick = usesTick,
+        direction = direction,
+        layer = layer,
+        attachmentMode = attachmentMode
+    )
 }
 
 object ActionSequenceBuilder {

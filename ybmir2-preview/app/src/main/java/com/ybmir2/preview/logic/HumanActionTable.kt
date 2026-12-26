@@ -30,4 +30,21 @@ object HumanActionTable {
 
     fun buildAllDirections(): List<BuiltActionSequence> =
         ActionSequenceBuilder.allDirections(actions)
+
+    /** Convert the built-in Hum table into the same group model used by the UI/cache/player. */
+    fun buildAnimGroups(libraryName: String = "Hum.wil"): List<AnimGroupDef> =
+        buildAllDirections().map { sequence ->
+            AnimGroupDef(
+                libraryName = libraryName,
+                name = sequence.name,
+                startIndex = sequence.spriteIndices.first(),
+                frameCount = sequence.spriteIndices.size,
+                frameTimeMs = sequence.frameTimeMs.toLong(),
+                loop = sequence.loop,
+                usesTick = sequence.usesTick,
+                direction = sequence.direction,
+                layer = sequence.layer,
+                attachmentMode = sequence.attachmentMode
+            )
+        }
 }

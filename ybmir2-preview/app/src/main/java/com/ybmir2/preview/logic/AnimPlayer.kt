@@ -11,12 +11,21 @@ class AnimPlayer(
         val name: String,
         val frameIndices: List<Int>,
         val frameTimeMs: Int,
-        val loopByDefault: Boolean
+        val loopByDefault: Boolean,
+        val usesTick: Int = 0,
+        val direction: Int? = null,
+        val layer: Int? = null,
+        val attachmentMode: String? = null
     ) {
         init {
             require(frameIndices.isNotEmpty()) { "An action group must contain at least one frame" }
             require(frameTimeMs > 0) { "frameTimeMs must be positive" }
             require(frameIndices.all { it >= 0 }) { "Frame indices must be non-negative" }
+            require(usesTick >= 0) { "usesTick must be non-negative" }
+            require(direction == null || direction in 0..7) { "Direction must be in 0..7" }
+            require(attachmentMode == null || attachmentMode.isNotBlank()) {
+                "attachmentMode must not be blank"
+            }
         }
     }
 

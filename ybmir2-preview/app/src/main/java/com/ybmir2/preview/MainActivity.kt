@@ -319,9 +319,15 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             runOnUiThread {
                 frameCount = count
                 selectedFrame = 0
-                groupDefs = if (ok) OriginalAnimConfig.groupsForLibrary(library.name + ".wil")
-                    .filter { it.startIndex >= 0 && it.frameCount > 0 && it.startIndex.toLong() + it.frameCount <= count.toLong() }
-                else emptyList()
+                val configuredGroups = if (library.name.equals("Hum", ignoreCase = true)) {
+                    HumanActionTable.buildAnimGroups(library.name + ".wil")
+                } else {
+                    OriginalAnimConfig.groupsForLibrary(library.name + ".wil")
+                }
+                groupDefs = if (ok) configuredGroups.filter {
+                    it.startIndex >= 0 && it.frameCount > 0 &&
+                        it.startIndex.toLong() + it.frameCount <= count.toLong()
+                } else emptyList()
                 val groupSnapshot = groupDefs
                 groupCache = GroupWindowCache(
                     preload = { index ->
