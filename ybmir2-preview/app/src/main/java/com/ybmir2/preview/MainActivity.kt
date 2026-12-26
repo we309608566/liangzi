@@ -144,6 +144,7 @@ class MainActivity : Activity() {
                 frameBar.isEnabled = count > 0
                 frameBar.progress = 0
                 status.text = if (ok) "${library.name}: $count 帧（索引调试视图）" else "加载失败：$error"
+                glView.queueEvent { NativeSpriteBridge.nativeResetTextures() }
                 glView.requestRender()
                 if (!ok) Toast.makeText(this, error, Toast.LENGTH_LONG).show()
             }
