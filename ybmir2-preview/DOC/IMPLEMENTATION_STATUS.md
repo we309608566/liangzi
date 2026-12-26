@@ -36,7 +36,7 @@ existing `android-engine/` project.
   frame stepping, speed selection, loop and auto-next controls. Unknown libraries
   remain in raw-index inspection mode instead of receiving guessed action groups.
 - JVM tests for animation timing, five-group window behavior, GL-context cache rebuild,
-  and GBK INI parsing. Native host fixtures cover Delphi legacy/current layouts, anniversary indexed-8/RGB565,
+  GBK INI parsing, and semantic directional / Magic sequence generation. Native host fixtures cover Delphi legacy/current layouts, anniversary indexed-8/RGB565,
   and WILI rejection.
 - GitHub Actions build workflow for this standalone Android module.
 
@@ -44,8 +44,12 @@ existing `android-engine/` project.
 
 - The observed `WILI` Hum header and its paired index/record layout.
 - Actual ten-year resource-set validation against the user's supplied Hum/Mon/Magic files.
-- GBK Magic.ini / Monster.ini semantic field mapping and original action-group offset formulas.
-- INI-driven Magic.ini / Monster.ini action-group discovery. The currently exposed
+- Verified-config adapters that map the actual GBK Magic.ini / Monster.ini fields into typed action definitions.
+- Automatic INI-driven Magic.ini / Monster.ini action-group discovery. A new `ActionSequenceBuilder`
+  now converts typed definitions into semantic sequences: directional actions use
+  `start + direction * (frameCount + skipCount)`, Hum retains `usesTick`, and Magic
+  effects use a continuous frame range with layer / attachment metadata. This builder
+  is covered by JVM tests but is not yet connected to the UI or a real INI schema. The currently exposed
   Hum, m001-m007, m010, m012, and Prguse group ranges are copied unchanged from the
   existing approved OriginalAnimConfig; they are not claimed as a general INI parser.
 - Full multi-layer scene composition, Y-sort, and multi-sprite scene objects.
