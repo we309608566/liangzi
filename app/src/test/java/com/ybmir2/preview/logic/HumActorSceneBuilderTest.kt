@@ -22,7 +22,7 @@ class HumActorSceneBuilderTest {
             ),
             result.parts.map { it.layer }
         )
-        assertEquals(listOf(8, 1208, 1208), result.parts.map { it.frameIndex })
+        assertEquals(listOf(8, 2408, 1208), result.parts.map { it.frameIndex })
         assertEquals(listOf(0, 2, 3), result.parts.map { it.libraryId })
     }
 
