@@ -23,6 +23,20 @@ class AnimPlayerTest {
         assertEquals(4, p.sourceFrameIndex)
     }
 
+    @Test fun invalidatedWindowReloadsAfterGlContextRecreation() {
+        var preloadCalls = 0
+        val cache = GroupWindowCache(
+            preload = { preloadCalls++; true },
+            release = {}
+        )
+        cache.setGroupCount(8)
+        cache.moveTo(3)
+        assertEquals(5, preloadCalls)
+        cache.invalidate()
+        assertEquals(10, preloadCalls)
+        assertEquals(setOf(1, 2, 3, 4, 5), cache.loadedGroups)
+    }
+
     @Test fun nonLoopingGroupStopsOnLastFrameAndAutoNextFiresOnce() {
         var nextCount = 0
         val p = AnimPlayer { nextCount++ }
