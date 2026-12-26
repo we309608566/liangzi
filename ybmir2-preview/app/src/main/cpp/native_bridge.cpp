@@ -50,6 +50,13 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativePreloadFrames(JNIEnv* env, 
             ybmir2::DecodedSprite sprite;
             if (!parser.decodeFrame(index, sprite) || !canvas.preloadFrame(index, sprite)) ok = false;
         }
+        // A group is admitted to GroupWindowCache only when every frame was
+        // prepared. Roll back partial uploads so failed groups cannot leak.
+        if (!ok) {
+            for (jsize i = 0; i < count; ++i) {
+                if (indices[i] >= 0) canvas.releaseFrame(static_cast<uint32_t>(indices[i]));
+            }
+        }
     }
     env->ReleaseIntArrayElements(frames, indices, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
