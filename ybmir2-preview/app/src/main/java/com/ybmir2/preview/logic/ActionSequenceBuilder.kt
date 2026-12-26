@@ -84,6 +84,14 @@ object ActionSequenceBuilder {
         )
     }
 
+    /** Build all eight directions for one action, preserving the configured action order. */
+    fun allDirections(def: DirectionalActionDef): List<BuiltActionSequence> =
+        (0..7).map { direction -> directional(def, direction) }
+
+    /** Build every supplied action in order; no fixed four-action whitelist is imposed. */
+    fun allDirections(definitions: List<DirectionalActionDef>): List<BuiltActionSequence> =
+        definitions.flatMap(::allDirections)
+
     /** Hum uses the same directional block calculation while retaining Delphi usetick metadata. */
     fun human(def: DirectionalActionDef, direction: Int): BuiltActionSequence =
         directional(def, direction)
