@@ -138,8 +138,25 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             DumpDiagnostics.libraries(paired, ::libraryCount)
             if (libraryCount("Hum") > 0) DumpDiagnostics.frameSegments("Hum")
             else Log.w(TAG, "MirDump skip Hum segment scan: missing or ambiguous paired library")
-            if (libraryCount("Prguse") > 0) DumpDiagnostics.frameSegments("Prguse")
-            else Log.w(TAG, "MirDump skip Prguse segment scan: missing or ambiguous paired library")
+            if (libraryCount("Prguse") > 0) {
+                DumpDiagnostics.frameSegments("Prguse")
+            } else {
+                Log.w(TAG, "MirDump skip Prguse segment scan: missing or ambiguous paired library")
+            }
+
+            // Dump valid contiguous frame segments for every plausible monster/object
+            // library found on the device. Do not assume a single fixed name such as "Mon".
+            val monsterPrefixes = listOf("mon", "mob", "m0", "creature", "object")
+            val monsterLibraries = paired
+                .map { it.stem }
+                .distinctBy { it.lowercase() }
+                .filter { stem -> monsterPrefixes.any { stem.lowercase().startsWith(it) } }
+            DumpDiagnostics.recordMonsterCandidates(monsterLibraries)
+            monsterLibraries.forEach { lib ->
+                if (libraryCount(lib) > 0) DumpDiagnostics.frameSegments(lib)
+                else Log.w(TAG, "MirDump skip candidate segment scan: $lib missing or ambiguous")
+            }
+
             val groups = mutableListOf<AnimGroup>()
 
             fun appendIfValid(group: AnimGroup, category: String) {
