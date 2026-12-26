@@ -25,6 +25,9 @@ void MirCanvas::releaseLibraryFrame(uint32_t libraryId, uint32_t frameIndex) {
     const uint64_t key = (uint64_t(libraryId) << 32) | uint64_t(frameIndex);
     if (ready_) renderer_.releaseSprite(key);
 }
+void MirCanvas::releaseLibrary(uint32_t libraryId) {
+    if (ready_) renderer_.releaseLibrary(libraryId);
+}
 void MirCanvas::renderCached(uint32_t frameIndex, float anchorX, float anchorY) {
     if (!ready_) return;
     renderer_.clear();

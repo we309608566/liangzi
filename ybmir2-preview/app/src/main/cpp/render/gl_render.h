@@ -11,6 +11,7 @@ public:
     bool preloadSprite(uint64_t key, const DecodedSprite& sprite, bool pinForWindow = false);
     bool hasTexture(uint64_t key) const;
     void releaseSprite(uint64_t key);
+    void releaseLibrary(uint32_t libraryId);
     void drawCachedSprite(uint64_t key, float anchorX, float anchorY);
     void drawSprite(uint64_t key, const DecodedSprite& sprite, float anchorX, float anchorY);
     void clearTextures();

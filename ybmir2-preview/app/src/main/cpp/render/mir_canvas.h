@@ -23,6 +23,7 @@ public:
     bool hasCachedLibraryFrame(uint32_t libraryId, uint32_t frameIndex) const;
     void releaseFrame(uint32_t frameIndex);
     void releaseLibraryFrame(uint32_t libraryId, uint32_t frameIndex);
+    void releaseLibrary(uint32_t libraryId);
     void renderCached(uint32_t frameIndex, float anchorX, float anchorY);
     void render(uint32_t frameIndex, const DecodedSprite& sprite, float anchorX, float anchorY);
     // Draw multiple independent sprites in stable world-Y order in one canvas frame.

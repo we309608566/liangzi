@@ -206,6 +206,7 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeCloseLibrary(JNIEnv*, jclas
     std::lock_guard<std::mutex> lock(parserMutex);
     const auto it = libraryParsers.find(static_cast<uint32_t>(libraryId));
     if (it == libraryParsers.end()) return;
+    canvas.releaseLibrary(static_cast<uint32_t>(libraryId));
     libraryParsers.erase(it);
 }
 extern "C" JNIEXPORT jboolean JNICALL

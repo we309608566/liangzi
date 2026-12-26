@@ -88,6 +88,16 @@ void GLRenderer::releaseSprite(uint64_t key) {
         textures_.erase(it);
     }
 }
+void GLRenderer::releaseLibrary(uint32_t libraryId) {
+    for (auto it = textures_.begin(); it != textures_.end();) {
+        if (static_cast<uint32_t>(it->first >> 32) == libraryId) {
+            if (it->second.id) glDeleteTextures(1, &it->second.id);
+            it = textures_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
 void GLRenderer::drawCachedSprite(uint64_t key, float anchorX, float anchorY) {
     if (!program_) return;
     const auto it = textures_.find(key);
