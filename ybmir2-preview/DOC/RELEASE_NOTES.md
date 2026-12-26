@@ -1,25 +1,29 @@
-# ybmir2-preview v0.1.0
+# ybmir2-preview v0.1.1
 
-First installable Android preview build for the isolated ybmir2-preview track.
+Follow-up preview build with the Delphi-source-corrected WIL/WIX parser and native
+five-group GLES texture window.
 
 ## Included
 
-- Android landscape APK with native C++17 sprite decoding and GLES2 rendering.
-- Recursive WIL/WIX pair discovery under `/storage/emulated/0/mir2/`.
-- Verified paired `#ILIB/#INDX` layout reader with index bounds checks.
-- 8-bit palette and RGB565 sprite decode, transparent zero, and WIL hot-anchor placement.
-- Library and configured action-group selection for Hum, listed monster libraries, and Prguse.
-- Frame stepping, playback speeds, loop, auto-next, and a raw-index fallback for unconfigured libraries.
-- GBK INI parsing foundation and five-group cache scheduling logic.
+- Correct Delphi legacy/current WIL/WIX header layouts:
+  - Legacy: WIL palette at byte 56, WIX offsets at byte 48, 8-byte image records.
+  - Current: WIL palette at byte 60, WIX offsets at byte 52, 12-byte image records.
+- Delphi Pascal `String[40]` title recognition alongside the branch's literal magic titles.
+- 8-bit indexed pixels, DWORD-aligned rows, palette index zero transparency, bottom-up row handling.
+- Sprite offsets applied as Delphi does: base draw coordinate plus `px/py`.
+- Native host fixtures for both header layouts and explicit WILI rejection.
+- GLES texture preload/release connected to the center group and two groups on either side.
+- Cache window rebuild after EGL context recreation.
+- Frame stepping, speed controls, loop and auto-next behavior.
 
 ## Known limitations
 
-- `WILI` files are detected but not decoded; their format still needs structural verification.
-- Magic.ini / Monster.ini semantic group discovery is not connected yet. The current action groups
-  are the explicitly configured ranges carried forward from the existing OriginalAnimConfig.
-- The current canvas draws one sprite. Full multi-layer scene composition, Y-sort, and real
-  five-group bitmap-cache integration remain future work.
-- CI APK build and JVM tests are verified; physical-device behavior has not yet been accepted.
-
-The release APK uses the Android debug signing identity for direct preview installation.
-It is a test build, not a production-signed application.
+- `WILI` files are detected but not decoded; their header and paired index layout still need
+  structural verification against the actual ten-year resource files.
+- Magic.ini / Monster.ini semantic group discovery is not connected. The currently exposed
+  Hum, listed monster and Prguse ranges remain the explicitly approved OriginalAnimConfig.
+- The canvas currently displays one sprite at a time. Full multi-layer scene composition,
+  Y-sort and multi-sprite scene objects remain future work.
+- CI success is not physical-device acceptance. Verify the APK on the target Android phone.
+- Release APK uses the generated Android debug signing identity for preview installation,
+  not a production signing key.
