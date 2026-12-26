@@ -158,7 +158,7 @@ func TestMultiTrackAdvanceOverflowDoesNotPartiallyAdvanceEarlierTracks(t *testin
 		t.Fatal(err)
 	}
 
-	if err := player.Advance(time.Duration(1<<63 - 1)); err == nil {
+	if err := player.Advance(time.Duration(1 << 62)); err == nil {
 		t.Fatal("expected scaled delta overflow")
 	}
 	if player.players[0].Finished() || player.players[0].FrameIndex() != 0 {
