@@ -46,14 +46,14 @@ bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite, bool
     if (!program_ || sprite.width <= 0 || sprite.height <= 0 || sprite.rgba.empty()) return false;
     auto existing = textures_.find(index);
     if (existing != textures_.end()) {
-        if (pinForWindow) existing->second.pinned = true;
+        if (pinForWindow) ++existing->second.pinCount;
         return true;
     }
     // Evict only unpinned raw-index textures. Group-window textures stay resident
     // until GroupWindowCache explicitly releases their action group.
     if (textures_.size() >= 64u) {
         auto victim = std::find_if(textures_.begin(), textures_.end(),
-            [](const auto& item) { return !item.second.pinned; });
+            [](const auto& item) { return item.second.pinCount == 0u; });
         if (victim != textures_.end()) {
             if (victim->second.id) glDeleteTextures(1, &victim->second.id);
             textures_.erase(victim);
@@ -71,7 +71,7 @@ bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite, bool
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sprite.width, sprite.height, 0,
                  GL_RGBA, GL_UNSIGNED_BYTE, sprite.rgba.data());
     texture.width = sprite.width; texture.height = sprite.height;
-    texture.hotX = sprite.hotX; texture.hotY = sprite.hotY; texture.pinned = pinForWindow;
+    texture.hotX = sprite.hotX; texture.hotY = sprite.hotY; texture.pinCount = pinForWindow ? 1u : 0u;
     textures_.emplace(index, texture);
     return true;
 }
@@ -81,8 +81,11 @@ bool GLRenderer::hasTexture(uint32_t index) const {
 void GLRenderer::releaseSprite(uint32_t index) {
     const auto it = textures_.find(index);
     if (it == textures_.end()) return;
-    if (it->second.id) glDeleteTextures(1, &it->second.id);
-    textures_.erase(it);
+    if (it->second.pinCount > 0u) --it->second.pinCount;
+    if (it->second.pinCount == 0u) {
+        if (it->second.id) glDeleteTextures(1, &it->second.id);
+        textures_.erase(it);
+    }
 }
 void GLRenderer::drawCachedSprite(uint32_t index, float anchorX, float anchorY) {
     if (!program_) return;
