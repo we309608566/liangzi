@@ -1,7 +1,17 @@
 #pragma once
 #include "../sprite/wil_parser.h"
 #include "gl_render.h"
+#include <vector>
+
 namespace ybmir2 {
+struct SpriteDrawCommand {
+    uint32_t frameIndex = 0;
+    float offsetX = 0.0f;
+    float offsetY = 0.0f;
+    DecodedSprite sprite;
+    bool useCachedTexture = false;
+};
+
 class MirCanvas {
 public:
     bool setup();
@@ -11,6 +21,8 @@ public:
     void releaseFrame(uint32_t frameIndex);
     void renderCached(uint32_t frameIndex, float anchorX, float anchorY);
     void render(uint32_t frameIndex, const DecodedSprite& sprite, float anchorX, float anchorY);
+    // Draw multiple independent sprites in stable world-Y order in one canvas frame.
+    void renderScene(const std::vector<SpriteDrawCommand>& commands, float anchorX, float anchorY);
     void clearTextures();
     void release();
 private:

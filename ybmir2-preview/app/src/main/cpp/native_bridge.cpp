@@ -1,6 +1,8 @@
 #include <jni.h>
 #include <android/log.h>
 #include <mutex>
+#include <algorithm>
+#include <vector>
 #include <string>
 #include "sprite/wil_parser.h"
 #include "render/mir_canvas.h"
@@ -100,6 +102,44 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeDecodeAndRender(JNIEnv*, jc
     }
     canvas.render(currentIndex, currentSprite, x, y);
     return JNI_TRUE;
+}
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderScene(
+    JNIEnv* env, jclass, jintArray frameIndices, jfloatArray offsetsXY) {
+    if (!frameIndices || !offsetsXY) return JNI_FALSE;
+    const jsize count = env->GetArrayLength(frameIndices);
+    if (env->GetArrayLength(offsetsXY) != count * 2) return JNI_FALSE;
+    jint* indices = env->GetIntArrayElements(frameIndices, nullptr);
+    jfloat* offsets = env->GetFloatArrayElements(offsetsXY, nullptr);
+    if (!indices || !offsets) {
+        if (indices) env->ReleaseIntArrayElements(frameIndices, indices, JNI_ABORT);
+        if (offsets) env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
+        return JNI_FALSE;
+    }
+    bool ok = true;
+    {
+        std::lock_guard<std::mutex> lock(parserMutex);
+        std::vector<ybmir2::SpriteDrawCommand> commands;
+        commands.reserve(static_cast<size_t>(count));
+        for (jsize i = 0; i < count; ++i) {
+            if (indices[i] < 0) { ok = false; continue; }
+            ybmir2::SpriteDrawCommand command;
+            command.frameIndex = static_cast<uint32_t>(indices[i]);
+            command.offsetX = offsets[i * 2];
+            command.offsetY = offsets[i * 2 + 1];
+            command.useCachedTexture = canvas.hasCachedFrame(command.frameIndex);
+            if (!command.useCachedTexture &&
+                !parser.decodeFrame(command.frameIndex, command.sprite)) {
+                ok = false;
+                continue;
+            }
+            commands.emplace_back(std::move(command));
+        }
+        canvas.renderScene(commands, 0.0f, 0.0f);
+    }
+    env->ReleaseIntArrayElements(frameIndices, indices, JNI_ABORT);
+    env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeSurfaceCreated(JNIEnv*, jclass) {
