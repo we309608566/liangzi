@@ -82,12 +82,13 @@ static void runLayout(const fs::path& dir, bool legacy) {
     assert(sprite.rgba[8] == 40 && sprite.rgba[9] == 50 && sprite.rgba[10] == 60 && sprite.rgba[11] == 255);
     std::cout << (legacy ? "legacy" : "current") << " WIL/WIX layout passed\n";
 }
-static void runAnniversaryLayout(const fs::path& dir, bool rgb565) {
-    const size_t wilHeader = 56u, wixHeader = 48u, recordSize = 8u;
+static void runAnniversaryLayout(const fs::path& dir, bool rgb565, uint32_t versionFlag = 1u) {
+    const size_t wilHeader = 56u, wixHeader = 48u;
+    const size_t recordSize = versionFlag == 0u ? 12u : 8u;
     const uint32_t recordOffset = static_cast<uint32_t>(wilHeader + 1024u);
     std::vector<uint8_t> wil(wilHeader + 1024u + recordSize + 8u, 0);
     std::memcpy(wil.data(), "#ILIB", 5);
-    put32(wil, 40, 1u); // This layout's version field is at +40.
+    put32(wil, 40, versionFlag); // This layout's version field is at +40.
     put32(wil, 44, 1u);
     put32(wil, 48, rgb565 ? 512u : 256u);
     if (rgb565) {
@@ -146,6 +147,7 @@ int main() {
     runLayout(dir, false);
     runAnniversaryLayout(dir, false);
     runAnniversaryLayout(dir, true);
+    runAnniversaryLayout(dir, false, 0u);
 
     const fs::path wiliPath = dir / "wili.wil";
     const fs::path wixPath = dir / "wili.wix";
