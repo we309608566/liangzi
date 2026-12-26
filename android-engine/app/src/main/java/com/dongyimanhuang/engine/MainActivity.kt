@@ -12,6 +12,7 @@ import android.view.Choreographer
 import android.widget.GridLayout
 import android.widget.TextView
 import com.dongyimanhuang.engine.anim.AnimGroup
+import com.dongyimanhuang.engine.debug.DumpDiagnostics
 import com.dongyimanhuang.engine.anim.HumAction
 import com.dongyimanhuang.engine.anim.HumAddressing
 import com.dongyimanhuang.engine.anim.MonsterConfig
@@ -92,6 +93,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 }
             }
 
+            DumpDiagnostics.libraries(paired, ::libraryCount)
+            DumpDiagnostics.humSegments("Hum")
+
             val groups = mutableListOf<AnimGroup>()
             fun appendIfValid(group: AnimGroup, category: String) {
                 val total = libraryCount(group.libFileName)
@@ -122,12 +126,14 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 }
             }
 
+            // Monster and skill offsets/library names are unverified for this asset set.
+            // Do not create empty preview groups until the diagnostic dump identifies real blocks.
             MonsterConfig.list.forEach { define ->
-                runCatching { MonsterConfig.buildMonsterGroups(define) }
-                    .onSuccess { it.forEach { group -> appendIfValid(group, "Monster:${define.name}") } }
-                    .onFailure { Log.e(TAG, "invalid MonsterConfig entry ${define.name}", it) }
+                Log.w(TAG, "skip Monster:${'$'}{define.name}: awaiting verified library name and frame block")
             }
-            SkillConfig.list.forEach { appendIfValid(it, "Skill") }
+            SkillConfig.list.forEach { group ->
+                Log.w(TAG, "skip Skill:${'$'}{group.groupTitle}: awaiting verified library name and frame block")
+            }
 
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
