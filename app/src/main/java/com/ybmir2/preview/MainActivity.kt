@@ -322,27 +322,34 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         status.text = "正在扫描 WIL/WIX 配对…"
         worker.execute {
             val result = runCatching { AssetFileManager().scanLibraries() }
+            val found = result.getOrNull()
+            val humSet = found?.let { HumLibraryRegistry.ensureOpen(it) }
             runOnUiThread {
                 isScanningLibraries = false
-                val found = result.getOrElse {
-                    status.text = "扫描素材目录失败：${it.message ?: "未知错误"}"
+                if (result.isFailure) {
+                    status.text = "扫描素材目录失败：${result.exceptionOrNull()?.message ?: "未知错误"}"
                     return@runOnUiThread
                 }
-                val humSet = HumLibraryRegistry.ensureOpen(found)
-                humActorLibraryReady = humSet.ready
-                humActorLibraryIds = humSet.libraryIds
-                humHairImageCount = humSet.hairImageCount
-                humBodyLibraryPath = humSet.bodyLibraryPath
-                libraries = found
+                val scanned = found ?: emptyList()
+                humActorLibraryReady = humSet?.ready == true
+                humActorLibraryIds = humSet?.libraryIds ?: emptyMap()
+                humHairImageCount = humSet?.hairImageCount ?: 0
+                humBodyLibraryPath = humSet?.bodyLibraryPath
+                libraries = scanned
                 isUpdatingLibrarySpinner = true
                 librarySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-                    found.map { "${it.name}  (${it.wil.parentFile?.name ?: ""})" })
+                    scanned.map { "${it.name}  (${it.wil.parentFile?.name ?: ""})" })
                 val restorePath = pendingRestore?.getString("restore_library")
-                val restoreIndex = found.indexOfFirst { it.wil.absolutePath == restorePath }
+                val restoreIndex = scanned.indexOfFirst { it.wil.absolutePath == restorePath }
                 if (restoreIndex >= 0) librarySpinner.setSelection(restoreIndex)
                 isUpdatingLibrarySpinner = false
-                if (found.isEmpty()) status.text = "未找到配对的 WIL/WIX；检查 mir2 目录及授权"
-                else librarySpinner.selectedItemPosition.takeIf { it in found.indices }?.let { openLibrary(found[it]) }
+                if (scanned.isEmpty()) status.text = "未找到配对的 WIL/WIX；检查 mir2 目录及授权"
+                else {
+                    if (humSet?.ready != true) {
+                        status.text = "素材已扫描；Hum 组合模式未启用：${humSet?.error ?: "Data图库不可用"}"
+                    }
+                    librarySpinner.selectedItemPosition.takeIf { it in scanned.indices }?.let { openLibrary(scanned[it]) }
+                }
             }
         }
     }
@@ -370,7 +377,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 humActorLibraryReady &&
                 library.wil.absolutePath == humBodyLibraryPath
             runOnUiThread {
-                humActorLibraryReady = actorReady
                 renderHumActor = isHumLibrary && actorReady
                 frameCount = count
                 selectedFrame = 0
