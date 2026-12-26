@@ -120,7 +120,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             }
 
             DumpDiagnostics.libraries(paired, ::libraryCount)
-            DumpDiagnostics.humSegments("Hum")
+            DumpDiagnostics.frameSegments("Hum")
+            DumpDiagnostics.frameSegments("Prguse")
             val groups = mutableListOf<AnimGroup>()
 
             fun appendIfValid(group: AnimGroup, category: String) {
