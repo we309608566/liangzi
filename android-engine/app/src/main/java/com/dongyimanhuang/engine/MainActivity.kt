@@ -185,7 +185,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 ?: monsterLibraries.firstOrNull()
             if (monsterDiagnosticLibrary != null) {
                 val rawRows = WilNativeHelper.loadRawIndexInfo(monsterDiagnosticLibrary)
-                DumpDiagnostics.rawFrameDimensions(monsterDiagnosticLibrary, rawRows, libraryCount(monsterDiagnosticLibrary))
+                DumpDiagnostics.rawFrameDimensions(monsterDiagnosticLibrary, rawRows, rawRows.size)
             } else {
                 DumpDiagnostics.rawFrameDimensions("NONE", emptyList(), 0)
             }
