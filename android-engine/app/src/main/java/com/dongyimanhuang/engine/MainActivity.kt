@@ -178,7 +178,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     humPreview.bind(humGroup, speeds[speedSpinner.selectedItemPosition.coerceIn(0, speeds.lastIndex)])
                     humPreview.setPlaying(autoplay)
                 } else Log.w(TAG, "Hum dir0 Stand unavailable: count=" + humCount)
-                diagnostic.text = "配对库 " + paired.size + " · Hum=" + humCount + " 帧 · 怪物/技能候选组 " + groups.size
+                diagnostic.text = "配对库 " + paired.size + " · Hum=" + humCount + " 帧 · 怪物/技能候选组 " + groups.size + " · 长按复制 MirDump"
                 adapter.bindData(groups, speeds[speedSpinner.selectedItemPosition.coerceIn(0, speeds.lastIndex)])
                 adapter.setPlayingAll(autoplay)
                 initialized = true
