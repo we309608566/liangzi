@@ -52,8 +52,8 @@ void MirCanvas::renderScene(const std::vector<SpriteDrawCommand>& commands, floa
         const float x = anchorX + command.offsetX;
         const float y = anchorY + command.offsetY;
         const uint64_t key = (uint64_t(command.libraryId) << 32) | uint64_t(command.frameIndex);
-        if (command.useCachedTexture) renderer_.drawCachedSprite(key, x, y);
-        else renderer_.drawSprite(key, command.sprite, x, y);
+        if (command.useCachedTexture) renderer_.drawCachedSpriteAtOrigin(key, x, y);
+        else renderer_.drawSpriteAtOrigin(key, command.sprite, x, y);
     }
 }
 void MirCanvas::clearTextures() { if (ready_) renderer_.clearTextures(); }

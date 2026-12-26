@@ -130,6 +130,32 @@ void GLRenderer::drawCachedSprite(uint64_t key, float anchorX, float anchorY) {
 void GLRenderer::drawSprite(uint64_t key, const DecodedSprite& sprite, float anchorX, float anchorY) {
     if (preloadSprite(key, sprite)) drawCachedSprite(key, anchorX, anchorY);
 }
+void GLRenderer::drawCachedSpriteAtOrigin(uint64_t key, float originX, float originY) {
+    if (!program_) return;
+    const auto it = textures_.find(key);
+    if (it == textures_.end()) return;
+    const Texture& t = it->second;
+    const float left = originX + float(t.hotX);
+    const float top = originY + float(t.hotY);
+    const float right = left + float(t.width);
+    const float bottom = top + float(t.height);
+    const GLfloat vertices[] = {
+        left, top, 0.f, 0.f, right, top, 1.f, 0.f,
+        left, bottom, 0.f, 1.f, right, bottom, 1.f, 1.f
+    };
+    glUseProgram(program_);
+    glUniform2f(viewport_, float(width_), float(height_));
+    glUniform1i(sampler_, 0);
+    glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t.id);
+    glEnableVertexAttribArray(position_); glEnableVertexAttribArray(uv_);
+    glVertexAttribPointer(position_, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), vertices);
+    glVertexAttribPointer(uv_, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), vertices + 2);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glDisableVertexAttribArray(position_); glDisableVertexAttribArray(uv_);
+}
+void GLRenderer::drawSpriteAtOrigin(uint64_t key, const DecodedSprite& sprite, float originX, float originY) {
+    if (preloadSprite(key, sprite)) drawCachedSpriteAtOrigin(key, originX, originY);
+}
 void GLRenderer::clearTextures() {
     for (auto& item : textures_) if (item.second.id) glDeleteTextures(1, &item.second.id);
     textures_.clear();

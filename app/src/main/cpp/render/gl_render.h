@@ -15,6 +15,9 @@ public:
     void releaseLibrary(uint32_t libraryId);
     void drawCachedSprite(uint64_t key, float anchorX, float anchorY);
     void drawSprite(uint64_t key, const DecodedSprite& sprite, float anchorX, float anchorY);
+    // Draw a part relative to one shared actor/world origin using Delphi px/py offsets.
+    void drawSpriteAtOrigin(uint64_t key, const DecodedSprite& sprite, float originX, float originY);
+    void drawCachedSpriteAtOrigin(uint64_t key, float originX, float originY);
     void clearTextures();
     void release();
 private:
