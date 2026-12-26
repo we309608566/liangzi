@@ -265,7 +265,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 frameBar.isEnabled = count > 0
                 frameBar.progress = 0
                 playButton.isEnabled = groupDefs.isNotEmpty()
-                glView.queueEvent { NativeSpriteBridge.nativeResetTextures() }
                 glView.requestRender()
                 status.text = when {
                     !ok -> "加载失败：$error"
