@@ -14,6 +14,7 @@ class CharacterView @JvmOverloads constructor(context:Context,attrs:AttributeSet
     private val scene=CharacterCanvas()
     private var player:AnimPlayer?=null
     private var lastRequested=-1
+    private var currentIndex=-1
     private var generation=0
     private var decodePending=false
 
@@ -21,6 +22,7 @@ class CharacterView @JvmOverloads constructor(context:Context,attrs:AttributeSet
         generation++
         player=AnimPlayer(start,count,loop).apply{this.speed=speed}
         lastRequested=-1
+        currentIndex=-1
         decodePending=false
         scene.body=null
         invalidate()
@@ -31,9 +33,9 @@ class CharacterView @JvmOverloads constructor(context:Context,attrs:AttributeSet
     fun tick(deltaMs:Long) {
         val p=player?:return
         val index=p.update(deltaMs)
-        if(index==lastRequested)return
+        currentIndex=index
+        if(decodePending || index==lastRequested)return
         lastRequested=index
-        if(decodePending)return
         val token=generation
         val info=WilNativeHelper.loadIndexInfo("Hum")[index]
         if(info==null) {
@@ -46,7 +48,7 @@ class CharacterView @JvmOverloads constructor(context:Context,attrs:AttributeSet
         WilNativeHelper.decodeAsync("Hum",index){bitmap->
             if(token!=generation)return@decodeAsync
             decodePending=false
-            if(index!=lastRequested)return@decodeAsync
+            if(index!=currentIndex)return@decodeAsync
             if(bitmap==null) {
                 Log.w("WilNative","decode returned blank Hum@$index")
                 scene.body=null
