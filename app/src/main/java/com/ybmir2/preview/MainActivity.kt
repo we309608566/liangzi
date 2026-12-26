@@ -53,7 +53,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var frameCount = 0
     @Volatile private var selectedFrame = 0
     @Volatile private var humActorLibraryReady = false
-    @Volatile private var humActorLibraryPath: String? = null
     @Volatile private var renderHumActor = false
     @Volatile private var surfaceWidth = 1
     @Volatile private var surfaceHeight = 1
@@ -527,5 +526,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         stopAnimationLoop()
         worker.shutdownNow()
         super.onDestroy()
+    }
+
+    companion object {
+        // Native library ID 1 survives Activity recreation while the process stays alive.
+        @Volatile private var humActorLibraryPath: String? = null
     }
 }
