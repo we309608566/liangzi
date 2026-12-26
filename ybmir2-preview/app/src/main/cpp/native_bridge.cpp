@@ -20,8 +20,9 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeOpen(JNIEnv* env, jclass, j
     if (!w || !x) { if (w) env->ReleaseStringUTFChars(wil, w); if (x) env->ReleaseStringUTFChars(wix, x); return JNI_FALSE; }
     std::lock_guard<std::mutex> lock(parserMutex);
     const bool ok = parser.open(w, x);
-    if (!ok) LOGE("WIL open failed: %s", parser.error().c_str());
+    canvas.clearTextures();
     currentIndex = UINT32_MAX; currentSprite = {};
+    if (!ok) LOGE("WIL open failed: %s", parser.error().c_str());
     env->ReleaseStringUTFChars(wil, w); env->ReleaseStringUTFChars(wix, x);
     return ok ? JNI_TRUE : JNI_FALSE;
 }
@@ -51,6 +52,7 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeSurfaceCreated(JNIEnv*, jcl
     std::lock_guard<std::mutex> lock(parserMutex);
     canvas.release();
     if (!canvas.setup()) LOGE("OpenGL renderer initialization failed");
+    currentIndex = UINT32_MAX;
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeSurfaceChanged(JNIEnv*, jclass, jint w, jint h) {
