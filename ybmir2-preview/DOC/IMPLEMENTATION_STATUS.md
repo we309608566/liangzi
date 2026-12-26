@@ -20,9 +20,10 @@ existing `android-engine/` project.
   single-step, pause/play, and one-shot auto-next notification.
 - `GroupWindowCache`: bounded five-group scheduling window with release callbacks.
   It does not own or clear the native WIX index table.
-- Native `WilParser` for the evidenced paired `#ILIB/#INDX` layout: WIL palette,
-  WIX offsets, 8-bit palette pixels, RGB565 pixels, transparent zero, bounds checks,
-  frame dimensions, and hot-anchor metadata.
+- Native `WilParser` for the Delphi legacy/current WIL/WIX header layouts, including
+  Pascal short-string titles, version-dependent palette/index offsets and 8/12-byte
+  image records, 8-bit indexed pixels, transparent index zero, bounds checks, and
+  hot-anchor metadata.
 - Explicit `WILI` signature detection and rejection with a diagnostic. The observed
   WILI variant is not silently interpreted as #ILIB.
 - GLES2 sprite renderer and `MirCanvas` entry point; the current implementation draws
@@ -44,15 +45,15 @@ existing `android-engine/` project.
   existing approved OriginalAnimConfig; they are not claimed as a general INI parser.
 - Full multi-layer scene composition, Y-sort, multi-sprite scene objects, and the
   five-group cache wired to real decoded action groups.
-- A real APK build passing CI, a GitHub Release, and real-device acceptance.
+- The current parser correction has not yet completed CI; release v0.1.0 remains the
+  previous build. Real-device acceptance is still outstanding.
 
 ## Build and acceptance status
 
-GitHub Actions run #29 passed the JVM unit tests and produced both Debug and Release APKs
-for arm64-v8a and armeabi-v7a. Run #31 also passed after the release workflow and release
-notes were added. The Release APK is signed with the generated Android debug key for direct
-preview installation; it is not production-signed.
+GitHub Actions run #29 and run #31 passed the JVM unit tests and produced Debug and Release
+APKs for arm64-v8a and armeabi-v7a. GitHub Release v0.1.0 exists and is signed with the
+generated Android debug key for preview installation. It is not production-signed.
 
-The GitHub Release is gated behind the explicit [publish-release] commit marker. The
-physical-device acceptance step remains outstanding; CI success does not claim that the
-APK has been installed or tested on the user phone.
+The latest Delphi-layout parser corrections are newer than v0.1.0 and must pass CI before
+a follow-up release is made. The physical-device acceptance step remains outstanding;
+CI success does not claim that the APK has been installed or tested on the user phone.
