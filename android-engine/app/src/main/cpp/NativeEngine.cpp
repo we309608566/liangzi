@@ -640,7 +640,7 @@ bool loadRawWilIndexForDiagnostics(const std::string&root,const std::string&base
   const uint32_t versionFlag=U32(whdr+40);
   recordSize=versionFlag==0?12u:8u;
  }else{
-  bool modern=false,legacy=false;
+  bool modern=false;
   if(ws>=60u+1024u&&xs>=52u&&U32(whdr+56)!=0){
    unsigned char ix[52]{};
    if(readAt(wix,0,ix,52u)){
@@ -649,16 +649,13 @@ bool loadRawWilIndexForDiagnostics(const std::string&root,const std::string&base
     if(modern){wilHeader=60u;wixHeader=52u;recordSize=12u;indexCount=n;}
    }
   }
-  if(xs>=48u){
+  if(!modern){
    unsigned char ix[48]{};
-   if(readAt(wix,0,ix,48u)){
-    const uint32_t n=U32(ix+44);
-    legacy=n>=imageCount&&n<=1000000&&uint64_t(48u)+uint64_t(n)*4u<=xs;
-    if(legacy&& !modern){wilHeader=56u;wixHeader=48u;recordSize=8u;indexCount=n;}
-   }
+   if(!readAt(wix,0,ix,48u))return false;
+   const uint32_t n=U32(ix+44);
+   if(n<imageCount||n>1000000||uint64_t(48u)+uint64_t(n)*4u>xs)return false;
+   wilHeader=56u;wixHeader=48u;recordSize=8u;indexCount=n;
   }
-  // Do not guess between two structurally plausible standard layouts.
-  if(modern==legacy)return false;
  }
  if(indexCount==0||indexCount>1000000||uint64_t(wixHeader)+uint64_t(indexCount)*4u>xs)return false;
  lib=MapLibrary{};
