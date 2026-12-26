@@ -89,8 +89,12 @@ int main() {
 
     const fs::path wiliPath = dir / "wili.wil";
     const fs::path wixPath = dir / "wili.wix";
-    writeFile(wiliPath, {'W','I','L','I',0,0,0,0});
-    writeFile(wixPath, {'W','I','X','I',0,0,0,0});
+    std::vector<uint8_t> wili(64u, 0);
+    wili[0] = 'W'; wili[1] = 'I'; wili[2] = 'L'; wili[3] = 'I';
+    std::vector<uint8_t> wixBytes(52u, 0);
+    wixBytes[0] = 'W'; wixBytes[1] = 'I'; wixBytes[2] = 'X'; wixBytes[3] = 'I';
+    writeFile(wiliPath, wili);
+    writeFile(wixPath, wixBytes);
     ybmir2::WilParser unsupported;
     assert(!unsupported.open(wiliPath.string(), wixPath.string()));
     assert(unsupported.error().find("WILI") != std::string::npos);
