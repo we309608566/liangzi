@@ -18,10 +18,10 @@ JNI methods are declared in `NativeSpriteBridge.kt`:
 `nativeReleaseLibraryTextures`, and `nativeRenderLibraryScene`.
 
 The Kotlin layer includes source-backed Hum resource lookup, the exact Delphi WORDER table,
-HumActorSceneBuilder, and HumActorSceneRenderer. The builder requires an explicit
-libraryKey-to-ID map and reports missing libraries instead of guessing filenames or
-silently redirecting resources. The renderer adapter must be called on the GLSurfaceView
-renderer thread.
+HumActorSceneBuilder, HumActorSceneRenderer, and HumActorEffectSceneBuilder. The builder
+requires explicit libraryKey-to-ID bindings and reports missing libraries instead of
+guessing filenames or silently redirecting resources. Renderer adapters must run on the
+GLSurfaceView renderer thread.
 
 The native scene path draws all parts from one shared actor origin and applies each decoded
 sprite's Delphi px/py offsets. This differs from the centered single-sprite debug preview.
@@ -54,7 +54,7 @@ component/effect; they do not disable base Hum rendering. Ambiguous optional
 candidates are not selected. The registry reads actual image counts for each
 successfully opened library.
 
-## Hum effect frame addressing
+## Hum effect frame addressing and composition
 
 `HumEffectFrameResolver` records the two HumActor effects whose addressing
 and timing are explicit in the pinned Delphi source:
@@ -68,17 +68,22 @@ and timing are explicit in the pinned Delphi source:
 
 `HumActorEffectSceneBuilder` appends the hit overlay and then weapon-break
 overlay after the base actor parts, matching `THumActor.DrawChr`. Its inputs
-are explicit active state: the caller must supply the actual hit-action enum
-and action-frame offset, or the current active weapon-break frame. It does not
-infer activation from UI action labels. Delphi `CalcActorFrame` enables hit
-effects only for `SM_POWERHIT`, `SM_LONGHIT`, `SM_WIDEHIT`, `SM_FIREHIT`,
+are explicit active state: the caller supplies the actual hit-action enum and
+action-frame offset, or the current active weapon-break frame. It does not infer
+activation from UI action labels. Delphi `CalcActorFrame` enables hit effects
+only for `SM_POWERHIT`, `SM_LONGHIT`, `SM_WIDEHIT`, `SM_FIREHIT`,
 `SM_CRSHIT`, and `SM_TWINHIT`, assigning effect numbers 1, 2, 3, 4, 6,
-and 7 respectively; action completion clears the hit-effect flag. Weapon-break
-activation is a separate `DoWeaponBreakEffect` event.
+and 7 respectively; action completion clears the hit-effect flag.
+
+`HumWeaponBreakClock` mirrors `DoWeaponBreakEffect` and `THumActor.Run`:
+activation resets the frame to zero but preserves the existing last-tick value;
+the clock advances only when elapsed time is strictly greater than 120ms, and
+the overlay becomes inactive after the fifth increment. This preserves the
+original timer behavior instead of substituting a fixed 120ms scheduler.
 
 Source: `GameOfMir/MirClient/Actor.pas` at fixed commit
 `98711dad31567d9a7e272956f6c5a2487000848`: `CalcActorFrame` near lines
-3318-3356 and action completion near 3650; `THumActor.Run` near 3552-3585;
-`THumActor.DrawChr` near 3938-3960. `GameOfMir/MirClient/magiceff.pas`,
-`GetEffectBase` near lines 334-401. Activation event wiring, independent
-weapon-break clock state, texture pinning and live compositing remain follow-up work.
+3318-3356 and action completion near 3650; `THumActor.Run` near lines
+3552-3585; `THumActor.DrawChr` near lines 3938-3960. `GameOfMir/MirClient/magiceff.pas`,
+`GetEffectBase` near lines 334-401. Activation event wiring, state-to-builder
+connection, texture pinning and live compositing remain follow-up work.
