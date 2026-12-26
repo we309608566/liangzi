@@ -3,8 +3,6 @@ on:
   push:
     branches:
       - hum-minimal-v0.3.0
-    paths:
-      - ".github/workflows/publish-anim-preview-v040.yml"
   workflow_dispatch:
 permissions:
   contents: write
