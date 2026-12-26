@@ -7,8 +7,8 @@ on:
       - "android-engine/**"
       - ".github/workflows/android-anim-preview.yml"
 concurrency:
-  group: android-anim-preview-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-anim-preview-v0.5.9-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
