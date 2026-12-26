@@ -352,15 +352,21 @@ bool decodeMapFrame(const MapLibrary&lib,uint32_t index,Frame&out){
  }
  if(index>=lib.offsets.size())return false;uint32_t off=lib.offsets[index];
  if(off<lib.wilHeader+1024u||uint64_t(off)+lib.recordSize>lib.wilSize)return false;
- std::ifstream wil(lib.wilPath,std::ios::binary);if(!wil.good())return false;
- unsigned char info[12]{};if(!readAt(wil,off,info,lib.recordSize))return false;
+ std::ifstream fallbackWil;
+ if(!spriteLibrary){fallbackWil.open(lib.wilPath,std::ios::binary);if(!fallbackWil.good())return false;}
+ auto readWilAt=[&](uint64_t position,unsigned char* output,size_t size){
+  return spriteLibrary
+      ? spriteLibrary->readSourceAt(position,output,size)
+      : readAt(fallbackWil,position,output,size);
+ };
+ unsigned char info[12]{};if(!readWilAt(off,info,lib.recordSize))return false;
  int w=I16(info),h=I16(info+2),px=I16(info+4),py=I16(info+6);
  if(w<=0||h<=0||w>2048||h>2048)return false;
  uint32_t stride=uint32_t((uint64_t(w)*lib.bytesPerPixel*8u+31u)/32u*4u);
  uint64_t bytes=uint64_t(stride)*uint64_t(h);
  if(uint64_t(off)+lib.recordSize+bytes>lib.wilSize)return false;
  std::vector<unsigned char> indexed(static_cast<size_t>(bytes));
- if(!readAt(wil,uint64_t(off)+lib.recordSize,indexed.data(),indexed.size()))return false;
+ if(!readWilAt(uint64_t(off)+lib.recordSize,indexed.data(),indexed.size()))return false;
  out=Frame{};out.w=w;out.h=h;out.px=px;out.py=py;out.sourceIndex=index;out.rgba.resize(size_t(w)*size_t(h)*4u);
  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
   size_t src=size_t(h-1-y)*stride+size_t(x)*lib.bytesPerPixel;
