@@ -217,7 +217,7 @@ bool loadWilLibraryFiles(const std::string&wilPath,const std::string&wixPath,Map
  // The WIX table and per-library palette stay resident; decoded pixels remain
  // lazy and are still produced by the established decodeMapFrame pipeline.
  auto spriteLibrary=spriteManager.getOrCreate(
-     wilPath.substr(wilPath.find_last_of("/\\\\")+1,
+     wilPath.substr(wilPath.find_last_of("/")+1,
                     wilPath.find_last_of('.')==std::string::npos?std::string::npos:
                     wilPath.find_last_of('.')-wilPath.find_last_of("/\\\\")-1));
  spriteLibrary->setSourcePath(wilPath);
