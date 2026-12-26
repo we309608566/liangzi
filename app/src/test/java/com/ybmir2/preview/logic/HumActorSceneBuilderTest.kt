@@ -64,6 +64,32 @@ class HumActorSceneBuilderTest {
         assertTrue(!HumActorSceneRenderer.canRender(result))
     }
 
+    @Test fun weaponBreakUsesDelphiBaseDirectionStrideAnd120msClock() {
+        val first = HumEffectFrameResolver.weaponBreak(direction = 0, currentEffectFrame = 0)
+        val lastDirection = HumEffectFrameResolver.weaponBreak(direction = 7, currentEffectFrame = 4)
+        assertEquals("WMagicImages", first?.libraryKey)
+        assertEquals(3750, first?.frameIndex)
+        assertEquals(HumEffectFrameResolver.FrameClock.INDEPENDENT, first?.frameClock)
+        assertEquals(120, first?.frameTimeMs)
+        assertEquals(3824, lastDirection?.frameIndex)
+        assertTrue(HumEffectFrameResolver.weaponBreak(8, 0) == null)
+        assertTrue(HumEffectFrameResolver.weaponBreak(0, 5) == null)
+    }
+
+    @Test fun hitEffectUsesDelphiHitBasesAndActorActionClock() {
+        val first = HumEffectFrameResolver.hit(1, 0, 0)
+        val fifthDirectionFrame = HumEffectFrameResolver.hit(5, 7, 9)
+        val sixthEffect = HumEffectFrameResolver.hit(6, 2, 3)
+        assertEquals(800, first?.frameIndex)
+        assertEquals(HumEffectFrameResolver.FrameClock.ACTOR_ACTION, first?.frameClock)
+        assertEquals(null, first?.frameTimeMs)
+        assertEquals(3390 + 70 + 9, fifthDirectionFrame?.frameIndex)
+        assertEquals("WMagic2Images", sixthEffect?.libraryKey)
+        assertEquals(23, sixthEffect?.frameIndex)
+        assertTrue(HumEffectFrameResolver.hit(8, 0, 0) == null)
+        assertTrue(HumEffectFrameResolver.hit(1, 0, 10) == null)
+    }
+
     @Test fun hiddenWeaponIsNotEmitted() {
         val result = HumActorSceneBuilder.build(
             HumActorSceneBuilder.Actor(

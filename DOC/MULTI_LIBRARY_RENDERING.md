@@ -111,3 +111,23 @@ WEAPON library bindings no longer cancel the entire actor draw. The builder
 continues to report missing library keys for diagnostics; the renderer draws
 the available body and any available components. A scene without BODY remains
 non-renderable even if an optional component happened to resolve.
+
+
+### Source-derived Hum effect frame addressing
+
+`HumEffectFrameResolver` records the two HumActor effects whose addressing
+and timing are explicit in the pinned Delphi source:
+
+- Weapon-break effect: `Magic.wil`, base 3750, eight directions with a
+  ten-index stride, five frames, independently advanced every 120 ms.
+- Hit effect: `GetEffectBase(number - 1, 1)`, then direction stride 10 and
+  the actor action's frame offset. The active five-entry hit base table is
+  `800, 1410, 1700, 3480, 3390`; hit numbers 6 and 7 select `Magic2.wil`
+  with base zero, matching the Delphi selector branch.
+
+Source: `GameOfMir/MirClient/Actor.pas` (fixed commit
+`98711dad31567d9a7e272956f6c5a2487000848`), constants near line 31,
+`THumActor.Run` near lines 3554-3585, and `THumActor.DrawChr` near
+lines 3938-3960; `GameOfMir/MirClient/magiceff.pas`, `GetEffectBase`
+near lines 334-401. These are frame-addressing rules only; effect activation,
+resource binding and compositing are still separate integration work.
