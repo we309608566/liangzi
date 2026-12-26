@@ -36,9 +36,8 @@ object WilNativeHelper {
             .onFailure { Log.e(TAG,"count failed: $lib",it) }.getOrDefault(0)
             .also { Log.i(TAG,"imageCount library=$lib count=$it") }
     }
-    fun loadRawIndexInfo(lib:String):List<WilFrameInfo> {
-        val raw=runCatching { MainActivity.getWilIndexInfoNative(DATA,lib) }
-            .onFailure { Log.e(TAG,"raw index info failed: $lib",it) }.getOrNull() ?: return emptyList()
+    private fun parseIndexRows(raw:IntArray?):List<WilFrameInfo> {
+        if(raw==null)return emptyList()
         val out=ArrayList<WilFrameInfo>(raw.size/7)
         var i=0
         while(i+6<raw.size){
@@ -47,9 +46,19 @@ object WilNativeHelper {
         }
         return out
     }
+    /** Reads the WIX table and WIL record headers without applying pixel/dimension validation. */
+    fun loadRawIndexInfo(lib:String):List<WilFrameInfo> =
+        runCatching { parseIndexRows(MainActivity.getWilRawIndexInfoNative(DATA,lib)) }
+            .onFailure { Log.e(TAG,"raw index info failed: $lib",it) }.getOrDefault(emptyList())
+
+    /** Normal preview metadata still comes from the strict, render-compatible native loader. */
     fun loadIndexInfo(lib:String):Map<Int,WilFrameInfo> {
         infos[lib.lowercase()]?.let{return it}
-        val out=loadRawIndexInfo(lib).filter { it.width>0&&it.height>0 }.associateBy { it.index }
+        val out=runCatching {
+            parseIndexRows(MainActivity.getWilIndexInfoNative(DATA,lib))
+                .filter { it.width>0&&it.height>0 }
+                .associateBy { it.index }
+        }.onFailure { Log.e(TAG,"index info failed: $lib",it) }.getOrDefault(emptyMap())
         infos[lib.lowercase()]=out
         return out
     }
