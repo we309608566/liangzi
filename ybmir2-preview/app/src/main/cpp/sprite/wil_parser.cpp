@@ -50,6 +50,15 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     }
     wilSize_ = static_cast<uint64_t>(ws);
     const uint64_t wixSize = static_cast<uint64_t>(xs);
+    // Diagnose the observed WILI variant before applying size rules belonging
+    // to the other formats, so even a short WILI file gets the correct message.
+    uint8_t signature[4]{};
+    if (wilSize_ >= sizeof(signature) && readAt(wil, 0, signature, sizeof(signature)) &&
+        std::memcmp(signature, "WILI", 4) == 0) {
+        error_ = "WILI header detected; this variant is not yet structurally verified";
+        format_ = "WILI (unsupported)";
+        return false;
+    }
     if (wilSize_ < 56u + 1024u || wixSize < 48u) {
         error_ = "WIL/WIX file is shorter than the minimum supported header"; return false;
     }
@@ -57,11 +66,6 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     uint8_t wh[60]{};
     if (!readAt(wil, 0, wh, sizeof(wh))) {
         error_ = "Cannot read WIL header"; return false;
-    }
-    if (std::memcmp(wh, "WILI", 4) == 0) {
-        error_ = "WILI header detected; this variant is not yet structurally verified";
-        format_ = "WILI (unsupported)";
-        return false;
     }
 
     // Two distinct supported families are deliberately kept separate:
