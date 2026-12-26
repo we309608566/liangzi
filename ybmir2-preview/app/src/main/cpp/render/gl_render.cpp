@@ -77,10 +77,10 @@ bool GLRenderer::preloadSprite(uint64_t key, const DecodedSprite& sprite, bool p
     return true;
 }
 bool GLRenderer::hasTexture(uint64_t key) const {
-    return textures_.find(index) != textures_.end();
+    return textures_.find(key) != textures_.end();
 }
 void GLRenderer::releaseSprite(uint64_t key) {
-    const auto it = textures_.find(index);
+    const auto it = textures_.find(key);
     if (it == textures_.end()) return;
     if (it->second.pinCount > 0u) --it->second.pinCount;
     if (it->second.pinCount == 0u) {
@@ -90,7 +90,7 @@ void GLRenderer::releaseSprite(uint64_t key) {
 }
 void GLRenderer::drawCachedSprite(uint64_t key, float anchorX, float anchorY) {
     if (!program_) return;
-    const auto it = textures_.find(index);
+    const auto it = textures_.find(key);
     if (it == textures_.end()) return;
     const Texture& t = it->second;
     // Delphi DrawChr places the bitmap at baseX + px, baseY + py.
