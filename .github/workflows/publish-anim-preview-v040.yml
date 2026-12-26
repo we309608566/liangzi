@@ -8,7 +8,7 @@ on:
       - '.github/workflows/publish-anim-preview-v040.yml'
   workflow_dispatch:
 concurrency:
-  group: android-animation-preview-${{ github.ref }}
+  group: android-animation-preview-v0.5.8-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: write
