@@ -183,9 +183,11 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeOpenLibrary(JNIEnv* env, jc
     std::lock_guard<std::mutex> lock(parserMutex);
     auto candidate = std::make_unique<ybmir2::WilParser>();
     const bool ok = candidate->open(w, x);
-    if (ok) {
-        canvas.releaseLibrary(static_cast<uint32_t>(libraryId));
+    if (ok && libraryParsers.find(static_cast<uint32_t>(libraryId)) == libraryParsers.end()) {
         libraryParsers[static_cast<uint32_t>(libraryId)] = std::move(candidate);
+    } else if (ok) {
+        LOGE("WIL library id %d is already open; release its GL textures and close it before reuse", libraryId);
+        ok = false;
     }
     else LOGE("WIL library %d open failed: %s", libraryId, candidate->error().c_str());
     env->ReleaseStringUTFChars(wil, w); env->ReleaseStringUTFChars(wix, x);
@@ -204,8 +206,15 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeCloseLibrary(JNIEnv*, jclas
     std::lock_guard<std::mutex> lock(parserMutex);
     const auto it = libraryParsers.find(static_cast<uint32_t>(libraryId));
     if (it == libraryParsers.end()) return;
-    canvas.releaseLibrary(static_cast<uint32_t>(libraryId));
+    // Parser lifetime is independent from GL texture lifetime. This method may run off the GL thread.
     libraryParsers.erase(it);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeReleaseLibraryTextures(JNIEnv*, jclass, jint libraryId) {
+    if (libraryId <= 0) return;
+    // Must be invoked on the GLSurfaceView renderer thread with its EGL context current.
+    std::lock_guard<std::mutex> lock(parserMutex);
+    canvas.releaseLibrary(static_cast<uint32_t>(libraryId));
 }
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativePreloadLibraryFrames(JNIEnv* env, jclass, jint libraryId, jintArray frames) {
