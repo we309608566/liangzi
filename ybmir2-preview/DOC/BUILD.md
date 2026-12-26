@@ -13,8 +13,10 @@ The standalone module is built by `.github/workflows/ybmir2-preview.yml`.
 - Tasks: native C++ WIL/WIX fixture tests, JVM unit tests, Debug APK, Release APK.
 - Artifacts: `ybmir2-preview-apks`.
 
-The v0.1.1 build uses versionCode 2 / versionName 0.1.1. The Release build currently uses the generated Android debug signing key so the test APK
-can be installed directly. It is not a production signing identity.
+The v0.1.1 build uses versionCode 2 / versionName 0.1.1. The Release build uses the generated Android debug signing key so the test APK can be
+installed directly. It is not a production signing identity, and the key may differ between
+CI runs. If Android rejects an update because the signatures differ, uninstall the previous
+preview APK before installing the new one.
 
 ## Device acceptance
 
