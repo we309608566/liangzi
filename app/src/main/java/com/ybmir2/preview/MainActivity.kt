@@ -105,6 +105,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         outState.putBoolean("restore_loop", player.loop)
         outState.putBoolean("restore_auto", player.autoNext)
         outState.putBoolean("restore_playing", player.isPlaying)
+        outState.putInt("restore_actor_sex", actorSex)
+        outState.putInt("restore_actor_dress", actorDress)
+        outState.putInt("restore_actor_weapon", actorWeapon)
+        outState.putInt("restore_actor_hair", actorHairFeature)
     }
 
     private fun buildUi() {
@@ -488,6 +492,12 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 humBodyImageCount = humSet?.bodyImageCount ?: 0
                 humWeaponImageCount = humSet?.weaponImageCount ?: 0
                 humBodyLibraryPath = humSet?.bodyLibraryPath
+                pendingRestore?.let { state ->
+                    actorSex = state.getInt("restore_actor_sex", actorSex).coerceIn(0, 1)
+                    actorDress = state.getInt("restore_actor_dress", actorDress)
+                    actorWeapon = state.getInt("restore_actor_weapon", actorWeapon)
+                    actorHairFeature = state.getInt("restore_actor_hair", actorHairFeature)
+                }
                 libraries = scanned
                 isUpdatingLibrarySpinner = true
                 librarySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
