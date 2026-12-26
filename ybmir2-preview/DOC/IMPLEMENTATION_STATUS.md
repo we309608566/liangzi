@@ -28,7 +28,9 @@ existing `android-engine/` project.
 - GLES2 sprite renderer and `MirCanvas` entry point; the current implementation draws
   one decoded sprite at its hot anchor and bounds the temporary texture cache.
 - JNI bridge, Kotlin WIL/WIX pair scanner, GBK INI reader, Android landscape shell,
-  and an index-frame inspection screen.
+  two-level library/action-group selection for the explicitly configured libraries,
+  frame stepping, speed selection, loop and auto-next controls. Unknown libraries
+  remain in raw-index inspection mode instead of receiving guessed action groups.
 - JVM tests for animation timing, five-group window behavior, and GBK INI parsing.
 - GitHub Actions build workflow for this standalone Android module.
 
@@ -37,17 +39,19 @@ existing `android-engine/` project.
 - The observed `WILI` Hum header and its paired index/record layout.
 - Actual ten-year resource-set validation against the user's supplied Hum/Mon/Magic files.
 - GBK Magic.ini / Monster.ini semantic field mapping and original action-group offset formulas.
-- Action-group list UI and verified Hum/Monster/Magic action definitions. WIX is an image
-  offset index, not a semantic action-group table.
+- INI-driven Magic.ini / Monster.ini action-group discovery. The currently exposed
+  Hum, m001-m007, m010, m012, and Prguse group ranges are copied unchanged from the
+  existing approved OriginalAnimConfig; they are not claimed as a general INI parser.
 - Full multi-layer scene composition, Y-sort, multi-sprite scene objects, and the
   five-group cache wired to real decoded action groups.
 - A real APK build passing CI, a GitHub Release, and real-device acceptance.
 
 ## Build and acceptance status
 
-The first CI attempts exposed an obsolete Android SDK setup-package assumption; the
-workflow was corrected to install the required SDK packages explicitly. The current
-workflow run must complete before any build-success claim is made.
+The first CI attempts exposed an obsolete Android SDK setup-package assumption and two
+incorrect assertions in the new GBK INI test. The workflow setup and test assertions have
+been corrected. A successful current-branch run is still required before any APK build
+success claim is made.
 
 A build or release must not be called complete until CI has built the APK. Device
 behavior remains a separate real-device acceptance step.
