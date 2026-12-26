@@ -83,7 +83,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         } else {
             rowOne.addView(librarySpinner, LinearLayout.LayoutParams(0, dp(48), 2f))
             rowOne.addView(status, LinearLayout.LayoutParams(0, dp(48), 3f))
-            root.addView(rowOne, LinearLayout.LayoutParams(-1, dp(54)))
+            root.addView(rowOne, LinearLayout.LayoutParams(-1, dp(58)))
         }
 
         groupSpinner = Spinner(this)
