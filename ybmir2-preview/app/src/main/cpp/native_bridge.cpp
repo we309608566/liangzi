@@ -20,7 +20,6 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeOpen(JNIEnv* env, jclass, j
     if (!w || !x) { if (w) env->ReleaseStringUTFChars(wil, w); if (x) env->ReleaseStringUTFChars(wix, x); return JNI_FALSE; }
     std::lock_guard<std::mutex> lock(parserMutex);
     const bool ok = parser.open(w, x);
-    canvas.clearTextures();
     currentIndex = UINT32_MAX; currentSprite = {};
     if (!ok) LOGE("WIL open failed: %s", parser.error().c_str());
     env->ReleaseStringUTFChars(wil, w); env->ReleaseStringUTFChars(wix, x);
@@ -58,6 +57,11 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeSurfaceChanged(JNIEnv*, jclass, jint w, jint h) {
     std::lock_guard<std::mutex> lock(parserMutex);
     canvas.resize(w, h);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeResetTextures(JNIEnv*, jclass) {
+    std::lock_guard<std::mutex> lock(parserMutex);
+    canvas.clearTextures();
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeClear(JNIEnv*, jclass) {
