@@ -128,7 +128,8 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     }
 
     const uint32_t indexCount = u32(xh + 44);
-    if (indexCount != count ||
+    if ((anniversary ? indexCount != count : indexCount < count) ||
+        indexCount > 1000000u ||
         uint64_t(wixHeaderSize) + uint64_t(indexCount) * 4u > wixSize) {
         error_ = "WIX index count or table length does not match WIL"; return false;
     }
@@ -144,6 +145,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         }
         const uint32_t offset = u32(b);
         parsed[i] = offset;
+        if (i >= count) continue;
         if (offset == 0u || (anniversary && offset < pixelDataStart)) continue;
         if (offset < pixelDataStart || uint64_t(offset) + recordSize_ > wilSize_) {
             error_ = "WIX contains an offset outside the WIL image-data region"; return false;
@@ -164,21 +166,22 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         }
     }
     offsets_ = std::move(parsed);
+    imageCount_ = count;
     wilPath_ = wilPath;
     error_.clear();
     return true;
 }
 
 void WilParser::close() {
-    wilPath_.clear(); offsets_.clear(); wilSize_ = 0;
+    wilPath_.clear(); offsets_.clear(); wilSize_ = 0; imageCount_ = 0;
     wilHeaderSize_ = recordSize_ = bytesPerPixel_ = 0;
     palette_.fill(0); error_.clear(); format_.clear();
 }
 
-uint32_t WilParser::imageCount() const { return static_cast<uint32_t>(offsets_.size()); }
+uint32_t WilParser::imageCount() const { return imageCount_; }
 
 bool WilParser::getFrameInfo(uint32_t index, SpriteFrameInfo& out) const {
-    if (index >= offsets_.size() || offsets_[index] < 1080u || wilPath_.empty()) return false;
+    if (index >= imageCount_ || index >= offsets_.size() || offsets_[index] < 1080u || wilPath_.empty()) return false;
     std::ifstream wil(wilPath_, std::ios::binary);
     if (!wil) return false;
     uint8_t info[12]{};
