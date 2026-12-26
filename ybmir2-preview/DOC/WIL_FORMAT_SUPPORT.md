@@ -1,13 +1,17 @@
 # WIL/WIX parser support boundary
 
-## Delphi layout verified from the authoritative source
+## Supported format families
 
-The layout is grounded in `GameOfMir/MirClient/WIL.pas` and
-`GameOfMir/MirClient/wmUtil.pas` at commit
+The parser keeps two distinct known WIL/WIX families separate. It also detects
+but does not decode the observed `WILI` variant.
+
+### 1. Delphi `TWMImageHeader` / `TWMIndexHeader` family
+
+Verified from `GameOfMir/MirClient/WIL.pas` and `wmUtil.pas` at commit
 `98711dad31567d9a7e272956f6c5a2487000848`.
 
 - `TWMImageHeader` contains Delphi `String[40]`, then ImageCount, ColorCount,
-  PaletteSize and VerFlag. The short-string title occupies 41 bytes; the integer
+  PaletteSize and VerFlag. The short-string title occupies 41 bytes; integer
   fields align so ImageCount is at byte 44 and VerFlag is at byte 56.
 - The Delphi loader reads a 256-entry `TRgbQuad` palette. For legacy files
   (VerFlag = 0), it rewinds four bytes and the palette starts at byte 56. For
@@ -20,34 +24,47 @@ The layout is grounded in `GameOfMir/MirClient/WIL.pas` and
 - `WidthBytes(width)` is `((width * 8 + 31) / 32) * 4`: indexed 8-bit pixels
   with DWORD-aligned rows. The source sets transparent color index 0 and copies
   rows bottom-up.
-- Original drawing adds the frame offsets to the base draw coordinate:
-  `dx + px`, `dy + py` (for example `Actor.pas` DrawChr). The GLES renderer
-  now follows the same positive-offset rule; it does not subtract the offsets.
 
-The native parser follows these two version-dependent header/record layouts.
-It accepts the literal `#ILIB/#INDX` title form used by this branch and Delphi
-Pascal short-string titles (length byte followed by printable title bytes).
-It does not infer semantic action groups from WIX offsets.
+### 2. Literal anniversary `#ILIB/#INDX` family
+
+This is kept as a separate compatibility path from the existing
+`android-engine/app/src/main/cpp/NativeEngine.cpp` implementation in this
+repository; its offsets must not be confused with Delphi's Pascal-string header.
+
+- Literal `#ILIB` / `#INDX` signatures.
+- WIL palette begins at byte 56; WIX offset table begins at byte 48.
+- Version field is read at WIL byte 40. Record size is 12 bytes when it is zero,
+  otherwise 8 bytes.
+- ColorCount selects 8-bit indexed pixels or 16-bit RGB565 pixels when greater
+  than 256. Rows are DWORD-aligned and decoded bottom-up.
+- WIX index count is checked against the WIL image count; offsets and payloads
+  are bounds-checked.
+
+### Shared drawing semantics
+
+Original `Actor.pas` places frames at `dx + px`, `dy + py`. The GLES renderer
+uses this positive-offset rule; it does not subtract the offsets.
 
 ## Automated fixture coverage
 
-The native host test generates small WIL/WIX fixtures for both Delphi layouts,
-checks dimensions, hot offsets, transparent palette index zero and decoded pixel
-colors, and confirms that WILI is rejected with a specific diagnostic. The
-GitHub Actions workflow runs this test before the Android build.
+The native host test generates small fixtures for Delphi legacy/current layouts,
+anniversary indexed-8 and RGB565 layouts, checks dimensions, offsets, transparency
+and decoded pixel colors, and confirms that WILI is rejected with a specific
+diagnostic. GitHub Actions runs this test before the Android build.
 
 ## Explicitly not implemented
 
 The observed `WILI` signature is detected and rejected with a diagnostic. Its
 header and paired index/record layout have not yet been established, so it is
-intentionally not treated as a Delphi `TWMImageHeader` file.
+intentionally not treated as either supported family.
 
-Actual ten-year resource-set validation remains pending. A successful fixture
-test and compile are not proof that every supplied WIL/WIX pair uses one of
-these layouts.
+Actual ten-year resource-set validation remains pending. Synthetic fixture tests
+and compilation do not prove that every supplied resource pair uses one of these
+known layouts.
 
 ## Source references
 
-- [WIL.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/WIL.pas)
-- [wmUtil.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/wmUtil.pas)
-- [Actor.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/Actor.pas)
+- [Delphi WIL.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/WIL.pas)
+- [Delphi wmUtil.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/wmUtil.pas)
+- [Delphi Actor.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/Actor.pas)
+- [Existing Android NativeEngine.cpp](https://github.com/we309608566/liangzi/blob/main/android-engine/app/src/main/cpp/NativeEngine.cpp)
