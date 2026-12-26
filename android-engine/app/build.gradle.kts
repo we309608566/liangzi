@@ -5,15 +5,15 @@ plugins {
 
 android {
     namespace = "com.dongyimanhuang.engine"
-    compileSdk = 35
+    compileSdk = 34
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "com.dongyimanhuang.engine"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 11
-        versionName = "0.2.1"
+        targetSdk = 34
+        versionCode = 12
+        versionName = "0.2.2"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") } }
     }
