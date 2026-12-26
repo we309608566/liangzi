@@ -20,7 +20,7 @@ class EntityRenderer(
     private var decodePending = false
 
     fun setSpeed(speed: Float) { player.speed = speed }
-    fun setPlaying(playing: Boolean) { player.playing = playing }
+    fun setPlaying(playing: Boolean) { player.setPlaying(playing) }
 
     fun reset() {
         generation++
