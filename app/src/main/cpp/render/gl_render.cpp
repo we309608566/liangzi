@@ -42,9 +42,9 @@ void GLRenderer::clear() {
     glClearColor(0.08f, 0.08f, 0.08f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 }
-bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite, bool pinForWindow) {
+bool GLRenderer::preloadSprite(uint64_t key, const DecodedSprite& sprite, bool pinForWindow) {
     if (!program_) return false;
-    auto existing = textures_.find(index);
+    auto existing = textures_.find(key);
     if (existing != textures_.end()) {
         if (pinForWindow) ++existing->second.pinCount;
         return true;
@@ -73,14 +73,14 @@ bool GLRenderer::preloadSprite(uint32_t index, const DecodedSprite& sprite, bool
                  GL_RGBA, GL_UNSIGNED_BYTE, sprite.rgba.data());
     texture.width = sprite.width; texture.height = sprite.height;
     texture.hotX = sprite.hotX; texture.hotY = sprite.hotY; texture.pinCount = pinForWindow ? 1u : 0u;
-    textures_.emplace(index, texture);
+    textures_.emplace(key, texture);
     return true;
 }
-bool GLRenderer::hasTexture(uint32_t index) const {
-    return textures_.find(index) != textures_.end();
+bool GLRenderer::hasTexture(uint64_t key) const {
+    return textures_.find(key) != textures_.end();
 }
-void GLRenderer::releaseSprite(uint32_t index) {
-    const auto it = textures_.find(index);
+void GLRenderer::releaseSprite(uint64_t key) {
+    const auto it = textures_.find(key);
     if (it == textures_.end()) return;
     if (it->second.pinCount > 0u) --it->second.pinCount;
     if (it->second.pinCount == 0u) {
@@ -88,9 +88,19 @@ void GLRenderer::releaseSprite(uint32_t index) {
         textures_.erase(it);
     }
 }
-void GLRenderer::drawCachedSprite(uint32_t index, float anchorX, float anchorY) {
+void GLRenderer::releaseLibrary(uint32_t libraryId) {
+    for (auto it = textures_.begin(); it != textures_.end();) {
+        if (static_cast<uint32_t>(it->first >> 32) == libraryId) {
+            if (it->second.id) glDeleteTextures(1, &it->second.id);
+            it = textures_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+void GLRenderer::drawCachedSprite(uint64_t key, float anchorX, float anchorY) {
     if (!program_) return;
-    const auto it = textures_.find(index);
+    const auto it = textures_.find(key);
     if (it == textures_.end()) return;
     const Texture& t = it->second;
     // Delphi DrawChr places the bitmap at baseX + px, baseY + py.
@@ -119,7 +129,7 @@ void GLRenderer::drawCachedSprite(uint32_t index, float anchorX, float anchorY) 
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glDisableVertexAttribArray(position_); glDisableVertexAttribArray(uv_);
 }
-void GLRenderer::drawSprite(uint32_t index, const DecodedSprite& sprite, float anchorX, float anchorY) {
+void GLRenderer::drawSprite(uint64_t key, const DecodedSprite& sprite, float anchorX, float anchorY) {
     if (preloadSprite(index, sprite)) drawCachedSprite(index, anchorX, anchorY);
 }
 void GLRenderer::clearTextures() {
