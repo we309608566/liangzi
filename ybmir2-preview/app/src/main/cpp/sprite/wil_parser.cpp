@@ -13,6 +13,18 @@ uint32_t u32(const uint8_t* p) {
     return uint32_t(p[0]) | (uint32_t(p[1]) << 8) |
            (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
 }
+bool isHeaderTitle(const uint8_t* header, const char* magic) {
+    if (std::memcmp(header, magic, 5) == 0) return true;
+    // Delphi String[40] is a Pascal short string: one length byte followed
+    // by up to 40 title bytes. Integer fields then align to offset 44.
+    const uint8_t length = header[0];
+    if (length == 0u || length > 40u) return false;
+    for (uint8_t i = 0; i < length; ++i) {
+        const uint8_t ch = header[1u + i];
+        if (ch < 0x20u || ch > 0x7eu) return false;
+    }
+    return true;
+}
 bool readAt(std::ifstream& f, uint64_t offset, uint8_t* dst, size_t size) {
     if (offset > uint64_t(std::numeric_limits<std::streamoff>::max())) return false;
     f.clear();
@@ -53,8 +65,8 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         format_ = "WILI (unsupported)";
         return false;
     }
-    if (std::memcmp(wh, "#ILIB", 5) != 0) {
-        error_ = "Unsupported WIL signature; expected #ILIB";
+    if (!isHeaderTitle(wh, "#ILIB")) {
+        error_ = "Unsupported WIL title; expected #ILIB or a Delphi String[40] title";
         format_ = "unknown";
         return false;
     }
@@ -85,8 +97,8 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     if (!readAt(wix, 0, xh, wixHeaderSize)) {
         error_ = "Cannot read WIX header"; return false;
     }
-    if (std::memcmp(xh, "#INDX", 5) != 0) {
-        error_ = "Unsupported WIX signature; expected #INDX"; return false;
+    if (!isHeaderTitle(xh, "#INDX")) {
+        error_ = "Unsupported WIX title; expected #INDX or a Delphi String[40] title"; return false;
     }
     const uint32_t indexCount = u32(xh + 44);
     if (indexCount != count ||
@@ -126,7 +138,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     }
     offsets_ = std::move(parsed);
     wilPath_ = wilPath;
-    format_ = legacy ? "#ILIB/#INDX legacy" : "#ILIB/#INDX";
+    format_ = legacy ? "Delphi WIL/WIX legacy layout" : "Delphi WIL/WIX current layout";
     error_.clear();
     return true;
 }
