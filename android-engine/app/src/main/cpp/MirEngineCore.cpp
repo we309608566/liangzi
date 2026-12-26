@@ -39,7 +39,7 @@ void TSpriteLib::setSourcePath(std::string path) {
 bool TSpriteLib::readSourceAt(uint64_t offset, uint8_t* output, size_t size) {
     if (!output || size == 0) return false;
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!sourceFile_ || !sourceFile_->good()) return false;
+    if (!sourceFile_) return false;
     sourceFile_->clear();
     sourceFile_->seekg(static_cast<std::streamoff>(offset), std::ios::beg);
     if (!sourceFile_->good()) return false;
