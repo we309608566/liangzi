@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -17,7 +18,6 @@ import (
 )
 
 const (
-	androidDataDir = "/storage/emulated/0/mir/Data"
 	androidImportedDir = "/storage/emulated/0/Android/data/com.wiltester/files/wiltester-resources"
 	desktopAssetDir = "./assets"
 	controlY = 92
@@ -136,18 +136,11 @@ func (g *Game) Update() error {
 func (g *Game) loadFirstLibrary() {
 	// Android users may keep the same resource set under either the historical
 	// /mir/Data folder or the newer lowercase /mir2/data layout.
-	dirs := []string{
-		androidImportedDir,
-		"/storage/emulated/0/mir2",
-		androidDataDir,
-		"/storage/emulated/0/mir2/data",
-		"/storage/emulated/0/Mir/Data",
-		"/storage/emulated/0/Mir2/Data",
-		"/storage/emulated/0/Mir2/data",
-		"/storage/emulated/0/mir2/Data",
-		"/storage/emulated/0/Mir2",
-		"/sdcard/mir/Data",
-		desktopAssetDir,
+	dirs := []string{desktopAssetDir}
+	if runtime.GOOS == "android" {
+		// SAF imports are copied into the app-specific external files directory,
+		// which is readable without broad shared-storage permissions.
+		dirs = []string{androidImportedDir}
 	}
 	var scanNotes []string
 	byPath := make(map[string]wil.LibraryEntry)
