@@ -1,0 +1,36 @@
+name: ybmir2-preview Android build
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ybmir2-preview-foundation
+    paths:
+      - "ybmir2-preview/**"
+      - ".github/workflows/ybmir2-preview.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Run unit tests and build APKs
+        run: |
+          gradle -p ybmir2-preview :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ybmir2-preview-apks
+          path: |
+            ybmir2-preview/app/build/outputs/apk/debug/*.apk
+            ybmir2-preview/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
