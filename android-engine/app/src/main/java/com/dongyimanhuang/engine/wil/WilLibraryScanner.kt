@@ -18,7 +18,7 @@ class WilLibraryScanner(private val rootPath: String) {
             } ?: return@forEach
             entries += WilLibraryEntry(file.nameWithoutExtension, file, wix)
         }
-        return entries.sortedBy { it.wil.absolutePath.lowercase(Locale.ROOT) }
+        return entries.sortedBy { it.wilFile.absolutePath.lowercase(Locale.ROOT) }
     }
     fun findUnique(lib: String): WilLibraryEntry? {
         val matches = scan().filter { it.stem.equals(lib, true) }
