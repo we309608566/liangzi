@@ -21,8 +21,6 @@ import android.widget.TextView
 import com.dongyimanhuang.engine.anim.AnimGroup
 import com.dongyimanhuang.engine.anim.HumAction
 import com.dongyimanhuang.engine.anim.HumAddressing
-import com.dongyimanhuang.engine.anim.MonsterConfig
-import com.dongyimanhuang.engine.anim.SkillConfig
 import com.dongyimanhuang.engine.debug.DumpDiagnostics
 import com.dongyimanhuang.engine.ui.EntityPreviewAdapter
 import com.dongyimanhuang.engine.ui.EntityPreviewItemView
@@ -157,19 +155,22 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 else Log.w(TAG, "MirDump skip candidate segment scan: $lib missing or ambiguous")
             }
 
+            // Raw-frame mode: one preview item per valid index. Monster frame blocks
+            // and skill offsets are deliberately not inferred from contiguous runs.
             val groups = mutableListOf<AnimGroup>()
+            val rawPreviewPrefixes = listOf("mon", "mob", "m0", "creature", "object",
+                "prguse", "magic", "skills", "skill", "spell")
+            val rawPreviewLibraries = paired
+                .map { it.stem }
+                .distinctBy { it.lowercase() }
+                .filter { stem -> rawPreviewPrefixes.any { stem.lowercase().startsWith(it) } }
 
-            fun appendIfValid(group: AnimGroup, category: String) {
-                val total = libraryCount(group.libFileName)
-                val endExclusive = group.startFrameIndex.toLong() + group.frameCount.toLong()
-                if (total <= 0) {
-                    Log.w(TAG, "skip " + category + " " + group.groupTitle + ": library " + group.libFileName + " missing/unreadable")
-                } else if (group.startFrameIndex < 0 || group.frameCount <= 0 || endExclusive > total) {
-                    Log.w(TAG, "skip " + category + " " + group.groupTitle + ": range=" + group.startFrameIndex + ".." + (endExclusive - 1) + ", frames=" + total)
-                } else {
-                    groups += group
-                    Log.i(TAG, "group accepted category=" + category + " title=" + group.groupTitle + " lib=" + group.libFileName +
-                        " start=" + group.startFrameIndex + " count=" + group.frameCount + " loop=" + group.isLoop)
+            rawPreviewLibraries.forEach { lib ->
+                if (libraryCount(lib) <= 0) return@forEach
+                val validIndices = WilNativeHelper.loadIndexInfo(lib).keys.sorted()
+                Log.i(TAG, "raw frame preview library=$lib validFrames=${validIndices.size}")
+                validIndices.forEach { index ->
+                    groups += AnimGroup(lib, "$lib #$index", index, 1, false)
                 }
             }
 
