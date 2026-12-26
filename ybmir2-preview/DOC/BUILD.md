@@ -10,10 +10,10 @@ The standalone module is built by `.github/workflows/ybmir2-preview.yml`.
 - Android SDK: API 34.
 - NDK: 27.2.12479018.
 - CMake: 3.22.1.
-- Tasks: JVM unit tests, Debug APK, Release APK.
+- Tasks: native C++ WIL/WIX fixture tests, JVM unit tests, Debug APK, Release APK.
 - Artifacts: `ybmir2-preview-apks`.
 
-The Release build currently uses the generated Android debug signing key so the test APK
+The v0.1.1 build uses versionCode 2 / versionName 0.1.1. The Release build currently uses the generated Android debug signing key so the test APK
 can be installed directly. It is not a production signing identity.
 
 ## Device acceptance
