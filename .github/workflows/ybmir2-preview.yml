@@ -8,6 +8,9 @@ on:
       - "ybmir2-preview/**"
       - ".github/workflows/ybmir2-preview.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,3 +40,13 @@ jobs:
             ybmir2-preview/app/build/outputs/apk/debug/*.apk
             ybmir2-preview/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-release]')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ybmir2-preview-v0.1.0
+          name: ybmir2-preview v0.1.0
+          body_path: ybmir2-preview/DOC/RELEASE_NOTES.md
+          files: |
+            ybmir2-preview/app/build/outputs/apk/release/app-release.apk
+            ybmir2-preview/app/build/outputs/apk/debug/app-debug.apk
