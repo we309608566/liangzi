@@ -20,6 +20,7 @@ class AnimGridItemView @JvmOverloads constructor(ctx: Context, attrs: AttributeS
     private var player: AnimPlayer? = null
     private var generation = 0
     private var lastRequestedFrame = -1
+    private var decodePending = false
 
     init {
         LayoutInflater.from(context).inflate(R.layout.anim_grid_item, this, true)
@@ -30,6 +31,7 @@ class AnimGridItemView @JvmOverloads constructor(ctx: Context, attrs: AttributeS
     fun bind(value: AnimGroup, speed: Float) {
         generation++
         lastRequestedFrame = -1
+        decodePending = false
         image.setImageDrawable(null)
         group = value
         player = AnimPlayer(value).also { it.speed = speed }
@@ -41,6 +43,7 @@ class AnimGridItemView @JvmOverloads constructor(ctx: Context, attrs: AttributeS
         group = null
         player = null
         lastRequestedFrame = -1
+        decodePending = false
         image.setImageDrawable(null)
     }
 
@@ -51,11 +54,16 @@ class AnimGridItemView @JvmOverloads constructor(ctx: Context, attrs: AttributeS
         val g = group ?: return
         val p = player ?: return
         val frame = p.update(deltaMs)
-        if (frame == lastRequestedFrame) return
+        if (decodePending || frame == lastRequestedFrame) return
         lastRequestedFrame = frame
+        decodePending = true
         val requestGeneration = generation
         WilNativeHelper.decodeFrameAsync(g.libFileName, frame) { bitmap: Bitmap? ->
-            if (requestGeneration == generation && group === g) image.setImageBitmap(bitmap)
+            if (requestGeneration == generation && group === g) {
+                image.setImageBitmap(bitmap)
+                decodePending = false
+                lastRequestedFrame = -1
+            }
         }
     }
 }
