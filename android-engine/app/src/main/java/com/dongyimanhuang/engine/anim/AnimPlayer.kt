@@ -1,6 +1,6 @@
 package com.dongyimanhuang.engine.anim
 
-class AnimPlayer(var start: Int, var count: Int, var loop: Boolean = true) {
+class AnimPlayer(var start: Int, var count: Int, var loop: Boolean = true) {\n    constructor(group: AnimGroup) : this(group.startFrameIndex, group.frameCount, group.isLoop)
     private var offset = 0
     private var accumulatedMs = 0L
     var speed = 1f
