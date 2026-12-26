@@ -13,6 +13,7 @@ five-group GLES texture window.
 - Sprite offsets applied as Delphi does: base draw coordinate plus `px/py`.
 - Native host fixtures for both header layouts and explicit WILI rejection.
 - GLES texture preload/release connected to the center group and two groups on either side.
+- Group-window textures are pinned until release; failed partial group preloads are rolled back.
 - Cache window rebuild after EGL context recreation.
 - Frame stepping, speed controls, loop and auto-next behavior.
 
