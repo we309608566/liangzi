@@ -58,12 +58,21 @@ func (m *MultiTrackPlayer) Advance(delta time.Duration) error {
 	if delta < 0 {
 		return ErrNegativeDelta
 	}
-	for i, player := range m.players {
-		scaled := time.Duration(float64(delta) * m.speeds[i])
-		if scaled < 0 {
+	// Validate every scaled delta before mutating any player. Otherwise an
+	// overflow on a later layer would leave earlier layers partially advanced.
+	scaledDeltas := make([]time.Duration, len(m.players))
+	for i := range m.players {
+		scaled := float64(delta) * m.speeds[i]
+		if math.IsInf(scaled, 0) || scaled >= float64(math.MaxInt64) {
 			return fmt.Errorf("track %d: scaled animation delta overflow", i)
 		}
-		if err := player.Advance(scaled); err != nil {
+		scaledDeltas[i] = time.Duration(scaled)
+		if scaledDeltas[i] < 0 {
+			return fmt.Errorf("track %d: scaled animation delta overflow", i)
+		}
+	}
+	for i, player := range m.players {
+		if err := player.Advance(scaledDeltas[i]); err != nil {
 			return fmt.Errorf("track %d: %w", i, err)
 		}
 	}
