@@ -333,6 +333,23 @@ void uploadOneDecodedMapTexture(){
  }
 }
 bool decodeMapFrame(const MapLibrary&lib,uint32_t index,Frame&out){
+ const size_t slash=lib.wilPath.find_last_of("/\\\\");
+ const size_t dot=lib.wilPath.find_last_of('.');
+ const std::string libraryName=lib.wilPath.substr(
+     slash==std::string::npos?0:slash+1,
+     dot==std::string::npos?std::string::npos:dot-(slash==std::string::npos?0:slash+1));
+ auto spriteLibrary=spriteManager.find(libraryName);
+ if(spriteLibrary){
+  auto cached=spriteLibrary->bitmap(index);
+  if(cached&&cached->valid()){
+   out=Frame{};
+   out.w=cached->width;out.h=cached->height;out.sourceIndex=index;
+   out.rgba=cached->rgba;
+   mir2::TSprite metadata;
+   if(spriteLibrary->spriteAt(index,metadata)){out.px=metadata.hotX;out.py=metadata.hotY;}
+   return true;
+  }
+ }
  if(index>=lib.offsets.size())return false;uint32_t off=lib.offsets[index];
  if(off<lib.wilHeader+1024u||uint64_t(off)+lib.recordSize>lib.wilSize)return false;
  std::ifstream wil(lib.wilPath,std::ios::binary);if(!wil.good())return false;
@@ -362,6 +379,13 @@ bool decodeMapFrame(const MapLibrary&lib,uint32_t index,Frame&out){
     out.rgba[dst+3]=255;
    }
   }
+ }
+ if(spriteLibrary){
+  auto bitmap=std::make_shared<mir2::TSpriteBitmap>();
+  bitmap->width=out.w;bitmap->height=out.h;bitmap->rgba=out.rgba;
+  spriteLibrary->cacheBitmap(index,std::move(bitmap));
+  // Keep decoded CPU pixels bounded; WIX metadata and open library identity remain.
+  spriteManager.evictDecodedBitmaps(32u*1024u*1024u);
  }
  return true;
 }
