@@ -99,8 +99,10 @@ void GLRenderer::drawCachedSprite(uint32_t index, float anchorX, float anchorY) 
     const float fitX = (float(width_) * 0.90f) / float(t.width);
     const float fitY = (float(height_) * 0.90f) / float(t.height);
     const float scale = std::min(1.0f, std::min(fitX, fitY));
-    const float left = anchorX + float(t.hotX) * scale;
-    const float top = anchorY + float(t.hotY) * scale;
+    // Center the sprite bounds in the preview while retaining Delphi's
+    // positive bitmap drawing offset.
+    const float left = anchorX - float(t.width) * scale * 0.5f + float(t.hotX) * scale;
+    const float top = anchorY - float(t.height) * scale * 0.5f + float(t.hotY) * scale;
     const float right = left + float(t.width) * scale;
     const float bottom = top + float(t.height) * scale;
     const GLfloat vertices[] = {
