@@ -20,7 +20,15 @@ class AnimBatchManager(private val sourceList: List<AnimGroup>) {
         return true
     }
 
+    // Manual navigation stops at the final page; automatic paging wraps separately.
     fun goNextPage(): Boolean {
+        val pageCount = getTotalPageCount()
+        if (currentPageIndex >= pageCount - 1) return false
+        currentPageIndex++
+        return true
+    }
+
+    fun goNextPageAuto(): Boolean {
         val pageCount = getTotalPageCount()
         if (pageCount <= 1) return false
         currentPageIndex = (currentPageIndex + 1) % pageCount
