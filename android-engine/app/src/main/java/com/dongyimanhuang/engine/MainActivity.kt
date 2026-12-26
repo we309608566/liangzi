@@ -9,32 +9,68 @@ import android.os.Environment
 import android.provider.Settings
 import android.util.Log
 import android.view.Choreographer
+import android.widget.AdapterView
+import android.widget.Button
 import android.widget.GridLayout
+import android.widget.Spinner
+import android.widget.Switch
 import android.widget.TextView
 import com.dongyimanhuang.engine.anim.AnimGroup
-import com.dongyimanhuang.engine.debug.DumpDiagnostics
 import com.dongyimanhuang.engine.anim.HumAction
 import com.dongyimanhuang.engine.anim.HumAddressing
 import com.dongyimanhuang.engine.anim.MonsterConfig
 import com.dongyimanhuang.engine.anim.SkillConfig
+import com.dongyimanhuang.engine.debug.DumpDiagnostics
 import com.dongyimanhuang.engine.ui.EntityPreviewAdapter
+import com.dongyimanhuang.engine.ui.EntityPreviewItemView
 import com.dongyimanhuang.engine.wil.WilLibraryScanner
 import com.dongyimanhuang.engine.wil.WilNativeHelper
 
 class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var adapter: EntityPreviewAdapter
+    private lateinit var humPreview: EntityPreviewItemView
     private lateinit var diagnostic: TextView
+    private lateinit var pageLabel: TextView
+    private lateinit var previousButton: Button
+    private lateinit var nextButton: Button
+    private lateinit var speedSpinner: Spinner
+    private lateinit var autoplaySwitch: Switch
     private var lastFrameNanos = 0L
     private var frameLoop = false
     private var initialized = false
     private var initializing = false
+    private var autoplay = true
+    private val speeds = floatArrayOf(0.5f, 1f, 2f, 3f, 5f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = 5894 or 1024 or 512
         setContentView(R.layout.activity_main)
         diagnostic = findViewById(R.id.tv_diagnostic)
+        pageLabel = findViewById(R.id.tv_page)
+        previousButton = findViewById(R.id.btn_previous)
+        nextButton = findViewById(R.id.btn_next)
+        speedSpinner = findViewById(R.id.spinner_speed)
+        autoplaySwitch = findViewById(R.id.switch_autoplay)
+        humPreview = findViewById(R.id.hum_preview)
         adapter = EntityPreviewAdapter(this, findViewById<GridLayout>(R.id.grid_container))
+
+        previousButton.setOnClickListener { if (adapter.previousPage()) updatePageControls() }
+        nextButton.setOnClickListener { if (adapter.nextPage()) updatePageControls() }
+        speedSpinner.setSelection(1)
+        speedSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                val value = speeds.getOrElse(position) { 1f }
+                adapter.setSpeedAll(value)
+                if (::humPreview.isInitialized) humPreview.setSpeed(value)
+            }
+        }
+        autoplaySwitch.setOnCheckedChangeListener { _, checked ->
+            autoplay = checked
+            adapter.setPlayingAll(checked)
+            if (::humPreview.isInitialized) humPreview.setPlaying(checked)
+        }
         ensureStorageAccess()
     }
 
@@ -71,81 +107,72 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (initialized || initializing) return
         initializing = true
         Thread({
-            val scanner = WilLibraryScanner(WilNativeHelper.rootPath)
-            val paired = scanner.scan()
-            paired.forEach {
-                Log.i(TAG, "paired library stem=${it.stem} wil=${it.wilFile.absolutePath} wix=${it.wixFile.absolutePath}")
-            }
-            Log.i(TAG, "paired libs=${paired.joinToString { it.stem }}")
-
+            val paired = WilLibraryScanner(WilNativeHelper.rootPath).scan()
+            paired.forEach { Log.i(TAG, "paired library stem=" + it.stem + " wil=" + it.wilFile.absolutePath + " wix=" + it.wixFile.absolutePath) }
             val unique = paired.groupBy { it.stem.lowercase() }
             val countCache = HashMap<String, Int>()
-            fun libraryCount(lib: String): Int {
-                val key = lib.lowercase()
-                return countCache.getOrPut(key) {
-                    val matches = unique[key].orEmpty()
-                    if (matches.size != 1) {
-                        Log.w(TAG, "skip library=$lib: expected one WIL/WIX pair, found ${matches.size}")
-                        0
-                    } else WilNativeHelper.count(lib).also { count ->
-                        Log.i(TAG, "library frames=$lib count=$count")
-                    }
-                }
+            fun libraryCount(lib: String): Int = countCache.getOrPut(lib.lowercase()) {
+                val matches = unique[lib.lowercase()].orEmpty()
+                if (matches.size != 1) {
+                    Log.w(TAG, "skip library=" + lib + ": expected one WIL/WIX pair, found " + matches.size)
+                    0
+                } else WilNativeHelper.count(lib).also { Log.i(TAG, "library frames=" + lib + " count=" + it) }
             }
 
             DumpDiagnostics.libraries(paired, ::libraryCount)
             DumpDiagnostics.humSegments("Hum")
-
             val groups = mutableListOf<AnimGroup>()
+
             fun appendIfValid(group: AnimGroup, category: String) {
                 val total = libraryCount(group.libFileName)
                 val endExclusive = group.startFrameIndex.toLong() + group.frameCount.toLong()
                 if (total <= 0) {
-                    Log.w(TAG, "skip $category ${group.groupTitle}: library ${group.libFileName} missing/unreadable")
+                    Log.w(TAG, "skip " + category + " " + group.groupTitle + ": library " + group.libFileName + " missing/unreadable")
                 } else if (group.startFrameIndex < 0 || group.frameCount <= 0 || endExclusive > total) {
-                    Log.w(TAG, "skip $category ${group.groupTitle}: range=${group.startFrameIndex}..${endExclusive - 1}, frames=$total")
+                    Log.w(TAG, "skip " + category + " " + group.groupTitle + ": range=" + group.startFrameIndex + ".." + (endExclusive - 1) + ", frames=" + total)
                 } else {
-                    val metadata = WilNativeHelper.loadIndexInfo(group.libFileName)
-                    val missingIndex = (group.startFrameIndex until endExclusive.toInt()).firstOrNull { it !in metadata }
-                    if (missingIndex != null) {
-                        Log.w(TAG, "skip $category ${group.groupTitle}: frame metadata unavailable at index=$missingIndex (library preview metadata rows=${metadata.size})")
-                    } else {
-                        groups += group
-                        Log.i(TAG, "group accepted category=$category title=${group.groupTitle} lib=${group.libFileName} start=${group.startFrameIndex} count=${group.frameCount} loop=${group.isLoop}")
-                    }
+                    groups += group
+                    Log.i(TAG, "group accepted category=" + category + " title=" + group.groupTitle + " lib=" + group.libFileName +
+                        " start=" + group.startFrameIndex + " count=" + group.frameCount + " loop=" + group.isLoop)
                 }
             }
 
             val humCount = libraryCount("Hum")
-            if (humCount > 0) {
-                for (direction in 0..7) {
-                    for (action in HumAction.values()) {
-                        val segment = HumAddressing.segment(action, direction)
-                        appendIfValid(AnimGroup("Hum", "人物 dir$direction ${action.label}", segment.start, segment.count, segment.loop), "Hum")
-                    }
-                }
-            }
+            val humSegment = HumAddressing.segment(HumAction.Stand, 0)
+            val humGroup = AnimGroup("Hum", "人物 dir0 待机", humSegment.start, humSegment.count, humSegment.loop)
+            val humEnd = humGroup.startFrameIndex.toLong() + humGroup.frameCount
+            val hasHum = humCount > 0 && humGroup.startFrameIndex >= 0 && humGroup.frameCount > 0 && humEnd <= humCount
 
-            // Monster and skill offsets/library names are unverified for this asset set.
-            // Do not create empty preview groups until the diagnostic dump identifies real blocks.
+            // Candidate frame offsets are intentionally retained as provisional configuration.
+            // Runtime validation prevents missing libraries and out-of-range blocks from crashing.
             MonsterConfig.list.forEach { define ->
-                Log.w(TAG, "skip Monster:${'$'}{define.name}: awaiting verified library name and frame block")
+                runCatching { MonsterConfig.buildMonsterGroups(define) }
+                    .onSuccess { list -> list.forEach { appendIfValid(it, "Monster-provisional") } }
+                    .onFailure { Log.w(TAG, "invalid monster definition: " + define.name, it) }
             }
-            SkillConfig.list.forEach { group ->
-                Log.w(TAG, "skip Skill:${'$'}{group.groupTitle}: awaiting verified library name and frame block")
-            }
+            SkillConfig.list.forEach { appendIfValid(it, "Skill-provisional") }
 
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 initializing = false
-                val humFrames = countCache["hum"] ?: 0
-                Log.i(TAG, "Hum frames=$humFrames")
-                diagnostic.text = "配对库 ${paired.size} · Hum=$humFrames 帧 · 已载入动画组 ${groups.size}"
-                adapter.bindData(groups, 1f)
+                if (hasHum) {
+                    humPreview.bind(humGroup, speeds[speedSpinner.selectedItemPosition.coerceIn(0, speeds.lastIndex)])
+                    humPreview.setPlaying(autoplay)
+                } else Log.w(TAG, "Hum dir0 Stand unavailable: count=" + humCount)
+                diagnostic.text = "配对库 " + paired.size + " · Hum=" + humCount + " 帧 · 怪物/技能候选组 " + groups.size
+                adapter.bindData(groups, speeds[speedSpinner.selectedItemPosition.coerceIn(0, speeds.lastIndex)])
+                adapter.setPlayingAll(autoplay)
                 initialized = true
+                updatePageControls()
                 startLoop()
             }
         }, "EntityBootstrap").start()
+    }
+
+    private fun updatePageControls() {
+        pageLabel.text = "第 " + (adapter.currentPage + 1) + " / " + adapter.pageCount + " 页 · " + adapter.itemCount + " 组"
+        previousButton.isEnabled = adapter.currentPage > 0
+        nextButton.isEnabled = adapter.currentPage + 1 < adapter.pageCount
     }
 
     private fun startLoop() {
@@ -165,7 +192,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (!frameLoop) return
         val delta = if (lastFrameNanos == 0L) 16L else ((frameTimeNanos - lastFrameNanos) / 1_000_000L).coerceIn(0L, 100L)
         lastFrameNanos = frameTimeNanos
-        adapter.tickAll(delta)
+        if (autoplay) {
+            adapter.tickAll(delta)
+            if (::humPreview.isInitialized) humPreview.tick(delta)
+        }
         Choreographer.getInstance().postFrameCallback(this)
     }
 
