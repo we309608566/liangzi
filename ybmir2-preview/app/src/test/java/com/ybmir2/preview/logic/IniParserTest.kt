@@ -13,7 +13,7 @@ class IniParserTest {
             val entries = IniParser.parse(file)
             assertEquals(2, entries.size)
             assertEquals(IniEntry("Magic", "Name", "火球术"), entries[0])
-            assertEquals(IniEntry("Monster", "Count", "12"), entries[2])
+            assertEquals(IniEntry("Monster", "Count", "12"), entries[1])
         } finally {
             file.delete()
         }
