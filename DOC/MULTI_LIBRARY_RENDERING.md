@@ -20,3 +20,27 @@ JNI methods are declared in `NativeSpriteBridge.kt`:
 The Kotlin layer now includes source-backed Hum resource lookup, the exact Delphi WORDER table, HumActorSceneBuilder, and HumActorSceneRenderer. The builder requires an explicit libraryKey-to-ID map and reports missing libraries instead of guessing filenames or silently redirecting resources. The renderer adapter must be called on the GLSurfaceView renderer thread.
 
 The native scene path draws all parts from one shared actor origin and applies each decoded sprite's Delphi px/py offsets. This differs from the centered single-sprite debug preview. Parser open/close can run away from the GL thread; preload, texture release, surface operations, and scene rendering must run on the renderer's current GL thread. Full UI selection of dress/sex/weapon/hair features, automatic discovery of Delphi global-library file names, remaining effect passes, and real-device composition testing are still outstanding.
+
+## Delphi Hum resource filenames verified against the pinned source
+
+The resource names are now confirmed from the pinned Delphi source
+`lzxsz/MIR2@98711dad31567d9a7e272956f6c5a2487000848`:
+
+- `GameOfMir/MirClient/Share.pas`: `HUMIMGIMAGESFILE = 'Data\\Hum.wil'`,
+  `HAIRIMGIMAGESFILE = 'Data\\Hair.wil'`, and
+  `WEAPONIMAGESFILE = 'Data\\Weapon.wil'`.
+- `GameOfMir/MirClient/MShare.pas` initializes the three corresponding
+  global libraries from those constants (`InitWMImagesLib`, lines 656-672).
+- `Actor.pas` reads the body, hair, and weapon from those independent libraries;
+  external dress/weapon variants use the separate `Graphics/Human/{FileIdx}.wil`
+  and `Graphics/Weapon/{FileIdx}.wil` rules documented by `HumResourceLookup`.
+
+### First live scene-renderer connection
+
+The Hum preview now opens the selected Hum WIL a second time as native library ID 1
+and routes the semantic action's current frame through `HumActorSceneBuilder`
+and `HumActorSceneRenderer`. The initial actor is deliberately the source-backed
+base combination (dress 0, sex 0, no weapon, no hair) so no unverified appearance
+IDs are invented. The native multi-library renderer receives the body library
+key `WHumImg` mapped to ID 1. Hair, weapon, alternate dress/weapon libraries,
+and their user-selectable appearance controls remain follow-up work.

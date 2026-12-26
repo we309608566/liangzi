@@ -25,6 +25,8 @@ import com.ybmir2.preview.logic.ActionGroupSelection
 import com.ybmir2.preview.logic.AssetFileManager
 import com.ybmir2.preview.logic.GroupWindowCache
 import com.ybmir2.preview.logic.HumanActionTable
+import com.ybmir2.preview.logic.HumActorSceneBuilder
+import com.ybmir2.preview.logic.HumActorSceneRenderer
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
@@ -50,6 +52,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var groupCache: GroupWindowCache? = null
     @Volatile private var frameCount = 0
     @Volatile private var selectedFrame = 0
+    @Volatile private var humActorLibraryReady = false
+    @Volatile private var humActorLibraryPath: String? = null
+    @Volatile private var renderHumActor = false
     @Volatile private var surfaceWidth = 1
     @Volatile private var surfaceHeight = 1
     private var frameLoopActive = false
@@ -186,9 +191,30 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     NativeSpriteBridge.nativeSurfaceChanged(surfaceWidth, surfaceHeight)
                 }
                 override fun onDrawFrame(gl: GL10?) {
-                    if (frameCount > 0) NativeSpriteBridge.nativeDecodeAndRender(
-                        selectedFrame, surfaceWidth / 2f, surfaceHeight / 2f
-                    ) else NativeSpriteBridge.nativeClear()
+                    if (renderHumActor && humActorLibraryReady) {
+                        // Preview one source-backed base Hum actor (dress=0, sex=0).
+                        // selectedFrame is the semantic action's current frame (0..599),
+                        // not a global frame number from an unrelated WIL library.
+                        val scene = HumActorSceneBuilder.build(
+                            HumActorSceneBuilder.Actor(
+                                dress = 0,
+                                sex = 0,
+                                currentFrame = selectedFrame.coerceIn(0, 599),
+                                weapon = 0,
+                                hairFeature = 0,
+                                hairImageCount = 0
+                            ),
+                            mapOf("WHumImg" to 1)
+                        )
+                        if (!HumActorSceneRenderer.render(
+                                scene, surfaceWidth / 2f, surfaceHeight / 2f
+                            )
+                        ) NativeSpriteBridge.nativeClear()
+                    } else if (frameCount > 0) {
+                        NativeSpriteBridge.nativeDecodeAndRender(
+                            selectedFrame, surfaceWidth / 2f, surfaceHeight / 2f
+                        )
+                    } else NativeSpriteBridge.nativeClear()
                 }
             })
             renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
@@ -315,6 +341,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     private fun openLibrary(library: WilLibrary) {
         stopAnimationLoop()
+        renderHumActor = false
+        humActorLibraryReady = false
         val oldCache = groupCache
         groupCache = null
         glView.queueEvent {
@@ -330,7 +358,20 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             val ok = NativeSpriteBridge.nativeOpen(library.wil.absolutePath, library.wix.absolutePath)
             val count = if (ok) NativeSpriteBridge.nativeImageCount() else 0
             val error = if (ok) "" else NativeSpriteBridge.nativeLastError()
+            val isHumLibrary = library.name.equals("Hum", ignoreCase = true)
+            val actorReady = if (ok && isHumLibrary) {
+                val path = library.wil.absolutePath
+                when (humActorLibraryPath) {
+                    path -> true
+                    null -> NativeSpriteBridge.nativeOpenLibrary(
+                        1, library.wil.absolutePath, library.wix.absolutePath
+                    ).also { opened -> if (opened) humActorLibraryPath = path }
+                    else -> false
+                }
+            } else false
             runOnUiThread {
+                humActorLibraryReady = actorReady
+                renderHumActor = isHumLibrary && actorReady
                 frameCount = count
                 selectedFrame = 0
                 val configuredGroups = if (library.name.equals("Hum", ignoreCase = true)) {
@@ -399,7 +440,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 status.text = when {
                     !ok -> "加载失败：$error"
                     groupDefs.isEmpty() -> "${library.name}: $count 帧（未配置动作组，索引调试模式）"
-                    else -> "${library.name}: $count 帧，已载入 ${groupDefs.size} 个已配置动作组"
+                    else -> "${library.name}: $count 帧，已载入 ${groupDefs.size} 个已配置动作组" +
+                        if (isHumLibrary && !actorReady) "；角色组合渲染未启用（角色图库未成功打开或路径冲突）" else ""
                 }
                 if (!ok) Toast.makeText(this, error, Toast.LENGTH_LONG).show()
             }
