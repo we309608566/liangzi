@@ -147,3 +147,24 @@ func TestMultiTrackSetSpeedChangesOnlySelectedTrack(t *testing.T) {
 		t.Fatal("zero speed must be rejected")
 	}
 }
+
+func TestMultiTrackAdvanceOverflowDoesNotPartiallyAdvanceEarlierTracks(t *testing.T) {
+	clip := makeTrackClip(t, 2, time.Second)
+	player, err := NewMultiTrackPlayer([]TrackSpec{
+		{Clip: clip, Mode: Once, Speed: 1},
+		{Clip: clip, Mode: Once, Speed: 2},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := player.Advance(time.Duration(1<<63 - 1)); err == nil {
+		t.Fatal("expected scaled delta overflow")
+	}
+	if player.players[0].Finished() || player.players[0].FrameIndex() != 0 {
+		t.Fatal("first track was mutated even though a later track overflowed")
+	}
+	if player.players[1].Finished() || player.players[1].FrameIndex() != 0 {
+		t.Fatal("overflowing track should remain unchanged")
+	}
+}
