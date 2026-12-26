@@ -3,6 +3,7 @@
 #include <cstring>
 #include <fstream>
 #include <limits>
+#include <utility>
 
 namespace ybmir2 {
 namespace {
@@ -134,7 +135,7 @@ bool WilParser::decodeFrame(uint32_t index, DecodedSprite& out) const {
     if (!getFrameInfo(index, meta)) return false;
     const uint64_t stride = ((uint64_t(meta.width) * bytesPerPixel_ * 8u + 31u) / 32u) * 4u;
     const uint64_t payloadSize = stride * uint64_t(meta.height);
-    if (payloadSize > 256ull * 1024ull * 1024ull) return false;
+    if (payloadSize > 16ull * 1024ull * 1024ull) return false;
     std::ifstream wil(wilPath_, std::ios::binary);
     if (!wil) return false;
     std::vector<uint8_t> indexed(static_cast<size_t>(payloadSize));
@@ -143,7 +144,7 @@ bool WilParser::decodeFrame(uint32_t index, DecodedSprite& out) const {
     out = {};
     out.width = meta.width; out.height = meta.height; out.hotX = meta.hotX; out.hotY = meta.hotY;
     const uint64_t pixels = uint64_t(meta.width) * uint64_t(meta.height);
-    if (pixels > 64ull * 1024ull * 1024ull) return false;
+    if (pixels > 4ull * 1024ull * 1024ull) return false;
     out.rgba.resize(static_cast<size_t>(pixels * 4u));
     for (int y = 0; y < meta.height; ++y) {
         for (int x = 0; x < meta.width; ++x) {
