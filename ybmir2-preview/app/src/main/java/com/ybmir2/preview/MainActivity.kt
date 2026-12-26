@@ -22,6 +22,7 @@ import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.AnimGroupDef
 import com.ybmir2.preview.logic.AnimPlayer
 import com.ybmir2.preview.logic.AssetFileManager
+import com.ybmir2.preview.logic.GroupWindowCache
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
@@ -43,6 +44,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private var libraries: List<WilLibrary> = emptyList()
     private var groupDefs: List<AnimGroupDef> = emptyList()
     private var activeGroup: AnimGroupDef? = null
+    @Volatile private var groupCache: GroupWindowCache? = null
     @Volatile private var frameCount = 0
     @Volatile private var selectedFrame = 0
     @Volatile private var surfaceWidth = 1
@@ -111,6 +113,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             setRenderer(object : GLSurfaceView.Renderer {
                 override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
                     NativeSpriteBridge.nativeSurfaceCreated()
+                    groupCache?.invalidate()
                 }
                 override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
                     surfaceWidth = width.coerceAtLeast(1); surfaceHeight = height.coerceAtLeast(1)
@@ -226,6 +229,12 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     private fun openLibrary(library: WilLibrary) {
         stopAnimationLoop()
+        val oldCache = groupCache
+        groupCache = null
+        glView.queueEvent {
+            oldCache?.clear()
+            NativeSpriteBridge.nativeResetTextures()
+        }
         activeGroup = null
         player.pause()
         playButton.isEnabled = false
@@ -240,6 +249,15 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 groupDefs = if (ok) OriginalAnimConfig.groupsForLibrary(library.name + ".wil")
                     .filter { it.startIndex >= 0 && it.frameCount > 0 && it.startIndex.toLong() + it.frameCount <= count.toLong() }
                 else emptyList()
+                val groupSnapshot = groupDefs
+                groupCache = GroupWindowCache(
+                    preload = { index ->
+                        groupSnapshot.getOrNull(index)?.let { NativeSpriteBridge.nativePreloadFrames(it.indices.toIntArray()) } ?: false
+                    },
+                    release = { index ->
+                        groupSnapshot.getOrNull(index)?.let { NativeSpriteBridge.nativeReleaseFrames(it.indices.toIntArray()) }
+                    }
+                ).also { it.setGroupCount(groupSnapshot.size) }
                 groupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
                     groupDefs.map { it.name })
                 groupSpinner.isEnabled = groupDefs.isNotEmpty()
@@ -261,6 +279,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     private fun selectGroup(group: AnimGroupDef) {
         activeGroup = group
+        val groupIndex = groupDefs.indexOf(group)
+        if (groupIndex >= 0) glView.queueEvent { groupCache?.moveTo(groupIndex) }
         player.select(group.toPlayerGroup(), true)
         loopCheck.isChecked = group.loop
         frameBar.max = (group.frameCount - 1).coerceAtLeast(0)
