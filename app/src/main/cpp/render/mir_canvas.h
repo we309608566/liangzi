@@ -10,6 +10,7 @@ struct SpriteDrawCommand {
     uint32_t libraryId = 0;
     float offsetX = 0.0f;
     float offsetY = 0.0f;
+    float sortY = 0.0f;
     DecodedSprite sprite;
     bool useCachedTexture = false;
 };

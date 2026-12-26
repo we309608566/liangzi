@@ -136,6 +136,7 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderScene(
             command.frameIndex = static_cast<uint32_t>(indices[i]);
             command.offsetX = offsets[i * 2];
             command.offsetY = offsets[i * 2 + 1];
+            command.sortY = command.offsetY;
             command.useCachedTexture = canvas.hasCachedFrame(command.frameIndex);
             if (!command.useCachedTexture &&
                 !parser.decodeFrame(command.frameIndex, command.sprite)) {
@@ -280,6 +281,8 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderLibraryScene(JNIEnv* 
             command.frameIndex = static_cast<uint32_t>(frames[i]);
             command.offsetX = offsets[i * 2];
             command.offsetY = offsets[i * 2 + 1];
+            // All parts in this call belong to one Hum actor: preserve WORDER insertion order.
+            command.sortY = anchorY;
             command.useCachedTexture = canvas.hasCachedLibraryFrame(command.libraryId, command.frameIndex);
             if (!command.useCachedTexture && !selected->decodeFrame(command.frameIndex, command.sprite)) { ok = false; continue; }
             commands.emplace_back(std::move(command));

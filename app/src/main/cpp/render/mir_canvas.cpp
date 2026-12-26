@@ -45,7 +45,7 @@ void MirCanvas::renderScene(const std::vector<SpriteDrawCommand>& commands, floa
     std::vector<size_t> order(commands.size());
     std::iota(order.begin(), order.end(), size_t{0});
     std::stable_sort(order.begin(), order.end(), [&commands](size_t a, size_t b) {
-        return commands[a].offsetY < commands[b].offsetY;
+        return commands[a].sortY < commands[b].sortY;
     });
     for (const size_t index : order) {
         const auto& command = commands[index];
