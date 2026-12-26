@@ -5,7 +5,8 @@ import com.dongyimanhuang.engine.wil.WilFrameInfo
 /**
  * Builds one preview group for each contiguous run of valid native WIL records.
  *
- * A run boundary is established only by invalid metadata or a missing index.
+ * A frame is valid when width and height are positive; offset is diagnostic data only.
+ * A run boundary is established only by invalid dimensions or a missing index.
  * This deliberately does not claim that a metadata run is a semantic monster
  * action (idle/walk/attack/death); those action boundaries and loop flags must
  * come from verified configuration data.
