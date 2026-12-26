@@ -63,46 +63,77 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(24, 24, 24))
         }
+        val portrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
         val rowOne = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = if (portrait) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(10, 4, 10, 4)
         }
         librarySpinner = Spinner(this)
-        rowOne.addView(librarySpinner, LinearLayout.LayoutParams(0, 48, 2f))
         status = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 12f; text = "等待扫描 /storage/emulated/0/mir2"
+            maxLines = 1
         }
-        rowOne.addView(status, LinearLayout.LayoutParams(0, 48, 3f))
-        root.addView(rowOne, LinearLayout.LayoutParams(-1, 54))
+        if (portrait) {
+            rowOne.addView(librarySpinner, LinearLayout.LayoutParams(-1, 42))
+            rowOne.addView(status, LinearLayout.LayoutParams(-1, 32))
+            root.addView(rowOne, LinearLayout.LayoutParams(-1, 82))
+        } else {
+            rowOne.addView(librarySpinner, LinearLayout.LayoutParams(0, 48, 2f))
+            rowOne.addView(status, LinearLayout.LayoutParams(0, 48, 3f))
+            root.addView(rowOne, LinearLayout.LayoutParams(-1, 54))
+        }
 
-        val rowTwo = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(10, 2, 10, 2)
-        }
         groupSpinner = Spinner(this)
-        rowTwo.addView(groupSpinner, LinearLayout.LayoutParams(0, 46, 3f))
         speedSpinner = Spinner(this)
         speedSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("0.25x", "0.5x", "1x", "2x", "4x"))
         speedSpinner.setSelection(2)
-        rowTwo.addView(speedSpinner, LinearLayout.LayoutParams(0, 46, 1f))
         loopCheck = CheckBox(this).apply {
             text = "循环"; setTextColor(Color.WHITE); isChecked = false
         }
-        rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, 46))
         autoNextCheck = CheckBox(this).apply {
-            text = "自动下一组"; setTextColor(Color.WHITE); isChecked = false
+            text = if (portrait) "自动" else "自动下一组"
+            setTextColor(Color.WHITE); isChecked = false
         }
-        rowTwo.addView(autoNextCheck, LinearLayout.LayoutParams(-2, 46))
         val previous = Button(this).apply { text = "◀" }
         val next = Button(this).apply { text = "▶" }
         playButton = Button(this).apply { text = "暂停"; isEnabled = false }
-        rowTwo.addView(previous, LinearLayout.LayoutParams(48, 46))
-        rowTwo.addView(playButton, LinearLayout.LayoutParams(-2, 46))
-        rowTwo.addView(next, LinearLayout.LayoutParams(48, 46))
-        root.addView(rowTwo, LinearLayout.LayoutParams(-1, 50))
+        if (portrait) {
+            val groupRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(10, 0, 10, 0)
+                addView(groupSpinner, LinearLayout.LayoutParams(-1, 44))
+            }
+            root.addView(groupRow, LinearLayout.LayoutParams(-1, 46))
+            val controlRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(4, 0, 4, 0)
+                addView(speedSpinner, LinearLayout.LayoutParams(0, 44, 1.1f))
+                addView(loopCheck, LinearLayout.LayoutParams(-2, 44))
+                addView(autoNextCheck, LinearLayout.LayoutParams(-2, 44))
+                addView(previous, LinearLayout.LayoutParams(40, 44))
+                addView(playButton, LinearLayout.LayoutParams(0, 44, 1f))
+                addView(next, LinearLayout.LayoutParams(40, 44))
+            }
+            root.addView(controlRow, LinearLayout.LayoutParams(-1, 48))
+        } else {
+            val rowTwo = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(10, 2, 10, 2)
+            }
+            rowTwo.addView(groupSpinner, LinearLayout.LayoutParams(0, 46, 3f))
+            rowTwo.addView(speedSpinner, LinearLayout.LayoutParams(0, 46, 1f))
+            rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, 46))
+            rowTwo.addView(autoNextCheck, LinearLayout.LayoutParams(-2, 46))
+            rowTwo.addView(previous, LinearLayout.LayoutParams(48, 46))
+            rowTwo.addView(playButton, LinearLayout.LayoutParams(-2, 46))
+            rowTwo.addView(next, LinearLayout.LayoutParams(48, 46))
+            root.addView(rowTwo, LinearLayout.LayoutParams(-1, 50))
+        }
 
         frameBar = SeekBar(this).apply { max = 0; isEnabled = false }
         root.addView(frameBar, LinearLayout.LayoutParams(-1, 42))
