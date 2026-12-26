@@ -242,9 +242,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         init { System.loadLibrary("mir2engine") }
         @JvmStatic private external fun nativeGetWilImageCount(root: String, library: String): Int
         @JvmStatic private external fun nativeGetWilIndexInfo(root: String, library: String): IntArray?
+        @JvmStatic private external fun nativeGetWilRawIndexInfo(root: String, library: String): IntArray?
         @JvmStatic private external fun nativeDecodeWilImage(root: String, library: String, index: Int): IntArray?
         fun getWilImageCountNative(root: String, library: String) = nativeGetWilImageCount(root, library)
         fun getWilIndexInfoNative(root: String, library: String) = nativeGetWilIndexInfo(root, library)
+        fun getWilRawIndexInfoNative(root: String, library: String) = nativeGetWilRawIndexInfo(root, library)
         fun decodeWilImageNative(root: String, library: String, index: Int) = nativeDecodeWilImage(root, library, index)
     }
 }
