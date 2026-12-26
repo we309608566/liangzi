@@ -28,7 +28,8 @@ existing `android-engine/` project.
 - Explicit `WILI` signature detection and rejection with a diagnostic. The observed
   WILI variant is not silently interpreted as #ILIB.
 - GLES2 sprite renderer and `MirCanvas` entry point; the current implementation draws
-  one decoded sprite at its hot anchor and bounds the temporary texture cache.
+  one decoded sprite using Delphi positive `px/py` offsets. Five-group frames are pinned
+  until explicit release; raw-index textures are evictable, and partial group preloads roll back.
 - JNI bridge, Kotlin WIL/WIX pair scanner, GBK INI reader, Android landscape shell,
   two-level library/action-group selection for the explicitly configured libraries,
   frame stepping, speed selection, loop and auto-next controls. Unknown libraries
