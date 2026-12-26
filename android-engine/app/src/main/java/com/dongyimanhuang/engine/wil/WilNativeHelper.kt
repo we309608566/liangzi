@@ -27,6 +27,10 @@ object WilNativeHelper {
     private val cache = object : LinkedHashMap<String, Bitmap>(12, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 12
     }
+    fun imageCount(libFileName:String):Int = count(libFileName.substringBeforeLast('.'))
+    fun setKnownFrameCounts(values:Map<String,Int>) { values.forEach { (k,v) -> counts[k.lowercase()] = v } }
+    fun decodeFrameAsync(libFileName:String,index:Int,callback:(Bitmap?)->Unit) =
+        decodeAsync(libFileName.substringBeforeLast('.'),index,callback)
     fun count(lib:String):Int = counts.getOrPut(lib.lowercase()) {
         runCatching { MainActivity.getWilImageCountNative(DATA,lib) }
             .onFailure { Log.e(TAG,"count failed: $lib",it) }.getOrDefault(0)
