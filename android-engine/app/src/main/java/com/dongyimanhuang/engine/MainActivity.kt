@@ -174,11 +174,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 DumpDiagnostics.rawFrameSegments(lib, rawRows, rawRows.size)
             }
 
-            // Raw-frame mode: one preview item per valid index. Monster frame blocks
-            // and skill offsets are deliberately not inferred from contiguous runs.
+            // One preview cell represents one contiguous run of valid native WIL
+            // records. Keep invalid rows in the input so they split adjacent runs.
+            // These are scan-derived preview segments, not semantic attack/idle
+            // definitions; loop/action meaning remains configuration data.
             val groups = mutableListOf<AnimGroup>()
             val rawPreviewPrefixes = listOf("mon", "mob", "m0", "creature", "object",
-                "prguse", "magic", "skills", "skill", "spell")
+                "prguse", "magic", "skills", "skill", "spell", "effect", "eff")
             val rawPreviewLibraries = paired
                 .map { it.stem }
                 .distinctBy { it.lowercase() }
@@ -186,11 +188,17 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
             rawPreviewLibraries.forEach { lib ->
                 if (libraryCount(lib) <= 0) return@forEach
-                val validIndices = WilNativeHelper.loadIndexInfo(lib).keys.sorted()
-                Log.i(TAG, "raw frame preview library=$lib validFrames=${validIndices.size}")
-                validIndices.forEach { index ->
-                    groups += AnimGroup(lib, "$lib #$index", index, 1, false)
+                val rawRows = WilNativeHelper.loadRawIndexInfo(lib)
+                val libraryGroups = ContiguousAnimGroupBuilder.build(lib, rawRows)
+                Log.i(TAG, "segment preview library=$lib rawRows=${rawRows.size} groups=${libraryGroups.size}")
+                libraryGroups.forEachIndexed { index, group ->
+                    Log.i(TAG, "AnimBuild[$index] ${group.groupTitle} start=${group.startFrameIndex} count=${group.frameCount} loop=${group.isLoop}")
                 }
+                groups += libraryGroups
+            }
+            Log.i(TAG, "===== AnimBuild total groups=${groups.size} =====")
+            groups.forEachIndexed { index, group ->
+                Log.i(TAG, "AnimBuild[$index] lib=${group.libFileName} title=${group.groupTitle} start=${group.startFrameIndex} count=${group.frameCount} loop=${group.isLoop}")
             }
 
             val humCount = libraryCount("Hum")
