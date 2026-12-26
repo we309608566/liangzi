@@ -33,7 +33,9 @@ go run .
 The preview scans the selected resource directory for every paired `.wil` and `.wix` file. It reports incomplete or invalid pairs and continues scanning other libraries. The Android resource directory takes precedence when present.
 
 ## Android resources
-The Android application searches these resource roots in order: `/storage/emulated/0/mir/Data/`, `/storage/emulated/0/mir2/data/`, `/storage/emulated/0/Mir/Data/`, `/storage/emulated/0/Mir2/Data/`, `/storage/emulated/0/Mir2/data/`, `/storage/emulated/0/mir2/Data/`, `/storage/emulated/0/Mir2/`, and `/sdcard/mir/Data/`. The sibling map and audio folders are not read. On Android 11 and later, the launcher requests the system “All files access” permission before scanning. The Android activity does not force landscape orientation and follows the device orientation. Tap the on-screen `SCAN` control (top-left) or press `R` to rescan after granting permission or copying resources into place. The status area shows the selected root and scan diagnostics. WIL libraries are cataloged from their header, palette, and WIX index; frame pixel data is read from the WIL file on demand to avoid retaining every complete library in memory.
+
+On Android, tap **选择 WIL/WIX** and use the system document picker to select matching `.wil` and `.wix` files (multi-select is supported). The app copies selected files into its app-specific external files directory at `Android/data/com.wiltester/files/wiltester-resources/`; no broad “All files access” permission is requested. After copying, the app triggers a library rescan. Select matching pairs together; duplicate display names are rejected to avoid overwriting unrelated libraries. The Go scanner validates each pair and reports incomplete or invalid pairs. The sibling map and audio folders are not read. WIL frame pixel data is read on demand rather than retaining every complete library in memory. The Android activity follows device orientation.
+
 
 ## Original composite preview
 
@@ -69,6 +71,7 @@ It can be sideloaded after enabling installation from the source app. It is not
 a Play Store-signed release. The `Android APK` GitHub Actions workflow builds
 the same artifact and retains it as a workflow artifact for 14 days.
 
-On Android 11 and later, the app asks the user to grant “All files access”
-so it can scan `/storage/emulated/0/mir/Data/`. Put matching `.wil` and
-`.wix` files in that directory. `Map` and `Wav` are not read.
+On Android, use the in-app **选择 WIL/WIX** button to select matching files
+through the system document picker. The app imports them into its app-specific
+external files cache and rescans automatically. No broad storage permission is
+required. `Map` and `Wav` are not read.
