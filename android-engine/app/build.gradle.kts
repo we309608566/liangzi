@@ -12,8 +12,8 @@ android {
         applicationId = "com.dongyimanhuang.engine"
         minSdk = 24
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.3.0"
+        versionCode = 15
+        versionName = "0.4.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") } }
     }
@@ -30,7 +30,6 @@ android {
     buildTypes {
         getByName("release") {
             // Test-distribution signing: installable without a user-supplied keystore.
-            // A production signing key can replace this before a store release.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
