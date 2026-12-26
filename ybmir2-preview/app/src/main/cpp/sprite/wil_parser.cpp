@@ -60,8 +60,6 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     }
 
     const uint32_t count = u32(wh + 44);
-    const uint32_t colorCount = u32(wh + 48);
-    const uint32_t paletteSize = u32(wh + 52);
     const uint32_t versionFlag = u32(wh + 56);
     if (count == 0 || count > 1000000u) {
         error_ = "Invalid WIL image count"; return false;
@@ -74,12 +72,8 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     const uint32_t wixHeaderSize = legacy ? 48u : 52u;
     recordSize_ = legacy ? 8u : 12u;
 
-    // The authoritative Delphi loader reads a 256-entry TRgbQuad palette and
-    // decodes every sprite as 8-bit indexed pixels with DWORD-aligned rows.
-    if (colorCount > 256u || (paletteSize != 0u && paletteSize != 256u && paletteSize != 1024u)) {
-        error_ = "Unsupported palette declaration; expected the Delphi 256-color palette";
-        return false;
-    }
+    // Delphi LoadPalette always reads 256 TRgbQuad entries; LoadDxImage uses
+    // WidthBytes(width), so pixel rows are 8-bit indexed and DWORD aligned.
     bytesPerPixel_ = 1u;
     constexpr uint64_t paletteBytes = 256u * 4u;
     const uint64_t pixelDataStart = uint64_t(wilHeaderSize_) + paletteBytes;
