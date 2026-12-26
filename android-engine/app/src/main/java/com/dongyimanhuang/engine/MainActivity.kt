@@ -26,6 +26,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private var lastFrameNanos = 0L
     private var frameLoop = false
     private var initialized = false
+    private var initializing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,7 +67,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     override fun onPause() { stopLoop(); super.onPause() }
 
     private fun initializeHum() {
-        if(initialized) return
+        if(initialized || initializing) return
+        initializing = true
         Thread({
             val scanner=WilLibraryScanner(WilNativeHelper.rootPath)
             val paired=scanner.scan()
@@ -77,6 +79,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             val info=if(count>0) WilNativeHelper.loadIndexInfo("Hum") else emptyMap()
             runOnUiThread {
                 if(isFinishing || isDestroyed) return@runOnUiThread
+                initializing = false
                 Log.i("Mir2Diagnostics","paired libs="+paired.joinToString { it.stem }+" humPresent="+(hum!=null))
                 Log.i("Mir2Diagnostics","Hum frames=$count indexInfoRows=${info.size}")
                 when {
