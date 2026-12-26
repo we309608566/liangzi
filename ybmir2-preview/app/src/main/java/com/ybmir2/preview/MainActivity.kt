@@ -8,31 +8,45 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.view.Choreographer
 import android.view.Gravity
 import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import com.ybmir2.preview.jni.NativeSpriteBridge
+import com.ybmir2.preview.logic.AnimGroupDef
+import com.ybmir2.preview.logic.AnimPlayer
 import com.ybmir2.preview.logic.AssetFileManager
+import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
-class MainActivity : Activity() {
+class MainActivity : Activity(), Choreographer.FrameCallback {
     private val worker = Executors.newSingleThreadExecutor()
+    private val player = AnimPlayer()
     private lateinit var glView: GLSurfaceView
     private lateinit var librarySpinner: Spinner
+    private lateinit var groupSpinner: Spinner
+    private lateinit var speedSpinner: Spinner
     private lateinit var frameBar: SeekBar
     private lateinit var status: TextView
+    private lateinit var playButton: Button
+    private lateinit var loopCheck: CheckBox
     private var libraries: List<WilLibrary> = emptyList()
+    private var groupDefs: List<AnimGroupDef> = emptyList()
+    private var activeGroup: AnimGroupDef? = null
     @Volatile private var frameCount = 0
     @Volatile private var selectedFrame = 0
     @Volatile private var surfaceWidth = 1
     @Volatile private var surfaceHeight = 1
+    private var frameLoopActive = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,20 +60,46 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(24, 24, 24))
         }
-        val controls = LinearLayout(this).apply {
+        val rowOne = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(12, 6, 12, 6)
+            setPadding(10, 4, 10, 4)
         }
         librarySpinner = Spinner(this)
-        controls.addView(librarySpinner, LinearLayout.LayoutParams(0, 48, 2f))
-        frameBar = SeekBar(this).apply { max = 0; isEnabled = false }
-        controls.addView(frameBar, LinearLayout.LayoutParams(0, 48, 3f))
+        rowOne.addView(librarySpinner, LinearLayout.LayoutParams(0, 48, 2f))
         status = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 12f; text = "等待扫描 /storage/emulated/0/mir2"
         }
-        controls.addView(status, LinearLayout.LayoutParams(0, 48, 2f))
-        root.addView(controls, LinearLayout.LayoutParams(-1, 56))
+        rowOne.addView(status, LinearLayout.LayoutParams(0, 48, 3f))
+        root.addView(rowOne, LinearLayout.LayoutParams(-1, 54))
+
+        val rowTwo = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(10, 2, 10, 2)
+        }
+        groupSpinner = Spinner(this)
+        rowTwo.addView(groupSpinner, LinearLayout.LayoutParams(0, 46, 3f))
+        speedSpinner = Spinner(this)
+        speedSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("0.25x", "0.5x", "1x", "2x", "4x"))
+        speedSpinner.setSelection(2)
+        rowTwo.addView(speedSpinner, LinearLayout.LayoutParams(0, 46, 1f))
+        loopCheck = CheckBox(this).apply {
+            text = "循环"; setTextColor(Color.WHITE); isChecked = false
+        }
+        rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, 46))
+        val previous = Button(this).apply { text = "◀" }
+        val next = Button(this).apply { text = "▶" }
+        playButton = Button(this).apply { text = "暂停"; isEnabled = false }
+        rowTwo.addView(previous, LinearLayout.LayoutParams(48, 46))
+        rowTwo.addView(playButton, LinearLayout.LayoutParams(-2, 46))
+        rowTwo.addView(next, LinearLayout.LayoutParams(48, 46))
+        root.addView(rowTwo, LinearLayout.LayoutParams(-1, 50))
+
+        frameBar = SeekBar(this).apply { max = 0; isEnabled = false }
+        root.addView(frameBar, LinearLayout.LayoutParams(-1, 42))
+
         glView = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
             preserveEGLContextOnPause = true
@@ -88,11 +128,43 @@ class MainActivity : Activity() {
                 if (position in libraries.indices) openLibrary(libraries[position])
             }
         }
+        groupSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (position in groupDefs.indices) selectGroup(groupDefs[position])
+            }
+        }
+        speedSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                player.speed = listOf(0.25f, 0.5f, 1f, 2f, 4f).getOrElse(position) { 1f }
+            }
+        }
+        loopCheck.setOnCheckedChangeListener { _, checked -> player.loop = checked }
+        previous.setOnClickListener { stepFrame(-1) }
+        next.setOnClickListener { stepFrame(1) }
+        playButton.setOnClickListener {
+            if (player.isPlaying) {
+                player.pause()
+                playButton.text = "播放"
+                stopAnimationLoop()
+            } else {
+                player.play()
+                playButton.text = "暂停"
+                startAnimationLoop()
+            }
+        }
         frameBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                selectedFrame = progress
-                status.text = "索引帧 ${selectedFrame} / ${frameCount.coerceAtLeast(1)}"
+                if (!fromUser) return
+                val group = activeGroup
+                if (group == null) selectedFrame = progress
+                else {
+                    player.seekTo(progress)
+                    selectedFrame = player.sourceFrameIndex ?: group.startIndex
+                }
                 glView.requestRender()
+                updateStatus()
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
@@ -123,9 +195,11 @@ class MainActivity : Activity() {
         super.onResume()
         if (::glView.isInitialized) glView.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() && libraries.isEmpty()) scanLibraries()
+        if (activeGroup != null && player.isPlaying) startAnimationLoop()
     }
 
     override fun onPause() {
+        stopAnimationLoop()
         if (::glView.isInitialized) glView.onPause()
         super.onPause()
     }
@@ -144,6 +218,10 @@ class MainActivity : Activity() {
     }
 
     private fun openLibrary(library: WilLibrary) {
+        stopAnimationLoop()
+        activeGroup = null
+        player.pause()
+        playButton.isEnabled = false
         status.text = "正在验证 ${library.name}…"
         worker.execute {
             val ok = NativeSpriteBridge.nativeOpen(library.wil.absolutePath, library.wix.absolutePath)
@@ -152,18 +230,89 @@ class MainActivity : Activity() {
             runOnUiThread {
                 frameCount = count
                 selectedFrame = 0
+                groupDefs = if (ok) OriginalAnimConfig.groupsForLibrary(library.name + ".wil")
+                    .filter { it.startIndex >= 0 && it.frameCount > 0 && it.startIndex.toLong() + it.frameCount <= count.toLong() }
+                else emptyList()
+                groupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+                    groupDefs.map { it.name })
+                groupSpinner.isEnabled = groupDefs.isNotEmpty()
                 frameBar.max = (count - 1).coerceAtLeast(0)
                 frameBar.isEnabled = count > 0
                 frameBar.progress = 0
-                status.text = if (ok) "${library.name}: $count 帧（索引调试视图）" else "加载失败：$error"
+                playButton.isEnabled = groupDefs.isNotEmpty()
                 glView.queueEvent { NativeSpriteBridge.nativeResetTextures() }
                 glView.requestRender()
+                status.text = when {
+                    !ok -> "加载失败：$error"
+                    groupDefs.isEmpty() -> "${library.name}: $count 帧（未配置动作组，索引调试模式）"
+                    else -> "${library.name}: $count 帧，已载入 ${groupDefs.size} 个已配置动作组"
+                }
                 if (!ok) Toast.makeText(this, error, Toast.LENGTH_LONG).show()
             }
         }
     }
 
+    private fun selectGroup(group: AnimGroupDef) {
+        activeGroup = group
+        player.select(group.toPlayerGroup(), true)
+        loopCheck.isChecked = group.loop
+        frameBar.max = (group.frameCount - 1).coerceAtLeast(0)
+        frameBar.progress = 0
+        selectedFrame = group.startIndex
+        playButton.isEnabled = true
+        playButton.text = "暂停"
+        glView.requestRender()
+        updateStatus()
+        startAnimationLoop()
+    }
+
+    private fun stepFrame(direction: Int) {
+        val group = activeGroup ?: return
+        if (direction < 0) player.stepBack() else player.stepForward()
+        selectedFrame = player.sourceFrameIndex ?: group.startIndex
+        frameBar.progress = player.framePosition
+        glView.requestRender()
+        updateStatus()
+    }
+
+    private fun updateStatus() {
+        val group = activeGroup
+        status.text = if (group == null) {
+            "索引帧 $selectedFrame / ${(frameCount - 1).coerceAtLeast(0)}"
+        } else {
+            "${group.name}  帧 ${player.framePosition + 1}/${group.frameCount}  索引 $selectedFrame"
+        }
+    }
+
+    private fun startAnimationLoop() {
+        if (frameLoopActive || activeGroup == null || !player.isPlaying) return
+        frameLoopActive = true
+        Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    private fun stopAnimationLoop() {
+        if (!frameLoopActive) return
+        frameLoopActive = false
+        Choreographer.getInstance().removeFrameCallback(this)
+    }
+
+    override fun doFrame(frameTimeNanos: Long) {
+        if (!frameLoopActive) return
+        val group = activeGroup ?: run { stopAnimationLoop(); return }
+        player.tick(frameTimeNanos)
+        selectedFrame = player.sourceFrameIndex ?: group.startIndex
+        frameBar.progress = player.framePosition
+        glView.requestRender()
+        updateStatus()
+        if (player.isPlaying) Choreographer.getInstance().postFrameCallback(this)
+        else {
+            frameLoopActive = false
+            playButton.text = "播放"
+        }
+    }
+
     override fun onDestroy() {
+        stopAnimationLoop()
         worker.shutdownNow()
         super.onDestroy()
     }
