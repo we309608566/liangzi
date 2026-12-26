@@ -51,6 +51,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var surfaceHeight = 1
     private var frameLoopActive = false
     private var pendingRestore: Bundle? = null
+    private var selectedGroupIndex = -1
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
@@ -193,7 +194,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         groupSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                if (position in groupDefs.indices) selectGroup(groupDefs[position])
+                if (position in groupDefs.indices && position == groupSpinner.selectedItemPosition && position != selectedGroupIndex) {
+                    selectGroup(groupDefs[position])
+                }
             }
         }
         speedSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -324,7 +327,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     val restoreGroup = restore.getInt("restore_group", -1)
                     if (restoreGroup in groupDefs.indices) {
                         groupSpinner.setSelection(restoreGroup)
-                        selectGroup(groupDefs[restoreGroup])
+                        if (selectedGroupIndex != restoreGroup) selectGroup(groupDefs[restoreGroup])
                         val restoreFrame = restore.getInt("restore_frame", 0)
                             .coerceIn(0, groupDefs[restoreGroup].frameCount - 1)
                         player.seekTo(restoreFrame)
@@ -362,6 +365,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun selectGroup(group: AnimGroupDef) {
         activeGroup = group
         val groupIndex = groupDefs.indexOf(group)
+        selectedGroupIndex = groupIndex
         if (groupIndex >= 0) glView.queueEvent { groupCache?.moveTo(groupIndex) }
         player.select(group.toPlayerGroup(), true)
         loopCheck.isChecked = group.loop
