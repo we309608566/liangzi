@@ -182,7 +182,7 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeOpenLibrary(JNIEnv* env, jc
     if (!w || !x) { if (w) env->ReleaseStringUTFChars(wil, w); if (x) env->ReleaseStringUTFChars(wix, x); return JNI_FALSE; }
     std::lock_guard<std::mutex> lock(parserMutex);
     auto candidate = std::make_unique<ybmir2::WilParser>();
-    const bool ok = candidate->open(w, x);
+    bool ok = candidate->open(w, x);
     if (ok && libraryParsers.find(static_cast<uint32_t>(libraryId)) == libraryParsers.end()) {
         libraryParsers[static_cast<uint32_t>(libraryId)] = std::move(candidate);
     } else if (ok) {
