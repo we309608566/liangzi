@@ -1,5 +1,6 @@
 #include <jni.h>
 #include "MirEngineCore.h"
+#include "MirActor.h"
 #include <GLES2/gl2.h>
 #include <android/log.h>
 #include <algorithm>
@@ -72,6 +73,8 @@ uint64_t mapTextureHits=0,mapTextureMisses=0,mapTextureEvictions=0;
 std::chrono::steady_clock::time_point sceneClock{};
 std::atomic<bool> humanDecodeStarted{false},humanDecodeReady{false};
 size_t humanUploadCursor=0;
+mir2::TActor humanActor("Hum");
+std::chrono::steady_clock::time_point actorAnimationClock{};
 int direction=4, standFrame=0, walkFrame=0;
 bool moveRequested=false, walking=false, runMode=false;
 int requestedDirection=4, stepDx=0, stepDy=1, stepTiles=1;
@@ -500,6 +503,28 @@ bool decodeHuman(const std::string&path){
   statusText="Actor actions incomplete: stand "+std::to_string(standCount)+"/32 walk "+std::to_string(walkCount)+"/48 run "+std::to_string(runCount)+"/48";
   LOGI("%s",statusText.c_str());
  }else statusText="Decoded official 8-way stand, walk and run action groups";
+
+ // Configure the shared actor animation player from the validated Hum action
+ // address ranges. Each direction is addressed by the original 8-frame stride.
+ auto stand=std::make_shared<mir2::TAnimationDef>();
+ stand->name="Stand";stand->directionFrameOffset=8;stand->loop=true;
+ stand->frameDelayMs=200;stand->spriteIndices={0,1,2,3};
+ stand->frameDelaysMs={200,200,200,200};
+ auto walk=std::make_shared<mir2::TAnimationDef>();
+ walk->name="Walk";walk->directionFrameOffset=8;walk->loop=true;
+ walk->frameDelayMs=90;walk->spriteIndices={64,65,66,67,68,69};
+ walk->frameDelaysMs={90,90,90,90,90,90};
+ auto run=std::make_shared<mir2::TAnimationDef>();
+ run->name="Run";run->directionFrameOffset=8;run->loop=true;
+ run->frameDelayMs=120;run->spriteIndices={128,129,130,131,132,133};
+ run->frameDelaysMs={120,120,120,120,120,120};
+ humanActor.setSpriteLibrary("Hum");
+ humanActor.addAnimation(stand);humanActor.addAnimation(walk);humanActor.addAnimation(run);
+ humanActor.setIdleAnimation("Stand");
+ humanActor.setDirection(static_cast<uint8_t>(direction));
+ humanActor.playAnimation("Stand");
+ actorAnimationClock=std::chrono::steady_clock::now();
+
  LOGI("%s: %s",statusText.c_str(),path.c_str());return true;
 }
 void uploadHumanTextureBatch(){
@@ -545,10 +570,20 @@ void beginStep(std::chrono::steady_clock::time_point now){
  stepDx=dx[direction];stepDy=dy[direction];stepTiles=activeMoveTiles;
  // Official TPlayScene.CanRun checks both the intermediate and destination tiles.
  const int nextX=int(worldTileX)+stepDx,nextY=int(worldTileY)+stepDy;
- if(!canMoveTo(nextX,nextY)||(activeRun&&!canMoveTo(nextX+stepDx,nextY+stepDy))){walking=false;walkProgress=0.0;return;}
+ if(!canMoveTo(nextX,nextY)||(activeRun&&!canMoveTo(nextX+stepDx,nextY+stepDy))){
+  walking=false;walkProgress=0.0;humanActor.playAnimation("Stand",false);return;
+ }
  walkFrame=0;walkProgress=0.0;walking=true;walkClock=now;
+ humanActor.setDirection(static_cast<uint8_t>(direction));
+ humanActor.playAnimation(activeRun?"Run":"Walk",false);
 }
 void updateActor(std::chrono::steady_clock::time_point now){
+ if(actorAnimationClock.time_since_epoch().count()==0)actorAnimationClock=now;
+ const auto animationDelta=std::chrono::duration_cast<std::chrono::milliseconds>(
+     now-actorAnimationClock).count();
+ if(animationDelta>0)humanActor.update(static_cast<uint32_t>(
+     std::min<int64_t>(animationDelta,60000)));
+ actorAnimationClock=now;
  if(moveRequested&&!walking)beginStep(now);
  // Carry the exact step boundary forward instead of restarting the clock at the
  // render timestamp. This removes the small pause that accumulated between tiles.
@@ -567,10 +602,13 @@ void updateActor(std::chrono::steady_clock::time_point now){
   completed++;
   if(moveRequested)beginStep(walkClock);
  }
- if(!walking && now-standClock>=std::chrono::milliseconds(200)){
-  const auto ticks=std::chrono::duration_cast<std::chrono::milliseconds>(now-standClock).count()/200;
-  standFrame=(standFrame+int(ticks))%4;
-  standClock+=std::chrono::milliseconds(ticks*200);
+ if(!walking){
+  if(!moveRequested)humanActor.playAnimation("Stand",false);
+  if(now-standClock>=std::chrono::milliseconds(200)){
+   const auto ticks=std::chrono::duration_cast<std::chrono::milliseconds>(now-standClock).count()/200;
+   standFrame=(standFrame+int(ticks))%4;
+   standClock+=std::chrono::milliseconds(ticks*200);
+  }
  }
 }
 void drawRectPx(float l,float t,float r,float b,float cr,float cg,float cb,float a){
@@ -591,7 +629,10 @@ void drawSceneGrid(){
 }
 void drawActor(){
  if(textures.empty())return;
- const uint32_t frameIndex=walking?(movementActionStart()+uint32_t(direction)*8u+uint32_t(walkFrame)):(uint32_t(direction)*8u+uint32_t(standFrame));
+ const uint32_t frameIndex=humanActor.animationPlayer().definition()
+     ? humanActor.currentSprite()
+     : (walking?(movementActionStart()+uint32_t(direction)*8u+uint32_t(walkFrame))
+               :(uint32_t(direction)*8u+uint32_t(standFrame)));
  auto it=frameSlot.find(frameIndex);if(it==frameSlot.end())return;
  size_t slot=it->second;if(slot>=textures.size()||textures[slot]==0)return;
  const Frame&f=frames[slot];const float s=worldToScreenScale();
