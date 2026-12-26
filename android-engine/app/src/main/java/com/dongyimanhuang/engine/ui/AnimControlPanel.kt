@@ -26,7 +26,7 @@ class AnimControlPanel(
 
     init {
         prev.setOnClickListener { if (batches.goPrevPage()) onRefresh() }
-        next.setOnClickListener { if (batches.goNextPage()) onRefresh() }
+        next.setOnClickListener { if (batches.goNextPageAuto()) onRefresh() }
         auto.setOnCheckedChangeListener { _, checked -> autoEnabled = checked; autoElapsed = 0L }
         speed.setSelection(1)
         speed.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
