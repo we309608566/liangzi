@@ -50,6 +50,73 @@ object DumpDiagnostics {
         if (libraries.isEmpty()) record("W", "No candidate monster/object library matched the configured prefixes")
     }
 
+    fun recordSkillCandidates(libraries: List<String>) {
+        record("I", "===== candidate skill/effect libraries: ${libraries.size} =====")
+        libraries.forEach { record("I", "SKILL_CANDIDATE library=$it") }
+        if (libraries.isEmpty()) record("W", "No candidate skill/effect library matched the configured prefixes")
+    }
+
+    /**
+     * Summarize the raw WIX index rows without using the strict renderer loader.
+     * A row is metadata-valid when the index offset exists and its native record
+     * header reports positive dimensions. Pixel payload validity is intentionally
+     * not inferred here; that remains a separate decode test.
+     */
+    fun rawFrameSegments(lib: String, rows: List<WilFrameInfo>, total: Int) {
+        val validRows = rows.filter { it.offset > 0 && it.width > 0 && it.height > 0 }
+        val invalid = total - validRows.size
+        record("I", "RAW_SEGMENTS library=$lib total=$total returned=${rows.size} metadataValid=${validRows.size} invalid=${invalid.coerceAtLeast(0)}")
+        if (validRows.isEmpty()) {
+            record("W", "RAW_SEGMENTS library=$lib no positive-offset frame records")
+            return
+        }
+        var first: WilFrameInfo? = null
+        var previous: WilFrameInfo? = null
+        var minWidth = Int.MAX_VALUE
+        var maxWidth = 0
+        var minHeight = Int.MAX_VALUE
+        var maxHeight = 0
+        var segments = 0
+
+        fun flush() {
+            val start = first ?: return
+            val end = previous ?: return
+            segments++
+            record("I", "RAW_SEGMENT library=$lib start=${start.index} end=${end.index} count=${end.index - start.index + 1} width=$minWidth..$maxWidth height=$minHeight..$maxHeight")
+        }
+
+        for (row in rows) {
+            val valid = row.offset > 0 && row.width > 0 && row.height > 0
+            if (!valid) {
+                if (previous != null) flush()
+                first = null
+                previous = null
+                minWidth = Int.MAX_VALUE
+                maxWidth = 0
+                minHeight = Int.MAX_VALUE
+                maxHeight = 0
+                continue
+            }
+            val prev = previous
+            if (prev == null || row.index != prev.index + 1) {
+                if (prev != null) flush()
+                first = row
+                minWidth = row.width
+                maxWidth = row.width
+                minHeight = row.height
+                maxHeight = row.height
+            } else {
+                minWidth = minOf(minWidth, row.width)
+                maxWidth = maxOf(maxWidth, row.width)
+                minHeight = minOf(minHeight, row.height)
+                maxHeight = maxOf(maxHeight, row.height)
+            }
+            previous = row
+        }
+        if (previous != null) flush()
+        record("I", "RAW_SEGMENTS_END library=$lib segments=$segments")
+    }
+
     fun rawFrameDimensions(lib: String, rows: List<WilFrameInfo>, total: Int) {
         val valid = rows.count { it.width > 0 && it.height > 0 }
         val invalid = rows.size - valid
