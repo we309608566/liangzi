@@ -45,6 +45,11 @@ void GLRenderer::drawSprite(uint32_t index, const DecodedSprite& sprite, float a
     if (!program_ || sprite.width <= 0 || sprite.height <= 0 || sprite.rgba.empty()) return;
     auto it = textures_.find(index);
     if (it == textures_.end()) {
+        if (textures_.size() >= 64u) {
+            auto victim = textures_.begin();
+            if (victim->second.id) glDeleteTextures(1, &victim->second.id);
+            textures_.erase(victim);
+        }
         Texture texture;
         glGenTextures(1, &texture.id);
         glBindTexture(GL_TEXTURE_2D, texture.id);
