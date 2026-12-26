@@ -50,14 +50,29 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var surfaceWidth = 1
     @Volatile private var surfaceHeight = 1
     private var frameLoopActive = false
+    private var pendingRestore: Bundle? = null
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = 5894 or 1024 or 512
+        pendingRestore = savedInstanceState
         buildUi()
         ensureStorageAccess()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        activeGroup?.let { outState.putInt("restore_group", groupDefs.indexOf(it)) }
+        libraries.getOrNull(librarySpinner.selectedItemPosition)?.let {
+            outState.putString("restore_library", it.wil.absolutePath)
+        }
+        outState.putInt("restore_frame", player.framePosition)
+        outState.putInt("restore_speed", speedSpinner.selectedItemPosition)
+        outState.putBoolean("restore_loop", player.loop)
+        outState.putBoolean("restore_auto", player.autoNext)
+        outState.putBoolean("restore_playing", player.isPlaying)
     }
 
     private fun buildUi() {
@@ -136,15 +151,15 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             rowTwo.addView(groupSpinner, LinearLayout.LayoutParams(0, dp(46), 3f))
             rowTwo.addView(speedSpinner, LinearLayout.LayoutParams(0, dp(46), 1f))
             rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, dp(46)))
-            rowTwo.addView(autoNextCheck, LinearLayout.LayoutParams(-2, 46))
+            rowTwo.addView(autoNextCheck, LinearLayout.LayoutParams(-2, dp(46)))
             rowTwo.addView(previous, LinearLayout.LayoutParams(dp(48), dp(46)))
-            rowTwo.addView(playButton, LinearLayout.LayoutParams(-2, 46))
-            rowTwo.addView(next, LinearLayout.LayoutParams(48, 46))
+            rowTwo.addView(playButton, LinearLayout.LayoutParams(-2, dp(46)))
+            rowTwo.addView(next, LinearLayout.LayoutParams(dp(48), dp(46)))
             root.addView(rowTwo, LinearLayout.LayoutParams(-1, dp(50)))
         }
 
         frameBar = SeekBar(this).apply { max = 0; isEnabled = false }
-        root.addView(frameBar, LinearLayout.LayoutParams(-1, 42))
+        root.addView(frameBar, LinearLayout.LayoutParams(-1, dp(42)))
 
         glView = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
@@ -261,6 +276,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 libraries = found
                 librarySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
                     found.map { "${it.name}  (${it.wil.parentFile?.name ?: ""})" })
+                val restorePath = pendingRestore?.getString("restore_library")
+                val restoreIndex = found.indexOfFirst { it.wil.absolutePath == restorePath }
+                if (restoreIndex >= 0) librarySpinner.setSelection(restoreIndex)
                 if (found.isEmpty()) status.text = "未找到配对的 WIL/WIX；检查 mir2 目录及授权"
             }
         }
@@ -300,6 +318,32 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 groupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
                     groupDefs.map { it.name })
                 groupSpinner.isEnabled = groupDefs.isNotEmpty()
+                val restore = pendingRestore
+                if (restore != null && restore.getString("restore_library") == library.wil.absolutePath) {
+                    val restoreGroup = restore.getInt("restore_group", -1)
+                    if (restoreGroup in groupDefs.indices) {
+                        groupSpinner.setSelection(restoreGroup)
+                        selectGroup(groupDefs[restoreGroup])
+                        val restoreFrame = restore.getInt("restore_frame", 0)
+                            .coerceIn(0, groupDefs[restoreGroup].frameCount - 1)
+                        player.seekTo(restoreFrame)
+                        selectedFrame = player.sourceFrameIndex ?: groupDefs[restoreGroup].startIndex
+                        frameBar.progress = restoreFrame
+                    }
+                    speedSpinner.setSelection(restore.getInt("restore_speed", 2).coerceIn(0, 4))
+                    loopCheck.isChecked = restore.getBoolean("restore_loop", false)
+                    autoNextCheck.isChecked = restore.getBoolean("restore_auto", false)
+                    if (restore.getBoolean("restore_playing", false) && activeGroup != null) {
+                        player.play()
+                        playButton.text = "暂停"
+                        startAnimationLoop()
+                    } else {
+                        player.pause()
+                        playButton.text = "播放"
+                        stopAnimationLoop()
+                    }
+                    pendingRestore = null
+                }
                 frameBar.max = (count - 1).coerceAtLeast(0)
                 frameBar.isEnabled = count > 0
                 frameBar.progress = 0
