@@ -128,7 +128,7 @@ void GLRenderer::drawCachedSprite(uint64_t key, float anchorX, float anchorY) {
     glDisableVertexAttribArray(position_); glDisableVertexAttribArray(uv_);
 }
 void GLRenderer::drawSprite(uint64_t key, const DecodedSprite& sprite, float anchorX, float anchorY) {
-    if (preloadSprite(index, sprite)) drawCachedSprite(index, anchorX, anchorY);
+    if (preloadSprite(key, sprite)) drawCachedSprite(key, anchorX, anchorY);
 }
 void GLRenderer::clearTextures() {
     for (auto& item : textures_) if (item.second.id) glDeleteTextures(1, &item.second.id);
