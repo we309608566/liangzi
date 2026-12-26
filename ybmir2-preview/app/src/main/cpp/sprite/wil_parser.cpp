@@ -33,7 +33,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     wix.seekg(0, std::ios::end);
     const auto ws = wil.tellg();
     const auto xs = wix.tellg();
-    if (ws < 0 || xs < 0) { error_ = "Cannot determine WIL/WIX size"; return false; }
+    if (ws == std::streampos(-1) || xs == std::streampos(-1)) { error_ = "Cannot determine WIL/WIX size"; return false; }
     wilSize_ = static_cast<uint64_t>(ws);
     const uint64_t wixSize = static_cast<uint64_t>(xs);
     if (wilSize_ < 56u + palette_.size() || wixSize < 48u) {
