@@ -1,34 +1,21 @@
 package com.dongyimanhuang.engine.anim
 
-class AnimPlayer(private val group: AnimGroup) {
-    private var currentFrameOffset = 0
-    private var timeAcc = 0L
-
-    var speed: Float = 1.0f
-        set(value) { field = value.coerceAtLeast(0.1f) }
-
-    private fun getFrameIntervalMs(): Long = (100L / speed).toLong().coerceAtLeast(1L)
-
-    fun reset() {
-        currentFrameOffset = 0
-        timeAcc = 0L
-    }
-
+class AnimPlayer(var start: Int, var count: Int, var loop: Boolean = true) {
+    private var offset = 0
+    private var accumulatedMs = 0L
+    var speed = 1f
+        set(value) { field = value.coerceIn(0.25f, 8f) }
+    var playing = true
+    fun reset() { offset = 0; accumulatedMs = 0L }
     fun update(deltaMs: Long): Int {
-        if (group.frameCount <= 0) return group.startFrameIndex
-        timeAcc += deltaMs.coerceAtLeast(0L)
-        val interval = getFrameIntervalMs()
-        while (timeAcc >= interval) {
-            timeAcc -= interval
-            if (currentFrameOffset < group.frameCount - 1) {
-                currentFrameOffset++
-            } else if (group.isLoop) {
-                currentFrameOffset = 0
-            } else {
-                timeAcc = 0L
-                break
-            }
+        if (count <= 0) return start
+        if (!playing) return start + offset
+        accumulatedMs += deltaMs.coerceIn(0L, 250L)
+        val interval = (100f / speed).toLong().coerceAtLeast(1L)
+        while (accumulatedMs >= interval) {
+            accumulatedMs -= interval
+            if (offset + 1 < count) offset++ else if (loop) offset = 0
         }
-        return group.startFrameIndex + currentFrameOffset
+        return start + offset
     }
 }
