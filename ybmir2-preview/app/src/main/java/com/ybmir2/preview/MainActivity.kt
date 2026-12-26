@@ -434,9 +434,12 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun advanceGroup() {
-        if (groupDefs.isEmpty()) return
-        val current = groupDefs.indexOf(activeGroup).coerceAtLeast(0)
-        groupSpinner.setSelection((current + 1) % groupDefs.size)
+        if (actionNames.isEmpty()) return
+        val currentName = activeGroup?.let {
+            if (hasDirectionalGroups) it.name.substringBeforeLast(" 方向") else it.name
+        }
+        val current = actionNames.indexOf(currentName).coerceAtLeast(0)
+        groupSpinner.setSelection((current + 1) % actionNames.size)
     }
 
     private fun stepFrame(direction: Int) {
