@@ -21,6 +21,7 @@ import android.widget.Toast
 import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.AnimGroupDef
 import com.ybmir2.preview.logic.AnimPlayer
+import com.ybmir2.preview.logic.ActionGroupSelection
 import com.ybmir2.preview.logic.AssetFileManager
 import com.ybmir2.preview.logic.GroupWindowCache
 import com.ybmir2.preview.logic.HumanActionTable
@@ -351,8 +352,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     }
                 ).also { it.setGroupCount(groupSnapshot.size) }
                 hasDirectionalGroups = groupDefs.any { it.direction != null }
-                actionNames = if (hasDirectionalGroups) groupDefs.map { it.name.substringBeforeLast(" 方向") }.distinct()
-                    else groupDefs.map { it.name }
+                actionNames = ActionGroupSelection.actionNames(groupDefs)
                 isUpdatingGroupSpinners = true
                 groupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, actionNames)
                 groupSpinner.isEnabled = actionNames.isNotEmpty()
@@ -409,10 +409,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun selectUiGroup() {
         val action = actionNames.getOrNull(groupSpinner.selectedItemPosition) ?: return
         val direction = if (hasDirectionalGroups) directionSpinner.selectedItemPosition else null
-        val group = groupDefs.firstOrNull {
-            val name = if (hasDirectionalGroups) it.name.substringBeforeLast(" 方向") else it.name
-            name == action && (!hasDirectionalGroups || it.direction == direction)
-        } ?: return
+        val group = ActionGroupSelection.findGroup(groupDefs, action, direction) ?: return
         if (groupDefs.indexOf(group) != selectedGroupIndex) selectGroup(group)
     }
 
@@ -435,11 +432,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     private fun advanceGroup() {
         if (actionNames.isEmpty()) return
-        val currentName = activeGroup?.let {
-            if (hasDirectionalGroups) it.name.substringBeforeLast(" 方向") else it.name
-        }
-        val current = actionNames.indexOf(currentName).coerceAtLeast(0)
-        groupSpinner.setSelection((current + 1) % actionNames.size)
+        val next = ActionGroupSelection.nextActionIndex(actionNames, activeGroup, hasDirectionalGroups) ?: return
+        groupSpinner.setSelection(next)
     }
 
     private fun stepFrame(direction: Int) {
