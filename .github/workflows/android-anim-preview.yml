@@ -2,7 +2,7 @@ name: Android animation preview APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, anim-preview-4x4]
+    branches: [main, anim-preview-4x4, hum-minimal-v0.3.0]
     paths:
       - "android-engine/**"
       - ".github/workflows/android-anim-preview.yml"
