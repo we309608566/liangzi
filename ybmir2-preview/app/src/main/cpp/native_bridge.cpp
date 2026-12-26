@@ -36,9 +36,48 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeLastError(JNIEnv* env, jcla
     return env->NewStringUTF(parser.error().c_str());
 }
 extern "C" JNIEXPORT jboolean JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativePreloadFrames(JNIEnv* env, jclass, jintArray frames) {
+    if (!frames) return JNI_FALSE;
+    const jsize count = env->GetArrayLength(frames);
+    jint* indices = env->GetIntArrayElements(frames, nullptr);
+    if (!indices) return JNI_FALSE;
+    bool ok = true;
+    {
+        std::lock_guard<std::mutex> lock(parserMutex);
+        for (jsize i = 0; i < count; ++i) {
+            if (indices[i] < 0) { ok = false; continue; }
+            const uint32_t index = static_cast<uint32_t>(indices[i]);
+            ybmir2::DecodedSprite sprite;
+            if (!parser.decodeFrame(index, sprite) || !canvas.preloadFrame(index, sprite)) ok = false;
+        }
+    }
+    env->ReleaseIntArrayElements(frames, indices, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeReleaseFrames(JNIEnv* env, jclass, jintArray frames) {
+    if (!frames) return;
+    const jsize count = env->GetArrayLength(frames);
+    jint* indices = env->GetIntArrayElements(frames, nullptr);
+    if (!indices) return;
+    {
+        std::lock_guard<std::mutex> lock(parserMutex);
+        for (jsize i = 0; i < count; ++i) {
+            if (indices[i] >= 0) canvas.releaseFrame(static_cast<uint32_t>(indices[i]));
+        }
+    }
+    env->ReleaseIntArrayElements(frames, indices, JNI_ABORT);
+}
+extern "C" JNIEXPORT jboolean JNICALL
 Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeDecodeAndRender(JNIEnv*, jclass, jint index, jfloat x, jfloat y) {
     if (index < 0) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(parserMutex);
+    if (canvas.hasCachedFrame(static_cast<uint32_t>(index))) {
+        currentIndex = UINT32_MAX;
+        currentSprite = {};
+        canvas.renderCached(static_cast<uint32_t>(index), x, y);
+        return JNI_TRUE;
+    }
     if (currentIndex != static_cast<uint32_t>(index)) {
         if (!parser.decodeFrame(static_cast<uint32_t>(index), currentSprite)) {
             canvas.render(UINT32_MAX, {}, 0, 0);
