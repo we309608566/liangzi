@@ -30,7 +30,7 @@ import javax.microedition.khronos.opengles.GL10
 
 class MainActivity : Activity(), Choreographer.FrameCallback {
     private val worker = Executors.newSingleThreadExecutor()
-    private val player = AnimPlayer()
+    private val player = AnimPlayer { advanceGroup() }
     private lateinit var glView: GLSurfaceView
     private lateinit var librarySpinner: Spinner
     private lateinit var groupSpinner: Spinner
@@ -39,6 +39,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var status: TextView
     private lateinit var playButton: Button
     private lateinit var loopCheck: CheckBox
+    private lateinit var autoNextCheck: CheckBox
     private var libraries: List<WilLibrary> = emptyList()
     private var groupDefs: List<AnimGroupDef> = emptyList()
     private var activeGroup: AnimGroupDef? = null
@@ -89,6 +90,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             text = "循环"; setTextColor(Color.WHITE); isChecked = false
         }
         rowTwo.addView(loopCheck, LinearLayout.LayoutParams(-2, 46))
+        autoNextCheck = CheckBox(this).apply {
+            text = "自动下一组"; setTextColor(Color.WHITE); isChecked = false
+        }
+        rowTwo.addView(autoNextCheck, LinearLayout.LayoutParams(-2, 46))
         val previous = Button(this).apply { text = "◀" }
         val next = Button(this).apply { text = "▶" }
         playButton = Button(this).apply { text = "暂停"; isEnabled = false }
@@ -141,6 +146,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             }
         }
         loopCheck.setOnCheckedChangeListener { _, checked -> player.loop = checked }
+        autoNextCheck.setOnCheckedChangeListener { _, checked -> player.autoNext = checked }
         previous.setOnClickListener { stepFrame(-1) }
         next.setOnClickListener { stepFrame(1) }
         playButton.setOnClickListener {
@@ -264,6 +270,12 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         glView.requestRender()
         updateStatus()
         startAnimationLoop()
+    }
+
+    private fun advanceGroup() {
+        if (groupDefs.isEmpty()) return
+        val current = groupDefs.indexOf(activeGroup).coerceAtLeast(0)
+        groupSpinner.setSelection((current + 1) % groupDefs.size)
     }
 
     private fun stepFrame(direction: Int) {
