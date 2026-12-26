@@ -101,8 +101,14 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 } else if (group.startFrameIndex < 0 || group.frameCount <= 0 || endExclusive > total) {
                     Log.w(TAG, "skip $category ${group.groupTitle}: range=${group.startFrameIndex}..${endExclusive - 1}, frames=$total")
                 } else {
-                    groups += group
-                    Log.i(TAG, "group accepted category=$category title=${group.groupTitle} lib=${group.libFileName} start=${group.startFrameIndex} count=${group.frameCount} loop=${group.isLoop}")
+                    val metadata = WilNativeHelper.loadIndexInfo(group.libFileName)
+                    val missingIndex = (group.startFrameIndex until endExclusive.toInt()).firstOrNull { it !in metadata }
+                    if (missingIndex != null) {
+                        Log.w(TAG, "skip $category ${group.groupTitle}: frame metadata unavailable at index=$missingIndex (library preview metadata rows=${metadata.size})")
+                    } else {
+                        groups += group
+                        Log.i(TAG, "group accepted category=$category title=${group.groupTitle} lib=${group.libFileName} start=${group.startFrameIndex} count=${group.frameCount} loop=${group.isLoop}")
+                    }
                 }
             }
 
@@ -122,14 +128,6 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     .onFailure { Log.e(TAG, "invalid MonsterConfig entry ${define.name}", it) }
             }
             SkillConfig.list.forEach { appendIfValid(it, "Skill") }
-
-            // JNI index-table reads can be relatively expensive. Warm every
-            // accepted library here, off the UI thread, before the first tick.
-            groups.map { it.libFileName }.distinctBy { it.lowercase() }.forEach { lib ->
-                val rows = WilNativeHelper.loadIndexInfo(lib)
-                Log.i(TAG, "index metadata library=$lib rows=${rows.size}")
-                if (rows.isEmpty()) Log.w(TAG, "index metadata unavailable for $lib; affected frames will remain blank")
-            }
 
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
