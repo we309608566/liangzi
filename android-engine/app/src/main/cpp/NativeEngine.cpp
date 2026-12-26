@@ -1,4 +1,5 @@
 #include <jni.h>
+#include "MirEngineCore.h"
 #include <GLES2/gl2.h>
 #include <android/log.h>
 #include <algorithm>
@@ -36,6 +37,7 @@ struct MapScene {
  const MapCell* at(int x,int y) const { if(x<0||y<0||x>=width||y>=height)return nullptr; return &cells[size_t(x)*size_t(height)+size_t(y)]; }
 };
 struct MapLibrary { std::string wilPath; uint64_t wilSize=0; uint32_t wilHeader=0,wixHeader=0,recordSize=0,colorCount=256,bytesPerPixel=1; std::vector<uint32_t> offsets; std::array<unsigned char,1024> palette{}; };
+mir2::TSpriteManager spriteManager;
 // Worker thread calls the decoder before its implementation below.
 bool decodeMapFrame(const MapLibrary&lib,uint32_t index,Frame&out);
 struct MapTexture { GLuint id=0; int w=0,h=0,px=0,py=0; };
@@ -210,6 +212,46 @@ bool loadWilLibraryFiles(const std::string&wilPath,const std::string&wixPath,Map
  lib.recordSize=rs;lib.colorCount=colorCount;lib.bytesPerPixel=bytesPerPixel;lib.offsets.resize(indexCount);
  if(!readAt(wil,wh,lib.palette.data(),lib.palette.size()))return false;
  for(uint32_t i=0;i<indexCount;i++){unsigned char b[4]{};if(!readAt(wix,uint64_t(xh)+uint64_t(i)*4u,b,4))return false;lib.offsets[i]=U32(b);}
+
+ // Register the real library metadata in the shared engine resource pool.
+ // The WIX table and per-library palette stay resident; decoded pixels remain
+ // lazy and are still produced by the established decodeMapFrame pipeline.
+ auto spriteLibrary=spriteManager.getOrCreate(
+     wilPath.substr(wilPath.find_last_of("/\\\\")+1,
+                    wilPath.find_last_of('.')==std::string::npos?std::string::npos:
+                    wilPath.find_last_of('.')-wilPath.find_last_of("/\\\\")-1));
+ spriteLibrary->setSourcePath(wilPath);
+ std::array<mir2::TColor,mir2::TPalette::COLOR_COUNT> paletteColors{};
+ for(size_t i=0;i<paletteColors.size();++i){
+  const size_t c=i*4u;
+  paletteColors[i].r=lib.palette[c+2];
+  paletteColors[i].g=lib.palette[c+1];
+  paletteColors[i].b=lib.palette[c];
+  paletteColors[i].a=255;
+ }
+ mir2::TPalette spritePalette;
+ spritePalette.set(paletteColors);
+ spriteLibrary->setPalette(spritePalette);
+ std::vector<mir2::TSprite> spriteIndex(indexCount);
+ std::ifstream indexWil(wilPath,std::ios::binary);
+ for(uint32_t i=0;i<indexCount;i++){
+  auto& sprite=spriteIndex[i];
+  sprite.index=i;
+  sprite.fileOffset=lib.offsets[i];
+  sprite.recordSize=rs;
+  const uint32_t off=lib.offsets[i];
+  if(off<wh+1024u||uint64_t(off)+rs>ws)continue;
+  unsigned char info[12]{};
+  if(!readAt(indexWil,off,info,rs))continue;
+  sprite.width=I16(info);
+  sprite.height=I16(info+2);
+  sprite.hotX=I16(info+4);
+  sprite.hotY=I16(info+6);
+ }
+ spriteLibrary->setIndex(std::move(spriteIndex));
+ LOGI("SpriteLib registered: %s (%zu indexed sprites, palette=%u colors)",
+      spriteLibrary->name().c_str(),spriteLibrary->spriteCount(),
+      mir2::TPalette::COLOR_COUNT);
  LOGI("WIL/WIX ready: %s (%u images, %s layout, %u-bit)",wilPath.c_str(),indexCount,anniversary?"#ILIB/#INDX":"standard",bytesPerPixel*8u);
  return true;
 }
