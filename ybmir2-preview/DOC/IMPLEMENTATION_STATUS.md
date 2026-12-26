@@ -22,9 +22,10 @@ existing `android-engine/` project.
   preloading/release through JNI. It rebuilds the window after GL context recreation
   and does not own or clear the native WIX index table.
 - Native `WilParser` for the Delphi legacy/current WIL/WIX header layouts, including
-  Pascal short-string titles, version-dependent palette/index offsets and 8/12-byte
-  image records, 8-bit indexed pixels, transparent index zero, bounds checks, and
-  hot-anchor metadata.
+  Pascal short-string titles, version-dependent palette/index offsets and 8/12-byte image records; the separate
+  anniversary #ILIB path retains its +40 version flag, 56/48-byte headers, 8/12-byte
+  records and 8-bit/RGB565 pixel modes. Both paths include bounds checks and source-correct
+  positive frame offsets.
 - Explicit `WILI` signature detection and rejection with a diagnostic. The observed
   WILI variant is not silently interpreted as #ILIB.
 - GLES2 sprite renderer and `MirCanvas` entry point; the current implementation draws
@@ -35,7 +36,8 @@ existing `android-engine/` project.
   frame stepping, speed selection, loop and auto-next controls. Unknown libraries
   remain in raw-index inspection mode instead of receiving guessed action groups.
 - JVM tests for animation timing, five-group window behavior, GL-context cache rebuild,
-  and GBK INI parsing. Native host fixtures cover both Delphi WIL/WIX layouts and WILI rejection.
+  and GBK INI parsing. Native host fixtures cover Delphi legacy/current layouts, anniversary indexed-8/RGB565,
+  and WILI rejection.
 - GitHub Actions build workflow for this standalone Android module.
 
 ## Not yet implemented / must not be guessed
