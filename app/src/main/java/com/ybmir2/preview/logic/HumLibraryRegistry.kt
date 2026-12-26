@@ -67,7 +67,7 @@ object HumLibraryRegistry {
                     binding.library.wix.absolutePath
                 )
                 if (!ok) {
-                    opened.asReversed().forEach(NativeSpriteBridge::nativeCloseLibrary)
+                    opened.asReversed().forEach { libraryId -> NativeSpriteBridge.nativeCloseLibrary(libraryId) }
                     return Resolution(
                         ready = false, libraryIds = emptyMap(), hairImageCount = 0,
                         bodyLibraryPath = null,
