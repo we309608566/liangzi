@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -33,10 +33,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Build Android binding and APK
-        run: |
-          chmod +x scripts/build-android.sh
-          bash -x scripts/build-android.sh
+      - name: Prepare Android binding tools
+        timeout-minutes: 15
+        run: bash -x scripts/build-android.sh prepare
+      - name: Generate Android binding
+        timeout-minutes: 20
+        run: bash -x scripts/build-android.sh bind
+      - name: Assemble release APK
+        timeout-minutes: 20
+        run: bash -x scripts/build-android.sh apk
       - uses: actions/upload-artifact@v4
         with:
           name: wiltester-android-apk
