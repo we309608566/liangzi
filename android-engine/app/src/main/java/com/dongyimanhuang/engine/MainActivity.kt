@@ -12,15 +12,20 @@ import android.view.View
 import android.widget.GridLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.util.Log
 import com.dongyimanhuang.engine.anim.AnimBatchManager
 import com.dongyimanhuang.engine.anim.OriginalAnimConfig
+import com.dongyimanhuang.engine.debug.LibraryDiagnostics
 import com.dongyimanhuang.engine.ui.AnimControlPanel
 import com.dongyimanhuang.engine.ui.AnimGridAdapter
+import com.dongyimanhuang.engine.wil.WilNativeHelper
+import java.util.Locale
 
 class MainActivity : Activity(), Choreographer.FrameCallback {
     private var lastFrameNanos = 0L
     private var frameLoopActive = false
     private var initialized = false
+    private var scanStarted = false
     private var permissionWarningShown = false
     private lateinit var batches: AnimBatchManager
     private lateinit var grid: AnimGridAdapter
@@ -58,7 +63,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     override fun onResume() {
         super.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (Environment.isExternalStorageManager() && !initialized) {
+            if (Environment.isExternalStorageManager() && !initialized && !scanStarted) {
                 initializePreview()
             } else if (!Environment.isExternalStorageManager() && !initialized && !permissionWarningShown) {
                 permissionWarningShown = true
@@ -80,15 +85,41 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun initializePreview() {
-        if (initialized) return
-        initialized = true
-        val groups = OriginalAnimConfig.buildAllAnimGroups()
-        batches = AnimBatchManager(groups)
-        val gridView = findViewById<GridLayout>(R.id.grid_anim_container)
-        grid = AnimGridAdapter(this, gridView)
-        controls = AnimControlPanel(findViewById(R.id.control_panel_root), batches, grid, ::refreshBatch)
-        refreshBatch()
-        startFrameLoop()
+        if (initialized || scanStarted) return
+        scanStarted = true
+        // File traversal and native index validation may touch large files; keep off the UI thread.
+        Thread({
+            val counts = LibraryDiagnostics.scanAndCount(WilNativeHelper.rootPath)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                WilNativeHelper.setKnownFrameCounts(counts)
+                val configured = OriginalAnimConfig.buildAllAnimGroups()
+                val validGroups = configured.filter { group ->
+                    val stem = group.libFileName.substringBeforeLast('.')
+                    val count = counts[stem.lowercase(Locale.ROOT)]
+                    when {
+                        count == null -> {
+                            Log.w("Mir2Diagnostics", "skip configured group: library missing/unreadable title=${group.groupTitle} library=${group.libFileName}")
+                            false
+                        }
+                        group.startFrameIndex < 0 || group.frameCount <= 0 ||
+                            group.startFrameIndex.toLong() + group.frameCount.toLong() > count.toLong() -> {
+                            Log.w("Mir2Diagnostics", "skip out-of-range group: title=${group.groupTitle} library=${group.libFileName} start=${group.startFrameIndex} frames=${group.frameCount} libraryFrames=$count")
+                            false
+                        }
+                        else -> true
+                    }
+                }
+                Log.i("Mir2Diagnostics", "configured groups=${configured.size}, valid groups=${validGroups.size}, paired readable libraries=${counts.size}")
+                batches = AnimBatchManager(validGroups)
+                val gridView = findViewById<GridLayout>(R.id.grid_anim_container)
+                grid = AnimGridAdapter(this, gridView)
+                controls = AnimControlPanel(findViewById(R.id.control_panel_root), batches, grid, ::refreshBatch)
+                initialized = true
+                refreshBatch()
+                startFrameLoop()
+            }
+        }, "Mir2LibraryScan").start()
     }
 
     private fun refreshBatch() {
@@ -121,7 +152,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     companion object {
         init { System.loadLibrary("mir2engine") }
+        @JvmStatic private external fun nativeGetWilImageCount(root: String, library: String): Int
         @JvmStatic private external fun nativeDecodeWilImage(root: String, library: String, index: Int): IntArray?
+        fun getWilImageCountNative(root: String, library: String): Int = nativeGetWilImageCount(root, library)
         fun decodeWilImageNative(root: String, library: String, index: Int): IntArray? =
             nativeDecodeWilImage(root, library, index)
     }
