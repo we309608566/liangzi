@@ -1,0 +1,100 @@
+#include "../../main/cpp/sprite/wil_parser.h"
+
+#include <cassert>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+static void put16(std::vector<uint8_t>& b, size_t p, int16_t v) {
+    const uint16_t n = static_cast<uint16_t>(v);
+    b.at(p) = static_cast<uint8_t>(n & 0xffu);
+    b.at(p + 1) = static_cast<uint8_t>((n >> 8) & 0xffu);
+}
+static void put32(std::vector<uint8_t>& b, size_t p, uint32_t v) {
+    for (int i = 0; i < 4; ++i) b.at(p + static_cast<size_t>(i)) = static_cast<uint8_t>((v >> (i * 8)) & 0xffu);
+}
+static void writeFile(const fs::path& path, const std::vector<uint8_t>& bytes) {
+    std::ofstream out(path, std::ios::binary);
+    assert(out.good());
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    assert(out.good());
+}
+static std::vector<uint8_t> makeTitleHeader(size_t size, uint32_t count) {
+    std::vector<uint8_t> h(size, 0);
+    const std::string title = "WEMADE Entertainment inc.";
+    h[0] = static_cast<uint8_t>(title.size());
+    for (size_t i = 0; i < title.size(); ++i) h[1 + i] = static_cast<uint8_t>(title[i]);
+    put32(h, 44, count);
+    return h;
+}
+static void runLayout(const fs::path& dir, bool legacy) {
+    const size_t wilHeader = legacy ? 56u : 60u;
+    const size_t wixHeader = legacy ? 48u : 52u;
+    const size_t recordSize = legacy ? 8u : 12u;
+    const uint32_t recordOffset = static_cast<uint32_t>(wilHeader + 1024u);
+
+    auto wil = makeTitleHeader(wilHeader + 1024u + recordSize + 8u, 1);
+    if (!legacy) put32(wil, 56, 1u);
+    // Palette entries are BGRA. Index zero is transparent.
+    wil[wilHeader + 4] = 30; wil[wilHeader + 5] = 20; wil[wilHeader + 6] = 10;
+    wil[wilHeader + 8] = 60; wil[wilHeader + 9] = 50; wil[wilHeader + 10] = 40;
+    put16(wil, recordOffset, 2);
+    put16(wil, recordOffset + 2, 2);
+    put16(wil, recordOffset + 4, -1);
+    put16(wil, recordOffset + 6, 2);
+    // DWORD-aligned 2x2 indexed pixels, stored bottom row first by Delphi.
+    wil[recordOffset + recordSize + 0] = 2;
+    wil[recordOffset + recordSize + 1] = 0;
+    wil[recordOffset + recordSize + 4] = 1;
+    wil[recordOffset + recordSize + 5] = 0;
+
+    auto wix = makeTitleHeader(wixHeader + 4u, 1);
+    if (!legacy) put32(wix, 48, 1u);
+    put32(wix, wixHeader, recordOffset);
+
+    const fs::path wilPath = dir / (legacy ? "legacy.wil" : "current.wil");
+    const fs::path wixPath = dir / (legacy ? "legacy.wix" : "current.wix");
+    writeFile(wilPath, wil);
+    writeFile(wixPath, wix);
+
+    ybmir2::WilParser parser;
+    assert(parser.open(wilPath.string(), wixPath.string()));
+    assert(parser.imageCount() == 1u);
+    ybmir2::SpriteFrameInfo info;
+    assert(parser.getFrameInfo(0, info));
+    assert(info.width == 2 && info.height == 2);
+    assert(info.hotX == -1 && info.hotY == 2);
+    assert(info.recordSize == recordSize);
+
+    ybmir2::DecodedSprite sprite;
+    assert(parser.decodeFrame(0, sprite));
+    assert(sprite.rgba.size() == 16u);
+    // Top row: palette index 1, then transparent index 0.
+    assert(sprite.rgba[0] == 10 && sprite.rgba[1] == 20 && sprite.rgba[2] == 30 && sprite.rgba[3] == 255);
+    assert(sprite.rgba[7] == 0);
+    // Bottom row: palette index 2.
+    assert(sprite.rgba[8] == 40 && sprite.rgba[9] == 50 && sprite.rgba[10] == 60 && sprite.rgba[11] == 255);
+    std::cout << (legacy ? "legacy" : "current") << " WIL/WIX layout passed\n";
+}
+int main() {
+    const fs::path dir = fs::temp_directory_path() / "ybmir2_wil_parser_test";
+    fs::create_directories(dir);
+    runLayout(dir, true);
+    runLayout(dir, false);
+
+    const fs::path wiliPath = dir / "wili.wil";
+    const fs::path wixPath = dir / "wili.wix";
+    writeFile(wiliPath, {'W','I','L','I',0,0,0,0});
+    writeFile(wixPath, {'W','I','X','I',0,0,0,0});
+    ybmir2::WilParser unsupported;
+    assert(!unsupported.open(wiliPath.string(), wixPath.string()));
+    assert(unsupported.error().find("WILI") != std::string::npos);
+    std::cout << "WILI rejection diagnostic passed\n";
+    fs::remove_all(dir);
+    return 0;
+}
