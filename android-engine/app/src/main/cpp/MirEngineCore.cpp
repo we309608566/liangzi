@@ -13,6 +13,10 @@ std::string normalizeName(std::string value) {
 }
 } // namespace
 
+TPalette::TPalette() {
+    colors_[TRANSPARENT_INDEX].a = 0;
+}
+
 void TPalette::set(const std::array<TColor, COLOR_COUNT>& colors) {
     colors_ = colors;
     colors_[TRANSPARENT_INDEX].a = 0;
@@ -33,6 +37,9 @@ void TSpriteLib::setSourcePath(std::string path) {
 void TSpriteLib::setIndex(std::vector<TSprite> index) {
     std::lock_guard<std::mutex> lock(mutex_);
     index_ = std::move(index);
+    bitmapCache_.clear();
+    lru_.clear();
+    cachedBytes_ = 0;
 }
 
 size_t TSpriteLib::spriteCount() const {
