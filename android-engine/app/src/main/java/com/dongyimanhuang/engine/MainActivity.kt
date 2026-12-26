@@ -19,6 +19,7 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import com.dongyimanhuang.engine.anim.AnimGroup
+import com.dongyimanhuang.engine.anim.ContiguousAnimGroupBuilder
 import com.dongyimanhuang.engine.anim.HumAction
 import com.dongyimanhuang.engine.anim.HumAddressing
 import com.dongyimanhuang.engine.debug.DumpDiagnostics
