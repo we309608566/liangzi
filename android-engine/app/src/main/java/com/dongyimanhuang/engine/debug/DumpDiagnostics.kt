@@ -17,8 +17,8 @@ object DumpDiagnostics {
     @Synchronized
     fun reset() {
         report.setLength(0)
-        report.append("Mir2 WIL/WIX diagnostics\\n")
-        report.append("Tag: ").append(TAG).append('\\n')
+        report.append("Mir2 WIL/WIX diagnostics\n")
+        report.append("Tag: ").append(TAG).append('\n')
     }
 
     @Synchronized
@@ -26,7 +26,7 @@ object DumpDiagnostics {
 
     @Synchronized
     private fun record(level: String, message: String, error: Throwable? = null) {
-        report.append(level).append(' ').append(message).append('\\n')
+        report.append(level).append(' ').append(message).append('\n')
         when (level) {
             "W" -> if (error == null) Log.w(TAG, message) else Log.w(TAG, message, error)
             else -> if (error == null) Log.i(TAG, message) else Log.i(TAG, message, error)
