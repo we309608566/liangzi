@@ -79,8 +79,9 @@ void TActor::update(uint32_t deltaMs) {
     player_.update(deltaMs);
     if (!player_.finished() || !player_.definition()) return;
     const auto completed = player_.definition();
-    if (!completed->oneShot || completed->returnAnimation.empty()) return;
-    playAnimation(completed->returnAnimation);
+    if (!completed->oneShot) return;
+    if (!completed->returnAnimation.empty() && playAnimation(completed->returnAnimation)) return;
+    if (!idleAnimation_.empty()) playAnimation(idleAnimation_);
 }
 
 void ActorSorter::sortByY(std::vector<TActor*>& actors) {
