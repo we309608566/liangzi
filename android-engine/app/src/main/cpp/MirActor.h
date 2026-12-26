@@ -14,6 +14,7 @@ struct TAnimationDef {
     std::string name;
     std::vector<uint32_t> spriteIndices;
     uint32_t frameDelayMs = 100;
+    uint32_t directionFrameOffset = 0;
     bool loop = true;
     bool oneShot = false;
     std::string returnAnimation;
