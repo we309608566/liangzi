@@ -1,4 +1,5 @@
 #include "gl_render.h"
+#include <algorithm>
 #include <cstddef>
 namespace ybmir2 {
 namespace {
