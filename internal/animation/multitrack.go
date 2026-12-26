@@ -63,7 +63,7 @@ func (m *MultiTrackPlayer) Advance(delta time.Duration) error {
 	scaledDeltas := make([]time.Duration, len(m.players))
 	for i := range m.players {
 		scaled := float64(delta) * m.speeds[i]
-		if math.IsInf(scaled, 0) || scaled >= float64(math.MaxInt64) {
+		if math.IsInf(scaled, 0) || scaled >= float64(uint64(1)<<63) {
 			return fmt.Errorf("track %d: scaled animation delta overflow", i)
 		}
 		scaledDeltas[i] = time.Duration(scaled)
