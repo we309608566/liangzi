@@ -14,7 +14,7 @@ class HumanActionTableTest {
         assertEquals(6, walk.frameCount)
         assertEquals(2, walk.skipCount)
         assertEquals(90, walk.frameTimeMs)
-        assertTrue(walk.usesTick)
+        assertEquals(2, walk.usesTick)
 
         val spell = actions.first { it.name == "施法" }
         assertEquals(392, spell.start)
@@ -32,6 +32,6 @@ class HumanActionTableTest {
         val walkDirection7 = sequences.first { it.name == "行走 方向7" }
         assertEquals((64..69).toList(), walkNorth.spriteIndices)
         assertEquals((120..125).toList(), walkDirection7.spriteIndices)
-        assertTrue(walkNorth.usesTick)
+        assertEquals(2, walkNorth.usesTick)
     }
 }
