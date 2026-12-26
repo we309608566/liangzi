@@ -8,13 +8,17 @@ class HumLibraryRegistryTest {
     private fun lib(name: String, parent: String = "Data") =
         WilLibrary(name, File("/mir2/$parent/$name.wil"), File("/mir2/$parent/$name.wix"))
 
-    @Test fun resolvesOnlyTheThreeDelphiSharedDataLibraries() {
+    @Test fun resolvesDelphiSharedLibrariesWithStableNativeIds() {
         val result = HumLibraryRegistry.resolve(
-            listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Magic", "Data"), lib("Hum", "Graphics"))
+            listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Magic"), lib("Magic2"),
+                lib("Hum", "Graphics"))
         )
         assertNotNull(result)
-        assertEquals(listOf("WHumImg", "WHairImg", "WWeapon"), result!!.map { it.key })
-        assertEquals(listOf(1, 2, 3), result.map { it.nativeId })
+        assertEquals(
+            listOf("WHumImg", "WHairImg", "WWeapon", "WMagicImages", "WMagic2Images"),
+            result!!.map { it.key }
+        )
+        assertEquals(listOf(1, 2, 3, 4, 5), result.map { it.nativeId })
     }
 
     @Test fun onlyTheBodyLibraryIsRequiredForBaseActorPreview() {
@@ -28,11 +32,23 @@ class HumLibraryRegistryTest {
         assertNull(HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hum"))))
     }
 
-    @Test fun optionalHairAndWeaponLibrariesAreIndependentlyResolved() {
-        val result = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair"), lib("Weapon")))
-        assertEquals(listOf("WHumImg", "WHairImg", "WWeapon"), result!!.map { it.key })
+    @Test fun optionalHairWeaponAndMagicLibrariesResolveIndependently() {
+        val all = HumLibraryRegistry.resolve(
+            listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Magic"), lib("Magic2"))
+        )!!
+        assertEquals(
+            listOf("WHumImg", "WHairImg", "WWeapon", "WMagicImages", "WMagic2Images"),
+            all.map { it.key }
+        )
+        val oneMagic = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Magic")))!!
+        assertEquals(listOf("WHumImg", "WMagicImages"), oneMagic.map { it.key })
         val bodyAndHair = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair")))
         assertEquals(listOf("WHumImg", "WHairImg"), bodyAndHair!!.map { it.key })
+    }
+
+    @Test fun ambiguousOptionalMagicLibraryIsNotSelected() {
+        val result = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Magic"), lib("Magic", "data")))
+        assertEquals(listOf("WHumImg"), result!!.map { it.key })
     }
 
     @Test fun externalHumanAndWeaponLibrariesRequireExactGraphicsSubfolders() {

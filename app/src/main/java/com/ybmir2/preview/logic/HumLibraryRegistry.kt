@@ -3,9 +3,9 @@ package com.ybmir2.preview.logic
 import com.ybmir2.preview.jni.NativeSpriteBridge
 
 /**
- * Resolves the three shared Hum component libraries named by Delphi Share.pas.
- * A binding is accepted only from the canonical Data directory (case-insensitive
- * for Android copies); ambiguous duplicate files are rejected rather than guessed.
+ * Resolves Delphi shared Hum/effect libraries from the canonical Data directory.
+ * Optional libraries are independent: a missing Magic library never disables
+ * the mandatory Hum body preview.
  */
 object HumLibraryRegistry {
     const val HUMAN_FRAME = 600
@@ -17,12 +17,22 @@ object HumLibraryRegistry {
         val bodyLibraryPath: String?,
         val bodyImageCount: Int = 0,
         val weaponImageCount: Int = 0,
+        val magicImageCount: Int = 0,
+        val magic2ImageCount: Int = 0,
         val error: String? = null
     )
 
     data class Binding(val key: String, val nativeId: Int, val library: WilLibrary)
 
-    private val ids = linkedMapOf("WHumImg" to 1, "WHairImg" to 2, "WWeapon" to 3)
+    // IDs 1..5 are the pinned Delphi shared Data libraries. External equipment
+    // uses disjoint 10,000+ and 20,000+ ranges.
+    private val ids = linkedMapOf(
+        "WHumImg" to 1,
+        "WHairImg" to 2,
+        "WWeapon" to 3,
+        "WMagicImages" to 4,
+        "WMagic2Images" to 5
+    )
     private val externalHumBaseId = 10_000
     private val externalWeaponBaseId = 20_000
     @Volatile private var openedPaths: Map<Int, String> = emptyMap()
@@ -85,6 +95,8 @@ object HumLibraryRegistry {
         val bindings = mutableListOf(Binding("WHumImg", ids.getValue("WHumImg"), body))
         uniqueDataLibrary("Hair")?.let { bindings += Binding("WHairImg", ids.getValue("WHairImg"), it) }
         uniqueDataLibrary("Weapon")?.let { bindings += Binding("WWeapon", ids.getValue("WWeapon"), it) }
+        uniqueDataLibrary("Magic")?.let { bindings += Binding("WMagicImages", ids.getValue("WMagicImages"), it) }
+        uniqueDataLibrary("Magic2")?.let { bindings += Binding("WMagic2Images", ids.getValue("WMagic2Images"), it) }
         return bindings
     }
 
@@ -128,20 +140,25 @@ object HumLibraryRegistry {
                     error = "打开 Data/Hum.wil 失败（native parser rejected this WIL/WIX pair）"
                 )
             }
-            // Hair and Weapon are optional. A missing or invalid optional pair
-            // disables only that component; it must not disable body rendering.
+            // Hair, Weapon, Magic and Magic2 are optional. A missing or invalid
+            // optional pair disables only that component/effect.
         }
 
         val activeIds = bindings.filter {
             openedPaths[it.nativeId] == it.library.wil.absolutePath
         }.associate { it.key to it.nativeId }
+        fun imageCount(key: String): Int =
+            activeIds[key]?.let { NativeSpriteBridge.nativeLibraryImageCount(it) } ?: 0
+
         return Resolution(
             ready = "WHumImg" in activeIds,
             libraryIds = activeIds,
-            hairImageCount = activeIds["WHairImg"]?.let(NativeSpriteBridge::nativeLibraryImageCount) ?: 0,
+            hairImageCount = imageCount("WHairImg"),
             bodyLibraryPath = desiredBodyPath,
-            bodyImageCount = NativeSpriteBridge.nativeLibraryImageCount(ids.getValue("WHumImg")),
-            weaponImageCount = activeIds["WWeapon"]?.let(NativeSpriteBridge::nativeLibraryImageCount) ?: 0,
+            bodyImageCount = imageCount("WHumImg"),
+            weaponImageCount = imageCount("WWeapon"),
+            magicImageCount = imageCount("WMagicImages"),
+            magic2ImageCount = imageCount("WMagic2Images"),
             error = null
         )
     }
