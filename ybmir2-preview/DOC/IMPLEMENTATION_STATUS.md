@@ -45,7 +45,7 @@ existing `android-engine/` project.
 - The observed `WILI` Hum header and its paired index/record layout.
 - Actual ten-year resource-set validation against the user's supplied Hum/Mon/Magic files.
 - Verified-config adapters that map the actual GBK Magic.ini / Monster.ini fields into typed action definitions.
-- Automatic INI-driven Magic.ini / Monster.ini action-group discovery. The built-in Delphi Hum action table has now been transcribed as typed definitions (14 action entries, preserving start/frame/skip/ftime/usetick) and expanded to eight directions by the sequence builder. Delphi's table does not declare loop flags, so the table uses a documented non-looping preview default rather than claiming a source value. A new `ActionSequenceBuilder`
+- Automatic INI-driven Magic.ini / Monster.ini action-group discovery. The built-in Delphi Hum action table has now been transcribed as typed definitions (14 action entries, preserving start/frame/skip/ftime and numeric usetick) and expanded to eight directions by the sequence builder. Delphi's table does not declare loop flags, so the table uses a documented non-looping preview default rather than claiming a source value. A new `ActionSequenceBuilder`
   now converts typed definitions into semantic sequences: directional actions use
   `start + direction * (frameCount + skipCount)`, Hum retains `usesTick`, and Magic
   effects use a continuous frame range with layer / attachment metadata. This builder
