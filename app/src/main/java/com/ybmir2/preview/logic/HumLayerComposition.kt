@@ -7,8 +7,8 @@ package com.ybmir2.preview.logic
  * or in front (1) of the body/hair. Unknown values deliberately omit the weapon
  * instead of guessing an ordering.
  *
- * Wing, magic, hit, shield and weapon-break effects are separate draw paths and
- * are intentionally not folded into this base body-part list.
+ * Hit and weapon-break effects are separate passes appended after the base
+ * actor parts by HumActorEffectSceneBuilder.
  */
 object HumLayerComposition {
     enum class Layer {
@@ -16,7 +16,9 @@ object HumLayerComposition {
         BODY,
         HAIR,
         FRONT_WEAPON,
-        WEAPON_GLIMMER
+        WEAPON_GLIMMER,
+        HIT_EFFECT,
+        WEAPON_BREAK_EFFECT
     }
 
     data class Input(

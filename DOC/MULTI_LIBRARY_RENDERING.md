@@ -66,9 +66,19 @@ and timing are explicit in the pinned Delphi source:
   `800, 1410, 1700, 3480, 3390`; hit numbers 6 and 7 select `Magic2.wil`
   with base zero in the Delphi selector branch.
 
-Source: `GameOfMir/MirClient/Actor.pas` (fixed commit
-`98711dad31567d9a7e272956f6c5a2487000848`), constants near line 31,
-`THumActor.Run` near lines 3554-3585, and `THumActor.DrawChr` near
-lines 3938-3960; `GameOfMir/MirClient/magiceff.pas`, `GetEffectBase`
-near lines 334-401. These are frame-addressing rules only; effect activation,
-actor-state wiring, texture pinning, and compositing remain separate integration work.
+`HumActorEffectSceneBuilder` appends the hit overlay and then weapon-break
+overlay after the base actor parts, matching `THumActor.DrawChr`. Its inputs
+are explicit active state: the caller must supply the actual hit-action enum
+and action-frame offset, or the current active weapon-break frame. It does not
+infer activation from UI action labels. Delphi `CalcActorFrame` enables hit
+effects only for `SM_POWERHIT`, `SM_LONGHIT`, `SM_WIDEHIT`, `SM_FIREHIT`,
+`SM_CRSHIT`, and `SM_TWINHIT`, assigning effect numbers 1, 2, 3, 4, 6,
+and 7 respectively; action completion clears the hit-effect flag. Weapon-break
+activation is a separate `DoWeaponBreakEffect` event.
+
+Source: `GameOfMir/MirClient/Actor.pas` at fixed commit
+`98711dad31567d9a7e272956f6c5a2487000848`: `CalcActorFrame` near lines
+3318-3356 and action completion near 3650; `THumActor.Run` near 3552-3585;
+`THumActor.DrawChr` near 3938-3960. `GameOfMir/MirClient/magiceff.pas`,
+`GetEffectBase` near lines 334-401. Activation event wiring, independent
+weapon-break clock state, texture pinning and live compositing remain follow-up work.
