@@ -47,8 +47,14 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativePreloadFrames(JNIEnv* env, 
         for (jsize i = 0; i < count; ++i) {
             if (indices[i] < 0) { ok = false; continue; }
             const uint32_t index = static_cast<uint32_t>(indices[i]);
-            ybmir2::DecodedSprite sprite;
-            if (!parser.decodeFrame(index, sprite) || !canvas.preloadFrame(index, sprite)) ok = false;
+            if (canvas.hasCachedFrame(index)) {
+                // Reuse and pin a texture already owned by an overlapping group.
+                ybmir2::DecodedSprite unused;
+                if (!canvas.preloadFrame(index, unused)) ok = false;
+            } else {
+                ybmir2::DecodedSprite sprite;
+                if (!parser.decodeFrame(index, sprite) || !canvas.preloadFrame(index, sprite)) ok = false;
+            }
         }
         // A group is admitted to GroupWindowCache only when every frame was
         // prepared. Roll back partial uploads so failed groups cannot leak.
