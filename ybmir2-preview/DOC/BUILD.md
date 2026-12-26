@@ -1,0 +1,29 @@
+# Build and test
+
+## GitHub Actions
+
+The standalone module is built by `.github/workflows/ybmir2-preview.yml`.
+
+- Trigger: push to `ybmir2-preview-foundation` when `ybmir2-preview/**` changes, or manual workflow dispatch.
+- JDK: 17.
+- Gradle: 8.9.
+- Android SDK: API 34.
+- NDK: 27.2.12479018.
+- CMake: 3.22.1.
+- Tasks: JVM unit tests, Debug APK, Release APK.
+- Artifacts: `ybmir2-preview-apks`.
+
+The Release build currently uses the generated Android debug signing key so the test APK
+can be installed directly. It is not a production signing identity.
+
+## Device acceptance
+
+1. Copy the paired resource files into `/storage/emulated/0/mir2/` (the app scans recursively).
+2. Install the APK and grant the requested all-files access on Android 11 or newer.
+3. Select a WIL library, then one of the explicitly configured action groups.
+4. Check frame stepping, 0.25x–4x speed, loop, auto-next, transparency, and hot-anchor placement.
+5. For an unsupported library, use raw index inspection; do not infer action groups from WIX offsets.
+6. A `WILI` library currently reports an unsupported-format diagnostic. It is not a supported test asset yet.
+
+A successful CI build is not the same as real-device acceptance. Record Android version,
+device model, library name, and the first failing frame index when reporting a device issue.
