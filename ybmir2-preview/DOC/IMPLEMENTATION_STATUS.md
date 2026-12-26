@@ -48,10 +48,11 @@ existing `android-engine/` project.
 
 ## Build and acceptance status
 
-The first CI attempts exposed an obsolete Android SDK setup-package assumption and two
-incorrect assertions in the new GBK INI test. The workflow setup and test assertions have
-been corrected. A successful current-branch run is still required before any APK build
-success claim is made.
+GitHub Actions run #29 passed the JVM unit tests and produced both Debug and Release APKs
+for arm64-v8a and armeabi-v7a. Run #31 also passed after the release workflow and release
+notes were added. The Release APK is signed with the generated Android debug key for direct
+preview installation; it is not production-signed.
 
-A build or release must not be called complete until CI has built the APK. Device
-behavior remains a separate real-device acceptance step.
+The GitHub Release is gated behind the explicit [publish-release] commit marker. The
+physical-device acceptance step remains outstanding; CI success does not claim that the
+APK has been installed or tested on the user phone.
