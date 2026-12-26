@@ -36,4 +36,9 @@ Relevant source ranges:
 
 `HumLayerComposition` models only the confirmed base body-part ordering. `HumResourceLookup` models the confirmed body, hair and weapon resource/frame lookup arithmetic.
 
-The exact WORDER table values must be imported from their source definition; they are not guessed here. Wing, magic, hit, shield and weapon-break effects have separate conditions and drawing paths. They remain separate layers until their source conditions and timing are modeled independently. Sprite anchor offsets must be read from each decoded WIL frame's px/py metadata.
+The complete WORDER[sex][frame] table (two 600-byte rows) is now copied from this exact Actor.pas declaration into WorderTable.kt. HumLayerComposition.resolveForFrame reads the table for the current sex and frame. Out-of-range sex/frame values return unknown and suppress weapon drawing rather than inventing an order. Wing, magic, hit, shield and weapon-break effects have separate conditions and drawing paths. They remain separate layers until their source conditions and timing are modeled independently. Sprite anchor offsets must be read from each decoded WIL frame's px/py metadata.
+
+
+## Renderer ordering constraint
+
+The native scene command keeps visual offsets (offsetX, offsetY) separate from the scene sort key (sortY). Ordinary world-scene commands sort by world Y. Hum body-part commands for one actor share the actor's sort key, so stable insertion order preserves the WORDER sequence even when the body, hair, and weapon have different visual offsets. Component depth order is not the same thing as world-Y sorting.
