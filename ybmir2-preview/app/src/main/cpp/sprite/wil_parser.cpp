@@ -33,44 +33,70 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     wix.seekg(0, std::ios::end);
     const auto ws = wil.tellg();
     const auto xs = wix.tellg();
-    if (ws == std::streampos(-1) || xs == std::streampos(-1)) { error_ = "Cannot determine WIL/WIX size"; return false; }
+    if (ws == std::streampos(-1) || xs == std::streampos(-1)) {
+        error_ = "Cannot determine WIL/WIX size"; return false;
+    }
     wilSize_ = static_cast<uint64_t>(ws);
     const uint64_t wixSize = static_cast<uint64_t>(xs);
-    if (wilSize_ < 56u + palette_.size() || wixSize < 48u) {
-        error_ = "WIL/WIX file is shorter than the minimum supported header";
-        return false;
+    // Delphi TWMImageHeader is 60 bytes: String[40] (41 bytes), alignment,
+    // then ImageCount, ColorCount, PaletteSize and VerFlag.
+    if (wilSize_ < 60u || wixSize < 48u) {
+        error_ = "WIL/WIX file is shorter than the minimum supported header"; return false;
     }
 
-    uint8_t wh[56]{};
-    uint8_t xh[48]{};
-    if (!readAt(wil, 0, wh, sizeof(wh)) || !readAt(wix, 0, xh, sizeof(xh))) {
-        error_ = "Cannot read WIL/WIX headers"; return false;
+    uint8_t wh[60]{};
+    if (!readAt(wil, 0, wh, sizeof(wh))) {
+        error_ = "Cannot read WIL header"; return false;
     }
-
-    // WILI is a separately observed header variant. Its record/index layout has
-    // not been established, so it must never be interpreted as #ILIB.
     if (std::memcmp(wh, "WILI", 4) == 0) {
         error_ = "WILI header detected; this variant is not yet structurally verified";
         format_ = "WILI (unsupported)";
         return false;
     }
-    if (std::memcmp(wh, "#ILIB", 5) != 0 || std::memcmp(xh, "#INDX", 5) != 0) {
-        error_ = "Unsupported signature; expected paired #ILIB/#INDX files";
+    if (std::memcmp(wh, "#ILIB", 5) != 0) {
+        error_ = "Unsupported WIL signature; expected #ILIB";
         format_ = "unknown";
         return false;
     }
 
     const uint32_t count = u32(wh + 44);
     const uint32_t colorCount = u32(wh + 48);
-    const uint32_t versionFlag = u32(wh + 40);
-    if (count == 0 || count > 1000000u) { error_ = "Invalid WIL image count"; return false; }
-    const uint32_t effectiveColorCount = (colorCount < 1u || colorCount > 65536u) ? 256u : colorCount;
-    bytesPerPixel_ = effectiveColorCount > 256u ? 2u : 1u;
-    wilHeaderSize_ = 56u;
-    recordSize_ = versionFlag == 0u ? 12u : 8u;
+    const uint32_t paletteSize = u32(wh + 52);
+    const uint32_t versionFlag = u32(wh + 56);
+    if (count == 0 || count > 1000000u) {
+        error_ = "Invalid WIL image count"; return false;
+    }
+    // Delphi WIL.pas: VerFlag == 0 selects the legacy 8-byte image record
+    // and 56-byte WIL / 48-byte WIX headers. Nonzero selects 12-byte
+    // records and 60-byte WIL / 52-byte WIX headers.
+    const bool legacy = versionFlag == 0u;
+    wilHeaderSize_ = legacy ? 56u : 60u;
+    const uint32_t wixHeaderSize = legacy ? 48u : 52u;
+    recordSize_ = legacy ? 8u : 12u;
 
+    // The authoritative Delphi loader reads a 256-entry TRgbQuad palette and
+    // decodes every sprite as 8-bit indexed pixels with DWORD-aligned rows.
+    if (colorCount > 256u || (paletteSize != 0u && paletteSize != 256u && paletteSize != 1024u)) {
+        error_ = "Unsupported palette declaration; expected the Delphi 256-color palette";
+        return false;
+    }
+    bytesPerPixel_ = 1u;
+    constexpr uint64_t paletteBytes = 256u * 4u;
+    const uint64_t pixelDataStart = uint64_t(wilHeaderSize_) + paletteBytes;
+    if (wilSize_ < pixelDataStart || wixSize < wixHeaderSize + 4u) {
+        error_ = "WIL palette or WIX index header is truncated"; return false;
+    }
+
+    uint8_t xh[52]{};
+    if (!readAt(wix, 0, xh, wixHeaderSize)) {
+        error_ = "Cannot read WIX header"; return false;
+    }
+    if (std::memcmp(xh, "#INDX", 5) != 0) {
+        error_ = "Unsupported WIX signature; expected #INDX"; return false;
+    }
     const uint32_t indexCount = u32(xh + 44);
-    if (indexCount != count || uint64_t(48u) + uint64_t(indexCount) * 4u > wixSize) {
+    if (indexCount != count ||
+        uint64_t(wixHeaderSize) + uint64_t(indexCount) * 4u > wixSize) {
         error_ = "WIX index count or table length does not match WIL"; return false;
     }
     if (!readAt(wil, wilHeaderSize_, palette_.data(), palette_.size())) {
@@ -80,14 +106,14 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     std::vector<uint32_t> parsed(indexCount);
     for (uint32_t i = 0; i < indexCount; ++i) {
         uint8_t b[4]{};
-        if (!readAt(wix, 48u + uint64_t(i) * 4u, b, sizeof(b))) {
+        if (!readAt(wix, uint64_t(wixHeaderSize) + uint64_t(i) * 4u, b, sizeof(b))) {
             error_ = "Truncated WIX offset table"; return false;
         }
         const uint32_t offset = u32(b);
         parsed[i] = offset;
-        if (offset < 1080u) continue;
-        if (uint64_t(offset) + recordSize_ > wilSize_) {
-            error_ = "WIX contains an offset outside the WIL file"; return false;
+        if (offset == 0u) continue;
+        if (offset < pixelDataStart || uint64_t(offset) + recordSize_ > wilSize_) {
+            error_ = "WIX contains an offset outside the WIL image-data region"; return false;
         }
         uint8_t info[12]{};
         if (!readAt(wil, offset, info, recordSize_)) {
@@ -98,7 +124,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
         if (w <= 0 || h <= 0 || w > 8192 || h > 8192) {
             error_ = "Invalid sprite dimensions in WIL record"; return false;
         }
-        const uint64_t stride = ((uint64_t(w) * bytesPerPixel_ * 8u + 31u) / 32u) * 4u;
+        const uint64_t stride = ((uint64_t(w) * 8u + 31u) / 32u) * 4u;
         const uint64_t pixelBytes = stride * uint64_t(h);
         if (uint64_t(offset) + recordSize_ + pixelBytes > wilSize_) {
             error_ = "Sprite pixel payload extends beyond WIL file"; return false;
@@ -106,7 +132,7 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
     }
     offsets_ = std::move(parsed);
     wilPath_ = wilPath;
-    format_ = "#ILIB/#INDX";
+    format_ = legacy ? "#ILIB/#INDX legacy" : "#ILIB/#INDX";
     error_.clear();
     return true;
 }
