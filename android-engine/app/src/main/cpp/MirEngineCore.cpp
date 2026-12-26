@@ -36,6 +36,16 @@ void TSpriteLib::setSourcePath(std::string path) {
     if (!sourceFile_->good()) sourceFile_.reset();
 }
 
+std::string TSpriteLib::sourcePath() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return sourcePath_;
+}
+
+TPalette TSpriteLib::palette() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return palette_;
+}
+
 bool TSpriteLib::readSourceAt(uint64_t offset, uint8_t* output, size_t size) {
     if (!output || size == 0) return false;
     std::lock_guard<std::mutex> lock(mutex_);
