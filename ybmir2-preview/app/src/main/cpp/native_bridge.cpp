@@ -1,0 +1,64 @@
+#include <jni.h>
+#include <android/log.h>
+#include <mutex>
+#include <string>
+#include "sprite/wil_parser.h"
+#include "render/mir_canvas.h"
+#define LOG_TAG "YBMir2Preview"
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+namespace {
+ybmir2::WilParser parser;
+ybmir2::MirCanvas canvas;
+std::mutex parserMutex;
+ybmir2::DecodedSprite currentSprite;
+uint32_t currentIndex = UINT32_MAX;
+}
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeOpen(JNIEnv* env, jclass, jstring wil, jstring wix) {
+    const char* w = env->GetStringUTFChars(wil, nullptr);
+    const char* x = env->GetStringUTFChars(wix, nullptr);
+    if (!w || !x) { if (w) env->ReleaseStringUTFChars(wil, w); if (x) env->ReleaseStringUTFChars(wix, x); return JNI_FALSE; }
+    std::lock_guard<std::mutex> lock(parserMutex);
+    const bool ok = parser.open(w, x);
+    if (!ok) LOGE("WIL open failed: %s", parser.error().c_str());
+    currentIndex = UINT32_MAX; currentSprite = {};
+    env->ReleaseStringUTFChars(wil, w); env->ReleaseStringUTFChars(wix, x);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeImageCount(JNIEnv*, jclass) {
+    std::lock_guard<std::mutex> lock(parserMutex);
+    return static_cast<jint>(parser.imageCount());
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeLastError(JNIEnv* env, jclass) {
+    std::lock_guard<std::mutex> lock(parserMutex);
+    return env->NewStringUTF(parser.error().c_str());
+}
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeDecodeAndRender(JNIEnv*, jclass, jint index, jfloat x, jfloat y) {
+    if (index < 0) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(parserMutex);
+    if (currentIndex != static_cast<uint32_t>(index)) {
+        if (!parser.decodeFrame(static_cast<uint32_t>(index), currentSprite)) return JNI_FALSE;
+        currentIndex = static_cast<uint32_t>(index);
+    }
+    canvas.render(currentIndex, currentSprite, x, y);
+    return JNI_TRUE;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeSurfaceCreated(JNIEnv*, jclass) {
+    std::lock_guard<std::mutex> lock(parserMutex);
+    canvas.release();
+    if (!canvas.setup()) LOGE("OpenGL renderer initialization failed");
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeSurfaceChanged(JNIEnv*, jclass, jint w, jint h) {
+    std::lock_guard<std::mutex> lock(parserMutex);
+    canvas.resize(w, h);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeClear(JNIEnv*, jclass) {
+    std::lock_guard<std::mutex> lock(parserMutex);
+    canvas.render(UINT32_MAX, {}, 0, 0);
+}
