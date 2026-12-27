@@ -86,4 +86,40 @@ class DelphiFireGunTrailEntityTest {
         assertEquals(0, DelphiFireGunTrailManager.size())
         assertTrue(DelphiFireGunTrailManager.getRenderCommands().isEmpty())
     }
+
+    @Test fun casterPixelMovementUsesImmutableCastAnchorAndOriginal48By32Units() {
+        val entity = DelphiFireGunTrailManager.create(
+            createdAtMs = 0L,
+            currentRx = 10,
+            currentRy = 10,
+            casterRx = 10,
+            casterRy = 10,
+            flyX = 100,
+            flyY = 120,
+            casterShiftXAtCast = 2,
+            casterShiftYAtCast = -3
+        )
+
+        assertTrue(
+            DelphiFireGunTrailManager.updateCasterPixelPosition(
+                id = entity.id,
+                effectRx = 11,
+                effectRy = 10,
+                casterRx = 11,
+                casterRy = 9,
+                casterShiftX = -1,
+                casterShiftY = 4,
+                flyX = 132,
+                flyY = 144
+            )
+        )
+        DelphiFireGunTrailManager.tick(51L)
+        val commands = DelphiFireGunTrailManager.getRenderCommands()
+
+        // Cast anchor=(482,317); current caster=(527,292), displacement=(45,-25).
+        // Delphi DrawEff subtracts that displacement from every node.
+        assertEquals(1, commands.count { it.drawX == 87 && it.drawY == 169 })
+        assertEquals(5, commands.count { it.drawX == -45 && it.drawY == 25 })
+    }
+
 }
