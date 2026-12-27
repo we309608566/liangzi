@@ -1,0 +1,76 @@
+package com.ybmir2.preview.logic
+
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DelphiFireGunTrailEntityTest {
+    @After fun cleanup() = DelphiFireGunTrailManager.clear()
+
+    @Test fun managerTicksAndPublishesSixInitialTrailDrawCommands() {
+        val entity = DelphiFireGunTrailManager.create(
+            createdAtMs = 100L,
+            currentRx = 20,
+            currentRy = 20,
+            casterRx = 20,
+            casterRy = 20,
+            flyX = 240,
+            flyY = 160,
+            assetKey = "Magic2",
+            effectBase = 930,
+            layer = 3
+        )
+
+        assertEquals(1, DelphiFireGunTrailManager.size())
+        DelphiFireGunTrailManager.tick(151L)
+
+        val commands = DelphiFireGunTrailManager.getRenderCommands()
+        assertEquals(6, commands.size)
+        assertTrue(commands.all { it.assetKey == "Magic2" && it.layer == 3 })
+        assertTrue(commands.all { it.spriteIndex == 930 })
+        assertTrue(commands.all { it.drawX == 240 && it.drawY == 160 })
+        assertFalse(entity.finished)
+    }
+
+    @Test fun updatedPositionIsUsedByNextTrailStep() {
+        val entity = DelphiFireGunTrailManager.create(
+            createdAtMs = 0L,
+            currentRx = 10,
+            currentRy = 10,
+            casterRx = 10,
+            casterRy = 10,
+            flyX = 100,
+            flyY = 120
+        )
+        assertTrue(
+            DelphiFireGunTrailManager.updatePosition(
+                entity.id, 11, 10, 10, 10, 132, 144
+            )
+        )
+        DelphiFireGunTrailManager.tick(51L)
+        assertTrue(DelphiFireGunTrailManager.getRenderCommands().all {
+            it.drawX == 132 && it.drawY == 144
+        })
+    }
+
+    @Test fun expiredEntityIsRemovedAfterTailDecays() {
+        DelphiFireGunTrailManager.create(
+            createdAtMs = 0L,
+            currentRx = 15,
+            currentRy = 10,
+            casterRx = 10,
+            casterRy = 10,
+            flyX = 100,
+            flyY = 120
+        )
+        var now = 51L
+        repeat(12) {
+            DelphiFireGunTrailManager.tick(now)
+            now += 51L
+        }
+        assertEquals(0, DelphiFireGunTrailManager.size())
+        assertTrue(DelphiFireGunTrailManager.getRenderCommands().isEmpty())
+    }
+}
