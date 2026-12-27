@@ -1243,15 +1243,17 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     ?: throw IllegalArgumentException("无法打开所选文件")
                 val table = ParadoxMagicDbReader.read(bytes)
                 val records = table.toServerMagicRecords()
-                val resolved = records.count { MagicAnimationCatalog.resolve(it) != null }
                 val duplicateIds = records.groupingBy { it.magicId }.eachCount()
                     .filterValues { it > 1 }.keys.sorted()
                 runOnUiThread {
+                    val resolved = MagicResourceLookup.replaceFromServerRecords(records)
                     importedServerMagicRecords = records
+                    refreshMagicDefinitions()
                     magicIniStatus.text =
                         "Magic.DB 已载入：${records.size} 条 / ${table.fields.size} 字段；" +
-                        "当前固定位置目录可识别 ${resolved} 条；重复 MagID 保留 ${duplicateIds.size} 组"
-                    status.text = "服务端 Magic.DB 导入完成：${records.size} 条记录"
+                        "已接入 ${resolved} 条可核验固定位置动画；" +
+                        "数据库重复 MagID ${duplicateIds.size} 组均保留原始行"
+                    status.text = "技能动画候选已接入：${resolved} 条；未核验效果不会生成动画"
                     Toast.makeText(this, magicIniStatus.text, Toast.LENGTH_LONG).show()
                 }
             } catch (error: Exception) {
