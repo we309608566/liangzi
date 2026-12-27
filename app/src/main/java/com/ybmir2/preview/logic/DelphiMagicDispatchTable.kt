@@ -37,6 +37,8 @@ data class DelphiMagicDispatch(
     val explosionLibraryKey: String? = null,
     val frameCount: Int? = null,
     val frameTimeMs: Int? = null,
+    val trailNodeCount: Int? = null,
+    val activeDurationMs: Int? = null,
     val targetMode: DelphiMagicTargetMode,
     val light: Int? = null
 )
@@ -64,7 +66,9 @@ object DelphiMagicDispatchTable {
             )
             MT_FIRE_GUN -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.FIRE_GUN,
-                "Magic", 930, targetMode = DelphiMagicTargetMode.FIXED_MAP_POINT
+                "Magic", 930, frameTimeMs = 50, trailNodeCount = 6,
+                activeDurationMs = 800,
+                targetMode = DelphiMagicTargetMode.FIXED_MAP_POINT
             )
             MT_THUNDER -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.THUNDER,
