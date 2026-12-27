@@ -82,6 +82,7 @@ class DelphiProjectileRuntimeTest {
             start = DelphiProjectilePoint(0, 0),
             target = DelphiProjectilePoint(500, 0),
             initialFrameBase = 1160,
+            initialLibraryKey = "Magic",
             initialFrameCount = 3,
             explosionFrameBase = 1360,
             explosionFrameCount = 10,
