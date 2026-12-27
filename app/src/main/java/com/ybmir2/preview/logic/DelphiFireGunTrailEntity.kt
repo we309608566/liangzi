@@ -41,8 +41,8 @@ class DelphiFireGunTrailEntity internal constructor(
         casterRy: Int,
         flyX: Int,
         flyY: Int,
-        cameraShiftX: Int = this.cameraShiftX,
-        cameraShiftY: Int = this.cameraShiftY
+        cameraShiftX: Int? = null,
+        cameraShiftY: Int? = null
     ) {
         this.currentRx = currentRx
         this.currentRy = currentRy
@@ -50,8 +50,8 @@ class DelphiFireGunTrailEntity internal constructor(
         this.casterRy = casterRy
         this.flyX = flyX
         this.flyY = flyY
-        this.cameraShiftX = cameraShiftX
-        this.cameraShiftY = cameraShiftY
+        cameraShiftX?.let { this.cameraShiftX = it }
+        cameraShiftY?.let { this.cameraShiftY = it }
     }
 
     @Synchronized
@@ -122,8 +122,8 @@ object DelphiFireGunTrailManager {
         casterRy: Int,
         flyX: Int,
         flyY: Int,
-        cameraShiftX: Int = 0,
-        cameraShiftY: Int = 0
+        cameraShiftX: Int? = null,
+        cameraShiftY: Int? = null
     ): Boolean {
         val entity = entities.firstOrNull { it.id == id } ?: return false
         entity.updatePosition(currentRx, currentRy, casterRx, casterRy, flyX, flyY, cameraShiftX, cameraShiftY)
