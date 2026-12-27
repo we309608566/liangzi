@@ -20,7 +20,7 @@ class HumSpellCastRuntimeTest {
     @Test fun dispatchesServerMagicOnlyAtTheSourceDefinedLaunchFrame() {
         val runtime = HumSpellCastRuntime()
         runtime.beginCast(1)
-        repeat(8) {
+        repeat(9) {
             assertNull(runtime.onEffectFrameAdvanced().launchMagicCode)
         }
         assertEquals(9, runtime.snapshot().currentEffectFrame)
