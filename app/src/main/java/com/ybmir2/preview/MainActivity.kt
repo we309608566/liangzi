@@ -323,7 +323,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         root.addView(spellEffectFrameBar, LinearLayout.LayoutParams(-1, dp(30)))
         spellEffectFrameBar.visibility = android.view.View.GONE
-        spellAdvanceButton = Button(this).apply { text = "推进施法帧"; isEnabled = false }
+        spellAdvanceButton = Button(this).apply { text = "原版时钟单步"; isEnabled = false }
         spellServerResultButton = Button(this).apply { text = "模拟服务端返回码 1"; isEnabled = false }
         spellEventRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -348,14 +348,15 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             spellAdvanceButton.isEnabled = spellEffectActive
             spellServerResultButton.isEnabled = spellEffectActive
             updateSpellEffectInfo()
+            if (spellEffectActive) startAnimationLoop()
             glView.requestRender()
         }
         spellAdvanceButton.setOnClickListener {
             if (!spellEffectActive) return@setOnClickListener
-            val event = humSpellCastRuntime.onActorTick(android.os.SystemClock.elapsedRealtime())
+            val event = humSpellCastRuntime.onActorTick(System.nanoTime() / 1_000_000L)
             spellEffectFrame = event.snapshot.currentEffectFrame
             spellEffectFrameBar.progress = spellEffectFrame
-            updateSpellEffectInfo()
+            updateSpellEffectInfo(if (event.actorFrameAdvanced) "时钟推进" else "等待帧间隔或服务端结果")
             event.launchMagicCode?.let {
                 status.text = "施法发射门槛已触发（MagicCode=$it）；投射实体仍待独立接线"
             }
@@ -363,7 +364,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         spellServerResultButton.setOnClickListener {
             if (!spellEffectActive) return@setOnClickListener
-            val event = humSpellCastRuntime.onServerMagicResult(1, android.os.SystemClock.elapsedRealtime())
+            val event = humSpellCastRuntime.onServerMagicResult(1, System.nanoTime() / 1_000_000L)
             updateSpellEffectInfo(if (event.launchMagicCode != null) "已触发" else "已收到码 1，等待施法帧")
             event.launchMagicCode?.let {
                 status.text = "施法发射门槛已触发（MagicCode=$it）；投射实体仍待独立接线"
@@ -988,7 +989,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             actorStartFrame = startFrame,
             actorEndFrame = endFrame,
             frameIntervalMs = frameIntervalMs,
-            nowMs = android.os.SystemClock.elapsedRealtime(),
+            nowMs = System.nanoTime() / 1_000_000L,
             isMainSelf = true
         )
     }
