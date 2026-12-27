@@ -76,4 +76,36 @@ class PlaybackEngineTest {
         assertTrue(next.isPlaying)
     }
 
+
+    @Test fun catchesUpAcrossHugeLoopingElapsedTimeWithoutFrameByFrameIteration() {
+        val groups = listOf(PlaybackGroupTiming(frameCount = 3, frameDurationMs = 10))
+        val result = PlaybackEngine.advance(
+            PlaybackCursor(0),
+            1_000_000_000_000L,
+            groups,
+            PlaybackSettings(loopCurrentGroup = true)
+        )
+
+        assertEquals(1, result.frameIndex)
+        assertEquals(0.0, result.elapsedInFrameMs, 0.001)
+        assertTrue(result.isPlaying)
+    }
+
+    @Test fun catchesUpAcrossGroupsAndStopsAtFinalFrame() {
+        val groups = listOf(
+            PlaybackGroupTiming(frameCount = 2, frameDurationMs = 10, loop = false),
+            PlaybackGroupTiming(frameCount = 3, frameDurationMs = 20, loop = false)
+        )
+        val result = PlaybackEngine.advance(
+            PlaybackCursor(0),
+            1_000_000_000_000L,
+            groups,
+            PlaybackSettings(loopCurrentGroup = false, autoNextGroup = true)
+        )
+
+        assertEquals(1, result.groupIndex)
+        assertEquals(2, result.frameIndex)
+        assertFalse(result.isPlaying)
+    }
+
 }
