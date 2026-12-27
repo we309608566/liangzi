@@ -234,8 +234,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             text = if (portrait) "自动" else "自动下一组"
             setTextColor(Color.WHITE); isChecked = false
         }
-        val previous = Button(this).apply { text = "◀" }
-        val next = Button(this).apply { text = "▶" }
+        val previous = Button(this).apply { text = if (portrait) "上一个组" else "◀组" }
+        val next = Button(this).apply { text = if (portrait) "下一个组" else "组▶" }
         playButton = Button(this).apply { text = "暂停"; isEnabled = false }
         if (portrait) {
             val groupRow = LinearLayout(this).apply {
@@ -751,8 +751,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         loopCheck.setOnCheckedChangeListener { _, checked -> player.loop = checked }
         autoNextCheck.setOnCheckedChangeListener { _, checked -> player.autoNext = checked }
-        previous.setOnClickListener { stepFrame(-1) }
-        next.setOnClickListener { stepFrame(1) }
+        previous.setOnClickListener { moveActionGroup(-1) }
+        next.setOnClickListener { moveActionGroup(1) }
         playButton.setOnClickListener {
             if (player.isPlaying) {
                 player.pause()
@@ -1123,6 +1123,17 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         glView.requestRender()
         updateStatus()
         startAnimationLoop()
+    }
+
+    private fun moveActionGroup(direction: Int) {
+        if (actionNames.isEmpty() || direction == 0) return
+        val current = groupSpinner.selectedItemPosition.coerceIn(0, actionNames.lastIndex)
+        val next = if (direction < 0) {
+            ActionGroupSelection.previousActionIndex(actionNames, activeGroup, hasDirectionalGroups)
+        } else {
+            ActionGroupSelection.nextActionIndex(actionNames, activeGroup, hasDirectionalGroups)
+        } ?: return
+        if (next != current) groupSpinner.setSelection(next)
     }
 
     private fun advanceGroup() {

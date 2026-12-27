@@ -31,6 +31,18 @@ class ActionGroupSelectionTest {
         assertNull(ActionGroupSelection.nextActionIndex(emptyList(), current, true))
     }
 
+    @Test fun manualPreviousAndNextMoveBetweenSemanticGroups() {
+        val groups = HumanActionTable.buildAnimGroups()
+        val names = ActionGroupSelection.actionNames(groups)
+        val walking = groups.first { it.name == "行走 方向5" }
+        assertEquals(names.indexOf("站立"), ActionGroupSelection.previousActionIndex(names, walking, true))
+        val standing = groups.first { it.name == "站立 方向5" }
+        assertEquals(names.indexOf("行走"), ActionGroupSelection.nextActionIndex(names, standing, true))
+        assertEquals(names.lastIndex, ActionGroupSelection.previousActionIndex(names, groups.first(), true))
+        assertEquals(0, ActionGroupSelection.nextActionIndex(names, groups.last(), true))
+        assertNull(ActionGroupSelection.previousActionIndex(emptyList(), null, true))
+    }
+
     @Test fun nonDirectionalGroupsKeepTheirOriginalNames() {
         val groups = listOf(
             AnimGroupDef("Mon.wil", "稻草人 站立", 0, 4, 100L, true),

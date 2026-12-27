@@ -19,6 +19,17 @@ object ActionGroupSelection {
         }
     }
 
+    fun previousActionIndex(
+        actionNames: List<String>,
+        activeGroup: AnimGroupDef?,
+        directional: Boolean
+    ): Int? {
+        if (actionNames.isEmpty()) return null
+        val currentName = activeGroup?.let { actionName(it, directional) }
+        val currentIndex = actionNames.indexOf(currentName).coerceAtLeast(0)
+        return (currentIndex - 1 + actionNames.size) % actionNames.size
+    }
+
     fun nextActionIndex(
         actionNames: List<String>,
         activeGroup: AnimGroupDef?,
