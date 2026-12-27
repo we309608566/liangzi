@@ -40,6 +40,17 @@ object ParadoxMagicDbReader {
         val records: List<Record>
     ) {
         fun field(name: String): Field? = fields.firstOrNull { it.name == name }
+
+        /** Keeps every physical row, including duplicate MagID values. */
+        fun toServerMagicRecords(): List<ServerMagicRecord> = records.map { row ->
+            ServerMagicRecord(
+                magicId = row.int("MagID"),
+                name = row.text("MagName"),
+                effectType = row.int("EffectType"),
+                effectNumber = row.int("Effect"),
+                delayMs = row.int("Delay")
+            )
+        }
     }
 
     fun read(bytes: ByteArray): Table {
@@ -77,7 +88,7 @@ object ParadoxMagicDbReader {
             "Magic.DB 数据块不完整：需要至少 $minimumFileSize bytes，实际 ${bytes.size}"
         }
 
-        val fields = readFields(bytes, fieldCount)
+        val fields = readFields(bytes, fieldCount, headerSize)
         val calculatedRecordSize = fields.sumOf { it.size }
         require(calculatedRecordSize == recordSize) {
             "字段宽度合计 $calculatedRecordSize 与头部记录宽度 $recordSize 不一致"
@@ -90,13 +101,13 @@ object ParadoxMagicDbReader {
         return Table(recordSize, blockSize, fields, records)
     }
 
-    private fun readFields(bytes: ByteArray, fieldCount: Int): List<Field> {
+    private fun readFields(bytes: ByteArray, fieldCount: Int, headerSize: Int): List<Field> {
         val descriptorsEnd = FIELD_DIRECTORY_OFFSET + fieldCount * 2
-        require(descriptorsEnd <= bytes.size) { "字段描述符超出文件范围" }
+        require(descriptorsEnd <= headerSize) { "字段描述符超出文件头范围" }
 
         val nameStart = FIELD_DIRECTORY_OFFSET + 83 + 6 * fieldCount +
             PARADOX_7_NAME_AREA_EXTRA
-        require(nameStart < bytes.size) { "字段名目录超出文件范围" }
+        require(nameStart < headerSize) { "字段名目录超出文件头范围" }
 
         val fields = ArrayList<Field>(fieldCount)
         val names = HashSet<String>()
@@ -107,7 +118,7 @@ object ParadoxMagicDbReader {
             val descriptorOffset = FIELD_DIRECTORY_OFFSET + index * 2
             val type = u8(bytes, descriptorOffset)
             val size = u8(bytes, descriptorOffset + 1)
-            val name = readCString(bytes, nameOffset)
+            val name = readCString(bytes, nameOffset, headerSize)
             require(name.isNotBlank()) { "第 ${index + 1} 个字段名为空" }
             require(names.add(name)) { "字段名重复：$name" }
 
@@ -127,6 +138,7 @@ object ParadoxMagicDbReader {
             fields += Field(name, type, size, recordOffset)
             recordOffset += size
             nameOffset += name.length + 1
+            require(nameOffset <= headerSize) { "字段名目录超出文件头范围" }
         }
         return fields
     }
@@ -220,10 +232,10 @@ object ParadoxMagicDbReader {
             u8(bytes, offset + 3)
     }
 
-    private fun readCString(bytes: ByteArray, offset: Int): String {
-        require(offset in bytes.indices) { "字段名起始位置越界" }
+    private fun readCString(bytes: ByteArray, offset: Int, limit: Int): String {
+        require(offset in 0 until limit && limit <= bytes.size) { "字段名起始位置越界" }
         var end = offset
-        while (end < bytes.size && bytes[end].toInt() != 0) end++
+        while (end < limit && bytes[end].toInt() != 0) end++
         require(end < bytes.size) { "字段名缺少 NUL 结束符" }
         return bytes.copyOfRange(offset, end).toString(Charsets.US_ASCII)
     }
