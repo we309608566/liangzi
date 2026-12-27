@@ -80,6 +80,58 @@ class GroupResourceCacheTest {
         assertNotNull(cache.get("stable-0"))
     }
 
+    @Test fun failedAcquireRollsBackWhenErrorIsThrown() {
+        val released = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = {
+                if (it == "fatal") throw AssertionError("decode failed fatally")
+                "resource-$it"
+            },
+            release = { released += it }
+        )
+        cache.moveTo(0, 3) { listOf("stable-$it") }
+        val oldKeys = cache.cachedKeys()
+
+        org.junit.Assert.assertThrows(AssertionError::class.java) {
+            cache.moveTo(2, 6) { group ->
+                if (group == 4) listOf("fatal") else listOf("temporary-$group")
+            }
+        }
+
+        assertEquals(oldKeys, cache.cachedKeys())
+        assertEquals(setOf(0, 1, 2), cache.cachedGroups())
+        assertEquals(
+            listOf("resource-temporary-0", "resource-temporary-1", "resource-temporary-2", "resource-temporary-3"),
+            released
+        )
+    }
+
+    @Test fun rollbackDoesNotMaskAcquireFailureWhenReleaseThrowsSameInstance() {
+        val sharedFailure = AssertionError("shared failure")
+        val attempted = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = {
+                if (it == "bad") throw sharedFailure
+                "resource-$it"
+            },
+            release = {
+                attempted += it
+                throw sharedFailure
+            }
+        )
+
+        val thrown = org.junit.Assert.assertThrows(AssertionError::class.java) {
+            cache.moveTo(2, 6) { group ->
+                if (group == 4) listOf("bad") else listOf("temporary-$group")
+            }
+        }
+
+        assertEquals(true, thrown === sharedFailure)
+        assertEquals(listOf("resource-temporary-0", "resource-temporary-1", "resource-temporary-2", "resource-temporary-3"), attempted)
+        assertEquals(emptySet<String>(), cache.cachedKeys())
+        assertEquals(emptySet<Int>(), cache.cachedGroups())
+    }
+
     @Test fun closeAttemptsAllReleasesWhenCallbacksThrowSameFailureInstance() {
         val attempted = mutableListOf<String>()
         val sharedFailure = IllegalStateException("release failed")
