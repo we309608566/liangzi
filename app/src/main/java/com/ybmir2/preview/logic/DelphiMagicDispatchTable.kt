@@ -76,7 +76,7 @@ object DelphiMagicDispatchTable {
             )
             MT_THUNDER -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.THUNDER,
-                "Magic2", 10, explosionFrameCount = 6,
+                "Magic2", 10, explosionFrameCount = 6, frameTimeMs = 50,
                 targetMode = DelphiMagicTargetMode.FIXED_MAP_POINT
             )
             MT_LIGHTING_THUNDER -> DelphiMagicDispatch(
