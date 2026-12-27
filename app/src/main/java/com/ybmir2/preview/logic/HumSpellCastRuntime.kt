@@ -28,7 +28,8 @@ class HumSpellCastRuntime {
         val snapshot: Snapshot,
         val launchMagicCode: Int? = null,
         val actorFrameAdvanced: Boolean = false,
-        val timedOut: Boolean = false
+        val timedOut: Boolean = false,
+        val actorActionEnded: Boolean = false
     )
 
     @Volatile
@@ -124,7 +125,10 @@ class HumSpellCastRuntime {
         val actorFrameInterval = if (current.isMainSelf) current.frameIntervalMs
             else Math.round(current.frameIntervalMs / 1.8)
         if (nowMs - current.lastActorFrameTickMs <= actorFrameInterval) return Event(current)
-        if (current.currentActorFrame >= current.actorEndFrame) return Event(current)
+        if (current.currentActorFrame >= current.actorEndFrame) {
+            current = current.copy(active = false)
+            return Event(current, actorActionEnded = true)
+        }
 
         val timeoutMs = if (current.isMainSelf) 3000L else 2000L
         val didTimeout = nowMs - current.waitMagicRequestMs > timeoutMs
