@@ -1049,7 +1049,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     override fun doFrame(frameTimeNanos: Long) {
         if (!frameLoopActive) return
         val group = activeGroup
-        if (player.isPlaying && group != null) {
+        // During a source-clock cast, the Hum action cursor is advanced only
+        // by HumSpellCastRuntime. Do not let the preview player's independent
+        // clock drift ahead while the Delphi server-result gate is holding.
+        if (!spellEffectActive && player.isPlaying && group != null) {
             player.tick(frameTimeNanos)
             selectedFrame = player.sourceFrameIndex ?: group.startIndex
             frameBar.progress = player.framePosition
