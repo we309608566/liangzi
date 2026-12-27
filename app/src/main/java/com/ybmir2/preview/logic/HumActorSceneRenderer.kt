@@ -94,8 +94,8 @@ object HumActorSceneRenderer {
                 spriteIndex = command.spriteIndex,
                 offsetX = command.drawX - anchorX - MAGIC_HALF_UNIT_X,
                 offsetY = command.drawY - anchorY - MAGIC_HALF_UNIT_Y,
-                // 内部排序 key，待原版源码/素材测试确认语义；不是已证实的原版图层编号。
-                layerOrder = MagicLayerRemap.toInternal(command.layer),
+                // 内部排序 key，待原版源码/素材测试确认语义；当前不应用未经证实的原版映射。
+                layerOrder = command.layer,
                 sortY = command.drawY.toFloat()
             )
         }
