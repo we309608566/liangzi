@@ -34,9 +34,26 @@ class AndroidPlaybackDriver(
                 val elapsed = (now - lastTickMs).coerceAtLeast(0L)
                 lastTickMs = now
                 cursor = PlaybackEngine.advance(cursor, elapsed, catalog.timings(), settings)
-                onCursorChanged(cursor)
+                notifyCursorChanged()
                 if (!closed && cursor.isPlaying) handler.postDelayed(this, FRAME_INTERVAL_MS)
             }
+        }
+    }
+
+    /**
+     * A client callback may throw while playback is active. Stop the ticker and
+     * publish a paused internal cursor before propagating the original failure;
+     * otherwise the driver can be left playing with no scheduled tick.
+     */
+    private fun notifyCursorChanged() {
+        try {
+            onCursorChanged(cursor)
+        } catch (failure: Throwable) {
+            if (!closed) {
+                handler.removeCallbacks(tick)
+                cursor = cursor.copy(isPlaying = false)
+            }
+            throw failure
         }
     }
 
@@ -52,7 +69,7 @@ class AndroidPlaybackDriver(
         if (cursor.isPlaying) return
         cursor = cursor.copy(isPlaying = true)
         lastTickMs = SystemClock.uptimeMillis()
-        onCursorChanged(cursor)
+        notifyCursorChanged()
         if (closed || !cursor.isPlaying) return
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, FRAME_INTERVAL_MS)
@@ -63,7 +80,7 @@ class AndroidPlaybackDriver(
         if (closed || !cursor.isPlaying) return
         handler.removeCallbacks(tick)
         cursor = cursor.copy(isPlaying = false)
-        onCursorChanged(cursor)
+        notifyCursorChanged()
     }
 
     @Synchronized
@@ -72,7 +89,7 @@ class AndroidPlaybackDriver(
         catalog.frameIndex(groupIndex, localFrameIndex)
         cursor = PlaybackCursor(groupIndex, localFrameIndex, 0.0, cursor.isPlaying)
         lastTickMs = SystemClock.uptimeMillis()
-        onCursorChanged(cursor)
+        notifyCursorChanged()
     }
 
     @Synchronized
