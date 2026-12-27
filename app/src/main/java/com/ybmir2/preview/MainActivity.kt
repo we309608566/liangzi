@@ -19,6 +19,8 @@ import com.ybmir2.preview.asset.FrameWindowCache
 import com.ybmir2.preview.asset.WilFrameDecoder
 import com.ybmir2.preview.asset.WixIndexParser
 import com.ybmir2.preview.render.MirSceneView
+import com.ybmir2.preview.playback.AnimationGroupCatalog
+import com.ybmir2.preview.playback.AnimationGroupConfigParser
 import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
@@ -27,6 +29,8 @@ class MainActivity : Activity() {
     private lateinit var scene: MirSceneView
     private lateinit var frameSeek: SeekBar
     private lateinit var frameLabel: TextView
+    private lateinit var animationGroupSpinner: Spinner
+    private lateinit var groupFrameSeek: SeekBar
     private lateinit var catalog: AssetCatalog
     private val wixParser = WixIndexParser()
     private val wilDecoder = WilFrameDecoder()
@@ -43,6 +47,8 @@ class MainActivity : Activity() {
     private var frameRanges: List<WixIndexParser.EntryRange> = emptyList()
     private var currentFrame = -1
     private var changingSeekProgrammatically = false
+    private var animationGroups: AnimationGroupCatalog? = null
+    private var selectedAnimationGroup = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +74,10 @@ class MainActivity : Activity() {
                 assetSession?.close()
                 assetSession = null
                 frameRanges = emptyList()
+                animationGroups = null
+                selectedAnimationGroup = -1
+                if (::animationGroupSpinner.isInitialized) animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
+                if (::groupFrameSeek.isInitialized) { groupFrameSeek.max = 0; groupFrameSeek.progress = 0; groupFrameSeek.isEnabled = false }
                 decodedFrames.clear()
                 currentFrame = -1
                 frameSeek.max = 0
@@ -122,8 +132,64 @@ class MainActivity : Activity() {
         controls.addView(button("上一帧") { if (currentFrame > 0) loadFrame(currentFrame - 1) })
         controls.addView(button("下一帧") { if (currentFrame >= 0 && currentFrame < frameRanges.lastIndex) loadFrame(currentFrame + 1) })
         root.addView(controls)
+
+        val importGroups = button("导入帧组配置") {
+            if (assetSession == null) {
+                status.text = "请先选择并成功打开一个 WIL/WIX 图库。"
+            } else {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "text/*"
+                }
+                startActivityForResult(intent, ANIM_CONFIG_REQUEST)
+            }
+        }
+        root.addView(importGroups)
+
+        animationGroupSpinner = Spinner(this)
+        animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
+        animationGroupSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                val groups = animationGroups ?: return
+                if (position !in groups.groups.indices) return
+                selectedAnimationGroup = position
+                val frames = groups.frameIndicesForGroup(position)
+                groupFrameSeek.max = frames.lastIndex
+                groupFrameSeek.progress = 0
+                groupFrameSeek.isEnabled = true
+                loadFrame(frames.first())
+                status.text = "帧组 \${groups.groups[position].id}：\${frames.size} 帧，单帧时长 \${groups.groups[position].frameDurationMs} ms，循环=\${groups.groups[position].loop}。"
+            }
+        }
+        root.addView(animationGroupSpinner)
+
+        groupFrameSeek = SeekBar(this).apply { max = 0; isEnabled = false }
+        groupFrameSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val groups = animationGroups ?: return
+                val groupIndex = selectedAnimationGroup
+                if (fromUser && groupIndex in groups.groups.indices) {
+                    loadFrame(groups.frameIndex(groupIndex, progress))
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        root.addView(groupFrameSeek)
+
+        val groupNav = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        groupNav.addView(button("上一组") {
+            if (selectedAnimationGroup > 0) animationGroupSpinner.setSelection(selectedAnimationGroup - 1)
+        })
+        groupNav.addView(button("下一组") {
+            val count = animationGroups?.groups?.size ?: 0
+            if (selectedAnimationGroup >= 0 && selectedAnimationGroup < count - 1) animationGroupSpinner.setSelection(selectedAnimationGroup + 1)
+        })
+        root.addView(groupNav)
+
         root.addView(TextView(this).apply {
-            text = "当前为原始 WIL 索引逐帧检查；动画帧组映射未核实，自动播放暂不启用。"
+            text = "原始 WIL 索引浏览与显式帧组浏览分开；未导入真实配置前不会自动播放或猜测帧组。"
             textSize = 12f
         })
         setContentView(root)
@@ -197,6 +263,36 @@ class MainActivity : Activity() {
         }.start()
     }
 
+
+    @Deprecated("Use Activity Result APIs when the app UI is migrated")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != ANIM_CONFIG_REQUEST || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            val configText = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("无法读取所选配置文件")
+            val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
+            animationGroups = parsed
+            selectedAnimationGroup = -1
+            animationGroupSpinner.adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                parsed.groups.mapIndexed { index, group ->
+                    "\${index + 1}. \${group.id}（\${group.frameIndices.size} 帧）"
+                }
+            )
+            animationGroupSpinner.setSelection(0)
+            status.text = "已导入 \${parsed.groups.size} 个显式帧组。帧组顺序、时长和循环标记均来自配置文件。"
+        } catch (error: Exception) {
+            animationGroups = null
+            selectedAnimationGroup = -1
+            animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
+            groupFrameSeek.isEnabled = false
+            status.text = "帧组配置导入失败：\${error.message ?: "格式错误"}"
+        }
+    }
+
     private fun checkStorageAccess() {
         if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
             status.text = "请允许访问所有文件，以扫描 /storage/emulated/0/mir2/Data/"
@@ -241,6 +337,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val STORAGE_REQUEST = 41
+        private const val ANIM_CONFIG_REQUEST = 42
         private const val MAX_DECODED_FRAME_CACHE_BYTES = 32L * 1024L * 1024L
     }
 }
