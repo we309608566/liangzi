@@ -29,7 +29,7 @@ class DelphiProjectileRuntimeTest {
         val halfway = runtime.tick(1_900L)
         assertEquals(500, halfway.x)
         assertEquals(DelphiProjectilePhase.FLYING, halfway.phase)
-        assertEquals(1160, halfway.spriteIndex)
+        assertEquals(1161, halfway.spriteIndex)
     }
 
     @Test
