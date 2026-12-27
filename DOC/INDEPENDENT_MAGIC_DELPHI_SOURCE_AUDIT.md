@@ -254,3 +254,14 @@ Kotlin 分派元数据因此增加独立的 `explosionLibraryKey`、`explosionFr
 - [magiceff.pas#L405-L475](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L405-L475)
 - [magiceff.pas#L620-L910](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L620-L910)
 - [magiceff.pas#L1220-L1265](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1220-L1265)
+
+
+## 12. 火焰喷射六节点尾迹运行时
+
+新增 `DelphiFireGunTrailRuntime`，移植 `TFireGunEffect.Run` 的六节点状态：固定 6 个节点；每次严格超过 50ms 更新；喷射时间门限为 `now - firetime > 800`；施法者与当前效果地图单元的 X/Y 距离达到 5 格也停止喷射。首次触发停止条件的 Run 仍生成最后一个节点，因为原版在进入 `if not OutofOil` 分支后才设置 `OutofOil`。停止后节点继续按 `FireNumber` 衰减，可见范围为 1..6，帧号为 `FireNumber - 1`；原版循环只遍历节点 0..4 并向后移位，本实现保留该边界。
+
+单元测试覆盖严格 50ms、800ms 门限、施法者距离、帧号映射及尾迹结束。
+
+**集成边界：** 当前是独立可测试的运行时状态，还未接入 `MagicEntityManager` 多类型实体列表或 Native 绘制命令，不能称为已在画布中显示。
+
+源码：[magiceff.pas#L1-L155](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1-L155)、[magiceff.pas#L1130-L1198](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1130-L1198)
