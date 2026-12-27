@@ -20,7 +20,7 @@ class DelphiFireGunDrawListTest {
         )
         val commands = DelphiFireGunDrawList.build(snapshot, effectBase = 930, layer = 4)
         assertEquals(listOf(930, 931, 935, 932), commands.map { it.spriteIndex })
-        assertEquals(listOf(76, 66, 56, 36), commands.map { it.drawX })
+        assertEquals(listOf(100, 90, 80, 60), commands.map { it.drawX })
         assertTrue(commands.all { it.assetKey == "Magic" && it.layer == 4 })
     }
 
@@ -35,8 +35,8 @@ class DelphiFireGunDrawListTest {
             cameraShiftX = 12,
             cameraShiftY = -4
         ).single()
-        assertEquals(64, command.drawX) // 100 - 24 - 12
-        assertEquals(188, command.drawY) // 200 - 16 - (-4)
+        assertEquals(88, command.drawX) // 100 - 12; shared half-cell is applied by scene renderer
+        assertEquals(204, command.drawY) // 200 - (-4); shared half-cell is applied by scene renderer
     }
 
     @Test fun supportsMagic2LibraryWithoutChangingNodeFrameNumber() {
