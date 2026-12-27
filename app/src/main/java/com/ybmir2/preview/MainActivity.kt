@@ -31,6 +31,8 @@ import com.ybmir2.preview.logic.HumWingPreviewRuntime
 import com.ybmir2.preview.logic.HumWingSceneBuilder
 import com.ybmir2.preview.logic.HumActorEffectRuntime
 import com.ybmir2.preview.logic.HumActorEffectSceneBuilder
+import com.ybmir2.preview.logic.HumBubbleShieldRuntime
+import com.ybmir2.preview.logic.HumBubbleShieldSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.OriginalAnimConfig
@@ -43,6 +45,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private val worker = Executors.newSingleThreadExecutor()
     private val player = AnimPlayer { advanceGroup() }
     private val humEffectRuntime = HumActorEffectRuntime()
+    private val humBubbleShieldRuntime = HumBubbleShieldRuntime()
     private val humWingRuntime = HumWingPreviewRuntime()
     private lateinit var glView: GLSurfaceView
     private lateinit var librarySpinner: Spinner
@@ -62,6 +65,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var wingBlendCheck: CheckBox
     private lateinit var wingBoFlagCheck: CheckBox
     private lateinit var wingTargetCheck: CheckBox
+    private lateinit var bubbleShieldCheck: CheckBox
+    private lateinit var bubbleShieldRow: LinearLayout
     private lateinit var hitEffectButton: Button
     private lateinit var weaponBreakButton: Button
     private lateinit var actorSexSpinner: Spinner
@@ -264,17 +269,40 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             visibility = android.view.View.GONE
         }
         root.addView(wingRow, LinearLayout.LayoutParams(-1, dp(42)))
+        bubbleShieldCheck = CheckBox(this).apply {
+            text = "泡泡盾启用（诊断）"
+            setTextColor(Color.WHITE)
+            isChecked = false
+        }
+        bubbleShieldRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(8), 0)
+            addView(bubbleShieldCheck, LinearLayout.LayoutParams(-1, dp(40)))
+            visibility = android.view.View.GONE
+        }
+        root.addView(bubbleShieldRow, LinearLayout.LayoutParams(-1, dp(42)))
+        bubbleShieldCheck.setOnCheckedChangeListener { _, checked ->
+            humBubbleShieldRuntime.setShieldActive(checked)
+            glView.requestRender()
+            if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+                hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield) startAnimationLoop()
+            else stopAnimationLoop()
+        }
         hitEffectButton.setOnClickListener {
             if (humEffectRuntime.snapshot().hitAction != null) {
                 humEffectRuntime.finishHitAction()
+                humBubbleShieldRuntime.finishStruck()
                 hitEffectButton.text = "受击层测试"
             } else {
                 humEffectRuntime.beginHitAction(HumActorEffectSceneBuilder.HitAction.POWER_HIT)
+                humBubbleShieldRuntime.beginStruck(System.nanoTime() / 1_000_000L)
                 humEffectRuntime.updateHitActionFrame(player.framePosition)
                 hitEffectButton.text = "结束受击"
             }
             glView.requestRender()
-            if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect || hasActiveWingAnimation()) startAnimationLoop()
+            if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+                hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield) startAnimationLoop()
             else stopAnimationLoop()
         }
         weaponBreakButton.setOnClickListener {
@@ -289,7 +317,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     wingEffectFeature = listOf(0, 1, 2, 50)[position]
                     glView.requestRender()
                     if (hasActiveWingAnimation()) startAnimationLoop()
-                    else if (!humEffectRuntime.hasActiveEffect && !(activeGroup != null && player.isPlaying)) stopAnimationLoop()
+                    else if (!humEffectRuntime.hasActiveEffect && !(activeGroup != null && player.isPlaying) &&
+                        !humBubbleShieldRuntime.hasActiveShield) stopAnimationLoop()
                 }
             }
         }
@@ -399,8 +428,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                             ),
                             libraryIds = humActorLibraryIds
                         )
-                        val scene = HumActorEffectSceneBuilder.append(
+                        val bubbleScene = HumBubbleShieldSceneBuilder.append(
                             base = wingScene,
+                            input = humBubbleShieldRuntime.sceneInput(actorDirection),
+                            libraryIds = humActorLibraryIds
+                        )
+                        val scene = HumActorEffectSceneBuilder.append(
+                            base = bubbleScene,
                             input = humEffectRuntime.sceneInput(actorDirection),
                             libraryIds = humActorLibraryIds
                         )
@@ -585,7 +619,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         super.onResume()
         if (::glView.isInitialized) glView.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() && libraries.isEmpty()) scanLibraries()
-        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect) startAnimationLoop()
+        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield) startAnimationLoop()
     }
 
     override fun onPause() {
@@ -646,6 +681,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         actorRow.visibility = android.view.View.GONE
         effectRow.visibility = android.view.View.GONE
         wingRow.visibility = android.view.View.GONE
+        bubbleShieldRow.visibility = android.view.View.GONE
+        humBubbleShieldRuntime.reset()
+        bubbleShieldCheck.isChecked = false
         wingEffectFeature = 0
         wingFeatureSpinner.setSelection(0)
         humEffectRuntime.reset()
@@ -675,9 +713,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 actorRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 effectRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 wingRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
+                bubbleShieldRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 wingFeatureSpinner.isEnabled = renderHumActor
                 if (renderHumActor) {
                     humWingRuntime.seed(System.nanoTime() / 1_000_000L)
+                    humBubbleShieldRuntime.seed(System.nanoTime() / 1_000_000L)
                     refreshActorOptions()
                 } else {
                     wingEffectFeature = 0
@@ -768,6 +808,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     private fun selectGroup(group: AnimGroupDef) {
         humEffectRuntime.finishHitAction()
+        humBubbleShieldRuntime.finishStruck()
         hitEffectButton.text = "受击层测试"
         activeGroup = group
         val groupIndex = groupDefs.indexOf(group)
@@ -811,7 +852,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun startAnimationLoop() {
-        val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect || hasActiveWingAnimation()
+        val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield
         if (frameLoopActive || !needsFrame) return
         frameLoopActive = true
         Choreographer.getInstance().postFrameCallback(this)
@@ -839,11 +881,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             humEffectRuntime.updateHitActionFrame(player.framePosition)
             if (!player.isPlaying) {
                 humEffectRuntime.finishHitAction()
+                humBubbleShieldRuntime.finishStruck()
                 hitEffectButton.text = "受击层测试"
             }
         }
         val nowMs = frameTimeNanos / 1_000_000L
         humEffectRuntime.tick(nowMs)
+        if (renderHumActor) humBubbleShieldRuntime.tick(nowMs)
         if (wingEffectFeature > 0 && renderHumActor) {
             humWingRuntime.tick(
                 effectFeature = wingEffectFeature,
@@ -854,7 +898,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         glView.requestRender()
         updateStatus()
-        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect || hasActiveWingAnimation()) {
+        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield) {
             Choreographer.getInstance().postFrameCallback(this)
         } else {
             frameLoopActive = false

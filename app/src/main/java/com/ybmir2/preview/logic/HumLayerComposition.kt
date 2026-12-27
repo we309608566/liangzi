@@ -21,7 +21,8 @@ object HumLayerComposition {
         WEAPON_BREAK_EFFECT,
         WING_BEHIND_ACTOR,
         WING_FRONT_ACTOR,
-        WING_SPECIAL_EFFECT_OVERLAY
+        WING_SPECIAL_EFFECT_OVERLAY,
+        BUBBLE_SHIELD
     }
 
     data class Input(
