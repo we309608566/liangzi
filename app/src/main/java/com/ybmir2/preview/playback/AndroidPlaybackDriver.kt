@@ -27,15 +27,16 @@ class AndroidPlaybackDriver(
     }
 
     private val tick = object : Runnable {
-        @Synchronized
         override fun run() {
-            if (closed || !cursor.isPlaying) return
-            val now = SystemClock.uptimeMillis()
-            val elapsed = (now - lastTickMs).coerceAtLeast(0L)
-            lastTickMs = now
-            cursor = PlaybackEngine.advance(cursor, elapsed, catalog.timings(), settings)
-            onCursorChanged(cursor)
-            if (cursor.isPlaying) handler.postDelayed(this, FRAME_INTERVAL_MS)
+            synchronized(this@AndroidPlaybackDriver) {
+                if (closed || !cursor.isPlaying) return
+                val now = SystemClock.uptimeMillis()
+                val elapsed = (now - lastTickMs).coerceAtLeast(0L)
+                lastTickMs = now
+                cursor = PlaybackEngine.advance(cursor, elapsed, catalog.timings(), settings)
+                onCursorChanged(cursor)
+                if (cursor.isPlaying) handler.postDelayed(this, FRAME_INTERVAL_MS)
+            }
         }
     }
 
