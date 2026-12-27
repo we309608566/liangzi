@@ -1,0 +1,105 @@
+package com.ybmir2.preview.logic
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+
+class MagicAnimationCatalogTest {
+    @Test
+    fun resolvesFixedExplosionMappingsFromEffectPair() {
+        val cases = listOf(
+            Triple(23, 21, "Magic" to (1660 to (20 to 80))),
+            Triple(29, 27, "Magic" to (1800 to (10 to 80))),
+            Triple(33, 31, "Magic" to (3850 to (20 to 80))),
+            Triple(47, 45, "Magic2" to (920 to (20 to 100))),
+            Triple(51, 47, "Magic2" to (1010 to (20 to 100)))
+        )
+
+        cases.forEach { (magicId, effectNumber, expected) ->
+            val mapping = MagicAnimationCatalog.resolve(
+                ServerMagicRecord(
+                    magicId = magicId,
+                    name = "skill-$magicId",
+                    effectType = 2,
+                    effectNumber = effectNumber,
+                    delayMs = 999
+                )
+            )
+            assertNotNull("missing mapping for MagID=$magicId", mapping)
+            assertEquals(expected.first, mapping!!.wilAssetKey)
+            assertEquals(expected.second.first, mapping.startIndex)
+            assertEquals(expected.second.second.first, mapping.frameCount)
+            assertEquals(expected.second.second.second, mapping.frameTimeMs)
+            assertEquals(false, mapping.loop)
+        }
+    }
+
+    @Test
+    fun resolvesThunderByEffectPairAndUsesMagic2() {
+        val mapping = MagicAnimationCatalog.resolve(
+            ServerMagicRecord(
+                magicId = 11,
+                name = "雷电术",
+                effectType = 7,
+                effectNumber = 9,
+                delayMs = 100
+            )
+        )
+
+        assertNotNull(mapping)
+        assertEquals("Magic2", mapping!!.wilAssetKey)
+        assertEquals(10, mapping.startIndex)
+        assertEquals(6, mapping.frameCount)
+        assertEquals(50, mapping.frameTimeMs)
+    }
+
+    @Test
+    fun differentServerSkillsCanShareOneAnimationMapping() {
+        val normal = ServerMagicRecord(29, "群体治疗术", 2, 27, 40)
+        val variant = ServerMagicRecord(38, "群体施毒术", 2, 27, 40)
+
+        assertEquals(
+            MagicAnimationCatalog.resolve(normal),
+            MagicAnimationCatalog.resolve(variant)
+        )
+    }
+
+    @Test
+    fun serverDelayDoesNotChangeAnimationFrameTime() {
+        val quick = MagicAnimationCatalog.resolve(
+            ServerMagicRecord(23, "爆裂火焰", 2, 21, 60)
+        )
+        val slow = MagicAnimationCatalog.resolve(
+            ServerMagicRecord(23, "爆裂火焰", 2, 21, 5000)
+        )
+
+        assertEquals(quick, slow)
+        assertEquals(80, quick!!.frameTimeMs)
+    }
+
+    @Test
+    fun excludesTargetFollowingAndUnmappedEffectTypes() {
+        assertNull(
+            MagicAnimationCatalog.resolve(
+                ServerMagicRecord(20, "诱惑之光", 2, 18, 60)
+            )
+        )
+        assertNull(
+            MagicAnimationCatalog.resolve(
+                ServerMagicRecord(10, "疾光电影", 6, 8, 100)
+            )
+        )
+        assertNull(
+            MagicAnimationCatalog.resolve(
+                ServerMagicRecord(1, "火球术", 1, 1, 60)
+            )
+        )
+    }
+
+    @Test
+    fun invalidServerIdentityDoesNotResolve() {
+        assertNull(MagicAnimationCatalog.resolve(ServerMagicRecord(0, "bad", 2, 21, 60)))
+        assertNull(MagicAnimationCatalog.resolve(ServerMagicRecord(23, "", 2, 21, 60)))
+    }
+}
