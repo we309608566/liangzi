@@ -1,6 +1,7 @@
 package com.ybmir2.preview.logic
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.nio.charset.Charset
@@ -24,7 +25,7 @@ class ParadoxMagicDbReaderTest {
         assertEquals(10, first.int("Delay"))
 
         val second = table.records[1]
-        assertEquals(37, second.int("MagID"))
+        assertEquals(23, second.int("MagID"))
         assertEquals("群体雷电术", second.text("MagName"))
         assertEquals(7, second.int("EffectType"))
         assertEquals(9, second.int("Effect"))
@@ -38,10 +39,18 @@ class ParadoxMagicDbReaderTest {
         assertEquals(2, records.size)
         assertEquals(23, records[0].magicId)
         assertEquals(21, records[0].effectNumber)
-        assertEquals(37, records[1].magicId)
+        assertEquals(23, records[1].magicId)
+        assertEquals(records[0].magicId, records[1].magicId)
         assertEquals(9, records[1].effectNumber)
         assertEquals(10, records[0].delayMs)
         assertEquals(-9, records[1].delayMs)
+
+        val explosion = MagicAnimationCatalog.resolve(records[0])
+        val thunder = MagicAnimationCatalog.resolve(records[1])
+        assertNotNull(explosion)
+        assertNotNull(thunder)
+        assertEquals("Magic", explosion!!.wilAssetKey)
+        assertEquals("Magic2", thunder!!.wilAssetKey)
     }
 
     @Test
@@ -103,7 +112,7 @@ class ParadoxMagicDbReaderTest {
         writeBlock(bytes, headerSize, blockSize, blockNumber = 1, next = 2, previous = 0,
             magId = 23, name = "爆裂火焰", effectType = 2, effect = 21, delay = 10)
         writeBlock(bytes, headerSize, blockSize, blockNumber = 2, next = 0, previous = 1,
-            magId = 37, name = "群体雷电术", effectType = 7, effect = 9, delay = -9)
+            magId = 23, name = "群体雷电术", effectType = 7, effect = 9, delay = -9)
         return bytes
     }
 
