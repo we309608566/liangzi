@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.os.Environment
 import android.provider.Settings
 import android.view.Choreographer
@@ -75,6 +74,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var actorHairFeature = 0
     @Volatile private var actorDirection = 0
     @Volatile private var wingEffectFeature = 0
+    @Volatile private var wingIsMainSelf = false
+    @Volatile private var wingHasFocusOrMagicTarget = false
+    @Volatile private var wingBlend = false
+    @Volatile private var wingBoFlag = true
     private var actorDressValues = listOf(0)
     private var actorWeaponValues = listOf(0)
     private var actorHairValues = listOf(0)
@@ -290,9 +293,21 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 }
             }
         }
-        val wingControls = listOf(wingMainSelfCheck, wingBlendCheck, wingBoFlagCheck, wingTargetCheck)
-        wingControls.forEach { control ->
-            control.setOnCheckedChangeListener { _, _ -> glView.requestRender() }
+        wingMainSelfCheck.setOnCheckedChangeListener { _, checked ->
+            wingIsMainSelf = checked
+            glView.requestRender()
+        }
+        wingBlendCheck.setOnCheckedChangeListener { _, checked ->
+            wingBlend = checked
+            glView.requestRender()
+        }
+        wingBoFlagCheck.setOnCheckedChangeListener { _, checked ->
+            wingBoFlag = checked
+            glView.requestRender()
+        }
+        wingTargetCheck.setOnCheckedChangeListener { _, checked ->
+            wingHasFocusOrMagicTarget = checked
+            glView.requestRender()
         }
         actorSexSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("性别 0", "性别 1"))
@@ -377,10 +392,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                                 currentFrame = selectedFrame.coerceIn(0, 599),
                                 wingFrame = humWingRuntime.snapshot().frame,
                                 actorFrameTimeMs = (activeGroup?.frameTimeMs ?: 200L).toInt().coerceAtLeast(1),
-                                isMainSelf = wingMainSelfCheck.isChecked,
-                                hasFocusOrMagicTarget = wingTargetCheck.isChecked,
-                                blend = wingBlendCheck.isChecked,
-                                boFlag = wingBoFlagCheck.isChecked
+                                isMainSelf = wingIsMainSelf,
+                                hasFocusOrMagicTarget = wingHasFocusOrMagicTarget,
+                                blend = wingBlend,
+                                boFlag = wingBoFlag
                             ),
                             libraryIds = humActorLibraryIds
                         )

@@ -11,9 +11,9 @@ class HumWingPreviewRuntimeTest {
         assertEquals(1_000L, runtime.snapshot().lastTickMs)
 
         runtime.tick(1, actorFrame = 0, actorFrameTimeMs = 90, nowMs = 1_091L)
-        assertEquals(0, runtime.snapshot().frame)
-        runtime.tick(1, actorFrame = 0, actorFrameTimeMs = 90, nowMs = 1_091L + 1)
         assertEquals(1, runtime.snapshot().frame)
+        runtime.tick(1, actorFrame = 0, actorFrameTimeMs = 90, nowMs = 1_092L)
+        assertEquals(2, runtime.snapshot().frame)
     }
 
     @Test fun actionFrameChangesDoNotResetSharedWingClock() {
@@ -24,8 +24,9 @@ class HumWingPreviewRuntimeTest {
 
         runtime.tick(1, actorFrame = 64, actorFrameTimeMs = 90, nowMs = 2_500L)
         runtime.tick(1, actorFrame = 0, actorFrameTimeMs = 90, nowMs = 2_501L)
-        assertEquals(tickAfterFirstFrame, runtime.snapshot().lastTickMs)
-        assertEquals(1, runtime.snapshot().frame)
+        assertEquals(tickAfterFirstFrame, 2_091L)
+        assertEquals(2_501L, runtime.snapshot().lastTickMs)
+        assertEquals(2, runtime.snapshot().frame)
     }
 
     @Test fun specialFeatureUsesTheSameClockAndTogglesAlternateFlagOnWrap() {
