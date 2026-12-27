@@ -20,6 +20,7 @@ import com.ybmir2.preview.asset.WilFrameDecoder
 import com.ybmir2.preview.asset.WixIndexParser
 import com.ybmir2.preview.render.MirSceneView
 import com.ybmir2.preview.playback.AnimationGroupCatalog
+import com.ybmir2.preview.playback.AnimationGroupFrameCache
 import com.ybmir2.preview.playback.AnimationGroupConfigParser
 import com.ybmir2.preview.playback.AndroidPlaybackDriver
 import com.ybmir2.preview.playback.PlaybackSettings
@@ -58,6 +59,7 @@ class MainActivity : Activity() {
     private var currentFrame = -1
     private var changingSeekProgrammatically = false
     private var animationGroups: AnimationGroupCatalog? = null
+    private var animationFrameCache: AnimationGroupFrameCache<WilFrameDecoder.Frame>? = null
     private var selectedAnimationGroup = -1
     private var playbackDriver: AndroidPlaybackDriver? = null
     private var playbackSettings = PlaybackSettings()
@@ -91,6 +93,8 @@ class MainActivity : Activity() {
                 frameRanges = emptyList()
                 playbackDriver?.close()
                 playbackDriver = null
+                animationFrameCache?.close()
+                animationFrameCache = null
                 animationGroups = null
                 selectedAnimationGroup = -1
                 lastRequestedPlaybackFrame = -1
@@ -270,14 +274,29 @@ class MainActivity : Activity() {
         }
         val generation = loadGeneration.incrementAndGet()
         val window = decodedFrames.moveTo(index, frameRanges.size)
-        status.text = "${item.name}: 正在读取帧索引 $index，并预加载邻近条目…"
+        val groupCatalog = animationGroups
+        val groupIndex = selectedAnimationGroup
+        val groupLocalIndex = if (groupCatalog != null && groupIndex in groupCatalog.groups.indices) {
+            groupCatalog.frameIndicesForGroup(groupIndex).indexOf(index)
+        } else -1
+        val groupCache = animationFrameCache
+        status.text = if (groupCache != null && groupLocalIndex >= 0) {
+            "${item.name}: 正在读取帧组缓存（当前组及前后组预加载）…"
+        } else "${item.name}: 正在读取帧索引 $index，并预加载邻近条目…"
         pendingFrameDecode?.cancel(true)
         pendingFrameDecode = frameDecodeExecutor.submit {
             var bitmap: Bitmap? = null
             try {
                 val palette = session.palette
-                val frame = decodedFrames.get(index) ?: session.decodeFrame(index).also {
-                    decodedFrames.put(index, it)
+                val frame = if (groupCache != null && groupCatalog != null &&
+                    groupIndex in groupCatalog.groups.indices && groupLocalIndex >= 0) {
+                    // The cache owns decoded frame data only. A fresh Bitmap is
+                    // created below for MirSceneView, which owns and recycles it.
+                    groupCache.frame(groupIndex, groupLocalIndex)
+                } else {
+                    decodedFrames.get(index) ?: session.decodeFrame(index).also {
+                        decodedFrames.put(index, it)
+                    }
                 }
                 if (generation != loadGeneration.get() || Thread.currentThread().isInterrupted) return@submit
 
@@ -337,6 +356,13 @@ class MainActivity : Activity() {
                 ?: error("无法读取所选配置文件")
             val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
             playbackDriver?.close()
+            animationFrameCache?.close()
+            animationFrameCache = AnimationGroupFrameCache(
+                parsed,
+                acquireFrame = { frameIndex -> assetSession?.decodeFrame(frameIndex)
+                    ?: error("Asset library session is unavailable") },
+                releaseFrame = { /* Decoded byte arrays are GC-managed; Bitmap ownership stays with the view. */ }
+            )
             animationGroups = parsed
             selectedAnimationGroup = -1
             lastRequestedPlaybackFrame = -1
@@ -367,6 +393,8 @@ class MainActivity : Activity() {
         } catch (error: Exception) {
             playbackDriver?.close()
             playbackDriver = null
+            animationFrameCache?.close()
+            animationFrameCache = null
             animationGroups = null
             selectedAnimationGroup = -1
             lastRequestedPlaybackFrame = -1
@@ -402,6 +430,8 @@ class MainActivity : Activity() {
         frameDecodeExecutor.shutdownNow()
         playbackDriver?.close()
         playbackDriver = null
+        animationFrameCache?.close()
+        animationFrameCache = null
         assetSession?.close()
         assetSession = null
         super.onDestroy()
