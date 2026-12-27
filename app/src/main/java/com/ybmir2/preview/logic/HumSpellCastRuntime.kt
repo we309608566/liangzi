@@ -119,6 +119,7 @@ class HumSpellCastRuntime {
         val actorFrameInterval = if (current.isMainSelf) current.frameIntervalMs
             else Math.round(current.frameIntervalMs / 1.8)
         if (nowMs - current.lastActorFrameTickMs <= actorFrameInterval) return Event(current)
+        if (current.currentActorFrame >= current.actorEndFrame) return Event(current)
 
         val timeoutMs = if (current.isMainSelf) 3000L else 2000L
         val didTimeout = nowMs - current.waitMagicRequestMs > timeoutMs
@@ -127,9 +128,11 @@ class HumSpellCastRuntime {
 
         if (atWaitGate && code < 0 && !didTimeout) return Event(current)
 
-        val nextActorFrame = if (current.currentActorFrame < current.actorEndFrame - 1) {
-            current.currentActorFrame + 1
-        } else current.currentActorFrame
+        val nextActorFrame = when {
+            atWaitGate -> current.currentActorFrame + 1
+            current.currentActorFrame < current.actorEndFrame - 1 -> current.currentActorFrame + 1
+            else -> current.currentActorFrame
+        }
         current = current.copy(
             currentActorFrame = nextActorFrame,
             currentEffectFrame = (current.currentEffectFrame + 1)
