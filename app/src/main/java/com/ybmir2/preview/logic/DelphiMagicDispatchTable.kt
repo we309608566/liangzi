@@ -80,7 +80,8 @@ object DelphiMagicDispatchTable {
             )
             MT_LIGHTING_THUNDER -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.LIGHTING_THUNDER,
-                "Magic", 970, targetMode = DelphiMagicTargetMode.TRACK_ACTOR
+                "Magic", 970, explosionFrameCount = 10, frameTimeMs = 50,
+                targetMode = DelphiMagicTargetMode.TRACK_ACTOR
             )
             MT_EXPLO_BUJAUK -> when (effectNumber) {
                 10 -> DelphiMagicDispatch(
@@ -92,7 +93,7 @@ object DelphiMagicDispatchTable {
                 17 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.EXPLO_BUJAUK,
                     "Magic", 1160, explosionFrameBase = 1540,
-                    frameCount = 10, frameTimeMs = 50,
+                    initialFrameCount = 3, explosionFrameCount = 10, frameTimeMs = 50,
                     targetMode = DelphiMagicTargetMode.TRACK_ACTOR
                 )
                 else -> null
@@ -134,7 +135,7 @@ object DelphiMagicDispatchTable {
             }
             MT_THUNDER_ALT -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.THUNDER,
-                "Magic2", 140, explosionFrameCount = 10,
+                "Magic2", 140, explosionFrameCount = 10, frameTimeMs = 50,
                 targetMode = DelphiMagicTargetMode.FIXED_MAP_POINT
             )
             MT_FLYING_BUG -> DelphiMagicDispatch(
