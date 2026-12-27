@@ -106,3 +106,20 @@
 4. **待验证推断**：尚未获得上述证据，不得进入默认动画映射。
 
 当前 `MagicAnimationCatalog` 只收录有客户端源码分支证据的映射；服务端数据库只用于关联技能身份和效果参数。此边界优先于本文件中任何容易被误读为“服务端源码已核验”的表述。
+
+## 2026-12-27 二进制与源码复核记录
+
+本轮直接重新读取 GitHub 上的 `mirserver/Mud2/DB/Magic.DB`（不是根据旧报告复述）：
+- 实际解码字节数：18,432 bytes。
+- 文件头 little-endian WORD：offset 0 = 200（记录宽度）；offset 6 = 56（记录数）。
+- Git blob SHA：`fa8effc231bb77dee26a345e8c3a8df35e555155`。
+- 这次复核确认文件长度、记录宽度和记录数；没有据此声称已完成全部 56 条记录的 Paradox 字段解析。
+
+Delphi 客户端固定 commit 的具体位置：
+- `PlayScn.pas`：`TPlayScene.NewMagic` 从第 1497 行开始；第 1516 行先以 `magnumb - 1` 调用 `GetEffectBase`。这里的 Effect 编号不是 WIL 帧起点。
+- `mtExplosion` 分支：Effect 21 在第 1558 行设置起点 1660、20 帧、80ms、`TargetActor := nil`；Effect 27 在第 1576 行设置起点 1800、10 帧、80ms、`TargetActor := nil`；Effect 31 在第 1594 行设置起点 3850、20 帧、80ms、`TargetActor := nil`；Effect 45 在第 1627 行设置起点 920、20 帧、100ms、`TargetActor := nil`；Effect 47 在第 1638 行设置起点 1010、20 帧、100ms、`TargetActor := nil`。
+- 同一分支中 Effect 18、26、30 明确把 `TargetActor` 设为实际目标，因此即使有明确帧起点，也不属于固定位置映射。
+- `mtThunder` 分支在第 1683 行附近创建 `TThuderEffect.Create(10, sctx, scty, nil)`，随后设置 6 帧并指定 `g_WMagic2Images`；它使用的是 Thunder 专用效果类，不是按普通 `mtExplosion` 分支处理。
+- `magiceff.pas`：`TMagicEff.Create` 从第 405 行开始；基础帧间隔在构造初始化中设为 50ms（第 685 行）。`TThuderEffect.Create` 位于第 1210 行，继承传入的 effect base，并把目标设为传入对象（此处为 nil）。
+
+以上行号均对应 `lzxsz/MIR2` commit `98711dad31567d9a7e272956f6c5a2487000848`。数据库复核是数据事实；动画参数与生命周期判断是客户端源码事实。尚未完成完整 Paradox 自动解析和全部 56 条记录分类。
