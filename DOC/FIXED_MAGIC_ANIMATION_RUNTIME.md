@@ -1,43 +1,53 @@
-# 固定坐标 Magic 动画运行时：第一阶段实现记录
+# 固定坐标 Magic 动画运行时与独立渲染通道
 
-## 本阶段严格范围
+## 本阶段范围
 
-本阶段只实现独立、固定坐标、按帧组播放的 Magic 动画实例。明确不实现：
+只实现独立、固定坐标、按帧组播放的 Magic 动画实例。明确不实现：
 - 飞行、位移、路径插值、目标跟踪、碰撞；
 - 朝向计算、多段投射物状态机；
 - 连锁/递归创建子 Magic；
-- 对 `HumSpellCastRuntime` 的修改或依赖。
+- 将独立 Magic 并入 `HumSpellCastRuntime` 人物附着层。
 
-## 已新增代码
+## Kotlin 运行时
 
-- `logic/MagicDef.kt`：帧组配置数据结构和字段合法性检查。
-- `logic/MagicEntity.kt`：单实例帧时钟、帧索引、循环和结束状态。
-- `logic/MagicEntityManager.kt`：添加、创建、统一 tick、完成实例清理、排序渲染列表和清空。
-- `logic/MagicResourceLookup.kt`：仅接受显式注册的完整配置；未知 ID 直接报错，不生成猜测帧组。
-- `MagicEntityTest.kt`、`MagicEntityManagerTest.kt`：覆盖时序、循环、结束、索引、排序、创建位置覆盖、未知 ID。
+- `MagicDef.kt`：技能定义包含 `magicId/name/wilAssetKey/startIndex/frameCount/frameTimeMs/loop/layer`。
+- `MagicEntity.kt`：实例独立持有 `x/y`，定义不再存放实例坐标；使用 nullable tick 时间戳，0 是合法时间值。
+- `MagicEntityManager.kt`：只管理添加、创建、tick、结束实例清理和生命周期快照；不负责排序。
+- `HumActorSceneRenderer.collectMagicDrawList()`：收集实例并按 layer、Y、X 排序为独立 `MagicDrawCmd`。
+- 非循环实例在最后一帧完整保留一个帧间隔后结束，Manager 在 tick 后删除。
 
-帧推进遵照当前任务给定的规则：每次达到帧间隔只前进一帧，延迟 tick 不跳帧；非循环实例在最后一帧完整保留一个帧间隔后标记结束，由 Manager 删除。
+## 资源库标识与真实资源注册
 
-## 配置阻塞：当前不能伪造 MagicDef
+`MagicDef.wilAssetKey` 是必填项，当前允许由资源注册侧解析的 key：
+- `Magic` → `HumLibraryRegistry` 的 `WMagicImages` → 已打开的 `Data/Magic.wil + Magic.wix`；
+- `Magic2` → `WMagic2Images` → 已打开的 `Data/Magic2.wil + Magic2.wix`。
 
-检查了当前 `ybmir2-preview-foundation` 仓库完整文件树，没有发现 `Magic.ini` 或 Magic 专用配置样本。当前 Delphi 固定 commit 的源码追踪也没有证明 `NewMagic` 会通过 `ServerMagicCode` 查 Magic.ini；已确认的直接资源查找入口是 `magnumb` 进入 `GetEffectBase`，并且部分效果会选择 Magic2 图库。
+Native ID 不在 MagicDef 中硬编码。渲染时由 `HumLibraryRegistry.resolveMagicAssetKey` 查询已成功打开的库；缺失或未打开的 key 不会被猜测为其他库。
 
-因此目前：
-- `MagicResourceLookup` 是配置注册表，不声称已经实现 Magic.ini 解析；
-- 仓库没有内置任何虚构的 MagicId、名称、起始帧、帧数、帧间隔、循环或图层；
-- `createMagic(id, x, y)` 只有在调用前注册了经核验的完整 `MagicDef` 后才能成功；
-- 尚未把它接入场景渲染或 UI 自动播放，避免把未知配置渲染成貌似正确的结果。
+## Magic.ini 加载策略
 
-## 渲染接入前必须解决的两个真实问题
+当前仓库没有 `mir2/Data/Magic.ini` 样本，也没有已核验的原版字段顺序。Delphi 固定 commit 的源码追踪亦未证明 `NewMagic` 通过 ServerMagicCode 读取 Magic.ini。
 
-1. 当前 `MagicDef` 任务字段缺少资源库标识。Delphi `GetEffectBase` 在活动分支中可能选择 Magic 或 Magic2；只保存 `startIndex` 不足以唯一确定 native library。接入前需从原版活动分支生成明确的 library key + frame base 映射，或将资源库键作为配置字段。
-2. 当前 native `nativeRenderLibraryScene` 一次调用接收多个 library/frame 和统一 anchor，并将 `offsetsXY` 作为相对绘制偏移；native GL 层读取 sprite hotX/hotY 并修正锚点。多实例按图层/Y排序的场景 pass 尚未建立，不能仅把多个 Magic append 到 Hum 的 Actor 部件列表，否则会错误地把独立 Magic 混进人物附着层。
+因此：
+- `loadFromIni(path)` 检查文件存在后明确抛出“格式尚未核验”，不会假设逗号分隔或悄悄返回空表；
+- `loadFromIni(path, parseVerifiedLine)` 提供解析器注入入口，只有调用方提供按真实样本核验的解析函数后才会加载；解析成功后整体替换 registry，失败时保留旧 registry；
+- `registerTestDef` 仅供少量调试/临时校验使用，注释明确标记“待原版INI真实数据替换”；仓库不附带虚构魔法数据；
+- 未知 magicId 抛出明确的 `NoSuchElementException`。
 
-## 验收状态
+## Native 绘制通道现状
 
-- Kotlin 运行时和测试源文件：已提交。
-- CI：提交后触发，结果待 GitHub Actions 完成。
-- Magic.ini/配置映射：未核实，等待真实样本或逐项提取的原版映射。
-- 场景画布渲染接入：暂缓，原因见上。
-- Android 真机验证：未进行。
-- `HumSpellCastRuntime`：本阶段未修改。
+已新增 `nativeRenderMagicScene` 独立 JNI 入口，并扩展 `MirCanvas.renderScene(..., clearBeforeDraw)`：
+- 复用现有 WIL parser、多图库帧缓存、DecodedSprite、GL 纹理及 hotX/hotY 绘制函数；
+- Magic 批次由 Kotlin 按 layer/Y/X 排序，JNI 保留该顺序；
+- Magic pass 不清屏，避免擦除同一帧已绘制的 Hum 场景；
+- Magic 不追加到 Hum parts，也不访问 `HumSpellCastRuntime`。
+
+**当前渲染排序边界：** 现有 Hum 渲染器把一个角色的全部部件作为单次批次绘制，Magic pass 随后叠加在 Hum 批次之上。虽然 Magic 批次内部已按 layer/Y/X 排序，但当前架构尚未把 Actor 世界实体和 Magic 实例转换为同一个全局可交错队列，因此还不能宣称已实现“Actor 与 Magic 全局 layer/Y 合并排序”。若要达到该验收，需要先把 Actor 的场景实体边界/层级绘制命令暴露出来，而不是把 Magic 塞进人物部件列表。
+
+## 当前未完成项 / 实测边界
+
+- 没有真实 Magic.ini 样本，不能填入原版技能清单和帧组数据。
+- 当前 UI 尚未增加 Magic.ini 加载按钮、技能 Spinner、自动连续播放开关；没有真实配置时不会展示虚构技能列表。
+- 当前 Magic pass 仅在 Hum 场景渲染路径之后执行；独立 Magic-only 画布入口尚未接入。
+- GL 的 hotX/hotY 复用现有 Sprite 绘制实现；尚未用原版 Magic 实际帧验证锚点方向和坐标基准。
+- CI 和 Android 真机验证需要以最新提交对应的 Actions 结果及手机实际运行结果为准；本文件不把源码实现等同于通过验收。
