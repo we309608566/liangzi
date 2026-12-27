@@ -33,6 +33,8 @@ import com.ybmir2.preview.logic.HumActorEffectRuntime
 import com.ybmir2.preview.logic.HumActorEffectSceneBuilder
 import com.ybmir2.preview.logic.HumBubbleShieldRuntime
 import com.ybmir2.preview.logic.HumBubbleShieldSceneBuilder
+import com.ybmir2.preview.logic.HumSpellEffectResolver
+import com.ybmir2.preview.logic.HumSpellEffectSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.OriginalAnimConfig
@@ -67,6 +69,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var wingTargetCheck: CheckBox
     private lateinit var bubbleShieldCheck: CheckBox
     private lateinit var bubbleShieldRow: LinearLayout
+    private lateinit var spellEffectRow: LinearLayout
+    private lateinit var spellEffectToggle: Button
+    private lateinit var spellEffectSpinner: Spinner
+    private lateinit var spellEffectFrameBar: SeekBar
+    private lateinit var spellEffectInfo: TextView
     private lateinit var hitEffectButton: Button
     private lateinit var weaponBreakButton: Button
     private lateinit var actorSexSpinner: Spinner
@@ -83,6 +90,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var wingHasFocusOrMagicTarget = false
     @Volatile private var wingBlend = false
     @Volatile private var wingBoFlag = true
+    @Volatile private var spellEffectActive = false
+    @Volatile private var spellEffectNumber = 1
+    @Volatile private var spellEffectFrame = 0
     private var actorDressValues = listOf(0)
     private var actorWeaponValues = listOf(0)
     private var actorHairValues = listOf(0)
@@ -282,6 +292,60 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             visibility = android.view.View.GONE
         }
         root.addView(bubbleShieldRow, LinearLayout.LayoutParams(-1, dp(42)))
+        spellEffectToggle = Button(this).apply { text = "施法附着层：关闭" }
+        spellEffectSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                (1..90).map { "Effect $it" })
+        }
+        spellEffectInfo = TextView(this).apply {
+            setTextColor(Color.LTGRAY)
+            textSize = 11f
+            text = "帧 0/10"
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        spellEffectRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(spellEffectToggle, LinearLayout.LayoutParams(0, dp(40), 1.1f))
+            addView(spellEffectSpinner, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(spellEffectInfo, LinearLayout.LayoutParams(0, dp(40), 0.8f))
+            visibility = android.view.View.GONE
+        }
+        root.addView(spellEffectRow, LinearLayout.LayoutParams(-1, dp(42)))
+        spellEffectFrameBar = SeekBar(this).apply {
+            max = HumSpellEffectResolver.spellFrameCount(spellEffectNumber) - 1
+            progress = 0
+        }
+        root.addView(spellEffectFrameBar, LinearLayout.LayoutParams(-1, dp(30)))
+        spellEffectFrameBar.visibility = android.view.View.GONE
+        spellEffectToggle.setOnClickListener {
+            spellEffectActive = !spellEffectActive
+            spellEffectToggle.text = if (spellEffectActive) "施法附着层：开启" else "施法附着层：关闭"
+            glView.requestRender()
+        }
+        spellEffectSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                spellEffectNumber = (position + 1).coerceIn(1, 90)
+                val count = HumSpellEffectResolver.spellFrameCount(spellEffectNumber)
+                spellEffectFrameBar.max = count - 1
+                spellEffectFrame = 0
+                spellEffectFrameBar.progress = 0
+                spellEffectInfo.text = "帧 0/$count" + if (spellEffectNumber in 81..82) " 需坐标" else ""
+                glView.requestRender()
+            }
+        }
+        spellEffectFrameBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                spellEffectFrame = progress
+                val count = HumSpellEffectResolver.spellFrameCount(spellEffectNumber)
+                spellEffectInfo.text = "帧 $progress/$count" + if (spellEffectNumber in 81..82) " 需坐标" else ""
+                glView.requestRender()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        }
         bubbleShieldCheck.setOnCheckedChangeListener { _, checked ->
             humBubbleShieldRuntime.setShieldActive(checked)
             glView.requestRender()
@@ -433,8 +497,18 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                             input = humBubbleShieldRuntime.sceneInput(actorDirection),
                             libraryIds = humActorLibraryIds
                         )
+                        val spellScene = if (spellEffectActive) {
+                            HumSpellEffectSceneBuilder.append(
+                                base = bubbleScene,
+                                effectNumber = spellEffectNumber,
+                                currentEffectFrame = spellEffectFrame,
+                                worldX = null,
+                                worldY = null,
+                                libraryIds = humActorLibraryIds
+                            )
+                        } else bubbleScene
                         val scene = HumActorEffectSceneBuilder.append(
-                            base = bubbleScene,
+                            base = spellScene,
                             input = humEffectRuntime.sceneInput(actorDirection),
                             libraryIds = humActorLibraryIds
                         )
@@ -682,6 +756,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         effectRow.visibility = android.view.View.GONE
         wingRow.visibility = android.view.View.GONE
         bubbleShieldRow.visibility = android.view.View.GONE
+        spellEffectRow.visibility = android.view.View.GONE
+        spellEffectFrameBar.visibility = android.view.View.GONE
+        spellEffectActive = false
+        spellEffectToggle.text = "施法附着层：关闭"
         humBubbleShieldRuntime.reset()
         bubbleShieldCheck.isChecked = false
         wingEffectFeature = 0
@@ -714,6 +792,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 effectRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 wingRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 bubbleShieldRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
+                spellEffectRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
+                spellEffectFrameBar.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 wingFeatureSpinner.isEnabled = renderHumActor
                 if (renderHumActor) {
                     humWingRuntime.seed(System.nanoTime() / 1_000_000L)
