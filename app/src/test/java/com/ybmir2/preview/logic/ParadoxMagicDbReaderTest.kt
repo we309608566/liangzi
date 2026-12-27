@@ -32,6 +32,19 @@ class ParadoxMagicDbReaderTest {
     }
 
     @Test
+    fun projectsEveryParsedRowWithoutCollapsingDuplicateSkillIds() {
+        val records = ParadoxMagicDbReader.read(sampleTable()).toServerMagicRecords()
+
+        assertEquals(2, records.size)
+        assertEquals(23, records[0].magicId)
+        assertEquals(21, records[0].effectNumber)
+        assertEquals(37, records[1].magicId)
+        assertEquals(9, records[1].effectNumber)
+        assertEquals(10, records[0].delayMs)
+        assertEquals(-9, records[1].delayMs)
+    }
+
+    @Test
     fun rejectsBrokenDataBlockChainInsteadOfReturningPartialRows() {
         val bytes = sampleTable()
         putU16(bytes, 2048, 0)
