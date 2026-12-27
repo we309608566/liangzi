@@ -160,8 +160,11 @@ bool WilParser::open(const std::string& wilPath, const std::string& wixPath) {
             error_ = "Invalid sprite dimensions in WIL record"; return false;
         }
         const uint64_t stride = ((uint64_t(w) * bytesPerPixel_ * 8u + 31u) / 32u) * 4u;
-        const uint64_t pixelBytes = stride * uint64_t(h);
-        if (uint64_t(offset) + recordSize_ + pixelBytes > wilSize_) {
+        const uint64_t rowBytes = uint64_t(w) * bytesPerPixel_;
+        // Some verified WEMADE libraries omit only the final row's trailing
+        // DWORD padding at end-of-file. All pixel bytes must still be present.
+        const uint64_t minimumPixelBytes = stride * uint64_t(h - 1) + rowBytes;
+        if (uint64_t(offset) + recordSize_ + minimumPixelBytes > wilSize_) {
             error_ = "Sprite pixel payload extends beyond WIL file"; return false;
         }
     }
@@ -196,11 +199,17 @@ bool WilParser::decodeFrame(uint32_t index, DecodedSprite& out) const {
     if (!getFrameInfo(index, meta)) return false;
     const uint64_t stride = ((uint64_t(meta.width) * bytesPerPixel_ * 8u + 31u) / 32u) * 4u;
     const uint64_t payloadSize = stride * uint64_t(meta.height);
+    const uint64_t rowBytes = uint64_t(meta.width) * bytesPerPixel_;
+    const uint64_t minimumPayloadSize = stride * uint64_t(meta.height - 1) + rowBytes;
     if (payloadSize > 16ull * 1024ull * 1024ull) return false;
     std::ifstream wil(wilPath_, std::ios::binary);
     if (!wil) return false;
-    std::vector<uint8_t> indexed(static_cast<size_t>(payloadSize));
-    if (!readAt(wil, uint64_t(meta.offset) + meta.recordSize, indexed.data(), indexed.size())) return false;
+    const uint64_t payloadOffset = uint64_t(meta.offset) + meta.recordSize;
+    if (payloadOffset > wilSize_ || wilSize_ - payloadOffset < minimumPayloadSize) return false;
+    const uint64_t availablePayloadSize = std::min(payloadSize, wilSize_ - payloadOffset);
+    // Zero-fill absent trailing row padding; pixel bytes remain mandatory.
+    std::vector<uint8_t> indexed(static_cast<size_t>(payloadSize), 0);
+    if (!readAt(wil, payloadOffset, indexed.data(), static_cast<size_t>(availablePayloadSize))) return false;
 
     out = {};
     out.width = meta.width; out.height = meta.height; out.hotX = meta.hotX; out.hotY = meta.hotY;

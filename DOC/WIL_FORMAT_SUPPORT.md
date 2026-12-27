@@ -52,6 +52,15 @@ anniversary indexed-8 and RGB565 layouts, checks dimensions, offsets, transparen
 and decoded pixel colors, and confirms that WILI is rejected with a specific
 diagnostic. GitHub Actions runs this test before the Android build.
 
+## Real-resource edge case
+
+The checked-in WEMADE resource set includes several valid final 1x1 sprites whose
+pixel byte is present but whose unused trailing DWORD row-padding bytes are
+omitted at end-of-file. The parser validates the complete pixel payload
+(`stride * (height - 1) + width * bytesPerPixel`) and zero-fills only the
+missing trailing padding during decode. This prevents one final padding omission
+from making an otherwise readable library unavailable.
+
 ## Explicitly not implemented
 
 The observed `WILI` signature is detected and rejected with a diagnostic. Its
