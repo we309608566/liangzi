@@ -193,3 +193,14 @@ procedure NewMagic(
 单元测试覆盖上述分支、EffectNumber 子分支、明确的无效果分支，以及未知编号拒绝解析。该表仍不是完整运行时；下一阶段需要逐个移植 `TFireGunEffect`、`TThuderEffect`、`TLightingThunder`、`TExploBujaukEffect`、`TBujaukGroundEffect`、`TFlyingBug` 的构造、Run/Shift 与 DrawEff。
 
 源码：[PlayScn.pas#L1497-L1775](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1497-L1775)、[magiceff.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas)
+
+
+### 10.1 分阶段资源与火焰喷射时间线补充
+
+进一步追踪派生类的 `DrawEff` / `Run` 后，修正分派模型：一个实体在飞行阶段与爆炸阶段可能切换图库，不能只保留单个 `libraryKey`。
+
+- `TBujaukGroundEffect`：飞行阶段使用基类默认 Magic 图库和起始基址 1160；Effect 11/12 爆炸分别使用 `1160 + 16*10 = 1320`、`1160 + 18*10 = 1340`；Effect 46 爆炸阶段调用 `GetEffectBase(45, 0)`，切换到 Magic2，帧基址为 `940 + 10 = 950`。三者爆炸帧数分别 16/16/24，构造器帧间隔 50ms。
+- `TExploBujaukEffect`：飞行阶段帧组为 3 帧，帧间隔 50ms；命中后爆炸帧数取基类默认 `ExplosionFrame=10`，爆炸帧基址由 NewMagic 覆盖为 1360/1540。分派对象记录的是爆炸阶段 10 帧，不把飞行帧组混为同一帧数。
+- `TFireGunEffect`：构造器明确设置 50ms 更新间隔；`FIREGUNFRAME=6` 是喷火轨迹节点数量，不是普通顺序帧组；持续喷射超过 800ms 或施法者与当前实体距离达到源码阈值后停止生成新节点，再等待轨迹节点消退。
+
+Kotlin 分派元数据因此增加独立的 `explosionLibraryKey`、`explosionFrameBase`、`trailNodeCount` 和 `activeDurationMs`，避免把分阶段图库和喷火轨迹错误压扁成一个静态动画。源码：[magiceff.pas#L1150-L1450](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1150-L1450)
