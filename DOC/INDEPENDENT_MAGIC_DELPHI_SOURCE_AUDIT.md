@@ -155,3 +155,18 @@ procedure NewMagic(
 - 命中特效类型 1 使用 HitEffectBase；索引 5 及以上选择 Magic2。
 
 该静态表只复刻源码已明确给出的资源库与帧基址，不将其扩展成未经逐分支追踪的帧数、帧间隔、循环或绘制层级。对应单元测试覆盖全部 49+8 个表项及 Mon21/Mon22/Dragon 坐标分支。
+
+
+## 9. 固定坐标爆炸效果表扩展
+
+继续逐项对照 `TPlayScene.NewMagic` 的活动 `mtExplosion` 分支后，静态预览表新增三项固定坐标效果：
+
+| EffectNumber | MagExplosionBase | ExplosionFrame | NextFrameTime |
+|---:|---:|---:|---:|
+| 40 | 620 | 20 | 100 ms |
+| 48 | 1060 | 40 | 50 ms |
+| 49 | 1110 | 10 | 100 ms |
+
+三项均在对应分支中将 `TargetActor := nil`，因此按目标地图坐标播放；其 EffectNumber - 1 索引分别命中 Magic2 选择集合。帧基址、帧数与间隔均来自 `PlayScn.NewMagic` 的显式赋值，不使用 Magic.DB 的 Delay 字段推算。当前静态表仍只收录固定坐标且帧参数完整明确的分支；目标 Actor 跟随、飞行和命中后爆炸的动态效果暂不伪装成静态帧组。
+
+对应源码：[PlayScn.pas#L1424-L1585](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1424-L1585)
