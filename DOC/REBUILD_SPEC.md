@@ -63,3 +63,19 @@ CI 成功只代表自动化构建/测试通过，不代表真机或真实素材�
 - 驱动只接受 `AnimationGroupCatalog`；没有可靠帧组配置时不创建默认组，不会将原始 WIX 连续索引冒充动画组。
 - `MirSceneView` 的 Bitmap 去重释放改用对象身份映射，避免使用 identityHashCode 数值去重可能产生的碰撞。
 - 以上完成通用接入基础；MainActivity 尚未加载经用户确认的真实十周年动画组配置，因此尚未开放伪造参数的自动播放界面。
+
+
+### 显式帧组配置导入文本格式
+
+后续由用户提供或维护的 `.animcfg` 文本可使用以下格式；每行一组，不提供任何默认帧组：
+
+```text
+# group-id|frame-duration-ms|loop|comma-separated-frame-indices
+walk-east|120|false|8,3,19
+walk-west|95|true|19,3,8
+```
+
+- 空行和 `#` 注释行忽略。
+- 每行必须包含四个字段；时长必须为正整数，loop 必须明确为 true/false，帧索引必须明确列出。
+- 导入时按当前 WIX entry count 校验越界。
+- 上例仅说明格式，不是十周年游戏的真实动画参数，不得作为内置默认配置。
