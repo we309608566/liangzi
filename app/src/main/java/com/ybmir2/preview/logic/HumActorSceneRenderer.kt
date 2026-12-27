@@ -21,9 +21,11 @@ object HumActorSceneRenderer {
     private data class FrameKey(val libraryId: Int, val frameIndex: Int)
 
     private var pinnedFrames: Set<FrameKey> = emptySet()
+    private var pinnedMagicFrames: Set<FrameKey> = emptySet()
 
     fun invalidate() {
         pinnedFrames = emptySet()
+        pinnedMagicFrames = emptySet()
     }
 
     fun canRender(scene: HumActorSceneBuilder.Result): Boolean =
@@ -79,10 +81,53 @@ object HumActorSceneRenderer {
         pinnedFrames = nextPinned
 
         val parts = scene.parts
-        return NativeSpriteBridge.nativeRenderLibraryScene(
+        val actorRendered = NativeSpriteBridge.nativeRenderLibraryScene(
             libraryIds = parts.map { it.libraryId }.toIntArray(),
             frameIndices = parts.map { it.frameIndex }.toIntArray(),
             offsetsXY = FloatArray(parts.size * 2),
+            anchorX = anchorX,
+            anchorY = anchorY
+        )
+        if (!actorRendered) return false
+        renderMagicPass(collectMagicDrawList(), anchorX, anchorY)
+        return true
+    }
+
+    /**
+     * Independent scene pass. Commands are pre-sorted by layer/Y/X in Kotlin.
+     * It is deliberately not appended to the Hum part array or spell runtime.
+     */
+    private fun renderMagicPass(
+        commands: List<MagicDrawCmd>,
+        anchorX: Float,
+        anchorY: Float
+    ) {
+        val resolved = commands.mapNotNull { cmd ->
+            val libraryId = HumLibraryRegistry.resolveMagicAssetKey(cmd.assetKey) ?: return@mapNotNull null
+            Triple(cmd, libraryId, FrameKey(libraryId, cmd.spriteIndex))
+        }
+        val requested = resolved.mapTo(linkedSetOf()) { it.third }
+        val toLoad = requested - pinnedMagicFrames
+        val loaded = linkedSetOf<FrameKey>()
+        for ((libraryId, entries) in toLoad.groupBy { it.libraryId }) {
+            if (NativeSpriteBridge.nativePreloadLibraryFrames(
+                    libraryId, entries.map { it.frameIndex }.toIntArray()
+                )
+            ) loaded.addAll(entries)
+        }
+        val nextPinned = pinnedMagicFrames.intersect(requested) + loaded
+        releaseFrames(pinnedMagicFrames - nextPinned)
+        pinnedMagicFrames = nextPinned
+
+        val drawable = resolved.filter { it.third in pinnedMagicFrames }
+        if (drawable.isEmpty()) return
+        NativeSpriteBridge.nativeRenderMagicScene(
+            libraryIds = drawable.map { it.second }.toIntArray(),
+            frameIndices = drawable.map { it.first.spriteIndex }.toIntArray(),
+            offsetsXY = FloatArray(drawable.size * 2) { index ->
+                val cmd = drawable[index / 2].first
+                if (index % 2 == 0) cmd.drawX - anchorX else cmd.drawY - anchorY
+            },
             anchorX = anchorX,
             anchorY = anchorY
         )
