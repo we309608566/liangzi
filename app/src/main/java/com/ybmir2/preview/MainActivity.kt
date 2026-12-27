@@ -40,6 +40,8 @@ import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.MagicEntityManager
 import com.ybmir2.preview.logic.MagicResourceLookup
+import com.ybmir2.preview.logic.MagicAnimationCatalog
+import com.ybmir2.preview.logic.ParadoxMagicDbReader
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
@@ -85,6 +87,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var magicPlayButton: Button
     private lateinit var magicAutoCheck: CheckBox
     private lateinit var magicIniStatus: TextView
+    private var importedServerMagicRecords = emptyList<com.ybmir2.preview.logic.ServerMagicRecord>()
+    private val requestMagicDbFile = 7401
     private lateinit var spellAdvanceButton: Button
     private lateinit var spellServerResultButton: Button
     private lateinit var hitEffectButton: Button
@@ -345,7 +349,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         root.addView(spellEventRow, LinearLayout.LayoutParams(-1, dp(42)))
 
         magicDefSpinner = Spinner(this)
-        magicLoadButton = Button(this).apply { text = "尝试加载 Magic.ini" }
+        magicLoadButton = Button(this).apply { text = "导入服务端 Magic.DB" }
         magicPlayButton = Button(this).apply { text = "播放技能"; isEnabled = false }
         magicAutoCheck = CheckBox(this).apply {
             text = "自动下一项"
@@ -361,7 +365,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         root.addView(magicPreviewRow, LinearLayout.LayoutParams(-1, dp(44)))
         magicIniStatus = TextView(this).apply {
-            text = "Magic.ini 未核验：当前仅允许手动注册有来源的测试定义"
+            text = "尚未导入服务端 Magic.DB；可从文件选择器载入实际数据库"
             setTextColor(Color.rgb(255, 196, 96)); textSize = 11f
             setPadding(dp(10), dp(2), dp(10), dp(2))
         }
@@ -370,14 +374,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             this, android.R.layout.simple_spinner_dropdown_item, listOf("没有已加载的 Magic 定义")
         )
         magicLoadButton.setOnClickListener {
-            val iniPath = "/storage/emulated/0/mir2/Data/Magic.ini"
-            try {
-                MagicResourceLookup.loadFromIni(iniPath)
-                refreshMagicDefinitions()
-            } catch (error: Exception) {
-                status.text = error.message ?: "Magic.ini 加载失败"
-                Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
             }
+            startActivityForResult(intent, requestMagicDbFile)
         }
         magicPlayButton.setOnClickListener {
             val selected = MagicResourceLookup.listAll().getOrNull(magicDefSpinner.selectedItemPosition)
@@ -1221,6 +1222,45 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             frameLoopActive = false
         }
         if (!player.isPlaying) playButton.text = "播放"
+    }
+
+    @Deprecated("Use the document picker result for Android compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != requestMagicDbFile || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (_: SecurityException) {
+            // Some document providers grant only a temporary read permission.
+        }
+        status.text = "正在读取 Magic.DB…"
+        worker.execute {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalArgumentException("无法打开所选文件")
+                val table = ParadoxMagicDbReader.read(bytes)
+                val records = table.toServerMagicRecords()
+                val resolved = records.count { MagicAnimationCatalog.resolve(it) != null }
+                val duplicateIds = records.groupingBy { it.magicId }.eachCount()
+                    .filterValues { it > 1 }.keys.sorted()
+                runOnUiThread {
+                    importedServerMagicRecords = records
+                    magicIniStatus.text =
+                        "Magic.DB 已载入：${records.size} 条 / ${table.fields.size} 字段；" +
+                        "当前固定位置目录可识别 ${resolved} 条；重复 MagID 保留 ${duplicateIds.size} 组"
+                    status.text = "服务端 Magic.DB 导入完成：${records.size} 条记录"
+                    Toast.makeText(this, magicIniStatus.text, Toast.LENGTH_LONG).show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    status.text = "Magic.DB 导入失败：${error.message}"
+                    Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
