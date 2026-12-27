@@ -12,6 +12,10 @@ object HumActorSceneRenderer {
     internal data class ResolvedMagicDrawCommand(val drawCommand: MagicDrawCmd, val libraryId: Int)
     private data class PendingMagic(val command: MagicDrawCmd, val libraryId: Int, val key: FrameKey)
 
+    @Volatile
+    var lastMagicRenderWarning: String? = null
+        private set
+
     private var pinnedFrames: Set<FrameKey> = emptySet()
     private var pinnedMagicFrames: Set<FrameKey> = emptySet()
 
@@ -44,6 +48,13 @@ object HumActorSceneRenderer {
     }
 
     private fun prepareMagicFrames(commands: List<MagicDrawCmd>): List<ResolvedMagicDrawCommand> {
+        if (commands.isEmpty()) {
+            lastMagicRenderWarning = null
+            return emptyList()
+        }
+        val unresolved = commands.firstOrNull {
+            HumLibraryRegistry.resolveMagicAssetKey(it.assetKey) == null
+        }
         val resolved = commands.mapNotNull { command ->
             val libraryId = HumLibraryRegistry.resolveMagicAssetKey(command.assetKey) ?: return@mapNotNull null
             PendingMagic(command, libraryId, FrameKey(libraryId, command.spriteIndex))
@@ -51,15 +62,26 @@ object HumActorSceneRenderer {
         val requested = resolved.mapTo(linkedSetOf()) { it.key }
         val toLoad = requested - pinnedMagicFrames
         val loaded = linkedSetOf<FrameKey>()
+        var preloadFailure: PendingMagic? = null
         for ((libraryId, entries) in toLoad.groupBy { it.libraryId }) {
             if (NativeSpriteBridge.nativePreloadLibraryFrames(
                     libraryId, entries.map { it.frameIndex }.toIntArray()
                 )
-            ) loaded.addAll(entries)
+            ) {
+                loaded.addAll(entries)
+            } else if (preloadFailure == null) {
+                preloadFailure = entries.firstOrNull()
+            }
         }
         val nextPinned = pinnedMagicFrames.intersect(requested) + loaded
         releaseFrames(pinnedMagicFrames - nextPinned)
         pinnedMagicFrames = nextPinned
+        lastMagicRenderWarning = when {
+            unresolved != null -> "技能图库未解析：${unresolved.assetKey}；请确认对应 WIL/WIX 已打开"
+            preloadFailure != null -> "技能帧预加载失败：${preloadFailure.command.assetKey}，帧 ${preloadFailure.command.spriteIndex}"
+            resolved.isEmpty() -> "没有可渲染的技能图库"
+            else -> null
+        }
         return resolved.filter { it.key in pinnedMagicFrames }
             .map { ResolvedMagicDrawCommand(it.command, it.libraryId) }
     }

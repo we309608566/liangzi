@@ -88,6 +88,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var magicIniStatus: TextView
     private var importedServerMagicRecords = emptyList<com.ybmir2.preview.logic.ServerMagicRecord>()
     private var magicDbImportStatus: String? = null
+    private var lastMagicRenderWarningShown: String? = null
     private val requestMagicDbFile = 7401
     private lateinit var spellAdvanceButton: Button
     private lateinit var spellServerResultButton: Button
@@ -1234,6 +1235,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             )
         }
         glView.requestRender()
+        val renderWarning = HumActorSceneRenderer.lastMagicRenderWarning
+        if (renderWarning == null) {
+            lastMagicRenderWarningShown = null
+        } else if (renderWarning != lastMagicRenderWarningShown) {
+            lastMagicRenderWarningShown = renderWarning
+            Toast.makeText(this, renderWarning, Toast.LENGTH_LONG).show()
+        }
         updateStatus()
         if ((activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
             hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock() ||
