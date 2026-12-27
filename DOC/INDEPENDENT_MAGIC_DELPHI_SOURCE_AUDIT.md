@@ -230,3 +230,27 @@ Kotlin 分派元数据因此增加独立的 `explosionLibraryKey`、`explosionFr
 - [PlayScn.pas#L1520-L1750](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1520-L1750)（NewMagic 分派参数）
 
 本节只记录静态 dispatch 元数据；尚未实现这些动态子类的完整移动、碰撞、跟随、尾迹衰减与绘制逻辑。
+
+
+## 11. 首个可执行投射状态机
+
+新增 `DelphiProjectileRuntime`，实现 `TMagicEff.Shift` 的一段可独立验证子集，适用于已具备完整帧元数据的 `TExploBujaukEffect` 与 `TBujaukGroundEffect`：
+
+- 固定地图目标按 Delphi 的初始速度向量和 `900` 时间分母推进。
+- Actor 目标每次 tick 更新目标屏幕坐标，按 `700` 时间分母推进，并按源码的十分之一差值平滑速度向量。
+- Actor 命中判定包括 15 像素范围、距离不再缩短以及 16 方向穿越判定；0/15 方向环绕不算穿越。
+- 地面特效按源码的到达/越过条件切换爆炸阶段。
+- 初始投射帧循环；爆炸帧单向推进并停留在最后一帧后结束。
+- 帧时钟沿用 Delphi 严格大于 `NextFrameTime` 的判断；Delphi Round 使用 ties-to-even 语义。
+- 每个阶段单独携带素材库 key，Effect 46 爆炸阶段可从 Magic 切换到 Magic2。
+
+`fromDispatch` 只接受两阶段帧基址、帧数、帧间隔和目标模式均已明确的分派行；资料不完整时返回 null，不补造参数。
+
+测试覆盖固定目标速度、Actor 跟踪、命中/越过判定、方向环绕、阶段帧时钟、结束帧保持以及 Magic → Magic2 库切换。
+
+边界：该状态机尚未接入游戏场景实体管理器；调用者仍需提供真实的屏幕坐标、Actor 当前坐标及 Delphi 方向计算结果。尚未实现地图碰撞、音效、火焰六节点尾迹、FlyingBug/Dragon 特效和完整绘制偏移。它是源码驱动的独立逻辑模块，不应描述为完整游戏特效复刻。
+
+源码依据：
+- [magiceff.pas#L405-L475](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L405-L475)
+- [magiceff.pas#L620-L910](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L620-L910)
+- [magiceff.pas#L1220-L1265](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1220-L1265)
