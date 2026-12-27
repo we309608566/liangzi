@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
+import java.util.IdentityHashMap
 
 /**
  * Multi-layer scene canvas.
@@ -48,9 +49,11 @@ class MirSceneView(context: Context) : View(context) {
     ) {
         require(cameraX.isFinite() && cameraY.isFinite()) { "Camera coordinates must be finite" }
         require(zoom.isFinite() && zoom > 0f) { "Zoom must be positive and finite" }
-        val oldBitmaps = layers.map { it.content }.distinctBy { System.identityHashCode(it) }
-        val newBitmaps = newLayers.map { it.content }
-        oldBitmaps.filter { old -> newBitmaps.none { it === old } }
+        val retained = IdentityHashMap<Bitmap, Boolean>()
+        newLayers.forEach { retained[it.content] = true }
+        val oldBitmaps = IdentityHashMap<Bitmap, Boolean>()
+        layers.forEach { oldBitmaps[it.content] = true }
+        oldBitmaps.keys.filter { it !in retained }
             .forEach { if (!it.isRecycled) it.recycle() }
         layers = SceneComposition.ordered(newLayers)
         this.cameraX = cameraX
@@ -61,8 +64,9 @@ class MirSceneView(context: Context) : View(context) {
     }
 
     fun clearFrame() {
-        layers.map { it.content }.distinctBy { System.identityHashCode(it) }
-            .forEach { if (!it.isRecycled) it.recycle() }
+        val owned = IdentityHashMap<Bitmap, Boolean>()
+        layers.forEach { owned[it.content] = true }
+        owned.keys.forEach { if (!it.isRecycled) it.recycle() }
         layers = emptyList()
         frameIndex = -1
         invalidate()
