@@ -328,25 +328,34 @@ class MainActivity : Activity() {
                         ((rgba[o + 1].toInt() and 0xff) shl 8) or
                         (rgba[o + 2].toInt() and 0xff)
                 }
-                bitmap = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
-                bitmap!!.setPixels(colors, 0, frame.width, 0, 0, frame.width, frame.height)
-                mainHandler.post {
+                val readyBitmap = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
+                bitmap = readyBitmap
+                readyBitmap.setPixels(colors, 0, frame.width, 0, 0, frame.width, frame.height)
+                bitmap = null
+                val posted = mainHandler.post {
                     if (generation != loadGeneration.get()) {
-                        bitmap?.recycle()
+                        if (!readyBitmap.isRecycled) readyBitmap.recycle()
                         return@post
                     }
-                    scene.showFrame(bitmap!!, frame.hotX, frame.hotY, index)
-                    currentFrame = index
-                    frameSeek.progress = index
-                    frameSeek.isEnabled = true
-                    frameLabel.text = "帧索引：$index / ${frameRanges.lastIndex}"
-                    status.text = if (usingGroupCache && groupCache != null) {
-                        "${item.name}: 已显示帧组索引 $index（${frame.width}×${frame.height}），五组缓存窗口 ${groupCache.cachedGroups().sorted()}。"
-                    } else {
-                        "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first()}–${window.last()}。动画帧组映射仍待核验。"
+                    var transferredToScene = false
+                    try {
+                        scene.showFrame(readyBitmap, frame.hotX, frame.hotY, index)
+                        transferredToScene = true
+                        currentFrame = index
+                        frameSeek.progress = index
+                        frameSeek.isEnabled = true
+                        frameLabel.text = "帧索引：$index / ${frameRanges.lastIndex}"
+                        status.text = if (usingGroupCache && groupCache != null) {
+                            "${item.name}: 已显示帧组索引 $index（${frame.width}×${frame.height}），五组缓存窗口 ${groupCache.cachedGroups().sorted()}。"
+                        } else {
+                            "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first()}–${window.last()}。动画帧组映射仍待核验。"
+                        }
+                    } finally {
+                        // Ownership transfers only after the scene accepts the bitmap.
+                        if (!transferredToScene && !readyBitmap.isRecycled) readyBitmap.recycle()
                     }
-                    bitmap = null
                 }
+                if (!posted && !readyBitmap.isRecycled) readyBitmap.recycle()
             } catch (error: Exception) {
                 bitmap?.recycle()
                 mainHandler.post {
