@@ -11,6 +11,9 @@ class DelphiMagicDispatchTableTest {
         val fireGun = DelphiMagicDispatchTable.resolve(5, 1)!!
         assertEquals(DelphiMagicRuntimeKind.FIRE_GUN, fireGun.runtimeKind)
         assertEquals(930, fireGun.initialFrameBase)
+        assertEquals(50, fireGun.frameTimeMs)
+        assertEquals(6, fireGun.trailNodeCount)
+        assertEquals(800, fireGun.activeDurationMs)
         assertEquals(DelphiMagicTargetMode.FIXED_MAP_POINT, fireGun.targetMode)
         assertNull(fireGun.frameCount)
         assertNull(fireGun.frameTimeMs)
