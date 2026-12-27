@@ -82,5 +82,24 @@ object MagicAnimationCatalog {
         return byEffect[record.effectType to record.effectNumber]
     }
 
+    /**
+     * Builds an isolated-canvas preview definition only for fixed-position
+     * effects with verified frame metadata. Layer 0 is a neutral isolated
+     * preview sort key, not a claim about Delphi's in-world layer number.
+     */
+    fun toPreviewDef(record: ServerMagicRecord): MagicDef? {
+        val mapping = resolve(record) ?: return null
+        return MagicDef(
+            magicId = record.magicId,
+            name = record.name,
+            wilAssetKey = mapping.wilAssetKey,
+            startIndex = mapping.startIndex,
+            frameCount = mapping.frameCount,
+            frameTimeMs = mapping.frameTimeMs,
+            loop = mapping.loop,
+            layer = 0
+        )
+    }
+
     fun all(): List<MagicAnimationMapping> = mappings.toList()
 }
