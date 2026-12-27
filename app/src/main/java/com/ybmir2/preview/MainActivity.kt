@@ -334,30 +334,35 @@ class MainActivity : Activity() {
                 val readyBitmap = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
                 bitmap = readyBitmap
                 readyBitmap.setPixels(colors, 0, frame.width, 0, 0, frame.width, frame.height)
-                bitmap = null
-                val posted = mainHandler.post {
-                    if (generation != loadGeneration.get()) {
-                        if (!readyBitmap.isRecycled) readyBitmap.recycle()
-                        return@post
-                    }
-                    var transferredToScene = false
-                    try {
-                        scene.showFrame(readyBitmap, frame.hotX, frame.hotY, index)
-                        transferredToScene = true
-                        currentFrame = index
-                        frameSeek.progress = index
-                        frameSeek.isEnabled = true
-                        frameLabel.text = "帧索引：$index / ${frameRanges.lastIndex}"
-                        status.text = if (usingGroupCache && groupCache != null) {
-                            "${item.name}: 已显示帧组索引 $index（${frame.width}×${frame.height}），五组缓存窗口 ${groupCache.cachedGroups().sorted()}。"
-                        } else {
-                            "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first()}–${window.last()}。动画帧组映射仍待核验。"
+                val posted = try {
+                    mainHandler.post {
+                        if (generation != loadGeneration.get()) {
+                            if (!readyBitmap.isRecycled) readyBitmap.recycle()
+                            return@post
                         }
-                    } finally {
-                        // Ownership transfers only after the scene accepts the bitmap.
-                        if (!transferredToScene && !readyBitmap.isRecycled) readyBitmap.recycle()
+                        var transferredToScene = false
+                        try {
+                            scene.showFrame(readyBitmap, frame.hotX, frame.hotY, index)
+                            transferredToScene = true
+                            currentFrame = index
+                            frameSeek.progress = index
+                            frameSeek.isEnabled = true
+                            frameLabel.text = "帧索引：$index / ${frameRanges.lastIndex}"
+                            status.text = if (usingGroupCache && groupCache != null) {
+                                "${item.name}: 已显示帧组索引 $index（${frame.width}×${frame.height}），五组缓存窗口 ${groupCache.cachedGroups().sorted()}。"
+                            } else {
+                                "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first()}–${window.last()}。动画帧组映射仍待核验。"
+                            }
+                        } finally {
+                            // Ownership transfers only after the scene accepts the bitmap.
+                            if (!transferredToScene && !readyBitmap.isRecycled) readyBitmap.recycle()
+                        }
                     }
+                } catch (error: Exception) {
+                    if (!readyBitmap.isRecycled) readyBitmap.recycle()
+                    throw error
                 }
+                bitmap = null
                 if (!posted && !readyBitmap.isRecycled) readyBitmap.recycle()
             } catch (error: Exception) {
                 bitmap?.recycle()
@@ -384,7 +389,12 @@ class MainActivity : Activity() {
             pendingFrameDecode?.cancel(true)
             pendingFrameDecode = null
             playbackDriver?.close()
-            animationFrameCache?.close()
+            playbackDriver = null
+            // Cache close may wait for an in-flight frame acquisition. Retire it
+            // behind the active decoder task instead of blocking the UI callback.
+            val retiredCache = animationFrameCache
+            animationFrameCache = null
+            retireAssetResources(retiredCache, null)
             val sessionForGroups = assetSession ?: error("Asset library session is unavailable")
             animationFrameCache = AnimationGroupFrameCache(
                 parsed,
@@ -424,8 +434,9 @@ class MainActivity : Activity() {
         } catch (error: Exception) {
             playbackDriver?.close()
             playbackDriver = null
-            animationFrameCache?.close()
+            val failedCache = animationFrameCache
             animationFrameCache = null
+            retireAssetResources(failedCache, null)
             animationGroups = null
             selectedAnimationGroup = -1
             lastRequestedPlaybackFrame = -1
