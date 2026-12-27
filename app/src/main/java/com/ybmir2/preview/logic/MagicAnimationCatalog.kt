@@ -47,8 +47,8 @@ data class MagicAnimationMapping(
  * Sources:
  * - we309608566/mir2: mirserver/Mud2/DB/Magic.DB (Magic table rows)
  * - lzxsz/MIR2 @ 98711dad31567d9a7e272956f6c5a2487000848:
- *   GameOfMir/MirClient/PlayScn.pas, TPlayScene.NewMagic
- *   GameOfMir/MirClient/magiceff.pas, GetEffectBase / TMagicEff.Create / TThuderEffect
+ *   GameOfMir/Client/PlayScn.pas, TPlayScene.NewMagic
+ *   GameOfMir/Client/magiceff.pas, GetEffectBase / TMagicEff.Create / TThuderEffect
  *
  * Only branches whose active code fixes the effect at the requested map
  * coordinate are included. Target-following and moving effects are excluded.
@@ -72,6 +72,10 @@ object MagicAnimationCatalog {
         // selects Magic2 for indexes 44/46 (EffectNumber - 1).
         MagicAnimationMapping(MT_EXPLOSION, 45, explosionLibrary(45), 920, 20, 100),
         MagicAnimationMapping(MT_EXPLOSION, 47, explosionLibrary(47), 1010, 20, 100),
+        // Additional fixed-coordinate cases from NewMagic's active mtExplosion branches.
+        MagicAnimationMapping(MT_EXPLOSION, 40, explosionLibrary(40), 620, 20, 100),
+        MagicAnimationMapping(MT_EXPLOSION, 48, explosionLibrary(48), 1060, 40, 50),
+        MagicAnimationMapping(MT_EXPLOSION, 49, explosionLibrary(49), 1110, 10, 100),
 
         // mtThunder creates TThuderEffect at the supplied map coordinate,
         // sets six frames, and explicitly selects g_WMagic2Images.
