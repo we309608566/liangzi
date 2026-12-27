@@ -39,6 +39,7 @@ import com.ybmir2.preview.logic.HumSpellEffectSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.MagicEntityManager
+import com.ybmir2.preview.logic.DelphiFireGunTrailManager
 import com.ybmir2.preview.logic.MagicResourceLookup
 import com.ybmir2.preview.logic.ParadoxMagicDbReader
 import com.ybmir2.preview.logic.OriginalAnimConfig
@@ -612,7 +613,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     NativeSpriteBridge.nativeSurfaceChanged(surfaceWidth, surfaceHeight)
                 }
                 override fun onDrawFrame(gl: GL10?) {
-                    MagicEntityManager.tick(System.nanoTime() / 1_000_000L)
+                    val renderNowMs = System.nanoTime() / 1_000_000L
+                    MagicEntityManager.tick(renderNowMs)
+                    DelphiFireGunTrailManager.tick(renderNowMs)
                     if (renderHumActor && humActorLibraryReady) {
                         // Preview one Hum actor using the selected source-counted appearance.
                         // selectedFrame is the semantic action's current frame (0..599),
@@ -667,7 +670,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                                 scene, surfaceWidth / 2f, surfaceHeight / 2f
                             )
                         ) NativeSpriteBridge.nativeClear()
-                    } else if (MagicEntityManager.getRenderList().isNotEmpty()) {
+                    } else if (MagicEntityManager.getRenderList().isNotEmpty() || DelphiFireGunTrailManager.hasActiveEntities()) {
                         HumActorSceneRenderer.renderMagicOnly(
                             surfaceWidth / 2f, surfaceHeight / 2f
                         )
@@ -868,7 +871,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() && libraries.isEmpty()) scanLibraries()
         if ((activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
             hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock() ||
-            MagicEntityManager.getRenderList().isNotEmpty() || magicAutoSequence) {
+            MagicEntityManager.getRenderList().isNotEmpty() || DelphiFireGunTrailManager.hasActiveEntities() || magicAutoSequence) {
             startAnimationLoop()
         }
     }
