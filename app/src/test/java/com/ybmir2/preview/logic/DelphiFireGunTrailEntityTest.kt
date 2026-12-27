@@ -30,11 +30,13 @@ class DelphiFireGunTrailEntityTest {
         assertEquals(6, commands.size)
         assertTrue(commands.all { it.assetKey == "Magic2" && it.layer == 3 })
         assertTrue(commands.all { it.spriteIndex == 930 })
-        assertTrue(commands.all { it.drawX == 240 && it.drawY == 160 })
+        // Delphi shifts the old zeroed nodes first, then positions only node 0.
+        assertEquals(1, commands.count { it.drawX == 240 && it.drawY == 160 })
+        assertEquals(5, commands.count { it.drawX == 0 && it.drawY == 0 })
         assertFalse(entity.finished)
     }
 
-    @Test fun updatedPositionIsUsedByNextTrailStep() {
+    @Test fun updatedPositionIsUsedByNewHeadNodeOnNextTrailStep() {
         val entity = DelphiFireGunTrailManager.create(
             createdAtMs = 0L,
             currentRx = 10,
@@ -50,9 +52,9 @@ class DelphiFireGunTrailEntityTest {
             )
         )
         DelphiFireGunTrailManager.tick(51L)
-        assertTrue(DelphiFireGunTrailManager.getRenderCommands().all {
-            it.drawX == 132 && it.drawY == 144
-        })
+        val commands = DelphiFireGunTrailManager.getRenderCommands()
+        assertEquals(1, commands.count { it.drawX == 132 && it.drawY == 144 })
+        assertEquals(5, commands.count { it.drawX == 0 && it.drawY == 0 })
     }
 
     @Test fun expiredEntityIsRemovedAfterTailDecays() {
