@@ -15,10 +15,10 @@ class HumLibraryRegistryTest {
         )
         assertNotNull(result)
         assertEquals(
-            listOf("WHumImg", "WHairImg", "WWeapon", "WMagicImages", "WMagic2Images"),
+            listOf("WHumImg", "WHairImg", "WWeapon", "WMagicImages", "WMagic2Images", "WHumWingImages", "WEffectImg"),
             result!!.map { it.key }
         )
-        assertEquals(listOf(1, 2, 3, 4, 5), result.map { it.nativeId })
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), result.map { it.nativeId })
     }
 
     @Test fun onlyTheBodyLibraryIsRequiredForBaseActorPreview() {
@@ -34,16 +34,20 @@ class HumLibraryRegistryTest {
 
     @Test fun optionalHairWeaponAndMagicLibrariesResolveIndependently() {
         val all = HumLibraryRegistry.resolve(
-            listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Magic"), lib("Magic2"))
+            listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Magic"), lib("Magic2"), lib("HumEffect"), lib("Effect"))
         )!!
         assertEquals(
-            listOf("WHumImg", "WHairImg", "WWeapon", "WMagicImages", "WMagic2Images"),
+            listOf("WHumImg", "WHairImg", "WWeapon", "WMagicImages", "WMagic2Images", "WHumWingImages", "WEffectImg"),
             all.map { it.key }
         )
         val oneMagic = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Magic")))!!
         assertEquals(listOf("WHumImg", "WMagicImages"), oneMagic.map { it.key })
         val bodyAndHair = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Hair")))
         assertEquals(listOf("WHumImg", "WHairImg"), bodyAndHair!!.map { it.key })
+        val wingsOnly = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("HumEffect")))
+        assertEquals(listOf("WHumImg", "WHumWingImages"), wingsOnly!!.map { it.key })
+        val effectsOnly = HumLibraryRegistry.resolve(listOf(lib("Hum"), lib("Effect")))
+        assertEquals(listOf("WHumImg", "WEffectImg"), effectsOnly!!.map { it.key })
     }
 
     @Test fun ambiguousOptionalMagicLibraryIsNotSelected() {

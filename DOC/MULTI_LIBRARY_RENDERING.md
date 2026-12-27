@@ -111,3 +111,12 @@ combat-event source has been connected.
 obsolete frame pins on subsequent renders. The Magic/Magic2 library IDs are taken
 from the explicit Hum library registry map; a missing optional effect library
 suppresses only its own overlay.
+
+
+## Hum wing/effect source lookup
+
+The pinned Delphi source distinguishes two additional shared libraries: Share.pas names Data/HumEffect.wil as HUMWINGIMAGESFILE and Data/Effect.wil as EFFECTIMAGEFILE. They are not interchangeable with Magic.wil or Magic2.wil. The registry now treats both as optional, independent libraries with stable native IDs 6 (WHumWingImages) and 7 (WEffectImg). Their absence does not affect the mandatory body renderer.
+
+THumActor.CalcActorFrame decodes m_btEffect from Effectfeature(m_nFeatureEx). The wing resource offset is 352 for feature 50; otherwise it is (m_btEffect - 1) * 600. In LoadSurface / DefaultMotion, feature 50 uses WEffectImg with 20 frames and a 100ms independent tick, while other nonzero effect features use WHumWingImages: for actor frames below 64 the lookup is offset + direction * 8 + wingFrame (eight wing frames); at actor frames 64 and above it is offset + currentFrame. The ordinary wing tick uses the actor's current frame time. In DrawChr, directions 3, 4, and 5 place the wing pass behind the base weapon/body/hair passes; directions 0, 1, 2, 6, and 7 place it after those base passes. The special feature-50 path is drawn as a blended overlay after the base parts.
+
+This change registers these two exact source-backed resource libraries and adds a pure frame resolver with tests. It deliberately does not yet render wings: the feature-50 animation has a separate 20-frame clock and special toggle state, and the Delphi draw path has blend/boFlag-dependent passes. The next implementation step is to preserve those semantics in a dedicated runtime and scene builder rather than append every wing as a generic front overlay.

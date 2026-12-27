@@ -19,6 +19,8 @@ object HumLibraryRegistry {
         val weaponImageCount: Int = 0,
         val magicImageCount: Int = 0,
         val magic2ImageCount: Int = 0,
+        val humWingImageCount: Int = 0,
+        val effectImageCount: Int = 0,
         val error: String? = null
     )
 
@@ -31,7 +33,9 @@ object HumLibraryRegistry {
         "WHairImg" to 2,
         "WWeapon" to 3,
         "WMagicImages" to 4,
-        "WMagic2Images" to 5
+        "WMagic2Images" to 5,
+        "WHumWingImages" to 6,
+        "WEffectImg" to 7
     )
     private val externalHumBaseId = 10_000
     private val externalWeaponBaseId = 20_000
@@ -97,6 +101,8 @@ object HumLibraryRegistry {
         uniqueDataLibrary("Weapon")?.let { bindings += Binding("WWeapon", ids.getValue("WWeapon"), it) }
         uniqueDataLibrary("Magic")?.let { bindings += Binding("WMagicImages", ids.getValue("WMagicImages"), it) }
         uniqueDataLibrary("Magic2")?.let { bindings += Binding("WMagic2Images", ids.getValue("WMagic2Images"), it) }
+        uniqueDataLibrary("HumEffect")?.let { bindings += Binding("WHumWingImages", ids.getValue("WHumWingImages"), it) }
+        uniqueDataLibrary("Effect")?.let { bindings += Binding("WEffectImg", ids.getValue("WEffectImg"), it) }
         return bindings
     }
 
@@ -159,6 +165,8 @@ object HumLibraryRegistry {
             weaponImageCount = imageCount("WWeapon"),
             magicImageCount = imageCount("WMagicImages"),
             magic2ImageCount = imageCount("WMagic2Images"),
+            humWingImageCount = imageCount("WHumWingImages"),
+            effectImageCount = imageCount("WEffectImg"),
             error = null
         )
     }
