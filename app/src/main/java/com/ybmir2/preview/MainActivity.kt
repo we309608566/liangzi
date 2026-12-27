@@ -23,6 +23,8 @@ import com.ybmir2.preview.playback.AnimationGroupCatalog
 import com.ybmir2.preview.playback.AnimationGroupConfigParser
 import com.ybmir2.preview.playback.AndroidPlaybackDriver
 import com.ybmir2.preview.playback.PlaybackSettings
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
@@ -43,6 +45,12 @@ class MainActivity : Activity() {
     )
     private val mainHandler = Handler(Looper.getMainLooper())
     private val loadGeneration = AtomicInteger()
+    // One decoder worker prevents playback ticks from spawning unbounded threads.
+    // Only the newest pending frame is kept; a superseded decode is interrupted.
+    private val frameDecodeExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "mir2-frame-decoder").apply { isDaemon = true }
+    }
+    @Volatile private var pendingFrameDecode: Future<*>? = null
     private var libraryItems = emptyList<AssetCatalog.LibraryPair>()
     private var selectedLibrary: AssetCatalog.LibraryPair? = null
     @Volatile private var assetSession: com.ybmir2.preview.asset.AssetLibrarySession? = null
@@ -76,6 +84,8 @@ class MainActivity : Activity() {
                 val item = libraryItems.getOrNull(position) ?: return
                 selectedLibrary = item
                 loadGeneration.incrementAndGet()
+                pendingFrameDecode?.cancel(true)
+                pendingFrameDecode = null
                 assetSession?.close()
                 assetSession = null
                 frameRanges = emptyList()
@@ -261,13 +271,15 @@ class MainActivity : Activity() {
         val generation = loadGeneration.incrementAndGet()
         val window = decodedFrames.moveTo(index, frameRanges.size)
         status.text = "${item.name}: 正在读取帧索引 $index，并预加载邻近条目…"
-        Thread {
+        pendingFrameDecode?.cancel(true)
+        pendingFrameDecode = frameDecodeExecutor.submit {
             var bitmap: Bitmap? = null
             try {
                 val palette = session.palette
                 val frame = decodedFrames.get(index) ?: session.decodeFrame(index).also {
                     decodedFrames.put(index, it)
                 }
+                if (generation != loadGeneration.get() || Thread.currentThread().isInterrupted) return@submit
 
                 // Keep the active five-entry source-index window warm. These are
                 // raw WIX entries, not asserted animation groups.
@@ -311,7 +323,7 @@ class MainActivity : Activity() {
                     status.text = "${item.name} 帧索引 $index 解码失败：${error.message ?: "文件格式错误"}"
                 }
             }
-        }.start()
+        }
     }
 
 
@@ -385,6 +397,9 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         loadGeneration.incrementAndGet()
+        pendingFrameDecode?.cancel(true)
+        pendingFrameDecode = null
+        frameDecodeExecutor.shutdownNow()
         playbackDriver?.close()
         playbackDriver = null
         assetSession?.close()
