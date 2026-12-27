@@ -21,6 +21,8 @@ import com.ybmir2.preview.asset.WixIndexParser
 import com.ybmir2.preview.render.MirSceneView
 import com.ybmir2.preview.playback.AnimationGroupCatalog
 import com.ybmir2.preview.playback.AnimationGroupConfigParser
+import com.ybmir2.preview.playback.AndroidPlaybackDriver
+import com.ybmir2.preview.playback.PlaybackSettings
 import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
@@ -49,6 +51,9 @@ class MainActivity : Activity() {
     private var changingSeekProgrammatically = false
     private var animationGroups: AnimationGroupCatalog? = null
     private var selectedAnimationGroup = -1
+    private var playbackDriver: AndroidPlaybackDriver? = null
+    private var playbackSettings = PlaybackSettings()
+    private var lastRequestedPlaybackFrame = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,8 +79,11 @@ class MainActivity : Activity() {
                 assetSession?.close()
                 assetSession = null
                 frameRanges = emptyList()
+                playbackDriver?.close()
+                playbackDriver = null
                 animationGroups = null
                 selectedAnimationGroup = -1
+                lastRequestedPlaybackFrame = -1
                 if (::animationGroupSpinner.isInitialized) animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
                 if (::groupFrameSeek.isInitialized) { groupFrameSeek.max = 0; groupFrameSeek.progress = 0; groupFrameSeek.isEnabled = false }
                 decodedFrames.clear()
@@ -155,6 +163,8 @@ class MainActivity : Activity() {
                 if (position !in groups.groups.indices) return
                 selectedAnimationGroup = position
                 val frames = groups.frameIndicesForGroup(position)
+                lastRequestedPlaybackFrame = frames.first()
+                playbackDriver?.seek(position, 0)
                 groupFrameSeek.max = frames.lastIndex
                 groupFrameSeek.progress = 0
                 groupFrameSeek.isEnabled = true
@@ -187,6 +197,47 @@ class MainActivity : Activity() {
             if (selectedAnimationGroup >= 0 && selectedAnimationGroup < count - 1) animationGroupSpinner.setSelection(selectedAnimationGroup + 1)
         })
         root.addView(groupNav)
+
+        val playbackControls = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        playbackControls.addView(button("播放") { if (playbackDriver == null) status.text = "请先导入帧组配置。" else playbackDriver?.start() })
+        playbackControls.addView(button("暂停") { playbackDriver?.pause() })
+        root.addView(playbackControls)
+
+        val playbackOptions = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        val loopToggle = CheckBox(this).apply {
+            text = "循环本组"
+            isChecked = playbackSettings.loopCurrentGroup
+            setOnCheckedChangeListener { _, checked ->
+                playbackSettings = playbackSettings.copy(loopCurrentGroup = checked)
+                playbackDriver?.updateSettings(playbackSettings)
+            }
+        }
+        val nextToggle = CheckBox(this).apply {
+            text = "自动下一组"
+            isChecked = playbackSettings.autoNextGroup
+            setOnCheckedChangeListener { _, checked ->
+                playbackSettings = playbackSettings.copy(autoNextGroup = checked)
+                playbackDriver?.updateSettings(playbackSettings)
+            }
+        }
+        playbackOptions.addView(loopToggle)
+        playbackOptions.addView(nextToggle)
+        root.addView(playbackOptions)
+
+        val speedLabel = TextView(this).apply { text = "播放速度：1.00×"; gravity = Gravity.CENTER }
+        root.addView(speedLabel)
+        val speedSeek = SeekBar(this).apply { max = 15; progress = 3 }
+        speedSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val speed = 0.25f + progress * 0.25f
+                speedLabel.text = "播放速度：%.2f×".format(speed)
+                playbackSettings = playbackSettings.copy(speed = speed)
+                playbackDriver?.updateSettings(playbackSettings)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        root.addView(speedSeek)
 
         root.addView(TextView(this).apply {
             text = "原始 WIL 索引浏览与显式帧组浏览分开；未导入真实配置前不会自动播放或猜测帧组。"
@@ -273,8 +324,25 @@ class MainActivity : Activity() {
             val configText = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: error("无法读取所选配置文件")
             val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
+            playbackDriver?.close()
             animationGroups = parsed
             selectedAnimationGroup = -1
+            lastRequestedPlaybackFrame = -1
+            playbackDriver = AndroidPlaybackDriver(parsed, { cursor ->
+                if (cursor.groupIndex in parsed.groups.indices) {
+                    if (selectedAnimationGroup != cursor.groupIndex) {
+                        selectedAnimationGroup = cursor.groupIndex
+                        animationGroupSpinner.setSelection(cursor.groupIndex)
+                    }
+                    val frameIndex = parsed.frameIndex(cursor.groupIndex, cursor.frameIndex)
+                    if (lastRequestedPlaybackFrame != frameIndex) {
+                        lastRequestedPlaybackFrame = frameIndex
+                        groupFrameSeek.progress = cursor.frameIndex
+                        loadFrame(frameIndex)
+                    }
+                    if (!cursor.isPlaying) status.text = "帧组播放结束。"
+                }
+            }, playbackSettings)
             animationGroupSpinner.adapter = ArrayAdapter(
                 this,
                 android.R.layout.simple_spinner_dropdown_item,
@@ -285,8 +353,11 @@ class MainActivity : Activity() {
             animationGroupSpinner.setSelection(0)
             status.text = "已导入 ${parsed.groups.size} 个显式帧组。帧组顺序、时长和循环标记均来自配置文件。"
         } catch (error: Exception) {
+            playbackDriver?.close()
+            playbackDriver = null
             animationGroups = null
             selectedAnimationGroup = -1
+            lastRequestedPlaybackFrame = -1
             animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
             groupFrameSeek.isEnabled = false
             status.text = "帧组配置导入失败：${error.message ?: "格式错误"}"
@@ -314,6 +385,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         loadGeneration.incrementAndGet()
+        playbackDriver?.close()
+        playbackDriver = null
         assetSession?.close()
         assetSession = null
         super.onDestroy()
