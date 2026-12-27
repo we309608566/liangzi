@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.view.View
 
 /** Single-frame inspection canvas. Full multi-layer scene composition is a later milestone. */
@@ -44,12 +45,16 @@ class MirSceneView(context: Context) : View(context) {
         val availableWidth = (width - paddingLeft - paddingRight).coerceAtLeast(1).toFloat()
         val availableHeight = (height - paddingTop - paddingBottom).coerceAtLeast(1).toFloat()
         val scale = minOf(availableWidth / bitmap.width, availableHeight / bitmap.height, 4f)
-        val left = width / 2f - hotX * scale - bitmap.width * scale / 2f
-        val top = height / 2f - hotY * scale - bitmap.height * scale / 2f
-        canvas.save()
-        canvas.scale(scale, scale, width / 2f, height / 2f)
-        canvas.drawBitmap(bitmap, left / scale + (width / 2f - left / scale) * 0f, top / scale, paint)
-        canvas.restore()
+        val anchorScreenX = width / 2f
+        val anchorScreenY = height / 2f
+        val left = anchorScreenX - hotX * scale
+        val top = anchorScreenY - hotY * scale
+        canvas.drawBitmap(bitmap, null,
+            RectF(left, top, left + bitmap.width * scale, top + bitmap.height * scale), paint)
+        paint.color = Color.rgb(235, 195, 95)
+        paint.strokeWidth = 1.5f
+        canvas.drawLine(anchorScreenX - 7f, anchorScreenY, anchorScreenX + 7f, anchorScreenY, paint)
+        canvas.drawLine(anchorScreenX, anchorScreenY - 7f, anchorScreenX, anchorScreenY + 7f, paint)
         paint.color = Color.LTGRAY
         paint.textSize = 12f
         canvas.drawText("WIL frame #$frameIndex  ${bitmap.width}×${bitmap.height}  hot($hotX,$hotY)", 12f, height - 12f, paint)
