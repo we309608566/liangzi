@@ -22,6 +22,20 @@ onServerMagicResult(code, nowMs), and onActorTick(nowMs).
   spellFrameCount - 1 and the server code is positive. The code is cleared
   after dispatch.
 
+## Actor action end and overlay lifecycle
+
+The actor frame cursor may advance onto the inclusive actorEndFrame. On the
+next eligible actor-clock tick, the runtime ends the cast action, clears its
+active state, and emits actorActionEnded. MainActivity handles that event by
+disabling the Hum attached overlay, pausing the preview player, and restoring
+the cast controls. The overlay therefore does not remain frozen on its final
+frame after the actor action has ended.
+
+This follows the Delphi actor lifecycle: when the action reaches its end frame,
+the next eligible Run tick resets the current action and clears m_boUseMagic.
+The attached overlay is only drawn while m_boUseMagic is true and its effect
+cursor remains within the configured spell-frame range.
+
 ## Preview diagnostic API
 
 onEffectFrameAdvanced() and the one-argument onServerMagicResult(code) remain
