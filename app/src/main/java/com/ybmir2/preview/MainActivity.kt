@@ -288,7 +288,12 @@ class MainActivity : Activity() {
         status.text = if (usingGroupCache) {
             "${item.name}: 正在读取帧组缓存（当前组及前后组预加载）…"
         } else "${item.name}: 正在读取帧索引 $index，并预加载邻近条目…"
-        pendingFrameDecode?.cancel(true)
+        // Do not interrupt a decode that is already running: WIL reads can be slow,
+        // and interrupting every playback tick can starve the renderer. With a single
+        // worker, cancel(false) removes only the superseded queued request; the newest
+        // request then runs immediately after the active decode finishes. Library
+        // switches and Activity teardown still use cancel(true) to stop old sessions.
+        pendingFrameDecode?.cancel(false)
         pendingFrameDecode = frameDecodeExecutor.submit {
             var bitmap: Bitmap? = null
             try {
