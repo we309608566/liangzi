@@ -14,7 +14,8 @@ class HumSpellCastRuntime {
         val effectNumber: Int = 0,
         val spellFrameCount: Int = 0,
         val currentEffectFrame: Int = 0,
-        val serverMagicCode: Int = 0
+        val serverMagicCode: Int = 0,
+        val launchDispatched: Boolean = false
     )
 
     data class Event(
@@ -59,19 +60,19 @@ class HumSpellCastRuntime {
     /** Supplies the asynchronous server result without conflating it with the overlay sprite. */
     @Synchronized
     fun onServerMagicResult(serverMagicCode: Int): Event {
-        if (!current.active || serverMagicCode <= 0) return Event(current)
+        if (!current.active || current.launchDispatched || serverMagicCode <= 0) return Event(current)
         current = current.copy(serverMagicCode = serverMagicCode)
         return dispatchIfReady()
     }
 
     private fun dispatchIfReady(): Event {
-        if (!current.active ||
+        if (!current.active || current.launchDispatched ||
             current.currentEffectFrame != current.spellFrameCount - 1 ||
             current.serverMagicCode <= 0
         ) return Event(current)
 
         val code = current.serverMagicCode
-        current = current.copy(serverMagicCode = 0)
+        current = current.copy(serverMagicCode = 0, launchDispatched = true)
         return Event(current, launchMagicCode = code)
     }
 
