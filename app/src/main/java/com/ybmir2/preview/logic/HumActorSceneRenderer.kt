@@ -8,7 +8,13 @@ object HumActorSceneRenderer {
     private const val MAGIC_HALF_UNIT_X = 24f
     private const val MAGIC_HALF_UNIT_Y = 16f
 
-    private data class FrameKey(val libraryId: Int, val frameIndex: Int)
+    internal data class FrameKey(val libraryId: Int, val frameIndex: Int)
+
+    internal fun nextPinnedMagicFrames(
+        previous: Set<FrameKey>,
+        requested: Set<FrameKey>,
+        loaded: Set<FrameKey>
+    ): Set<FrameKey> = previous.intersect(requested) + loaded
     internal data class ResolvedMagicDrawCommand(val drawCommand: MagicDrawCmd, val libraryId: Int)
     private data class PendingMagic(val command: MagicDrawCmd, val libraryId: Int, val key: FrameKey)
 
@@ -48,10 +54,6 @@ object HumActorSceneRenderer {
     }
 
     private fun prepareMagicFrames(commands: List<MagicDrawCmd>): List<ResolvedMagicDrawCommand> {
-        if (commands.isEmpty()) {
-            lastMagicRenderWarning = null
-            return emptyList()
-        }
         val unresolved = commands.firstOrNull {
             HumLibraryRegistry.resolveMagicAssetKey(it.assetKey) == null
         }
@@ -79,10 +81,11 @@ object HumActorSceneRenderer {
                 preloadFailure = resolved.firstOrNull { it.key in entries }
             }
         }
-        val nextPinned = pinnedMagicFrames.intersect(requested) + loaded
+        val nextPinned = nextPinnedMagicFrames(pinnedMagicFrames, requested, loaded)
         releaseFrames(pinnedMagicFrames - nextPinned)
         pinnedMagicFrames = nextPinned
         lastMagicRenderWarning = when {
+            commands.isEmpty() -> null
             unresolved != null -> "技能图库未解析：" + unresolved.assetKey + "；请确认对应 WIL/WIX 已打开"
             invalidFrame != null -> HumLibraryRegistry.magicFrameIssue(
                 invalidFrame.assetKey, invalidFrame.spriteIndex
