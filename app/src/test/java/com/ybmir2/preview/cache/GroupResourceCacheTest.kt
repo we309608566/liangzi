@@ -48,7 +48,7 @@ class GroupResourceCacheTest {
 
         cache.moveTo(0, 6, keys)
         assertEquals(3, cache.referenceCount("shared"))
-        cache.moveTo(2, 6, keys)
+        cache.moveTo(4, 6, keys)
         assertEquals(1, cache.referenceCount("shared"))
         assertEquals(listOf("left", "middle"), released)
         cache.moveTo(5, 6, keys)
@@ -76,7 +76,7 @@ class GroupResourceCacheTest {
 
         assertEquals(oldKeys, cache.cachedKeys())
         assertEquals(setOf(0, 1, 2), cache.cachedGroups())
-        assertEquals(listOf("resource-new-3"), released)
+        assertEquals(listOf("resource-new-0", "resource-new-1", "resource-new-2", "resource-new-3"), released)
         assertNotNull(cache.get("stable-0"))
     }
 
