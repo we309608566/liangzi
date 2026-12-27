@@ -218,7 +218,7 @@ static void runRealWemakeIndexHeader(const fs::path& dir) {
     assert(sprite.rgba.size() == 4u);
     assert(sprite.rgba[0] == 10u && sprite.rgba[1] == 20u &&
            sprite.rgba[2] == 30u && sprite.rgba[3] == 255u);
-    std::cout << "WEMADE 4010-entry #INDX header layout passed\\n";
+    std::cout << "WEMADE 4010-entry #INDX header layout passed\n";
 }
 int main() {
     const fs::path dir = fs::temp_directory_path() / "ybmir2_wil_parser_test";
