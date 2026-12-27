@@ -35,15 +35,17 @@ object HumActorSceneRenderer {
 
     /** Collect independent Magic instances; lifecycle manager does not sort them. */
     fun collectMagicDrawList(): List<MagicDrawCmd> =
-        MagicEntityManager.getRenderList().map { entity ->
-            MagicDrawCmd(
-                assetKey = entity.def.wilAssetKey,
-                spriteIndex = entity.getCurrentSpriteIndex(),
-                drawX = entity.x,
-                drawY = entity.y,
-                layer = entity.def.layer
-            )
-        }.sortedWith(compareBy<MagicDrawCmd> { it.layer }.thenBy { it.drawY }.thenBy { it.drawX })
+        (
+            MagicEntityManager.getRenderList().map { entity ->
+                MagicDrawCmd(
+                    assetKey = entity.def.wilAssetKey,
+                    spriteIndex = entity.getCurrentSpriteIndex(),
+                    drawX = entity.x,
+                    drawY = entity.y,
+                    layer = entity.def.layer
+                )
+            } + DelphiFireGunTrailManager.getRenderCommands()
+        ).sortedWith(compareBy<MagicDrawCmd> { it.layer }.thenBy { it.drawY }.thenBy { it.drawX })
 
     private fun releaseFrames(frames: Set<FrameKey>) {
         for ((libraryId, entries) in frames.groupBy { it.libraryId }) {
