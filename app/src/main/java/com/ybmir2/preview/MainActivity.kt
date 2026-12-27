@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.widget.*
 import com.ybmir2.preview.asset.AssetCatalog
+import com.ybmir2.preview.asset.FrameWindowCache
 import com.ybmir2.preview.asset.WilFrameDecoder
 import com.ybmir2.preview.asset.WixIndexParser
 import com.ybmir2.preview.render.MirSceneView
@@ -30,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var catalog: AssetCatalog
     private val wixParser = WixIndexParser()
     private val wilDecoder = WilFrameDecoder()
+    private val decodedFrames = FrameWindowCache<WilFrameDecoder.Frame>(radius = 2)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val loadGeneration = AtomicInteger()
     private var libraryItems = emptyList<AssetCatalog.LibraryPair>()
@@ -60,6 +62,7 @@ class MainActivity : Activity() {
                 selectedLibrary = item
                 loadGeneration.incrementAndGet()
                 frameRanges = emptyList()
+                decodedFrames.clear()
                 currentFrame = -1
                 frameSeek.max = 0
                 frameSeek.progress = 0
@@ -128,6 +131,8 @@ class MainActivity : Activity() {
             return
         }
         val generation = loadGeneration.incrementAndGet()
+        decodedFrames.moveTo(index, frameRanges.size)
+        val cachedFrame = decodedFrames.get(index)
         status.text = "${item.name}: 正在读取帧索引 $index…"
         Thread {
             var bitmap: Bitmap? = null
@@ -146,7 +151,7 @@ class MainActivity : Activity() {
                     }
                     file.seek(range.start); file.readFully(frameBytes)
                 }
-                val frame = wilDecoder.decodeEntry(frameBytes)
+                val frame = cachedFrame ?: wilDecoder.decodeEntry(frameBytes).also { decodedFrames.put(index, it) }
                 val rgba = wilDecoder.toRgba(frame, palette)
                 val colors = IntArray(frame.width * frame.height) { p ->
                     val o = p * 4
