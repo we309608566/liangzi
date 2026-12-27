@@ -77,3 +77,32 @@ known layouts.
 - [Delphi wmUtil.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/wmUtil.pas)
 - [Delphi Actor.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/Actor.pas)
 - [Existing Android NativeEngine.cpp](https://github.com/we309608566/liangzi/blob/main/android-engine/app/src/main/cpp/NativeEngine.cpp)
+
+
+## Validation against the real repository asset bundle (2026-12-27)
+
+The Git LFS asset bundle was fetched from `we309608566/mir2` using the
+`mir2-map-rendering-assets` workflow artifact (run
+[52132659598](https://github.com/we309608566/mir2/actions/runs/52132659598)).
+The downloaded files were checked against the LFS object IDs in the source
+repository; the two Magic WIL files match exactly:
+
+| File | Image count | SHA-256 |
+|---|---:|---|
+| `Data/Magic.wil` | 4,010 | `be46a0258349b26db9ba7dba595abac1f0767d52fef11d9f508e704f2f6deaac` |
+| `Data/Magic2.wil` | 1,410 | `f4fbfeb5bc02710d5566d2d2b03856291fd583526f5efa3e2d3465fd26b0e86c` |
+
+The paired WIX tables have the same respective index counts. The supported
+`#ILIB/#INDX` header, palette, index table and selected frame records were
+checked from the actual files. All frames in these configured ranges have
+valid offsets, dimensions and complete pixel bytes:
+
+- Magic 1660–1679 (20 frames)
+- Magic 1800–1809 (10 frames)
+- Magic 3850–3869 (20 frames)
+- Magic2 920–939 (20 frames)
+- Magic2 1010–1029 (20 frames)
+
+Representative frames were decoded from the actual palette-indexed pixel data.
+This is file-level decode validation; it does not claim Android-device rendering
+or animation timing has been visually accepted.
