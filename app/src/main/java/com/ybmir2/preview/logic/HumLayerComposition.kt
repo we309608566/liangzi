@@ -18,7 +18,10 @@ object HumLayerComposition {
         FRONT_WEAPON,
         WEAPON_GLIMMER,
         HIT_EFFECT,
-        WEAPON_BREAK_EFFECT
+        WEAPON_BREAK_EFFECT,
+        WING_BEHIND_ACTOR,
+        WING_FRONT_ACTOR,
+        WING_SPECIAL_EFFECT_OVERLAY
     }
 
     data class Input(
