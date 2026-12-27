@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     private var playbackDriver: AndroidPlaybackDriver? = null
     private var playbackSettings = PlaybackSettings()
     private var lastRequestedPlaybackFrame = -1
+    private var hasScannedAssets = false
+    private var lastStorageAccess = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -451,7 +453,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::status.isInitialized && hasStorageAccess()) scanAssets()
+        if (!::status.isInitialized) return
+        val access = hasStorageAccess()
+        if (access && (!lastStorageAccess || !hasScannedAssets)) scanAssets()
+        lastStorageAccess = access
     }
 
     private fun hasStorageAccess() = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
@@ -459,6 +464,8 @@ class MainActivity : Activity() {
 
     private fun scanAssets() {
         libraryItems = catalog.scan()
+        hasScannedAssets = true
+        lastStorageAccess = hasStorageAccess()
         libraries.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, libraryItems)
         status.text = if (libraryItems.isEmpty())
             "未发现配对 WIL/WIX。请将素材放入 /storage/emulated/0/mir2/Data/。"
