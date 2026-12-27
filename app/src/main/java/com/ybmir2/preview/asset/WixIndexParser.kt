@@ -29,7 +29,7 @@ class WixIndexParser {
 
     companion object {
         const val HEADER_SIZE = 48
-        const val SIGNATURE_SIZE = 44
+        const val SIGNATURE_SIZE = 36
         const val COUNT_OFFSET = 44
         const val OFFSET_SIZE = 4
         const val MAX_ENTRIES = 2_000_000
