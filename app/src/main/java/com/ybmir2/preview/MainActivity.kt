@@ -85,6 +85,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var magicDefSpinner: Spinner
     private lateinit var magicLoadButton: Button
     private lateinit var magicPlayButton: Button
+    private lateinit var fireGunPreviewButton: Button
     private lateinit var magicAutoCheck: CheckBox
     private lateinit var magicIniStatus: TextView
     private var importedServerMagicRecords = emptyList<com.ybmir2.preview.logic.ServerMagicRecord>()
@@ -391,6 +392,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             addView(magicAutoCheck, LinearLayout.LayoutParams(0, dp(42), 1f))
         }
         root.addView(magicPreviewRow, LinearLayout.LayoutParams(-1, dp(44)))
+        fireGunPreviewButton = Button(this).apply { text = "FireGun 尾迹诊断预览" }
+        root.addView(fireGunPreviewButton, LinearLayout.LayoutParams(-1, dp(42)))
         magicIniStatus = TextView(this).apply {
             text = "尚未导入服务端 Magic.DB；可从文件选择器载入实际数据库"
             setTextColor(Color.rgb(255, 196, 96)); textSize = 11f
@@ -425,6 +428,36 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             magicAutoNextIndex = magicDefSpinner.selectedItemPosition + 1
             magicAutoSequence = magicAutoCheck.isChecked
             MagicEntityManager.createMagic(selected.magicId, surfaceWidth / 2, surfaceHeight / 2)
+            glView.requestRender()
+            startAnimationLoop()
+        }
+        fireGunPreviewButton.setOnClickListener {
+            val assetStatus = HumLibraryRegistry.magicAssetStatus("Magic")
+            if (assetStatus != "可用") {
+                val message = "FireGun 预览不可用：Magic.wil 图库未就绪（$assetStatus）"
+                status.text = message
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            MagicEntityManager.clear()
+            DelphiFireGunTrailManager.clear()
+            val centerX = surfaceWidth / 2
+            val centerY = surfaceHeight / 2
+            val nowMs = System.nanoTime() / 1_000_000L
+            // Diagnostic-only anchor: no actor/camera simulation is implied.
+            DelphiFireGunTrailManager.create(
+                createdAtMs = nowMs,
+                currentRx = 0,
+                currentRy = 0,
+                casterRx = 0,
+                casterRy = 0,
+                flyX = centerX,
+                flyY = centerY,
+                assetKey = "Magic",
+                effectBase = 930,
+                layer = 3
+            )
+            status.text = "FireGun 原版尾迹诊断：Magic 930–935，固定画布中心锚点"
             glView.requestRender()
             startAnimationLoop()
         }
@@ -1274,7 +1307,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         updateStatus()
         if ((activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
             hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock() ||
-            MagicEntityManager.getRenderList().isNotEmpty() || magicAutoSequence) {
+            MagicEntityManager.getRenderList().isNotEmpty() || DelphiFireGunTrailManager.hasActiveEntities() || magicAutoSequence) {
             Choreographer.getInstance().postFrameCallback(this)
         } else {
             frameLoopActive = false
