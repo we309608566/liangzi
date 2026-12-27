@@ -12,8 +12,14 @@ class HumWingPreviewRuntimeTest {
 
         runtime.tick(1, actorFrame = 0, actorFrameTimeMs = 90, nowMs = 1_091L)
         assertEquals(1, runtime.snapshot().frame)
+        assertEquals(1_091L, runtime.snapshot().lastTickMs)
+
+        // The clock uses a strict greater-than comparison: 1 ms is not enough.
         runtime.tick(1, actorFrame = 0, actorFrameTimeMs = 90, nowMs = 1_092L)
+        assertEquals(1, runtime.snapshot().frame)
+        runtime.tick(1, actorFrame = 0, actorFrameTimeMs = 90, nowMs = 1_182L)
         assertEquals(2, runtime.snapshot().frame)
+        assertEquals(1_182L, runtime.snapshot().lastTickMs)
     }
 
     @Test fun actionFrameChangesDoNotResetSharedWingClock() {
