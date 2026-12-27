@@ -51,3 +51,24 @@ Native ID 不在 MagicDef 中硬编码。渲染时由 `HumLibraryRegistry.resolv
 - 已接入 Magic-only 画布渲染入口：当没有 Hum Actor 预览、但管理器存在 Magic 实例时，先清画布再绘制独立 Magic 批次。Hum 场景存在时仍在 Actor 批次后绘制 Magic。
 - GL 的 hotX/hotY 复用现有 Sprite 绘制实现；尚未用原版 Magic 实际帧验证锚点方向和坐标基准。
 - CI 和 Android 真机验证需要以最新提交对应的 Actions 结果及手机实际运行结果为准；本文件不把源码实现等同于通过验收。
+
+## Delphi Magic 锚点公式（已按源码核对）
+
+原先提出的简单 `drawX - hotX` 不能直接套到当前 GL 接口：当前 `drawSpriteAtOrigin` 的行为是 `left = originX + hotX`、`top = originY + hotY`。
+
+固定位置效果的 Delphi 原版绘制公式可在固定 commit 的 `GameOfMir/MirClient/magiceff.pas` 中核验：
+- `TMapEffect.DrawEff` 先调用 `GetCachedImage(EffectBase + curframe, px, py)`；
+- 随后绘制位置为 `FlyX + px - UNITX div 2`、`FlyY + py - UNITY div 2`。
+- `TMagicEff.DrawEff` 的固定爆炸分支同样采用这套中心格偏移。
+- `Grobal2.pas` 定义 `UNITX=48`、`UNITY=32`、`HALFX=24)、`HALFY=16`。
+
+因此当前 Magic pass 传给 GL 的 origin 已调整为：
+`originX = drawX - anchorX - 24`，
+`originY = drawY - anchorY - 16`。
+GL 再加 WIL 帧记录中的 hotX/hotY，最终对应 Delphi 的 `FlyX + px - 24`、`FlyY + py - 16`。这里的 `drawX/drawY` 表示 Delphi 屏幕锚点坐标，不是已经计算好的 bitmap 左上角。
+
+源码：
+- [magiceff.pas / TMapEffect.DrawEff](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas)
+- [Grobal2.pas / UNITX, UNITY](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/Grobal2.pas)
+
+该公式是源码静态核对结果，仍需真实 Magic 帧与原版运行画面对照，不能写成真机验证通过。
