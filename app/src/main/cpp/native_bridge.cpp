@@ -354,3 +354,64 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderMagicScene(
     env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
 }
+
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderCombinedScene(
+    JNIEnv* env, jclass, jintArray libraryIds, jintArray frameIndices,
+    jfloatArray offsetsXY, jintArray layerOrders, jfloatArray sortYs,
+    jfloat anchorX, jfloat anchorY) {
+    if (!libraryIds || !frameIndices || !offsetsXY || !layerOrders || !sortYs) return JNI_FALSE;
+    const jsize count = env->GetArrayLength(frameIndices);
+    if (env->GetArrayLength(libraryIds) != count ||
+        env->GetArrayLength(offsetsXY) != count * 2 ||
+        env->GetArrayLength(layerOrders) != count ||
+        env->GetArrayLength(sortYs) != count) return JNI_FALSE;
+    jint* libs = env->GetIntArrayElements(libraryIds, nullptr);
+    jint* frames = env->GetIntArrayElements(frameIndices, nullptr);
+    jfloat* offsets = env->GetFloatArrayElements(offsetsXY, nullptr);
+    jint* layers = env->GetIntArrayElements(layerOrders, nullptr);
+    jfloat* ys = env->GetFloatArrayElements(sortYs, nullptr);
+    if (!libs || !frames || !offsets || !layers || !ys) {
+        if (libs) env->ReleaseIntArrayElements(libraryIds, libs, JNI_ABORT);
+        if (frames) env->ReleaseIntArrayElements(frameIndices, frames, JNI_ABORT);
+        if (offsets) env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
+        if (layers) env->ReleaseIntArrayElements(layerOrders, layers, JNI_ABORT);
+        if (ys) env->ReleaseFloatArrayElements(sortYs, ys, JNI_ABORT);
+        return JNI_FALSE;
+    }
+    bool ok = true;
+    {
+        std::lock_guard<std::mutex> lock(parserMutex);
+        std::vector<ybmir2::SpriteDrawCommand> commands;
+        commands.reserve(static_cast<size_t>(count));
+        for (jsize i = 0; i < count; ++i) {
+            if (libs[i] <= 0 || frames[i] < 0) { ok = false; continue; }
+            auto* selected = parserFor(static_cast<uint32_t>(libs[i]));
+            if (!selected) { ok = false; continue; }
+            ybmir2::SpriteDrawCommand command;
+            command.libraryId = static_cast<uint32_t>(libs[i]);
+            command.frameIndex = static_cast<uint32_t>(frames[i]);
+            command.offsetX = offsets[i * 2];
+            command.offsetY = offsets[i * 2 + 1];
+            command.layerOrder = layers[i];
+            command.sortY = ys[i];
+            command.useCachedTexture = canvas.hasCachedLibraryFrame(command.libraryId, command.frameIndex);
+            if (!command.useCachedTexture &&
+                !selected->decodeFrame(command.frameIndex, command.sprite)) {
+                ok = false;
+                continue;
+            }
+            commands.emplace_back(std::move(command));
+        }
+        // One ordered scene submission: Hum parts and independent Magic sprites
+        // share the same layer/Y painter pass without entering Hum spell runtime.
+        canvas.renderScene(commands, anchorX, anchorY);
+    }
+    env->ReleaseIntArrayElements(libraryIds, libs, JNI_ABORT);
+    env->ReleaseIntArrayElements(frameIndices, frames, JNI_ABORT);
+    env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
+    env->ReleaseIntArrayElements(layerOrders, layers, JNI_ABORT);
+    env->ReleaseFloatArrayElements(sortYs, ys, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}

@@ -12,6 +12,7 @@ object NativeSpriteBridge {
     external fun nativeReleaseLibraryFrames(libraryId: Int, indices: IntArray)
     external fun nativeRenderLibraryScene(libraryIds: IntArray, frameIndices: IntArray, offsetsXY: FloatArray, anchorX: Float, anchorY: Float): Boolean
     external fun nativeRenderMagicScene(libraryIds: IntArray, frameIndices: IntArray, offsetsXY: FloatArray, anchorX: Float, anchorY: Float): Boolean
+    external fun nativeRenderCombinedScene(libraryIds: IntArray, frameIndices: IntArray, offsetsXY: FloatArray, layerOrders: IntArray, sortYs: FloatArray, anchorX: Float, anchorY: Float): Boolean
     external fun nativeLastError(): String
     external fun nativeDecodeAndRender(index: Int, anchorX: Float, anchorY: Float): Boolean
     external fun nativeRenderScene(frameIndices: IntArray, offsetsXY: FloatArray, anchorX: Float, anchorY: Float): Boolean

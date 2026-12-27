@@ -8,6 +8,7 @@ namespace ybmir2 {
 struct SpriteDrawCommand {
     uint32_t frameIndex = 0;
     uint32_t libraryId = 0;
+    int32_t layerOrder = 0;
     float offsetX = 0.0f;
     float offsetY = 0.0f;
     float sortY = 0.0f;
