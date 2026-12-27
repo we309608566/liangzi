@@ -90,6 +90,18 @@ object HumLibraryRegistry {
         return result
     }
 
+    /** Resolve the public MagicDef asset key only when that exact WIL is open. */
+    @Synchronized
+    fun resolveMagicAssetKey(assetKey: String): Int? {
+        val registryKey = when (assetKey) {
+            "Magic" -> "WMagicImages"
+            "Magic2" -> "WMagic2Images"
+            else -> return null
+        }
+        val nativeId = ids.getValue(registryKey)
+        return nativeId.takeIf { openedPaths.containsKey(it) }
+    }
+
     fun resolve(libraries: List<WilLibrary>): List<Binding>? {
         fun uniqueDataLibrary(name: String): WilLibrary? {
             val candidates = libraries.filter {
