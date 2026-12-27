@@ -21,7 +21,7 @@ data class AnimationGroupDefinition(
     }
 
     val timing: PlaybackGroupTiming
-        get() = PlaybackGroupTiming(frameIndices.size, frameDurationMs)
+        get() = PlaybackGroupTiming(frameIndices.size, frameDurationMs, loop)
 }
 
 /** Immutable validated collection of explicitly-authored animation groups. */

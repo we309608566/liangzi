@@ -3,7 +3,8 @@ package com.ybmir2.preview.playback
 /** Timing metadata for one already-identified animation group. */
 data class PlaybackGroupTiming(
     val frameCount: Int,
-    val frameDurationMs: Long
+    val frameDurationMs: Long,
+    val loop: Boolean = true
 ) {
     init {
         require(frameCount > 0) { "A playback group must contain at least one frame" }
@@ -60,7 +61,7 @@ object PlaybackEngine {
 
             if (frameIndex + 1 < groups[groupIndex].frameCount) {
                 frameIndex++
-            } else if (settings.loopCurrentGroup) {
+            } else if (settings.loopCurrentGroup && groups[groupIndex].loop) {
                 frameIndex = 0
             } else if (settings.autoNextGroup && groupIndex + 1 < groups.size) {
                 groupIndex++

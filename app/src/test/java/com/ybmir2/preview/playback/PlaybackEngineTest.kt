@@ -60,4 +60,20 @@ class PlaybackEngineTest {
         assertEquals(0, result.frameIndex)
         assertFalse(result.isPlaying)
     }
+    @Test fun honorsConfiguredGroupLoopFlagWhenGlobalLoopIsEnabled() {
+        val groups = listOf(
+            PlaybackGroupTiming(frameCount = 2, frameDurationMs = 50, loop = false),
+            PlaybackGroupTiming(frameCount = 2, frameDurationMs = 50, loop = true)
+        )
+        val next = PlaybackEngine.advance(
+            PlaybackCursor(groupIndex = 0, frameIndex = 1),
+            elapsedMs = 50,
+            groups = groups,
+            settings = PlaybackSettings(loopCurrentGroup = true, autoNextGroup = true)
+        )
+        assertEquals(1, next.groupIndex)
+        assertEquals(0, next.frameIndex)
+        assertTrue(next.isPlaying)
+    }
+
 }
