@@ -27,6 +27,7 @@ class AndroidPlaybackDriver(
     }
 
     private val tick = object : Runnable {
+        @Synchronized
         override fun run() {
             if (closed || !cursor.isPlaying) return
             val now = SystemClock.uptimeMillis()
