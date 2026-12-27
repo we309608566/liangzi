@@ -1206,7 +1206,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         glView.requestRender()
         updateStatus()
         if ((activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
-            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock()) {
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock() ||
+            MagicEntityManager.getRenderList().isNotEmpty() || magicAutoSequence) {
             Choreographer.getInstance().postFrameCallback(this)
         } else {
             frameLoopActive = false
