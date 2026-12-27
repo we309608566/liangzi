@@ -18,10 +18,10 @@ object DelphiFireGunDrawList {
         MagicDrawCmd(
             assetKey = assetKey,
             spriteIndex = effectBase + node.fireNumber - 1,
-            // Delphi DrawEff subtracts half a map cell and the caster-relative camera shift.
-            // WIL hotX/hotY are applied later by the native renderer.
-            drawX = node.x - 24 - cameraShiftX,
-            drawY = node.y - 16 - cameraShiftY,
+            // Keep node coordinates camera-relative here. HumActorSceneRenderer
+            // applies the shared half-cell anchor once; native rendering applies WIL hotX/hotY.
+            drawX = node.x - cameraShiftX,
+            drawY = node.y - cameraShiftY,
             layer = layer
         )
     }
