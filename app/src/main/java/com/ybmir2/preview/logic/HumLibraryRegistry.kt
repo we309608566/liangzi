@@ -43,7 +43,19 @@ object HumLibraryRegistry {
     private val externalHumBaseId = 10_000
     private val externalWeaponBaseId = 20_000
     @Volatile private var openedPaths: Map<Int, String> = emptyMap()
+    @Volatile private var openedMagicImageCounts: Map<Int, Int> = emptyMap()
     private val externalOpenedPaths = linkedMapOf<Int, String>()
+
+    internal fun isUsableMagicImageCount(imageCount: Int): Boolean = imageCount > 0
+
+    @Synchronized
+    private fun refreshMagicImageCounts(bindings: List<Binding>) {
+        openedMagicImageCounts = bindings.mapNotNull { binding ->
+            val id = binding.nativeId
+            if (openedPaths[id] != binding.library.wil.absolutePath) return@mapNotNull null
+            id to NativeSpriteBridge.nativeLibraryImageCount(id)
+        }.toMap()
+    }
 
     fun externalFileIndex(library: WilLibrary, folder: String): Int? {
         if (!library.wil.parentFile?.name.equals(folder, ignoreCase = true) ||
@@ -99,7 +111,11 @@ object HumLibraryRegistry {
             else -> return "不支持的 Magic 图库标识：$assetKey"
         }
         val nativeId = ids.getValue(registryKey)
-        if (openedPaths.containsKey(nativeId)) return "可用"
+        if (openedPaths.containsKey(nativeId)) {
+            val imageCount = openedMagicImageCounts[nativeId] ?: 0
+            return if (isUsableMagicImageCount(imageCount)) "可用"
+            else "图库已打开但没有可读取的帧（imageCount=$imageCount）"
+        }
         val fileName = if (assetKey == "Magic") "Magic.wil + Magic.wix" else "Magic2.wil + Magic2.wix"
         return "缺少或尚未打开 Data/$fileName"
     }
@@ -113,7 +129,10 @@ object HumLibraryRegistry {
             else -> return null
         }
         val nativeId = ids.getValue(registryKey)
-        return nativeId.takeIf { openedPaths.containsKey(it) }
+        return nativeId.takeIf {
+            openedPaths.containsKey(it) &&
+                isUsableMagicImageCount(openedMagicImageCounts[it] ?: 0)
+        }
     }
 
     /** Resolve Magic libraries independently from the optional Hum actor base. */
@@ -176,6 +195,7 @@ object HumLibraryRegistry {
         }
 
         val bindings = resolve(libraries) ?: run {
+            refreshMagicImageCounts(magicBindings)
             val activeMagic = magicBindings.filter {
                 openedPaths[it.nativeId] == it.library.wil.absolutePath
             }.associate { it.key to it.nativeId }
@@ -228,6 +248,7 @@ object HumLibraryRegistry {
             // optional pair disables only that component/effect.
         }
 
+        refreshMagicImageCounts(magicBindings)
         val activeIds = bindings.filter {
             openedPaths[it.nativeId] == it.library.wil.absolutePath
         }.associate { it.key to it.nativeId }
