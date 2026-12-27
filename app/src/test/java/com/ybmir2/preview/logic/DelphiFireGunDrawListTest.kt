@@ -49,4 +49,22 @@ class DelphiFireGunDrawListTest {
         assertEquals("Magic2", command.assetKey)
         assertEquals(141, command.spriteIndex)
     }
+
+    @Test fun suppressesOnlyConsecutiveIdenticalDrawPositionsLikeDelphiPrxPry() {
+        val snapshot = DelphiFireGunTrailSnapshot(
+            nodes = listOf(
+                DelphiFireGunNode(100, 200, 1),
+                DelphiFireGunNode(100, 200, 1),
+                DelphiFireGunNode(90, 190, 2),
+                DelphiFireGunNode(100, 200, 1)
+            ),
+            outOfOil = false,
+            finished = false
+        )
+
+        val commands = DelphiFireGunDrawList.build(snapshot)
+        assertEquals(listOf(930, 931, 930), commands.map { it.spriteIndex })
+        assertEquals(listOf(100, 90, 100), commands.map { it.drawX })
+    }
+
 }
