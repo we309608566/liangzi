@@ -133,11 +133,9 @@ class HumSpellCastRuntime {
 
         if (atWaitGate && code < 0 && !didTimeout) return Event(current)
 
-        val nextActorFrame = when {
-            atWaitGate -> current.currentActorFrame + 1
-            current.currentActorFrame < current.actorEndFrame - 1 -> current.currentActorFrame + 1
-            else -> current.currentActorFrame
-        }
+        // actorEndFrame is inclusive: advance onto the final action frame,
+        // then the guard at the top of this method stops further clock ticks.
+        val nextActorFrame = current.currentActorFrame + 1
         current = current.copy(
             currentActorFrame = nextActorFrame,
             currentEffectFrame = (current.currentEffectFrame + 1)
