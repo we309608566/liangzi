@@ -159,7 +159,7 @@ class MainActivity : Activity() {
                 groupFrameSeek.progress = 0
                 groupFrameSeek.isEnabled = true
                 loadFrame(frames.first())
-                status.text = "帧组 \${groups.groups[position].id}：\${frames.size} 帧，单帧时长 \${groups.groups[position].frameDurationMs} ms，循环=\${groups.groups[position].loop}。"
+                status.text = "帧组 ${groups.groups[position].id}：${frames.size} 帧，单帧时长 ${groups.groups[position].frameDurationMs} ms，循环=${groups.groups[position].loop}。"
             }
         }
         root.addView(animationGroupSpinner)
@@ -279,17 +279,17 @@ class MainActivity : Activity() {
                 this,
                 android.R.layout.simple_spinner_dropdown_item,
                 parsed.groups.mapIndexed { index, group ->
-                    "\${index + 1}. \${group.id}（\${group.frameIndices.size} 帧）"
+                    "${index + 1}. ${group.id}（${group.frameIndices.size} 帧）"
                 }
             )
             animationGroupSpinner.setSelection(0)
-            status.text = "已导入 \${parsed.groups.size} 个显式帧组。帧组顺序、时长和循环标记均来自配置文件。"
+            status.text = "已导入 ${parsed.groups.size} 个显式帧组。帧组顺序、时长和循环标记均来自配置文件。"
         } catch (error: Exception) {
             animationGroups = null
             selectedAnimationGroup = -1
             animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
             groupFrameSeek.isEnabled = false
-            status.text = "帧组配置导入失败：\${error.message ?: "格式错误"}"
+            status.text = "帧组配置导入失败：${error.message ?: "格式错误"}"
         }
     }
 
