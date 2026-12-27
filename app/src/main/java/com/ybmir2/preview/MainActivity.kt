@@ -19,7 +19,6 @@ import com.ybmir2.preview.asset.FrameWindowCache
 import com.ybmir2.preview.asset.WilFrameDecoder
 import com.ybmir2.preview.asset.WixIndexParser
 import com.ybmir2.preview.render.MirSceneView
-import java.io.RandomAccessFile
 import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
@@ -40,6 +39,7 @@ class MainActivity : Activity() {
     private val loadGeneration = AtomicInteger()
     private var libraryItems = emptyList<AssetCatalog.LibraryPair>()
     private var selectedLibrary: AssetCatalog.LibraryPair? = null
+    @Volatile private var assetSession: com.ybmir2.preview.asset.AssetLibrarySession? = null
     private var frameRanges: List<WixIndexParser.EntryRange> = emptyList()
     private var currentFrame = -1
     private var changingSeekProgrammatically = false
@@ -65,6 +65,8 @@ class MainActivity : Activity() {
                 val item = libraryItems.getOrNull(position) ?: return
                 selectedLibrary = item
                 loadGeneration.incrementAndGet()
+                assetSession?.close()
+                assetSession = null
                 frameRanges = emptyList()
                 decodedFrames.clear()
                 currentFrame = -1
@@ -79,13 +81,17 @@ class MainActivity : Activity() {
                 val generation = loadGeneration.get()
                 Thread {
                     try {
-                        val index = wixParser.parseFiles(item.wix, item.wil)
-                        val ranges = index.entryRanges(item.wil.length())
-                        require(ranges.isNotEmpty()) { "WIX索引没有帧条目" }
+                        val opened = com.ybmir2.preview.asset.AssetLibrarySession.open(
+                            item.wil, item.wix, wixParser, wilDecoder
+                        )
                         mainHandler.post {
-                            if (generation != loadGeneration.get()) return@post
-                            frameRanges = ranges
-                            frameSeek.max = ranges.lastIndex
+                            if (generation != loadGeneration.get()) {
+                                opened.close()
+                                return@post
+                            }
+                            assetSession = opened
+                            frameRanges = opened.ranges
+                            frameSeek.max = frameRanges.lastIndex
                             frameSeek.progress = 0
                             loadFrame(0)
                         }
@@ -125,6 +131,7 @@ class MainActivity : Activity() {
 
     private fun loadFrame(index: Int) {
         val item = selectedLibrary ?: return
+        val session = assetSession ?: return
         val range = frameRanges.getOrNull(index) ?: return
         if (range.length < WilFrameDecoder.IMAGE_INFO_SIZE) {
             status.text = "帧索引 $index：条目为空或不足以容纳帧头。"
@@ -140,35 +147,20 @@ class MainActivity : Activity() {
         Thread {
             var bitmap: Bitmap? = null
             try {
-                val prefix = ByteArray(WilFrameDecoder.MODERN_HEADER_SIZE + WilFrameDecoder.PALETTE_BYTES)
-                val palette: List<WilFrameDecoder.PaletteColor>
-                val frame: WilFrameDecoder.Frame
-                RandomAccessFile(item.wil, "r").use { file ->
-                    require(file.length() >= prefix.size) { "WIL头部或调色板不完整" }
-                    file.seek(0)
-                    file.readFully(prefix)
-                    val header = wilDecoder.parseHeader(prefix)
-                    palette = wilDecoder.parsePalette(prefix, header)
-                    require(index < header.imageCount || header.imageCount == 0) {
-                        "WIX索引项数超过WIL头部图像数"
-                    }
-                    frame = decodedFrames.get(index) ?: decodeFrameAt(file, range).also {
-                        decodedFrames.put(index, it)
-                    }
+                val palette = session.palette
+                val frame = decodedFrames.get(index) ?: session.decodeFrame(index).also {
+                    decodedFrames.put(index, it)
+                }
 
-                    // Keep the active five-entry source-index window warm. These are
-                    // raw WIX entries, not asserted animation groups.
-                    for (neighbor in window) {
-                        if (neighbor == index || generation != loadGeneration.get()) continue
-                        if (decodedFrames.get(neighbor) != null) continue
-                        val neighborRange = frameRanges[neighbor]
-                        if (neighborRange.length < WilFrameDecoder.IMAGE_INFO_SIZE ||
-                            neighborRange.length > MAX_FRAME_RECORD_BYTES) continue
-                        try {
-                            decodedFrames.put(neighbor, decodeFrameAt(file, neighborRange))
-                        } catch (_: Exception) {
-                            // A malformed neighbor must not prevent the selected frame from displaying.
-                        }
+                // Keep the active five-entry source-index window warm. These are
+                // raw WIX entries, not asserted animation groups.
+                for (neighbor in window) {
+                    if (neighbor == index || generation != loadGeneration.get()) continue
+                    if (decodedFrames.get(neighbor) != null) continue
+                    try {
+                        decodedFrames.put(neighbor, session.decodeFrame(neighbor))
+                    } catch (_: Exception) {
+                        // A malformed neighbor must not prevent the selected frame from displaying.
                     }
                 }
                 val rgba = wilDecoder.toRgba(frame, palette)
@@ -205,18 +197,6 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun decodeFrameAt(
-        file: RandomAccessFile,
-        range: WixIndexParser.EntryRange
-    ): WilFrameDecoder.Frame {
-        require(range.length >= WilFrameDecoder.IMAGE_INFO_SIZE) { "WIL image record header is truncated" }
-        require(range.length <= MAX_FRAME_RECORD_BYTES) { "Frame record exceeds safe read limit" }
-        val bytes = ByteArray(range.length.toInt())
-        file.seek(range.start)
-        file.readFully(bytes)
-        return wilDecoder.decodeEntry(bytes)
-    }
-
     private fun checkStorageAccess() {
         if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
             status.text = "请允许访问所有文件，以扫描 /storage/emulated/0/mir2/Data/"
@@ -234,6 +214,13 @@ class MainActivity : Activity() {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) scanAssets()
             else status.text = "未授予存储权限，无法扫描本地素材。"
         }
+    }
+
+    override fun onDestroy() {
+        loadGeneration.incrementAndGet()
+        assetSession?.close()
+        assetSession = null
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -254,7 +241,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val STORAGE_REQUEST = 41
-        private const val MAX_FRAME_RECORD_BYTES = 64L * 1024L * 1024L
         private const val MAX_DECODED_FRAME_CACHE_BYTES = 32L * 1024L * 1024L
     }
 }
