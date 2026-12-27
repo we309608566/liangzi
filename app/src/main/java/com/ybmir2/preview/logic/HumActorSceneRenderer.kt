@@ -18,6 +18,10 @@ data class MagicDrawCmd(
  * scene entity, not a HumSpellCastRuntime attachment.
  */
 object HumActorSceneRenderer {
+    // Delphi Grobal2.pas: UNITX=48, UNITY=32, HALFX=24, HALFY=16.
+    private const val MAGIC_HALF_UNIT_X = 24f
+    private const val MAGIC_HALF_UNIT_Y = 16f
+
     private data class FrameKey(val libraryId: Int, val frameIndex: Int)
 
     private var pinnedFrames: Set<FrameKey> = emptySet()
@@ -134,7 +138,8 @@ object HumActorSceneRenderer {
             frameIndices = drawable.map { it.first.spriteIndex }.toIntArray(),
             offsetsXY = FloatArray(drawable.size * 2) { index ->
                 val cmd = drawable[index / 2].first
-                if (index % 2 == 0) cmd.drawX - anchorX else cmd.drawY - anchorY
+                if (index % 2 == 0) cmd.drawX - anchorX - MAGIC_HALF_UNIT_X
+                else cmd.drawY - anchorY - MAGIC_HALF_UNIT_Y
             },
             anchorX = anchorX,
             anchorY = anchorY
