@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ybmir2-preview-rebuild]
+    tags: ["ybmir2-preview-v*"]
     paths:
       - "app/**"
       - "DOC/**"
@@ -39,12 +40,17 @@ jobs:
         run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
       - name: Run JVM tests and build APKs
         run: gradle -p . :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+      - name: Verify release APK signature
+        run: |
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
       - name: Publish APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/ybmir2-preview-v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ybmir2-preview-v0.0.3
-          name: ybmir2-preview v0.0.3
-          target_commitish: ${{ github.sha }}
+          tag_name: ${{ github.ref_name }}
+          name: ybmir2-preview ${{ github.ref_name }}
           generate_release_notes: true
           files: app/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4
