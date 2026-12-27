@@ -66,6 +66,28 @@ object MagicResourceLookup {
         )
     }
 
+    /**
+     * Atomically replace the registry with only server rows whose effect pair
+     * has a verified fixed-position client mapping. Duplicate server MagIDs
+     * are rejected rather than silently overwriting a physical DB row.
+     */
+    @Synchronized
+    fun replaceFromServerRecords(records: List<ServerMagicRecord>): Int {
+        val resolved = records.mapNotNull { record ->
+            MagicAnimationCatalog.toPreviewDef(record)
+        }
+        val duplicateIds = resolved.groupingBy { it.magicId }.eachCount()
+            .filterValues { it > 1 }.keys
+        require(duplicateIds.isEmpty()) {
+            "多个可预览记录共用 MagID，拒绝覆盖：${duplicateIds.sorted()}"
+        }
+        val replacement = linkedMapOf<Int, MagicDef>()
+        resolved.forEach { replacement[it.magicId] = it }
+        definitions.clear()
+        definitions.putAll(replacement)
+        return replacement.size
+    }
+
     /** 调试/临时校验专用；待原版INI真实数据替换，禁止批量虚构配置。 */
     @Synchronized
     fun registerTestDef(def: MagicDef) {
