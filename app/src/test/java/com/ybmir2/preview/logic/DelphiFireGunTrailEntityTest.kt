@@ -48,13 +48,13 @@ class DelphiFireGunTrailEntityTest {
         )
         assertTrue(
             DelphiFireGunTrailManager.updatePosition(
-                entity.id, 11, 10, 10, 10, 132, 144
+                entity.id, 11, 10, 10, 10, 132, 144, 7, -3
             )
         )
         DelphiFireGunTrailManager.tick(51L)
         val commands = DelphiFireGunTrailManager.getRenderCommands()
-        assertEquals(1, commands.count { it.drawX == 132 && it.drawY == 144 })
-        assertEquals(5, commands.count { it.drawX == 0 && it.drawY == 0 })
+        assertEquals(1, commands.count { it.drawX == 125 && it.drawY == 147 })
+        assertEquals(5, commands.count { it.drawX == -7 && it.drawY == 3 })
     }
 
     @Test fun expiredEntityIsRemovedAfterTailDecays() {
