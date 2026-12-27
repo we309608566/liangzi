@@ -135,3 +135,78 @@ Delphi 客户端固定 commit 的具体位置：
 - Thunder 的专用 `TThuderEffect.DrawEff` 则从 `EffectBase + curframe` 取图（第 1223 行附近），同样使用图像返回的偏移绘制；不要把普通爆炸分支的 `MagExplosionBase` 公式套到 Thunder。
 
 这补齐了固定/单次播放的源码依据，但没有替代 WIL/WIX 实体帧核验；实际像素锚点、透明区域和资源边界仍需在素材加载后验证。
+
+## 2026-12-27 完整 Magic.DB 结构扫描与效果分类
+
+本轮重新按 Paradox 7 文件结构解析了实际数据库的字段目录和 8 个数据块，不再只根据文件头推算记录数。
+
+### 已确认的实际表结构
+
+| 项目 | 实际值 |
+|---|---:|
+| 文件大小 | 18,432 bytes |
+| Paradox 版本码 | 0x0C（7.0） |
+| HeaderSize | 2,048 bytes |
+| FileType | 2（未索引 DB） |
+| 数据块大小 | 2,048 bytes |
+| RecordSize | 200 bytes |
+| RecordCount | 56 |
+| FieldCount | 46 |
+| 数据块数 | 8 |
+| 字段描述符起点 | 0x78 |
+| Paradox 7 字段名起点 | 661（0x295） |
+
+46 个字段的宽度合计正好 200 bytes：44 个 Long（字段类型 0x04，每个 4 bytes），以及两个 Alpha（字段类型 0x01，每个 12 bytes）。字段顺序为：
+
+`MagID, MagName, EffectType, Effect, Spell, Power, MaxPower, DefSpell, DefPower, DefMaxPower, Job, NeedL1, L1Train, NeedL2, L2Train, NeedL3, L3Train, NeedL4, L4Train, NeedL5, L5Train, NeedL6, L6Train, NeedL7, L7Train, NeedL8, L8Train, NeedL9, L9Train, NeedL10, L10Train, NeedL11, L11Train, NeedL12, L12Train, NeedL13, L13Train, NeedL14, L14Train, NeedL15, L15Train, MaxTrainLv, Delay, Penetrate, PenetrateRate, Descr`.
+
+实际数据块链为 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8。各块末记录偏移及记录数分别为：
+- 1,800 → 10 条
+- 1,800 → 10 条
+- 1,800 → 10 条
+- 1,200 → 7 条
+- 600 → 4 条
+- 200 → 2 条
+- 800 → 5 条
+- 1,400 → 8 条
+
+总计 56 条，和头部声明一致。字段值的 Long 编码按 Paradox 格式读取：大端 32 位有符号值，首字节最高位反转；Alpha 按 GBK 解码。
+
+### 56 条记录的 EffectType / Effect 完整分组
+
+下列分组来自实际数据库全部 56 条记录；括号内为 MagID。重复 MagID 没有被去重或覆盖。
+
+| EffectType / Delphi 类型 | Effect → MagID |
+|---|---|
+| 0 / mtReady | 0→3,4,179；5→7；13→12,201；23→25,95；24→26；25→27；53→56 |
+| 1 / mtFly | 1→1,39；3→5 |
+| 2 / mtExplosion | 2→2；4→6；18→20；21→23；26→28；27→29,38；30→32；31→33；42→96；45→47；47→51；51→58；65→65 |
+| 4 / mtFireWind | 6→8；15→17；16→18；19→21；20→22；22→24；28→30；29→31；36→48；41→97；43→41 |
+| 5 / mtFireGun | 7→9,35 |
+| 6 / mtLightingThunder | 8→10 |
+| 7 / mtThunder | 9→11,37,202 |
+| 8 / mtExploBujauk | 10→13；17→19 |
+| 9 / mtBujaukGroundEffect | 11→14,1；12→15,110 |
+| 10 / mtKyulKai | 14→16；42→46,70,248,249 |
+
+枚举序数来自固定 Delphi commit 的 `magiceff.pas` 第 155 行附近的 `TMagicType` 定义。各类型的实际分发来自 `PlayScn.pas / TPlayScene.NewMagic`（第 1497–1755 行）：
+
+- **EffectType 2 / mtExplosion**：固定位置的已确认子集只有 Effect 21、27、31、45、47。Effect 18、26、30、34 显式绑定目标；未列出专用分支的 Effect 走默认分支并绑定 `target`，不能视为固定位置。数据库中的 Effect 2、4、18、26、30、42、51、65 均归入目标绑定/默认爆炸分支。
+- **EffectType 7 / mtThunder**：创建 `TThuderEffect`，目标参数为 nil，使用 `g_WMagic2Images`，6 帧，基类帧间隔 50ms；数据库 MagID 11、37、202 共用此效果映射。
+- **EffectType 1 / mtFly**：走通用飞行效果分支，不进入固定爆炸映射。
+- **EffectType 5 / mtFireGun** 和 **EffectType 6 / mtLightingThunder**：分别创建专用 `TFireGunEffect` 与 `TLightingThunder`，不应套用普通爆炸动画表。
+- **EffectType 8 / mtExploBujauk**：NewMagic 仅对 Effect 10、17 创建移动后爆炸效果；本表两条记录分别对应 MagID 13、19。
+- **EffectType 9 / mtBujaukGroundEffect**：创建地面移动效果；本表 Effect 11、12 分别对应 MagID 14、1、MagID 15、110。
+- **EffectType 4 / mtFireWind** 和 **EffectType 10 / mtKyulKai**：NewMagic 当前活动分支将 `meff` 设为 nil，不创建此处的魔法效果对象。
+- **EffectType 0 / mtReady**：NewMagic 与 mtFly、mtFlyAxe 共用创建分支；其具体构造初始化还需结合 TMagicEff 的完整状态初始化核验，不在此臆断为普通飞行。
+
+### 代码实现进度
+
+新增：
+- `ParadoxMagicDbReader.kt`：读取 Paradox 7 头部、字段描述符、字段名、GBK Alpha、Paradox Long 和双向数据块链；检查记录宽度、块边界、链路和总记录数。
+- `ParadoxMagicDbReaderTest.kt`：使用合成 Paradox 7 数据验证多块链、中文 GBK、正负 Long、字段宽度错误和断链拒绝。
+- `Table.toServerMagicRecords()`：将每一条物理记录投影成 `ServerMagicRecord`；保留重复 MagID，不做 map 去重。
+
+边界说明：当前单测使用合成小表，尚未把 18 KB 的真实 Magic.DB 文件复制进客户端仓库或 CI 测试资源。真实文件的 46 字段、8 块链和 56 条记录已在本轮独立字节扫描中核对；待 CI 通过后，再增加真实样本的自动回归方式。
+
+因此，之前“尚未完成 Paradox 自动解析和全部 56 条记录分类”的状态已更新为：解析器和分类代码/文档已补齐；仍待 CI 验证、真实 DB 自动回归，以及 WIL/WIX 图像资源核验。
