@@ -40,7 +40,6 @@ import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.MagicEntityManager
 import com.ybmir2.preview.logic.MagicResourceLookup
-import com.ybmir2.preview.logic.MagicAnimationCatalog
 import com.ybmir2.preview.logic.ParadoxMagicDbReader
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
@@ -88,6 +87,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var magicAutoCheck: CheckBox
     private lateinit var magicIniStatus: TextView
     private var importedServerMagicRecords = emptyList<com.ybmir2.preview.logic.ServerMagicRecord>()
+    private var magicDbImportStatus: String? = null
     private val requestMagicDbFile = 7401
     private lateinit var spellAdvanceButton: Button
     private lateinit var spellServerResultButton: Button
@@ -723,7 +723,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         )
         magicPlayButton.isEnabled = definitions.isNotEmpty()
         magicDefSpinner.isEnabled = definitions.isNotEmpty()
-        magicIniStatus.text = if (MagicResourceLookup.INI_VALIDATED) "Magic.ini 已按原版格式核验" else "Magic.ini 未核验：当前仅允许手动注册有来源的测试定义"
+        magicIniStatus.text = magicDbImportStatus ?: if (MagicResourceLookup.INI_VALIDATED) {
+            "Magic.ini 已按原版格式核验"
+        } else {
+            "Magic.ini 未核验；当前技能定义可由已解析的服务端 Magic.DB 提供"
+        }
         status.text = if (definitions.isEmpty()) "无已注册 Magic 定义" else "已注册 ${definitions.size} 条 Magic 定义（来源需逐条核对）"
     }
 
@@ -1248,17 +1252,19 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 runOnUiThread {
                     val resolved = MagicResourceLookup.replaceFromServerRecords(records)
                     importedServerMagicRecords = records
-                    refreshMagicDefinitions()
-                    magicIniStatus.text =
+                    magicDbImportStatus =
                         "Magic.DB 已载入：${records.size} 条 / ${table.fields.size} 字段；" +
                         "已接入 ${resolved} 条可核验固定位置动画；" +
                         "数据库重复 MagID ${duplicateIds.size} 组均保留原始行"
+                    refreshMagicDefinitions()
                     status.text = "技能动画候选已接入：${resolved} 条；未核验效果不会生成动画"
                     Toast.makeText(this, magicIniStatus.text, Toast.LENGTH_LONG).show()
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    status.text = "Magic.DB 导入失败：${error.message}"
+                    magicDbImportStatus = "Magic.DB 导入失败：${error.message}"
+                    magicIniStatus.text = magicDbImportStatus
+                    status.text = magicDbImportStatus
                     Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
                 }
             }
