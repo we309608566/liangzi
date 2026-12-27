@@ -4,8 +4,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Decoder for the Delphi client's 8-bit WIL image record.
- * The 32-bit Delphi record stores four Int16 fields followed by a 32-bit pointer slot.
+ * Bounds-checked decoder for the Delphi client's 8-bit WIL image records.
+ * Delphi's default 4-byte record alignment pads ShortString[40] from 41 to 44 bytes.
  */
 class WilFrameDecoder {
     enum class RowLayout { PADDED_TO_4_BYTES, TIGHT }
@@ -19,16 +19,8 @@ class WilFrameDecoder {
         val headerSize: Int,
         val legacyHeader: Boolean
     )
-
     data class PaletteColor(val red: Int, val green: Int, val blue: Int)
-    data class Frame(
-        val width: Int,
-        val height: Int,
-        val hotX: Int,
-        val hotY: Int,
-        /** Pixel indices in display row order; palette index zero remains transparent. */
-        val indices: ByteArray
-    )
+    data class Frame(val width: Int, val height: Int, val hotX: Int, val hotY: Int, val indices: ByteArray)
 
     fun parseHeader(bytes: ByteArray): Header {
         require(bytes.size >= MODERN_HEADER_SIZE) { "WIL header is truncated" }
@@ -41,24 +33,19 @@ class WilFrameDecoder {
         val paletteSize = buffer.getInt(INT_FIELDS_OFFSET + 8)
         val versionFlag = buffer.getInt(INT_FIELDS_OFFSET + 12)
         val legacy = versionFlag == 0
+        require(imageCount >= 0) { "Negative WIL image count" }
+        require(colorCount >= 0) { "Negative WIL color count" }
+        require(paletteSize >= 0) { "Negative WIL palette size" }
         return Header(title, imageCount, colorCount, paletteSize, versionFlag,
-            if (legacy) LEGACY_HEADER_SIZE else MODERN_HEADER_SIZE, legacy).also {
-            require(imageCount >= 0) { "Negative WIL image count" }
-            require(colorCount >= 0) { "Negative WIL color count" }
-            require(paletteSize >= 0) { "Negative WIL palette size" }
-        }
+            if (legacy) LEGACY_HEADER_SIZE else MODERN_HEADER_SIZE, legacy)
     }
 
     fun parsePalette(bytes: ByteArray, header: Header): List<PaletteColor> {
-        val end = header.headerSize.toLong() + PALETTE_BYTES
-        require(end <= bytes.size.toLong()) { "WIL palette is truncated" }
+        require(header.headerSize.toLong() + PALETTE_BYTES <= bytes.size.toLong()) { "WIL palette is truncated" }
         return List(PALETTE_ENTRIES) { index ->
             val offset = header.headerSize + index * PALETTE_ENTRY_BYTES
-            PaletteColor(
-                red = bytes[offset + 2].toInt() and 0xff,
-                green = bytes[offset + 1].toInt() and 0xff,
-                blue = bytes[offset].toInt() and 0xff
-            )
+            PaletteColor(bytes[offset + 2].toInt() and 0xff, bytes[offset + 1].toInt() and 0xff,
+                bytes[offset].toInt() and 0xff)
         }
     }
 
@@ -76,8 +63,7 @@ class WilFrameDecoder {
             RowLayout.PADDED_TO_4_BYTES -> ((width.toLong() + 3L) / 4L) * 4L
             RowLayout.TIGHT -> width.toLong()
         }
-        val dataLength = stride * height.toLong()
-        require(IMAGE_INFO_SIZE.toLong() + dataLength <= entryBytes.size.toLong()) {
+        require(IMAGE_INFO_SIZE.toLong() + stride * height.toLong() <= entryBytes.size.toLong()) {
             "WIL frame pixel data is truncated"
         }
         val pixels = ByteArray(pixelCount.toInt())
@@ -89,7 +75,6 @@ class WilFrameDecoder {
         return Frame(width, height, hotX, hotY, pixels)
     }
 
-    /** Converts indexed pixels to Android-friendly RGBA bytes; palette index 0 is transparent. */
     fun toRgba(frame: Frame, palette: List<PaletteColor>): ByteArray {
         require(palette.size >= PALETTE_ENTRIES) { "A 256-entry palette is required" }
         val rgba = ByteArray(frame.indices.size * 4)
@@ -97,19 +82,17 @@ class WilFrameDecoder {
             val colorIndex = raw.toInt() and 0xff
             val color = palette[colorIndex]
             val out = index * 4
-            rgba[out] = color.red.toByte()
-            rgba[out + 1] = color.green.toByte()
-            rgba[out + 2] = color.blue.toByte()
-            rgba[out + 3] = if (colorIndex == 0) 0 else 0xff.toByte()
+            rgba[out] = color.red.toByte(); rgba[out + 1] = color.green.toByte()
+            rgba[out + 2] = color.blue.toByte(); rgba[out + 3] = if (colorIndex == 0) 0 else 0xff.toByte()
         }
         return rgba
     }
 
     companion object {
         const val TITLE_CAPACITY = 40
-        const val LEGACY_HEADER_SIZE = 53
-        const val MODERN_HEADER_SIZE = 57
-        const val INT_FIELDS_OFFSET = 41
+        const val LEGACY_HEADER_SIZE = 56
+        const val MODERN_HEADER_SIZE = 60
+        const val INT_FIELDS_OFFSET = 44
         const val PALETTE_ENTRIES = 256
         const val PALETTE_ENTRY_BYTES = 4
         const val PALETTE_BYTES = PALETTE_ENTRIES * PALETTE_ENTRY_BYTES
