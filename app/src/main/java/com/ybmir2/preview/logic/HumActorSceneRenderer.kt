@@ -49,6 +49,16 @@ object HumActorSceneRenderer {
             }
             .sortedWith(compareBy<MagicDrawCmd> { it.layer }.thenBy { it.drawY }.thenBy { it.drawX })
 
+    internal fun buildMagicOffsets(
+        commands: List<MagicDrawCmd>,
+        anchorX: Float,
+        anchorY: Float
+    ): FloatArray = FloatArray(commands.size * 2) { index ->
+        val cmd = commands[index / 2]
+        if (index % 2 == 0) cmd.drawX - anchorX - MAGIC_HALF_UNIT_X
+        else cmd.drawY - anchorY - MAGIC_HALF_UNIT_Y
+    }
+
     private fun releaseFrames(frames: Set<FrameKey>) {
         for ((libraryId, entries) in frames.groupBy { it.libraryId }) {
             NativeSpriteBridge.nativeReleaseLibraryFrames(
@@ -136,11 +146,9 @@ object HumActorSceneRenderer {
         NativeSpriteBridge.nativeRenderMagicScene(
             libraryIds = drawable.map { it.second }.toIntArray(),
             frameIndices = drawable.map { it.first.spriteIndex }.toIntArray(),
-            offsetsXY = FloatArray(drawable.size * 2) { index ->
-                val cmd = drawable[index / 2].first
-                if (index % 2 == 0) cmd.drawX - anchorX - MAGIC_HALF_UNIT_X
-                else cmd.drawY - anchorY - MAGIC_HALF_UNIT_Y
-            },
+            offsetsXY = buildMagicOffsets(
+                drawable.map { it.first }, anchorX, anchorY
+            ),
             anchorX = anchorX,
             anchorY = anchorY
         )
