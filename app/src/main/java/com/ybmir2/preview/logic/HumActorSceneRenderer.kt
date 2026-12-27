@@ -95,6 +95,12 @@ object HumActorSceneRenderer {
         return true
     }
 
+    /** Draw Magic entities on an otherwise empty preview canvas. */
+    fun renderMagicOnly(anchorX: Float, anchorY: Float) {
+        NativeSpriteBridge.nativeClear()
+        renderMagicPass(collectMagicDrawList(), anchorX, anchorY)
+    }
+
     /**
      * Independent scene pass. Commands are pre-sorted by layer/Y/X in Kotlin.
      * It is deliberately not appended to the Hum part array or spell runtime.
