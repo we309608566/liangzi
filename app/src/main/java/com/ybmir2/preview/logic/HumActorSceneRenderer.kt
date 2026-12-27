@@ -70,7 +70,7 @@ object HumActorSceneRenderer {
             ) {
                 loaded.addAll(entries)
             } else if (preloadFailure == null) {
-                preloadFailure = entries.firstOrNull()
+                preloadFailure = resolved.firstOrNull { it.key in entries }
             }
         }
         val nextPinned = pinnedMagicFrames.intersect(requested) + loaded
