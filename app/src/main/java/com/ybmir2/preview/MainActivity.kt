@@ -208,7 +208,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         librarySpinner = Spinner(this)
         status = TextView(this).apply {
-            setTextColor(Color.WHITE); textSize = 12f; text = "等待扫描 /storage/emulated/0/mir2"
+            setTextColor(Color.WHITE); textSize = 12f; text = "等待扫描 /storage/emulated/0/mir2/Data"
             maxLines = 1
         }
         if (portrait) {
@@ -951,7 +951,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 val restoreIndex = scanned.indexOfFirst { it.wil.absolutePath == restorePath }
                 if (restoreIndex >= 0) librarySpinner.setSelection(restoreIndex)
                 isUpdatingLibrarySpinner = false
-                if (scanned.isEmpty()) status.text = "未找到配对的 WIL/WIX；检查 mir2 目录及授权"
+                if (scanned.isEmpty()) status.text = "未找到配对的 WIL/WIX；检查 mir2/Data 目录及全部文件访问授权"
                 else {
                     if (humSet?.ready != true) {
                         status.text = "素材已扫描；Hum 组合模式未启用：${humSet?.error ?: "Data图库不可用"}"
