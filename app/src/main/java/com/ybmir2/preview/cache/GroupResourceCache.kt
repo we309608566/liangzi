@@ -47,8 +47,10 @@ class GroupResourceCache<K : Any, V : Any>(
             targetReferences.keys.forEach { key ->
                 if (key !in resources) newlyAcquired[key] = acquire(key)
             }
-        } catch (error: Exception) {
-            releaseAll(newlyAcquired.values)?.let(error::addSuppressed)
+        } catch (error: Throwable) {
+            releaseAll(newlyAcquired.values)?.let { cleanupError ->
+                if (error !== cleanupError) error.addSuppressed(cleanupError)
+            }
             throw error
         }
 
