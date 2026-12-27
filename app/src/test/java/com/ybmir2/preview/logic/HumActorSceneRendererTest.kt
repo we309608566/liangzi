@@ -51,7 +51,7 @@ class HumActorSceneRendererTest {
         )
 
         assertEquals(1, combined.size)
-        assertEquals(80f, combined.single().offsetX, 0f) // 100 - 20 - 24
+        assertEquals(56f, combined.single().offsetX, 0f) // 100 - 20 - 24
         assertEquals(34f, combined.single().offsetY, 0f) // 80 - 30 - 16
         assertEquals(7, combined.single().libraryId)
         assertEquals(930, combined.single().spriteIndex)
