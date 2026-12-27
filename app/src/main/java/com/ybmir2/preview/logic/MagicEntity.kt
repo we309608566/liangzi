@@ -2,17 +2,18 @@ package com.ybmir2.preview.logic
 
 /**
  * One fixed-position Magic animation instance.
- *
- * This runtime intentionally has no movement, target tracking, collision,
- * direction calculation, projectile state, or recursive child creation.
+ * No movement, target tracking, collision, direction, projectile state or
+ * recursive child creation is part of this runtime.
  */
 class MagicEntity(
-    val def: MagicDef
+    val def: MagicDef,
+    val x: Int,
+    val y: Int
 ) {
     var currentFrame: Int = 0
         private set
 
-    var lastTickMs: Long = 0L
+    var lastTickMs: Long? = null
         private set
 
     var finished: Boolean = false
@@ -21,16 +22,15 @@ class MagicEntity(
     fun tick(nowMs: Long) {
         if (finished) return
 
-        if (lastTickMs == 0L) {
+        val previousTick = lastTickMs
+        if (previousTick == null) {
             lastTickMs = nowMs
             return
         }
 
-        val delta = nowMs - lastTickMs
-        if (delta < def.frameTimeMs) return
+        if (nowMs - previousTick < def.frameTimeMs) return
 
-        // Match the requested one-frame-per-eligible-tick progression.
-        // Do not silently skip frames when the caller arrives late.
+        // Advance at most one frame per eligible tick; late calls never skip frames.
         lastTickMs = nowMs
         val nextFrame = currentFrame + 1
         if (nextFrame >= def.frameCount) {
