@@ -41,7 +41,8 @@ data class DelphiMagicDispatch(
     val explosionFrameCount: Int? = null,
     val frameTimeMs: Int? = null,
     val trailNodeCount: Int? = null,
-    val activeDurationMs: Int? = null,
+    /** Fire-gun emission stops after this interval; trail fade-out continues afterward. */
+    val emissionDurationMs: Int? = null,
     val targetMode: DelphiMagicTargetMode,
     val light: Int? = null
 )
@@ -70,7 +71,7 @@ object DelphiMagicDispatchTable {
             MT_FIRE_GUN -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.FIRE_GUN,
                 "Magic", 930, frameTimeMs = 50, trailNodeCount = 6,
-                activeDurationMs = 800,
+                emissionDurationMs = 800,
                 targetMode = DelphiMagicTargetMode.FIXED_MAP_POINT
             )
             MT_THUNDER -> DelphiMagicDispatch(
