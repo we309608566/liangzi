@@ -102,7 +102,12 @@ class HumSpellCastRuntime {
      */
     @Synchronized
     fun onServerMagicResult(serverMagicCode: Int, nowMs: Long): Event {
-        if (!current.active || current.launchDispatched) return Event(current)
+        if (!current.active || current.launchDispatched || current.timedOut) return Event(current)
+        val timeoutMs = if (current.isMainSelf) 3000L else 2000L
+        if (nowMs - current.waitMagicRequestMs > timeoutMs) {
+            current = current.copy(serverMagicCode = 0, timedOut = true)
+            return Event(current, timedOut = true)
+        }
         current = current.copy(serverMagicCode = serverMagicCode)
         return Event(current)
     }
@@ -114,7 +119,7 @@ class HumSpellCastRuntime {
      */
     @Synchronized
     fun onActorTick(nowMs: Long): Event {
-        if (!current.active || current.launchDispatched) return Event(current)
+        if (!current.active) return Event(current)
 
         val actorFrameInterval = if (current.isMainSelf) current.frameIntervalMs
             else Math.round(current.frameIntervalMs / 1.8)
