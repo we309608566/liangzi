@@ -96,4 +96,14 @@ class HumLibraryRegistryTest {
             listOf(lib("Hum", "data"), lib("Hair", "DATA"), lib("Weapon", "Data"))
         ))
     }
+    @Test fun magicLibrariesResolveWithoutTheHumActorLibrary() {
+        val magicOnly = HumLibraryRegistry.resolveMagicLibraries(listOf(lib("Magic"), lib("Magic2")))
+        assertEquals(listOf("WMagicImages", "WMagic2Images"), magicOnly.map { it.key })
+        assertEquals(listOf(4, 5), magicOnly.map { it.nativeId })
+
+        val oneMagic = HumLibraryRegistry.resolveMagicLibraries(listOf(lib("Magic")))
+        assertEquals(listOf("WMagicImages"), oneMagic.map { it.key })
+        assertTrue(HumLibraryRegistry.resolveMagicLibraries(listOf(lib("Hum"))).isEmpty())
+    }
+
 }

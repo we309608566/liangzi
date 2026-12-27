@@ -116,6 +116,25 @@ object HumLibraryRegistry {
         return nativeId.takeIf { openedPaths.containsKey(it) }
     }
 
+    /** Resolve Magic libraries independently from the optional Hum actor base. */
+    fun resolveMagicLibraries(libraries: List<WilLibrary>): List<Binding> {
+        fun uniqueDataLibrary(name: String): WilLibrary? {
+            val candidates = libraries.filter {
+                it.name.equals(name, ignoreCase = true) &&
+                    it.wil.parentFile?.name.equals("Data", ignoreCase = true)
+            }
+            return candidates.singleOrNull()
+        }
+        return buildList {
+            uniqueDataLibrary("Magic")?.let {
+                add(Binding("WMagicImages", ids.getValue("WMagicImages"), it))
+            }
+            uniqueDataLibrary("Magic2")?.let {
+                add(Binding("WMagic2Images", ids.getValue("WMagic2Images"), it))
+            }
+        }
+    }
+
     fun resolve(libraries: List<WilLibrary>): List<Binding>? {
         fun uniqueDataLibrary(name: String): WilLibrary? {
             val candidates = libraries.filter {
@@ -140,11 +159,38 @@ object HumLibraryRegistry {
 
     @Synchronized
     fun ensureOpen(libraries: List<WilLibrary>): Resolution {
-        val bindings = resolve(libraries) ?: return Resolution(
-            ready = false, libraryIds = emptyMap(), hairImageCount = 0,
-            bodyLibraryPath = null,
-            error = "缺少唯一的 Data/Hum.wil + Data/Hum.wix"
-        )
+        // Magic preview is an independent scene feature: open these two libraries
+        // even when the optional Hum actor base library is not present.
+        val magicBindings = resolveMagicLibraries(libraries)
+        for (binding in magicBindings) {
+            val path = binding.library.wil.absolutePath
+            val existingPath = openedPaths[binding.nativeId]
+            if (existingPath == null) {
+                if (NativeSpriteBridge.nativeOpenLibrary(
+                        binding.nativeId, path, binding.library.wix.absolutePath
+                    )
+                ) {
+                    openedPaths = openedPaths + (binding.nativeId to path)
+                }
+            }
+        }
+
+        val bindings = resolve(libraries) ?: run {
+            val activeMagic = magicBindings.filter {
+                openedPaths[it.nativeId] == it.library.wil.absolutePath
+            }.associate { it.key to it.nativeId }
+            fun count(key: String): Int =
+                activeMagic[key]?.let { NativeSpriteBridge.nativeLibraryImageCount(it) } ?: 0
+            return Resolution(
+                ready = false,
+                libraryIds = activeMagic,
+                hairImageCount = 0,
+                bodyLibraryPath = null,
+                magicImageCount = count("WMagicImages"),
+                magic2ImageCount = count("WMagic2Images"),
+                error = "缺少唯一的 Data/Hum.wil + Data/Hum.wix；Magic 图库仍可独立使用"
+            )
+        }
         val bodyBinding = bindings.first { it.key == "WHumImg" }
         val desiredBodyPath = bodyBinding.library.wil.absolutePath
         val existingBodyPath = openedPaths[bodyBinding.nativeId]
