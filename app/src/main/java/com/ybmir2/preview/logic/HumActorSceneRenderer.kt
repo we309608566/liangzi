@@ -4,7 +4,8 @@ object HumActorSceneRenderer {
     private const val MAGIC_HALF_UNIT_Y = 16f
 
     private data class FrameKey(val libraryId: Int, val frameIndex: Int)
-    private data class ResolvedMagic(val command: MagicDrawCmd, val libraryId: Int, val key: FrameKey)
+    internal data class ResolvedMagicDrawCommand(val drawCommand: MagicDrawCmd, val libraryId: Int)
+    private data class PendingMagic(val command: MagicDrawCmd, val libraryId: Int, val key: FrameKey)
 
     private var pinnedFrames: Set<FrameKey> = emptySet()
     private var pinnedMagicFrames: Set<FrameKey> = emptySet()
@@ -27,7 +28,7 @@ object HumActorSceneRenderer {
                 drawY = entity.y,
                 layer = entity.def.layer
             )
-        }
+        }.sortedWith(compareBy<MagicDrawCmd> { it.layer }.thenBy { it.drawY }.thenBy { it.drawX })
 
     private fun releaseFrames(frames: Set<FrameKey>) {
         for ((libraryId, entries) in frames.groupBy { it.libraryId }) {
@@ -37,10 +38,10 @@ object HumActorSceneRenderer {
         }
     }
 
-    private fun prepareMagicFrames(commands: List<MagicDrawCmd>): List<ResolvedMagic> {
+    private fun prepareMagicFrames(commands: List<MagicDrawCmd>): List<ResolvedMagicDrawCommand> {
         val resolved = commands.mapNotNull { command ->
             val libraryId = HumLibraryRegistry.resolveMagicAssetKey(command.assetKey) ?: return@mapNotNull null
-            ResolvedMagic(command, libraryId, FrameKey(libraryId, command.spriteIndex))
+            PendingMagic(command, libraryId, FrameKey(libraryId, command.spriteIndex))
         }
         val requested = resolved.mapTo(linkedSetOf()) { it.key }
         val toLoad = requested - pinnedMagicFrames
@@ -55,6 +56,7 @@ object HumActorSceneRenderer {
         releaseFrames(pinnedMagicFrames - nextPinned)
         pinnedMagicFrames = nextPinned
         return resolved.filter { it.key in pinnedMagicFrames }
+            .map { ResolvedMagicDrawCommand(it.command, it.libraryId) }
     }
 
     internal data class CombinedDrawCommand(
@@ -69,7 +71,7 @@ object HumActorSceneRenderer {
     /** Merge Hum part commands and independent Magic commands into one layer/Y painter list. */
     internal fun buildCombinedDrawList(
         actorParts: List<HumActorSceneBuilder.Part>,
-        magicCommands: List<MagicDrawCmd>,
+        magicCommands: List<ResolvedMagicDrawCommand>,
         anchorX: Float,
         anchorY: Float
     ): List<CombinedDrawCommand> {
@@ -84,10 +86,10 @@ object HumActorSceneRenderer {
                 sortY = anchorY
             )
         }
-        magicCommands.forEach { command ->
-            val libraryId = HumLibraryRegistry.resolveMagicAssetKey(command.assetKey) ?: return@forEach
+        magicCommands.forEach { resolved ->
+            val command = resolved.drawCommand
             combined += CombinedDrawCommand(
-                libraryId = libraryId,
+                libraryId = resolved.libraryId,
                 spriteIndex = command.spriteIndex,
                 offsetX = command.drawX - anchorX - MAGIC_HALF_UNIT_X,
                 offsetY = command.drawY - anchorY - MAGIC_HALF_UNIT_Y,
@@ -151,7 +153,7 @@ object HumActorSceneRenderer {
         val magic = prepareMagicFrames(collectMagicDrawList())
         val combined = buildCombinedDrawList(
             scene.parts,
-            magic.map { it.command },
+            magic,
             anchorX,
             anchorY
         )
@@ -164,7 +166,7 @@ object HumActorSceneRenderer {
         val magic = prepareMagicFrames(collectMagicDrawList())
         val combined = buildCombinedDrawList(
             emptyList(),
-            magic.map { it.command },
+            magic,
             anchorX,
             anchorY
         )
