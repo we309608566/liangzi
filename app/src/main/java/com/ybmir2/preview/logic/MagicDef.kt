@@ -1,27 +1,26 @@
 package com.ybmir2.preview.logic
 
 /**
- * Verified, static description of one independently-played Magic animation.
+ * Verified description of one independently-played Magic animation.
+ * wilAssetKey selects the exact WIL/WIX library; it must match the key used
+ * by the sprite-library registry (for example "Magic" or "Magic2").
  *
- * startIndex/frameCount/frameTimeMs/loop/layer must come from a verified
- * original configuration or an explicitly validated mapping. No defaults are
- * supplied because guessing these values would produce plausible but incorrect
- * animation playback.
+ * Frame metadata must come from a verified original configuration/mapping.
  */
 data class MagicDef(
     val magicId: Int,
     val name: String,
+    val wilAssetKey: String,
     val startIndex: Int,
     val frameCount: Int,
     val frameTimeMs: Int,
     val loop: Boolean,
-    val layer: Int,
-    val x: Int = 0,
-    val y: Int = 0
+    val layer: Int
 ) {
     init {
         require(magicId >= 0) { "magicId must be non-negative" }
         require(name.isNotBlank()) { "Magic name must not be blank" }
+        require(wilAssetKey.isNotBlank()) { "wilAssetKey must not be blank" }
         require(startIndex >= 0) { "startIndex must be non-negative" }
         require(frameCount > 0) { "frameCount must be positive" }
         require(frameTimeMs > 0) { "frameTimeMs must be positive" }
