@@ -339,7 +339,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 spellEffectActive = false
                 spellEffectFrame = 0
             } else {
-                humSpellCastRuntime.beginCast(spellEffectNumber)
+                beginSpellCastClock()
                 spellEffectActive = true
                 spellEffectFrame = 0
             }
@@ -352,7 +352,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         spellAdvanceButton.setOnClickListener {
             if (!spellEffectActive) return@setOnClickListener
-            val event = humSpellCastRuntime.onEffectFrameAdvanced()
+            val event = humSpellCastRuntime.onActorTick(android.os.SystemClock.elapsedRealtime())
             spellEffectFrame = event.snapshot.currentEffectFrame
             spellEffectFrameBar.progress = spellEffectFrame
             updateSpellEffectInfo()
@@ -363,7 +363,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         spellServerResultButton.setOnClickListener {
             if (!spellEffectActive) return@setOnClickListener
-            val event = humSpellCastRuntime.onServerMagicResult(1)
+            val event = humSpellCastRuntime.onServerMagicResult(1, android.os.SystemClock.elapsedRealtime())
             updateSpellEffectInfo(if (event.launchMagicCode != null) "已触发" else "已收到码 1，等待施法帧")
             event.launchMagicCode?.let {
                 status.text = "施法发射门槛已触发（MagicCode=$it）；投射实体仍待独立接线"
@@ -378,7 +378,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 spellEffectFrameBar.max = count - 1
                 spellEffectFrame = 0
                 spellEffectFrameBar.progress = 0
-                if (spellEffectActive) humSpellCastRuntime.beginCast(spellEffectNumber)
+                if (spellEffectActive) beginSpellCastClock()
                 updateSpellEffectInfo()
                 glView.requestRender()
             }
@@ -976,6 +976,23 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         updateStatus()
     }
 
+    private fun beginSpellCastClock() {
+        val group = activeGroup
+        val startFrame = player.framePosition
+        val endFrame = group?.frameIndices?.lastIndex?.coerceAtLeast(startFrame)
+            ?: (startFrame + HumSpellEffectResolver.spellFrameCount(spellEffectNumber))
+        val frameIntervalMs = (((group?.frameTimeMs ?: 200) / player.speed)
+            .toLong()).coerceAtLeast(1L)
+        humSpellCastRuntime.beginCast(
+            effectNumber = spellEffectNumber,
+            actorStartFrame = startFrame,
+            actorEndFrame = endFrame,
+            frameIntervalMs = frameIntervalMs,
+            nowMs = android.os.SystemClock.elapsedRealtime(),
+            isMainSelf = true
+        )
+    }
+
     private fun updateSpellEffectInfo(eventStatus: String? = null) {
         val snapshot = humSpellCastRuntime.snapshot()
         val count = if (snapshot.active) snapshot.spellFrameCount
@@ -998,7 +1015,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     private fun startAnimationLoop() {
         val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
-            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || spellEffectActive
         if (frameLoopActive || !needsFrame) return
         frameLoopActive = true
         Choreographer.getInstance().postFrameCallback(this)
@@ -1031,6 +1048,17 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             }
         }
         val nowMs = frameTimeNanos / 1_000_000L
+        if (spellEffectActive) {
+            val spellEvent = humSpellCastRuntime.onActorTick(nowMs)
+            spellEffectFrame = spellEvent.snapshot.currentEffectFrame
+            if (spellEvent.actorFrameAdvanced) {
+                spellEffectFrameBar.progress = spellEffectFrame
+                updateSpellEffectInfo()
+            }
+            spellEvent.launchMagicCode?.let {
+                status.text = "原版施法门槛触发（MagicCode=$it）；投射实体仍待独立接线"
+            }
+        }
         humEffectRuntime.tick(nowMs)
         if (renderHumActor) humBubbleShieldRuntime.tick(nowMs)
         if (wingEffectFeature > 0 && renderHumActor) {
@@ -1044,7 +1072,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         glView.requestRender()
         updateStatus()
         if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
-            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield) {
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || spellEffectActive) {
             Choreographer.getInstance().postFrameCallback(this)
         } else {
             frameLoopActive = false
