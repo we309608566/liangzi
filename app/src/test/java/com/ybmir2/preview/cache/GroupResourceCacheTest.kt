@@ -50,10 +50,10 @@ class GroupResourceCacheTest {
         assertEquals(3, cache.referenceCount("shared"))
         cache.moveTo(4, 6, keys)
         assertEquals(1, cache.referenceCount("shared"))
-        assertEquals(listOf("left", "middle"), released)
+        assertEquals(listOf("resource-left", "resource-middle"), released)
         cache.moveTo(5, 6, keys)
         assertEquals(0, cache.referenceCount("shared"))
-        assertEquals(listOf("left", "middle", "shared", "right"), released)
+        assertEquals(listOf("resource-left", "resource-middle", "resource-shared", "resource-right"), released)
     }
 
     @Test fun failedAcquireKeepsPreviousWindowAndReleasesPartialLoads() {
