@@ -137,7 +137,7 @@ class MainActivity : Activity() {
             status.text = "帧索引 $index：条目为空或不足以容纳帧头。"
             return
         }
-        if (range.length > MAX_FRAME_RECORD_BYTES) {
+        if (range.length > WilFrameDecoder.MAX_FRAME_RECORD_BYTES) {
             status.text = "帧索引 $index：记录超过安全读取上限。"
             return
         }
