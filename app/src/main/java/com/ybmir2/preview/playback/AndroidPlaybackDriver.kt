@@ -20,6 +20,12 @@ class AndroidPlaybackDriver(
     private var lastTickMs = 0L
     private var closed = false
 
+    init {
+        require(catalog.groups.isNotEmpty()) { "Playback catalog must contain at least one group" }
+        require(initialGroup in catalog.groups.indices) { "Initial playback group is out of range" }
+        catalog.frameIndex(initialGroup, cursor.frameIndex)
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             if (closed || !cursor.isPlaying) return
