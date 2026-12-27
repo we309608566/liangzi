@@ -1,0 +1,143 @@
+# 独立 Magic 实体：Delphi 原版源码核验
+
+## 核验基线
+
+- 仓库：`lzxsz/MIR2`
+- 固定 commit：`98711dad31567d9a7e272956f6c5a2487000848`
+- 客户端目录：`GameOfMir/MirClient/`
+- 关键文件：
+  - `Actor.pas`
+  - `PlayScn.pas`
+  - `magiceff.pas`
+
+本文件记录的是固定 commit 中可直接定位的源码事实。未被源码证实的行为仍标为待核验，不以其他 Mir 客户端惯例补齐。
+
+## 1. 调用链和真实函数签名
+
+`Actor.pas` 的 `THumActor.Run` 在施法帧达到 `m_nSpellFrame - 1` 时，调用：
+
+```pascal
+PlayScene.NewMagic(
+  self, ServerMagicCode, EffectNumber,
+  m_nCurrX, m_nCurrY, TargX, TargY, Target,
+  EffectType, Recusion, AniTime, bofly
+);
+```
+
+调用之后，Actor 根据 `bofly` 选择施法音效，并清零 `m_CurMagic.ServerMagicCode`。
+
+源码位置：[Actor.pas#L2585-L2620](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/Actor.pas#L2585-L2620)
+
+`TPlayScene.NewMagic` 的真实声明：
+
+```pascal
+procedure NewMagic(
+  aowner: TActor;
+  magid, magnumb, cx, cy, tx, ty, targetcode: integer;
+  mtype: TMagicType;
+  Recusion: Boolean;
+  anitime: integer;
+  var bofly: Boolean
+);
+```
+
+重要差异：`bofly` 是 `var` 输出参数，不是传入的实体类型参数；`Target` 在这里以整数 `targetcode` 传递，并通过 `FindActor(targetcode)` 查找目标 Actor。
+
+源码位置：[PlayScn.pas#L1497-L1528](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1497-L1528)
+
+## 2. NewMagic 的实际职责和集合归属
+
+函数先将起点、目标地图坐标转换为屏幕坐标；当 `magnumb > 0` 时，通过 `GetEffectBase(magnumb - 1, 0, wimg, effnum)` 解析图像库和帧基址，否则使用 `-magnumb` 作为帧基址。随后按 `TMagicType` 分支创建不同实体。
+
+创建成功后，统一写入目标地图坐标（若有目标 Actor，则改用目标 Actor 当前地图坐标）、施法者 `MagOwner`，最后加入 `m_EffectList`。
+
+**关键纠正：** `NewMagic` 不会因为 `bofly = TRUE` 就把实体加入 `m_FlyList`。它的实体最终统一加入 `m_EffectList`。`bofly` 在 Actor 调用端用于选择施法音效。另一个独立入口 `TPlayScene.NewFlyObject` 才会将飞行对象加入 `m_FlyList`。
+
+源码位置：
+- [PlayScn.pas#L1497-L1775](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1497-L1775)
+- [PlayScn.pas#L1791-L1815](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1791-L1815)
+
+场景确实维护三个不同集合：
+- `m_GroundEffectList`：逐帧 Run；绘制在地图底层瓦片之后、角色主体之前。
+- `m_FlyList`：逐帧 Run；在地图逐行绘制过程中按 `meff.Ry` 插入。
+- `m_EffectList`：逐帧 Run；在角色绘制 pass 之后统一绘制。
+
+三个集合分别由场景循环更新和清理。不能将所有 Magic 统统塞进人物附着层，也不能仅凭 `bofly` 将 NewMagic 产物改放到 FlyList。
+
+源码位置：
+- [PlayScn.pas#L1010-L1050](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1010-L1050)
+- [PlayScn.pas#L1180-L1195](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1180-L1195)
+- [PlayScn.pas#L1290-L1330](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1290-L1330)
+- [PlayScn.pas#L1330-L1410](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1330-L1410)
+
+## 3. 原版实体类型和参数含义边界
+
+`magiceff.pas` 定义的 `TMagicType` 包括：
+
+`mtReady, mtFly, mtExplosion, mtFlyAxe, mtFireWind, mtFireGun, mtLightingThunder, mtThunder, mtExploBujauk, mtBujaukGroundEffect, mtKyulKai, mtFlyArrow, mt12, mt13, mt14, mt15, mt16`。
+
+`TMagicEff` 保存服务端 Magic ID、施法者、目标 Actor、图像库、帧基址、起点/目标/飞行坐标、方向、循环标志、爆炸帧数、帧间隔和动画游标等状态。存在 `TFlyingAxe`、`TFlyingBug`、`TFlyingArrow`、`TFlyingFireBall`、`TCharEffect`、`TMapEffect`、`TFireGunEffect`、`TExploBujaukEffect`、`TBujaukGroundEffect` 等派生类。
+
+源码位置：[magiceff.pas#L155-L325](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L155-L325)
+
+参数边界：
+- `magid`：保存为 `ServerMagicId`，并用于 NewMagic 的重复实体检查；不等于已证实的资源帧编号。
+- `magnumb`：EffectNumber；用于资源查找和具体分支。
+- `cx, cy, tx, ty`：地图坐标，先转成屏幕坐标传给实体；实体同时保存目标地图坐标。
+- `targetcode`：经 `FindActor` 得到 `TargetActor`，允许为空。
+- `mtype`：决定实体类型和初始化分支。
+- `Recusion`：原版拼写保留。基类在部分飞行/效果类型中将它赋给 `Repetition`（动画循环）；爆炸类型则将 `Repetition` 设为 false。因此不能直接解释成“连锁生成次级魔法”。
+- `anitime`：基类保存到 `RepeatTime`。当前追踪到的核心 Run/Shift 路径没有证明它就是帧间隔或动画总时长，暂不赋予这两种含义。
+- `bofly`：NewMagic 的输出标志。源码中它影响 Actor 端的音效选择；它不直接决定 NewMagic 最终进入哪个集合。
+
+## 4. 原版运动、命中和销毁
+
+基类构造时，按 `TMagicType` 初始化帧数、循环和是否已固定为爆炸状态；设置 `EffectBase`、`MagExplosionBase`、起点、目标、方向和时间戳。默认 `NextFrameTime` 为 50ms，默认爆炸帧基址为 `EffectBase + EXPLOSIONBASE`（常量值 170）。
+
+`TMagicEff.Shift` 的源码行为：
+1. 按 `NextFrameTime` 推进帧；循环实体回到起始帧，非循环实体播放到末帧后返回结束。
+2. 尚未固定为爆炸状态时，若有 `TargetActor`，每次更新重新读取目标 Actor 屏幕坐标，调整速度并追踪目标。
+3. 有目标 Actor 时，以距离阈值、距离不再缩小和 16 方向变化检测越过目标；命中后切换 `FixedEffect`，重置爆炸帧游标并播放施法者爆炸音效。
+4. 没有目标 Actor 时，使用初始起点和目标坐标按时间计算飞行位置；这一路径没有同样的目标 Actor 命中分支。
+5. 固定爆炸状态下，有目标 Actor 则跟随目标当前坐标；无目标 Actor 则定位到目标坐标并修正玩家视口位移。
+
+`TMagicEff.Run` 调用 `Shift`，并以运行超过 10,000ms 作为兜底结束条件。
+
+源码位置：
+- [magiceff.pas#L405-L560](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L405-L560)
+- [magiceff.pas#L703-L907](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L703-L907)
+
+## 5. 资源库选择：已启用代码与注释代码必须区分
+
+`GetEffectBase(mag, mtype, ...)` 的活动分支：
+- `mtype = 0`：Effect 索引属于源码列出的 Magic2 特例集合时选择 `g_WMagic2Images`；其他情况选择 `g_WMagicImages`。在 `EffectBase` 表范围内再取对应基址。
+- `mtype = 1`：选择命中特效表；索引达到 5 时切换到 `g_WMagic2Images`。
+- `NewMagic` 的具体分支还可能覆盖 `MagExplosionBase`、`NextFrameTime`、`ExplosionFrame` 和 `ImgLib`。例如 34、40、45、47、48、49 等分支会在有返回图像库时替换为 Magic2 图像库。
+
+**不能将注释块当成活动映射：** `GetEffectBase` 中 Mon21、Mon22、Dragon 的对应选择代码处于注释块内；`PlayScn.NewMagic` 中怪物专属 `mt13` 分支也处于注释块内。因此当前固定 commit 不能证明这些注释分支正在运行。仓库其他文件/其他调用入口是否另行使用这些库，需要独立追踪。
+
+源码位置：
+- [magiceff.pas#L330-L403](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L330-L403)
+- [PlayScn.pas#L1520-L1750](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1520-L1750)
+
+本次追踪没有证明 NewMagic 通过 Magic.ini 查询 ServerMagicCode。当前可确认的直接路径是 EffectNumber（magnumb）进入 GetEffectBase；不要先实现未经证实的 Magic.ini 映射。
+
+## 6. 对 ybmir2-preview 的实现约束
+
+- 保持 `HumSpellCastRuntime`、`HumSpellEffectSceneBuilder` 原样，不把独立 Magic 实体并入 Hum 附着层。
+- 新建独立 Magic 运行时和场景集合；以原版 `m_EffectList`、`m_GroundEffectList`、`m_FlyList` 的职责差异为依据，而不是只按 `bofly` 分类。
+- 资源解析必须显式区分活动映射、被注释的历史映射和未知映射；未知时返回未解析结果并记录诊断，不静默回退到其他库。
+- 将 `Recusion` 保留为原始字段名或明确命名为 `repeatAnimation`（需保留原始输入）；不能实现未经源码支持的链式递归。
+- `AniTime` 暂时只保留原始值，不擅自当成帧时间。
+- 先以可注入帧组配置实现可测的动画时钟和运动状态；原版各 EffectNumber/EffectType 的配置逐项从 NewMagic 分支提取。
+- Y 排序和图层归属按原版不同集合的更新/绘制 pass 实现；不要将所有实体统一放在 Actor 之后。
+- 现有 Hum 施法附着 runtime 的测试和行为不得因本模块改动而回归。
+
+## 7. 尚待追踪的工作
+
+1. 完整整理 NewMagic 中所有 `TMagicType` / `magnumb` 分支的初始化参数表。
+2. 追踪 `NewFlyObject` 的所有调用点，确认 `m_FlyList` 与 `NewMagic` 实体的实际使用边界。
+3. 全仓库检索 `TCharEffect`、`TMapEffect`、`TNormalDrawEffect` 等派生类的构造和入列调用，补齐非 NewMagic 的特效入口。
+4. 对照 ybmir2-preview 当前 native library ID 与缓存接口，设计独立 Magic 的帧组资源引用。
+5. 实现独立实体/管理器、单元测试，再接入画布渲染。
+6. Android 真机验证仍未完成；CI 通过不代表资源显示、坐标、混合和动画已在设备上验证。
