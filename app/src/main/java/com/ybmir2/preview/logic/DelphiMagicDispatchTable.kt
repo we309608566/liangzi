@@ -35,7 +35,10 @@ data class DelphiMagicDispatch(
     val initialFrameBase: Int?,
     val explosionFrameBase: Int? = null,
     val explosionLibraryKey: String? = null,
-    val frameCount: Int? = null,
+    /** Frames in the initial projectile/primary phase, when explicitly set by the source. */
+    val initialFrameCount: Int? = null,
+    /** Frames in the fixed explosion/impact phase, when explicitly set by the source. */
+    val explosionFrameCount: Int? = null,
     val frameTimeMs: Int? = null,
     val trailNodeCount: Int? = null,
     val activeDurationMs: Int? = null,
@@ -72,7 +75,7 @@ object DelphiMagicDispatchTable {
             )
             MT_THUNDER -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.THUNDER,
-                "Magic2", 10, frameCount = 6,
+                "Magic2", 10, explosionFrameCount = 6,
                 targetMode = DelphiMagicTargetMode.FIXED_MAP_POINT
             )
             MT_LIGHTING_THUNDER -> DelphiMagicDispatch(
@@ -83,7 +86,7 @@ object DelphiMagicDispatchTable {
                 10 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.EXPLO_BUJAUK,
                     "Magic", 1160, explosionFrameBase = 1360,
-                    frameCount = 10, frameTimeMs = 50,
+                    initialFrameCount = 3, explosionFrameCount = 10, frameTimeMs = 50,
                     targetMode = DelphiMagicTargetMode.TRACK_ACTOR
                 )
                 17 -> DelphiMagicDispatch(
@@ -97,14 +100,14 @@ object DelphiMagicDispatchTable {
             MT_BUJAUK_GROUND -> when (effectNumber) {
                 11, 12 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.BUJAUK_GROUND,
-                    "Magic", 1160, frameCount = 16, frameTimeMs = 50,
+                    "Magic", 1160, initialFrameCount = 3, explosionFrameCount = 16, frameTimeMs = 50,
                     explosionFrameBase = if (effectNumber == 11) 1320 else 1340,
                     explosionLibraryKey = "Magic",
                     targetMode = DelphiMagicTargetMode.GROUND_MAP_EFFECT
                 )
                 46 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.BUJAUK_GROUND,
-                    "Magic", 1160, frameCount = 24, frameTimeMs = 50,
+                    "Magic", 1160, initialFrameCount = 3, explosionFrameCount = 24, frameTimeMs = 50,
                     // DrawEff calls GetEffectBase(45, 0), switching the explosion to Magic2.
                     explosionFrameBase = 950,
                     explosionLibraryKey = "Magic2",
@@ -119,19 +122,19 @@ object DelphiMagicDispatchTable {
             MT_MONSTER_EFFECT -> when (effectNumber) {
                 32 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.MONSTER_TARGET_EFFECT,
-                    "Mon21", 3580, frameTimeMs = 20, light = 3,
+                    "Mon21", 3580, initialFrameCount = 20, frameTimeMs = 20, light = 3,
                     targetMode = DelphiMagicTargetMode.TRACK_ACTOR
                 )
                 37 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.MONSTER_TARGET_EFFECT,
-                    "Mon22", 3520, frameTimeMs = 20, light = 5,
+                    "Mon22", 3520, initialFrameCount = 20, frameTimeMs = 20, light = 5,
                     targetMode = DelphiMagicTargetMode.TRACK_ACTOR
                 )
                 else -> null
             }
             MT_THUNDER_ALT -> DelphiMagicDispatch(
                 effectType, effectNumber, DelphiMagicRuntimeKind.THUNDER,
-                "Magic2", 140, frameCount = 10,
+                "Magic2", 140, explosionFrameCount = 10,
                 targetMode = DelphiMagicTargetMode.FIXED_MAP_POINT
             )
             MT_FLYING_BUG -> DelphiMagicDispatch(
