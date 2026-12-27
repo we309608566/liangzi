@@ -4,7 +4,8 @@
 
 The standalone module is built by `.github/workflows/ybmir2-preview.yml`.
 
-- Trigger: push to `ybmir2-preview-foundation` when `ybmir2-preview/**` changes, or manual workflow dispatch.
+- Trigger: push to `ybmir2-preview-foundation` when `app/**`, `DOC/**`, root Gradle configuration, or this workflow changes; manual workflow dispatch is also enabled.
+- GitHub Actions: checkout v7, setup-java v6, setup-gradle v6, setup-android v4, upload-artifact v7 (Node 24-compatible action releases).
 - JDK: 17.
 - Gradle: 8.9.
 - Android SDK: API 34.
