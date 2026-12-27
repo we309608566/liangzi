@@ -1,0 +1,69 @@
+package com.ybmir2.preview.logic
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+
+class DelphiMagicDispatchTableTest {
+    @Test
+    fun resolvesSpecialMagicBranchesWithoutInventingMissingTiming() {
+        val fireGun = DelphiMagicDispatchTable.resolve(5, 1)!!
+        assertEquals(DelphiMagicRuntimeKind.FIRE_GUN, fireGun.runtimeKind)
+        assertEquals(930, fireGun.initialFrameBase)
+        assertEquals(DelphiMagicTargetMode.FIXED_MAP_POINT, fireGun.targetMode)
+        assertNull(fireGun.frameCount)
+        assertNull(fireGun.frameTimeMs)
+
+        val thunder = DelphiMagicDispatchTable.resolve(7, 9)!!
+        assertEquals("Magic2", thunder.libraryKey)
+        assertEquals(10, thunder.initialFrameBase)
+        assertEquals(6, thunder.frameCount)
+        assertNull(thunder.frameTimeMs)
+
+        val alternateThunder = DelphiMagicDispatchTable.resolve(14, 0)!!
+        assertEquals(140, alternateThunder.initialFrameBase)
+        assertEquals(10, alternateThunder.frameCount)
+    }
+
+    @Test
+    fun resolvesBujaukAndMonsterBranchesByEffectNumber() {
+        val explo10 = DelphiMagicDispatchTable.resolve(8, 10)!!
+        val explo17 = DelphiMagicDispatchTable.resolve(8, 17)!!
+        assertEquals(1160, explo10.initialFrameBase)
+        assertEquals(1360, explo10.explosionFrameBase)
+        assertEquals(1540, explo17.explosionFrameBase)
+        assertEquals(DelphiMagicTargetMode.TRACK_ACTOR, explo10.targetMode)
+
+        assertEquals(16, DelphiMagicDispatchTable.resolve(9, 11)!!.frameCount)
+        assertEquals(16, DelphiMagicDispatchTable.resolve(9, 12)!!.frameCount)
+        assertEquals(24, DelphiMagicDispatchTable.resolve(9, 46)!!.frameCount)
+
+        val mon21 = DelphiMagicDispatchTable.resolve(13, 32)!!
+        assertEquals("Mon21", mon21.libraryKey)
+        assertEquals(3580, mon21.initialFrameBase)
+        assertEquals(20, mon21.frameTimeMs)
+        assertEquals(3, mon21.light)
+
+        val mon22 = DelphiMagicDispatchTable.resolve(13, 37)!!
+        assertEquals("Mon22", mon22.libraryKey)
+        assertEquals(3520, mon22.initialFrameBase)
+        assertEquals(5, mon22.light)
+    }
+
+    @Test
+    fun preservesExplicitNoEffectAndProjectileRouting() {
+        assertEquals(
+            DelphiMagicRuntimeKind.NO_EFFECT,
+            DelphiMagicDispatchTable.resolve(4, 123)!!.runtimeKind
+        )
+        assertEquals(
+            DelphiMagicTargetMode.PROJECTILE_TRACK_ACTOR,
+            DelphiMagicDispatchTable.resolve(15, 2)!!.targetMode
+        )
+        assertNull(DelphiMagicDispatchTable.resolve(8, 11))
+        assertNull(DelphiMagicDispatchTable.resolve(13, 31))
+        assertNull(DelphiMagicDispatchTable.resolve(999, 1))
+        assertNull(DelphiMagicDispatchTable.resolve(5, -1))
+    }
+}
