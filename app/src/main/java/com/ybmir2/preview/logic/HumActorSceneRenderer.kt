@@ -1,5 +1,6 @@
 object HumActorSceneRenderer {
     // Delphi Grobal2.pas: UNITX=48, UNITY=32, HALFX=24, HALFY=16.
+    // Static-source anchor formula only; final visual alignment remains pending real-device asset comparison.
     private const val MAGIC_HALF_UNIT_X = 24f
     private const val MAGIC_HALF_UNIT_Y = 16f
 
@@ -93,7 +94,8 @@ object HumActorSceneRenderer {
                 spriteIndex = command.spriteIndex,
                 offsetX = command.drawX - anchorX - MAGIC_HALF_UNIT_X,
                 offsetY = command.drawY - anchorY - MAGIC_HALF_UNIT_Y,
-                layerOrder = command.layer,
+                // 内部排序 key，待原版源码/素材测试确认语义；不是已证实的原版图层编号。
+                layerOrder = MagicLayerRemap.toInternal(command.layer),
                 sortY = command.drawY.toFloat()
             )
         }

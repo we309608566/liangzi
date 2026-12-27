@@ -6,6 +6,7 @@ package com.ybmir2.preview.logic
  * by the sprite-library registry (for example "Magic" or "Magic2").
  *
  * Frame metadata must come from a verified original configuration/mapping.
+ * layer is an internal sort key; its numeric value is not proven to match original-client layer numbers.
  */
 data class MagicDef(
     val magicId: Int,

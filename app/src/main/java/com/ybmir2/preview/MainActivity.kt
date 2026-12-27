@@ -84,6 +84,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var magicLoadButton: Button
     private lateinit var magicPlayButton: Button
     private lateinit var magicAutoCheck: CheckBox
+    private lateinit var magicIniStatus: TextView
     private lateinit var spellAdvanceButton: Button
     private lateinit var spellServerResultButton: Button
     private lateinit var hitEffectButton: Button
@@ -359,6 +360,12 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             addView(magicAutoCheck, LinearLayout.LayoutParams(0, dp(42), 1f))
         }
         root.addView(magicPreviewRow, LinearLayout.LayoutParams(-1, dp(44)))
+        magicIniStatus = TextView(this).apply {
+            text = "Magic.ini 未核验：当前仅允许手动注册有来源的测试定义"
+            setTextColor(Color.rgb(255, 196, 96)); textSize = 11f
+            setPadding(dp(10), dp(2), dp(10), dp(2))
+        }
+        root.addView(magicIniStatus, LinearLayout.LayoutParams(-1, dp(28)))
         magicDefSpinner.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item, listOf("没有已加载的 Magic 定义")
         )
@@ -715,7 +722,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         )
         magicPlayButton.isEnabled = definitions.isNotEmpty()
         magicDefSpinner.isEnabled = definitions.isNotEmpty()
-        status.text = if (definitions.isEmpty()) "Magic.ini 未提供技能定义" else "已载入 ${definitions.size} 条 Magic 定义"
+        magicIniStatus.text = if (MagicResourceLookup.INI_VALIDATED) "Magic.ini 已按原版格式核验" else "Magic.ini 未核验：当前仅允许手动注册有来源的测试定义"
+        status.text = if (definitions.isEmpty()) "无已注册 Magic 定义" else "已注册 ${definitions.size} 条 Magic 定义（来源需逐条核对）"
     }
 
     private fun refreshActorLibraryBindings() {
