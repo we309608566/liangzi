@@ -2,26 +2,46 @@ package com.ybmir2.preview.logic
 
 import com.ybmir2.preview.jni.NativeSpriteBridge
 
+/** Independent Magic draw command; assetKey is resolved by the sprite library registry. */
+data class MagicDrawCmd(
+    val assetKey: String,
+    val spriteIndex: Int,
+    val drawX: Int,
+    val drawY: Int,
+    val layer: Int
+)
+
 /**
  * Thin JNI adapter for HumActorSceneBuilder output.
  *
- * render() is called only from GLSurfaceView's renderer thread. It pins the
- * actor's current body-part textures for the duration of that frame and releases
- * the previous frame's pins after the new set has been prepared.
+ * Magic collection is deliberately separate from the Hum part list: Magic is a
+ * scene entity, not a HumSpellCastRuntime attachment.
  */
 object HumActorSceneRenderer {
     private data class FrameKey(val libraryId: Int, val frameIndex: Int)
 
     private var pinnedFrames: Set<FrameKey> = emptySet()
 
-    /** Call after the GL canvas has discarded all textures (surface/context reset). */
     fun invalidate() {
         pinnedFrames = emptySet()
     }
 
-    /** A base body is mandatory; unavailable optional parts do not suppress it. */
     fun canRender(scene: HumActorSceneBuilder.Result): Boolean =
         scene.parts.any { it.layer == HumLayerComposition.Layer.BODY }
+
+    /** Collect all independent Magic entities and order them at scene level. */
+    fun collectMagicDrawList(): List<MagicDrawCmd> =
+        MagicEntityManager.getRenderList()
+            .map { entity ->
+                MagicDrawCmd(
+                    assetKey = entity.def.wilAssetKey,
+                    spriteIndex = entity.getCurrentSpriteIndex(),
+                    drawX = entity.x,
+                    drawY = entity.y,
+                    layer = entity.def.layer
+                )
+            }
+            .sortedWith(compareBy<MagicDrawCmd> { it.layer }.thenBy { it.drawY }.thenBy { it.drawX })
 
     private fun releaseFrames(frames: Set<FrameKey>) {
         for ((libraryId, entries) in frames.groupBy { it.libraryId }) {
