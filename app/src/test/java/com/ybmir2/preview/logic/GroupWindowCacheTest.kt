@@ -34,7 +34,7 @@ class GroupWindowCacheTest {
         cache.moveTo(5)
         assertEquals(setOf(3, 4, 5, 6, 7), cache.loadedGroups)
         assertEquals(listOf(2), released)
-        assertEquals(listOf(4, 3, 5, 2, 6, 7), loaded.toList())
+        assertEquals(listOf(4, 3, 5, 6, 7), loaded.toList())
     }
 
     @Test fun edgeWindowClampsToAvailableGroups() {

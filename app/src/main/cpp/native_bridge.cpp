@@ -53,26 +53,28 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativePreloadFrames(JNIEnv* env, 
     jint* indices = env->GetIntArrayElements(frames, nullptr);
     if (!indices) return JNI_FALSE;
     bool ok = true;
+    std::vector<uint32_t> pinnedFrames;
     {
         std::lock_guard<std::mutex> lock(parserMutex);
-        for (jsize i = 0; i < count; ++i) {
-            if (indices[i] < 0) { ok = false; continue; }
+        for (jsize i = 0; ok && i < count; ++i) {
+            if (indices[i] < 0) { ok = false; break; }
             const uint32_t index = static_cast<uint32_t>(indices[i]);
+            bool prepared = false;
             if (canvas.hasCachedFrame(index)) {
                 // Reuse and pin a texture already owned by an overlapping group.
                 ybmir2::DecodedSprite unused;
-                if (!canvas.preloadFrame(index, unused)) ok = false;
+                prepared = canvas.preloadFrame(index, unused);
             } else {
                 ybmir2::DecodedSprite sprite;
-                if (!parser.decodeFrame(index, sprite) || !canvas.preloadFrame(index, sprite)) ok = false;
+                prepared = parser.decodeFrame(index, sprite) && canvas.preloadFrame(index, sprite);
             }
+            if (!prepared) { ok = false; break; }
+            pinnedFrames.push_back(index);
         }
-        // A group is admitted to GroupWindowCache only when every frame was
-        // prepared. Roll back partial uploads so failed groups cannot leak.
+        // Roll back only references acquired by this attempt. Never decrement
+        // pins owned by an overlapping group whose frames were not reached.
         if (!ok) {
-            for (jsize i = 0; i < count; ++i) {
-                if (indices[i] >= 0) canvas.releaseFrame(static_cast<uint32_t>(indices[i]));
-            }
+            for (const uint32_t index : pinnedFrames) canvas.releaseFrame(index);
         }
     }
     env->ReleaseIntArrayElements(frames, indices, JNI_ABORT);
