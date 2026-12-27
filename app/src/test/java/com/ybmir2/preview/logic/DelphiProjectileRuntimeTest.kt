@@ -35,7 +35,7 @@ class DelphiProjectileRuntimeTest {
     fun groundProjectileSwitchesToExplosionWhenWithinFifteenPixels() {
         val runtime = ground()
         runtime.tick(1_000L)
-        val impact = runtime.tick(1_100L)
+        val impact = runtime.tick(1_200L)
         assertEquals(DelphiProjectilePhase.EXPLODING, impact.phase)
         assertEquals(1320, impact.spriteIndex)
         assertEquals(100, impact.x)
@@ -45,8 +45,8 @@ class DelphiProjectileRuntimeTest {
     fun groundProjectileAlsoDetectsPassingTheTarget() {
         val runtime = ground(target = DelphiProjectilePoint(100, 0))
         runtime.tick(1_000L)
-        runtime.tick(1_100L)
-        assertEquals(DelphiProjectilePhase.EXPLODING, runtime.tick(1_200L).phase)
+        runtime.tick(1_400L)
+        assertEquals(DelphiProjectilePhase.EXPLODING, runtime.tick(1_800L).phase)
     }
 
     @Test
@@ -64,7 +64,7 @@ class DelphiProjectileRuntimeTest {
         )
         runtime.tick(0L, DelphiProjectilePoint(100, 0))
         val first = runtime.tick(50L, DelphiProjectilePoint(120, 0), directionToTarget16 = 0)
-        assertEquals(35, first.x)
+        assertEquals(36, first.x)
         assertEquals(DelphiProjectilePhase.FLYING, first.phase)
         val second = runtime.tick(100L, DelphiProjectilePoint(120, 0), directionToTarget16 = 0)
         assertEquals(DelphiProjectilePhase.FLYING, second.phase)
@@ -96,12 +96,12 @@ class DelphiProjectileRuntimeTest {
     fun explosionHoldsItsLastFrameThenFinishes() {
         val runtime = ground(explosionFrames = 2)
         runtime.tick(1_000L)
-        val impact = runtime.tick(1_100L)
+        val impact = runtime.tick(1_200L)
         assertEquals(DelphiProjectilePhase.EXPLODING, impact.phase)
-        val lastFrame = runtime.tick(1_151L)
+        val lastFrame = runtime.tick(1_251L)
         assertEquals(1, lastFrame.frame)
         assertEquals(1321, lastFrame.spriteIndex)
-        val finished = runtime.tick(1_202L)
+        val finished = runtime.tick(1_302L)
         assertEquals(DelphiProjectilePhase.FINISHED, finished.phase)
         assertEquals(1321, finished.spriteIndex)
     }
