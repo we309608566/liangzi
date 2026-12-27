@@ -27,6 +27,7 @@ data class DelphiProjectileSnapshot(
     val y: Int,
     val frame: Int,
     val spriteIndex: Int,
+    val libraryKey: String,
     val direction16: Int
 )
 
@@ -34,8 +35,10 @@ class DelphiProjectileRuntime(
     start: DelphiProjectilePoint,
     target: DelphiProjectilePoint,
     private val initialFrameBase: Int,
+    private val initialLibraryKey: String,
     private val initialFrameCount: Int,
     private val explosionFrameBase: Int,
+    private val explosionLibraryKey: String = initialLibraryKey,
     private val explosionFrameCount: Int,
     private val frameTimeMs: Int = 50,
     private val targetMode: DelphiMagicTargetMode,
@@ -140,6 +143,42 @@ class DelphiProjectileRuntime(
     private val initialVelocityX = firedisX
     private val initialVelocityY = firedisY
 
+    companion object {
+        /** Build only when the dispatch row contains every required source-backed phase field. */
+        fun fromDispatch(
+            dispatch: DelphiMagicDispatch,
+            start: DelphiProjectilePoint,
+            target: DelphiProjectilePoint,
+            initialDirection16: Int
+        ): DelphiProjectileRuntime? {
+            if (dispatch.runtimeKind != DelphiMagicRuntimeKind.EXPLO_BUJAUK &&
+                dispatch.runtimeKind != DelphiMagicRuntimeKind.BUJAUK_GROUND
+            ) return null
+            val initialBase = dispatch.initialFrameBase ?: return null
+            val initialLibrary = dispatch.libraryKey ?: return null
+            val initialCount = dispatch.initialFrameCount ?: return null
+            val explosionBase = dispatch.explosionFrameBase ?: return null
+            val explosionCount = dispatch.explosionFrameCount ?: return null
+            val frameTime = dispatch.frameTimeMs ?: return null
+            if (dispatch.targetMode != DelphiMagicTargetMode.TRACK_ACTOR &&
+                dispatch.targetMode != DelphiMagicTargetMode.GROUND_MAP_EFFECT
+            ) return null
+            return DelphiProjectileRuntime(
+                start = start,
+                target = target,
+                initialFrameBase = initialBase,
+                initialLibraryKey = initialLibrary,
+                initialFrameCount = initialCount,
+                explosionFrameBase = explosionBase,
+                explosionLibraryKey = dispatch.explosionLibraryKey ?: initialLibrary,
+                explosionFrameCount = explosionCount,
+                frameTimeMs = frameTime,
+                targetMode = dispatch.targetMode,
+                initialDirection16 = initialDirection16
+            )
+        }
+    }
+
     private fun updateTrackedVelocity() {
         val dx = targetX - x.toInt()
         val dy = targetY - y.toInt()
@@ -180,13 +219,16 @@ class DelphiProjectileRuntime(
     }
 
     private fun snapshot(): DelphiProjectileSnapshot {
-        val base = if (phase == DelphiProjectilePhase.FLYING) initialFrameBase else explosionFrameBase
+        val flying = phase == DelphiProjectilePhase.FLYING
+        val base = if (flying) initialFrameBase else explosionFrameBase
+        val library = if (flying) initialLibraryKey else explosionLibraryKey
         return DelphiProjectileSnapshot(
             phase = phase,
             x = delphiRound(x),
             y = delphiRound(y),
             frame = frame,
             spriteIndex = base + frame,
+            libraryKey = library,
             direction16 = oldDirection16
         )
     }
