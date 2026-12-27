@@ -204,3 +204,29 @@ procedure NewMagic(
 - `TFireGunEffect`：构造器明确设置 50ms 更新间隔；`FIREGUNFRAME=6` 是喷火轨迹节点数量，不是普通顺序帧组；持续喷射超过 800ms 或施法者与当前实体距离达到源码阈值后停止生成新节点，再等待轨迹节点消退。
 
 Kotlin 分派元数据因此增加独立的 `explosionLibraryKey`、`explosionFrameBase`、`trailNodeCount` 和 `activeDurationMs`，避免把分阶段图库和喷火轨迹错误压扁成一个静态动画。源码：[magiceff.pas#L1150-L1450](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1150-L1450)
+
+
+## 10. 特殊 EffectType 的分阶段参数
+
+特殊分支元数据现将初始投射阶段与固定爆炸/命中阶段的帧数分开记录，避免把子类构造器的 `frame` 与 `ExplosionFrame` 混成一个值。
+
+| EffectType | EffectNumber | 初始帧数 | 爆炸/固定阶段帧数 | 帧间隔 | 说明 |
+|---|---:|---:|---:|---:|---|
+| mtThunder (7) | 9 | — | 6 | 50 ms（基类默认） | Magic2，固定地图坐标 |
+| mtExploBujauk (8) | 10 / 17 | 3 | 10 | 50 ms | 追踪目标，爆炸基址分别 1360 / 1540 |
+| mtBujaukGroundEffect (9) | 11 / 12 | 3 | 16 | 50 ms | 飞向固定地图坐标后爆炸，基址 1320 / 1340 |
+| mtBujaukGroundEffect (9) | 46 | 3 | 24 | 50 ms | 爆炸阶段改用 Magic2，基址 950 |
+| mt13 (13) | 32 / 37 | 20 | — | 20 ms | 分别使用 Mon21 / Mon22，跟随目标 Actor |
+| mt14 (14) | 任意非负值 | — | 10 | 50 ms（基类默认） | Magic2，基址 140 |
+
+火焰喷射 `mtFireGun` 的 50ms 是节点更新间隔；6 个尾迹节点不是单个精灵动画的帧数。源码中的 800ms 是停止发射的时间门限，之后尾迹仍继续衰减，因此代码字段命名为 `emissionDurationMs`，不代表整个实体生命周期。
+
+`mtLightingThunder` 使用基类默认的 50ms、10 帧状态时钟；其 `DrawEff` 只在 `curframe < 6` 时绘制可见帧，状态帧数和可见帧数不可混为一谈。
+
+源码依据：
+- [magiceff.pas#L1-L155](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1-L155)（常量、类型与 FIREGUNFRAME）
+- [magiceff.pas#L405-L475](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L405-L475)（基类初始化分支）
+- [magiceff.pas#L1080-L1260](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1080-L1260)（火焰喷射、雷电、步步高及地面特效子类）
+- [PlayScn.pas#L1520-L1750](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1520-L1750)（NewMagic 分派参数）
+
+本节只记录静态 dispatch 元数据；尚未实现这些动态子类的完整移动、碰撞、跟随、尾迹衰减与绘制逻辑。
