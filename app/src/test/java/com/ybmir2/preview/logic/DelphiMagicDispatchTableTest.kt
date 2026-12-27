@@ -13,7 +13,7 @@ class DelphiMagicDispatchTableTest {
         assertEquals(930, fireGun.initialFrameBase)
         assertEquals(50, fireGun.frameTimeMs)
         assertEquals(6, fireGun.trailNodeCount)
-        assertEquals(800, fireGun.activeDurationMs)
+        assertEquals(800, fireGun.emissionDurationMs)
         assertEquals(DelphiMagicTargetMode.FIXED_MAP_POINT, fireGun.targetMode)
         assertNull(fireGun.initialFrameCount)
         assertNull(fireGun.explosionFrameCount)
