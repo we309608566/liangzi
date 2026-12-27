@@ -16,7 +16,7 @@ class AnimationGroupCatalogTest {
 
         assertEquals(listOf(8, 3, 19), catalog.frameIndicesForGroup(0))
         assertEquals(19, catalog.frameIndex(1, 0))
-        assertEquals(listOf(PlaybackGroupTiming(3, 120), PlaybackGroupTiming(3, 95)), catalog.timings())
+        assertEquals(listOf(PlaybackGroupTiming(3, 120, false), PlaybackGroupTiming(3, 95, true)), catalog.timings())
     }
 
     @Test fun permitsSharedFrameReferencesAcrossGroups() {
