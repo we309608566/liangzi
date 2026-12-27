@@ -38,9 +38,9 @@ void MirCanvas::render(uint32_t frameIndex, const DecodedSprite& sprite, float a
     renderer_.clear();
     renderer_.drawSprite(frameIndex, sprite, anchorX, anchorY);
 }
-void MirCanvas::renderScene(const std::vector<SpriteDrawCommand>& commands, float anchorX, float anchorY) {
+void MirCanvas::renderScene(const std::vector<SpriteDrawCommand>& commands, float anchorX, float anchorY, bool clearBeforeDraw) {
     if (!ready_) return;
-    renderer_.clear();
+    if (clearBeforeDraw) renderer_.clear();
     // Stable sorting preserves insertion order for sprites on the same world-Y.
     std::vector<size_t> order(commands.size());
     std::iota(order.begin(), order.end(), size_t{0});
