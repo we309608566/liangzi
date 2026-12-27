@@ -17,7 +17,9 @@ class DelphiFireGunTrailEntity internal constructor(
     casterRx: Int,
     casterRy: Int,
     flyX: Int,
-    flyY: Int
+    flyY: Int,
+    cameraShiftX: Int,
+    cameraShiftY: Int
 ) {
     private val runtime = DelphiFireGunTrailRuntime(createdAtMs)
     private var currentRx = currentRx
@@ -26,6 +28,8 @@ class DelphiFireGunTrailEntity internal constructor(
     private var casterRy = casterRy
     private var flyX = flyX
     private var flyY = flyY
+    private var cameraShiftX = cameraShiftX
+    private var cameraShiftY = cameraShiftY
 
     val finished: Boolean get() = runtime.finished
 
@@ -36,7 +40,9 @@ class DelphiFireGunTrailEntity internal constructor(
         casterRx: Int,
         casterRy: Int,
         flyX: Int,
-        flyY: Int
+        flyY: Int,
+        cameraShiftX: Int = this.cameraShiftX,
+        cameraShiftY: Int = this.cameraShiftY
     ) {
         this.currentRx = currentRx
         this.currentRy = currentRy
@@ -44,6 +50,8 @@ class DelphiFireGunTrailEntity internal constructor(
         this.casterRy = casterRy
         this.flyX = flyX
         this.flyY = flyY
+        this.cameraShiftX = cameraShiftX
+        this.cameraShiftY = cameraShiftY
     }
 
     @Synchronized
@@ -62,7 +70,9 @@ class DelphiFireGunTrailEntity internal constructor(
         snapshot = runtime.snapshot(),
         assetKey = assetKey,
         effectBase = effectBase,
-        layer = layer
+        layer = layer,
+        cameraShiftX = cameraShiftX,
+        cameraShiftY = cameraShiftY
     )
 }
 
@@ -82,7 +92,9 @@ object DelphiFireGunTrailManager {
         flyY: Int,
         assetKey: String = "Magic",
         effectBase: Int = 930,
-        layer: Int = 0
+        layer: Int = 0,
+        cameraShiftX: Int = 0,
+        cameraShiftY: Int = 0
     ): DelphiFireGunTrailEntity {
         return DelphiFireGunTrailEntity(
             id = nextId++,
@@ -95,7 +107,9 @@ object DelphiFireGunTrailManager {
             casterRx = casterRx,
             casterRy = casterRy,
             flyX = flyX,
-            flyY = flyY
+            flyY = flyY,
+            cameraShiftX = cameraShiftX,
+            cameraShiftY = cameraShiftY
         ).also { entities += it }
     }
 
@@ -107,10 +121,12 @@ object DelphiFireGunTrailManager {
         casterRx: Int,
         casterRy: Int,
         flyX: Int,
-        flyY: Int
+        flyY: Int,
+        cameraShiftX: Int = 0,
+        cameraShiftY: Int = 0
     ): Boolean {
         val entity = entities.firstOrNull { it.id == id } ?: return false
-        entity.updatePosition(currentRx, currentRy, casterRx, casterRy, flyX, flyY)
+        entity.updatePosition(currentRx, currentRy, casterRx, casterRy, flyX, flyY, cameraShiftX, cameraShiftY)
         return true
     }
 
