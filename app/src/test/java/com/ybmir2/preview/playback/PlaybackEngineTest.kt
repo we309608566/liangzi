@@ -27,7 +27,7 @@ class PlaybackEngineTest {
         val groups = listOf(PlaybackGroupTiming(frameCount = 2, frameDurationMs = 50))
         val result = PlaybackEngine.advance(PlaybackCursor(0, frameIndex = 1), 120, groups,
             PlaybackSettings(loopCurrentGroup = true))
-        assertEquals(0, result.frameIndex)
+        assertEquals(1, result.frameIndex)
         assertEquals(20.0, result.elapsedInFrameMs, 0.001)
         assertTrue(result.isPlaying)
     }
