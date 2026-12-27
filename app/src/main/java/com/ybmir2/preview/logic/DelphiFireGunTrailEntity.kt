@@ -18,18 +18,23 @@ class DelphiFireGunTrailEntity internal constructor(
     casterRy: Int,
     flyX: Int,
     flyY: Int,
-    cameraShiftX: Int,
-    cameraShiftY: Int
+    casterDisplacementX: Int,
+    casterDisplacementY: Int,
+    casterShiftXAtCast: Int = 0,
+    casterShiftYAtCast: Int = 0
 ) {
     private val runtime = DelphiFireGunTrailRuntime(createdAtMs)
+    private val casterAnchor = DelphiFireGunCasterAnchor.capture(
+        casterRx, casterRy, casterShiftXAtCast, casterShiftYAtCast
+    )
     private var currentRx = currentRx
     private var currentRy = currentRy
     private var casterRx = casterRx
     private var casterRy = casterRy
     private var flyX = flyX
     private var flyY = flyY
-    private var cameraShiftX = cameraShiftX
-    private var cameraShiftY = cameraShiftY
+    private var casterDisplacementX = casterDisplacementX
+    private var casterDisplacementY = casterDisplacementY
 
     val finished: Boolean get() = runtime.finished
 
@@ -41,8 +46,8 @@ class DelphiFireGunTrailEntity internal constructor(
         casterRy: Int,
         flyX: Int,
         flyY: Int,
-        cameraShiftX: Int? = null,
-        cameraShiftY: Int? = null
+        casterDisplacementX: Int? = null,
+        casterDisplacementY: Int? = null
     ) {
         this.currentRx = currentRx
         this.currentRy = currentRy
@@ -50,8 +55,37 @@ class DelphiFireGunTrailEntity internal constructor(
         this.casterRy = casterRy
         this.flyX = flyX
         this.flyY = flyY
-        cameraShiftX?.let { this.cameraShiftX = it }
-        cameraShiftY?.let { this.cameraShiftY = it }
+        casterDisplacementX?.let { this.casterDisplacementX = it }
+        casterDisplacementY?.let { this.casterDisplacementY = it }
+    }
+
+    /**
+     * Update the caster's real Delphi screen anchor. FireMyselfX/Y are captured
+     * at cast creation; current pixel position minus that immutable anchor is
+     * the displacement subtracted from every trail node while drawing.
+     */
+    @Synchronized
+    fun updateCasterPixelPosition(
+        effectRx: Int,
+        effectRy: Int,
+        casterRx: Int,
+        casterRy: Int,
+        casterShiftX: Int,
+        casterShiftY: Int,
+        flyX: Int,
+        flyY: Int
+    ) {
+        this.currentRx = effectRx
+        this.currentRy = effectRy
+        this.casterRx = casterRx
+        this.casterRy = casterRy
+        this.flyX = flyX
+        this.flyY = flyY
+        val displacement = casterAnchor.displacement(
+            casterRx, casterRy, casterShiftX, casterShiftY
+        )
+        this.casterDisplacementX = displacement.x
+        this.casterDisplacementY = displacement.y
     }
 
     @Synchronized
@@ -71,8 +105,8 @@ class DelphiFireGunTrailEntity internal constructor(
         assetKey = assetKey,
         effectBase = effectBase,
         layer = layer,
-        cameraShiftX = cameraShiftX,
-        cameraShiftY = cameraShiftY
+        casterDisplacementX = casterDisplacementX,
+        casterDisplacementY = casterDisplacementY
     )
 }
 
@@ -93,8 +127,10 @@ object DelphiFireGunTrailManager {
         assetKey: String = "Magic",
         effectBase: Int = 930,
         layer: Int = 0,
-        cameraShiftX: Int = 0,
-        cameraShiftY: Int = 0
+        casterDisplacementX: Int = 0,
+        casterDisplacementY: Int = 0,
+        casterShiftXAtCast: Int = 0,
+        casterShiftYAtCast: Int = 0
     ): DelphiFireGunTrailEntity {
         return DelphiFireGunTrailEntity(
             id = nextId++,
@@ -108,8 +144,10 @@ object DelphiFireGunTrailManager {
             casterRy = casterRy,
             flyX = flyX,
             flyY = flyY,
-            cameraShiftX = cameraShiftX,
-            cameraShiftY = cameraShiftY
+            casterDisplacementX = casterDisplacementX,
+            casterDisplacementY = casterDisplacementY,
+            casterShiftXAtCast = casterShiftXAtCast,
+            casterShiftYAtCast = casterShiftYAtCast
         ).also { entities += it }
     }
 
@@ -122,11 +160,31 @@ object DelphiFireGunTrailManager {
         casterRy: Int,
         flyX: Int,
         flyY: Int,
-        cameraShiftX: Int? = null,
-        cameraShiftY: Int? = null
+        casterDisplacementX: Int? = null,
+        casterDisplacementY: Int? = null
     ): Boolean {
         val entity = entities.firstOrNull { it.id == id } ?: return false
-        entity.updatePosition(currentRx, currentRy, casterRx, casterRy, flyX, flyY, cameraShiftX, cameraShiftY)
+        entity.updatePosition(currentRx, currentRy, casterRx, casterRy, flyX, flyY, casterDisplacementX, casterDisplacementY)
+        return true
+    }
+
+    @Synchronized
+    fun updateCasterPixelPosition(
+        id: Long,
+        effectRx: Int,
+        effectRy: Int,
+        casterRx: Int,
+        casterRy: Int,
+        casterShiftX: Int,
+        casterShiftY: Int,
+        flyX: Int,
+        flyY: Int
+    ): Boolean {
+        val entity = entities.firstOrNull { it.id == id } ?: return false
+        entity.updateCasterPixelPosition(
+            effectRx, effectRy, casterRx, casterRy,
+            casterShiftX, casterShiftY, flyX, flyY
+        )
         return true
     }
 
