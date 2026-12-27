@@ -348,14 +348,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             spellAdvanceButton.isEnabled = spellEffectActive
             spellServerResultButton.isEnabled = spellEffectActive
             updateSpellEffectInfo()
-            if (spellEffectActive) startAnimationLoop()
+            startAnimationLoop()
             glView.requestRender()
         }
         spellAdvanceButton.setOnClickListener {
             if (!spellEffectActive) return@setOnClickListener
             val event = humSpellCastRuntime.onActorTick(System.nanoTime() / 1_000_000L)
-            spellEffectFrame = event.snapshot.currentEffectFrame
-            spellEffectFrameBar.progress = spellEffectFrame
+            syncSpellActorCursor(event.snapshot)
             updateSpellEffectInfo(if (event.actorFrameAdvanced) "时钟推进" else "等待帧间隔或服务端结果")
             event.launchMagicCode?.let {
                 status.text = "施法发射门槛已触发（MagicCode=$it）；投射实体仍待独立接线"
@@ -742,7 +741,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         super.onResume()
         if (::glView.isInitialized) glView.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() && libraries.isEmpty()) scanLibraries()
-        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+        if ((activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
             hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock()) {
             startAnimationLoop()
         }
@@ -1000,6 +999,16 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         )
     }
 
+    private fun syncSpellActorCursor(snapshot: HumSpellCastRuntime.Snapshot) {
+        if (snapshot.currentActorFrame < 0) return
+        player.seekTo(snapshot.currentActorFrame)
+        selectedFrame = player.sourceFrameIndex ?: selectedFrame
+        frameBar.progress = player.framePosition
+        spellEffectFrame = snapshot.currentEffectFrame
+        spellEffectFrameBar.progress = spellEffectFrame
+        humEffectRuntime.updateHitActionFrame(player.framePosition)
+    }
+
     private fun updateSpellEffectInfo(eventStatus: String? = null) {
         val snapshot = humSpellCastRuntime.snapshot()
         val count = if (snapshot.active) snapshot.spellFrameCount
@@ -1021,7 +1030,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun startAnimationLoop() {
-        val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+        val needsFrame = (activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
             hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock()
         if (frameLoopActive || !needsFrame) return
         frameLoopActive = true
@@ -1070,10 +1079,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             if (spellEvent.actorFrameAdvanced) {
                 // Keep the visible Hum actor on the same source action frame
                 // as the Delphi cast clock instead of advancing only the overlay.
-                player.seekTo(spellEvent.snapshot.currentActorFrame)
-                selectedFrame = player.sourceFrameIndex ?: selectedFrame
-                frameBar.progress = player.framePosition
-                spellEffectFrameBar.progress = spellEffectFrame
+                syncSpellActorCursor(spellEvent.snapshot)
                 updateSpellEffectInfo()
             }
             spellEvent.launchMagicCode?.let {
@@ -1092,7 +1098,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         glView.requestRender()
         updateStatus()
-        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
+        if ((activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
             hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock()) {
             Choreographer.getInstance().postFrameCallback(this)
         } else {
