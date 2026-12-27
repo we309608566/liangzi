@@ -3,6 +3,26 @@ package com.ybmir2.preview.asset
 import java.io.File
 import java.io.RandomAccessFile
 
+/**
+ * Closes every resource, retaining [primary] as the original failure when supplied.
+ * Later close failures are suppressed without self-suppression.
+ */
+internal fun closeResources(
+    resources: Iterable<AutoCloseable>,
+    primary: Throwable? = null
+): Throwable? {
+    var failure = primary
+    resources.forEach { resource ->
+        try {
+            resource.close()
+        } catch (error: Throwable) {
+            if (failure == null) failure = error
+            else if (failure !== error) failure!!.addSuppressed(error)
+        }
+    }
+    return failure
+}
+
 /** Keeps the WIL and WIX file handles open for one selected library. */
 class AssetLibrarySession private constructor(
     private val wil: RandomAccessFile,
@@ -30,7 +50,7 @@ class AssetLibrarySession private constructor(
     override fun close() {
         if (closed) return
         closed = true
-        try { wix.close() } finally { wil.close() }
+        closeResources(listOf(wix, wil))?.let { throw it }
     }
 
     companion object {
@@ -64,8 +84,8 @@ class AssetLibrarySession private constructor(
                     "WIX entry count exceeds WIL image count"
                 }
                 return AssetLibrarySession(wil, wix, ranges, header, palette, decoder)
-            } catch (error: Exception) {
-                try { wix?.close() } finally { wil.close() }
+            } catch (error: Throwable) {
+                closeResources(listOfNotNull(wix, wil), error)
                 throw error
             }
         }
