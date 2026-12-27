@@ -39,6 +39,7 @@ import com.ybmir2.preview.logic.HumSpellEffectSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
 import com.ybmir2.preview.logic.MagicEntityManager
+import com.ybmir2.preview.logic.MagicResourceLookup
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
@@ -78,6 +79,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var spellEffectFrameBar: SeekBar
     private lateinit var spellEffectInfo: TextView
     private lateinit var spellEventRow: LinearLayout
+    private lateinit var magicPreviewRow: LinearLayout
+    private lateinit var magicDefSpinner: Spinner
+    private lateinit var magicLoadButton: Button
+    private lateinit var magicPlayButton: Button
+    private lateinit var magicAutoCheck: CheckBox
     private lateinit var spellAdvanceButton: Button
     private lateinit var spellServerResultButton: Button
     private lateinit var hitEffectButton: Button
@@ -99,6 +105,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var spellEffectActive = false
     @Volatile private var spellEffectNumber = 1
     @Volatile private var spellEffectFrame = 0
+    @Volatile private var magicAutoSequence = false
+    private var magicAutoNextIndex = 0
     private var actorDressValues = listOf(0)
     private var actorWeaponValues = listOf(0)
     private var actorHairValues = listOf(0)
@@ -334,6 +342,52 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             visibility = android.view.View.GONE
         }
         root.addView(spellEventRow, LinearLayout.LayoutParams(-1, dp(42)))
+
+        magicDefSpinner = Spinner(this)
+        magicLoadButton = Button(this).apply { text = "尝试加载 Magic.ini" }
+        magicPlayButton = Button(this).apply { text = "播放技能"; isEnabled = false }
+        magicAutoCheck = CheckBox(this).apply {
+            text = "自动下一项"
+            setTextColor(Color.WHITE)
+        }
+        magicPreviewRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(magicLoadButton, LinearLayout.LayoutParams(0, dp(42), 1.2f))
+            addView(magicDefSpinner, LinearLayout.LayoutParams(0, dp(42), 1.7f))
+            addView(magicPlayButton, LinearLayout.LayoutParams(0, dp(42), 1f))
+            addView(magicAutoCheck, LinearLayout.LayoutParams(0, dp(42), 1f))
+        }
+        root.addView(magicPreviewRow, LinearLayout.LayoutParams(-1, dp(44)))
+        magicDefSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item, listOf("没有已加载的 Magic 定义")
+        )
+        magicLoadButton.setOnClickListener {
+            val iniPath = "/storage/emulated/0/mir2/Data/Magic.ini"
+            try {
+                MagicResourceLookup.loadFromIni(iniPath)
+                refreshMagicDefinitions()
+            } catch (error: Exception) {
+                status.text = error.message ?: "Magic.ini 加载失败"
+                Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
+            }
+        }
+        magicPlayButton.setOnClickListener {
+            val selected = MagicResourceLookup.listAll().getOrNull(magicDefSpinner.selectedItemPosition)
+            if (selected == null) {
+                Toast.makeText(this, "没有可播放的已验证 Magic 定义", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            MagicEntityManager.clear()
+            magicAutoNextIndex = magicDefSpinner.selectedItemPosition + 1
+            magicAutoSequence = magicAutoCheck.isChecked
+            MagicEntityManager.createMagic(selected.magicId, surfaceWidth / 2, surfaceHeight / 2)
+            glView.requestRender()
+            startAnimationLoop()
+        }
+        magicAutoCheck.setOnCheckedChangeListener { _, checked ->
+            if (!checked) magicAutoSequence = false
+        }
         spellEffectToggle.setOnClickListener {
             if (spellEffectActive) {
                 humSpellCastRuntime.finishCast()
@@ -651,6 +705,19 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         })
     }
 
+    private fun refreshMagicDefinitions() {
+        val definitions = MagicResourceLookup.listAll()
+        magicDefSpinner.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            definitions.map { "${it.name}  [${it.wilAssetKey}]  #${it.magicId}" }
+                .ifEmpty { listOf("没有已加载的 Magic 定义") }
+        )
+        magicPlayButton.isEnabled = definitions.isNotEmpty()
+        magicDefSpinner.isEnabled = definitions.isNotEmpty()
+        status.text = if (definitions.isEmpty()) "Magic.ini 未提供技能定义" else "已载入 ${definitions.size} 条 Magic 定义"
+    }
+
     private fun refreshActorLibraryBindings() {
         if (!humActorLibraryReady || libraries.isEmpty()) return
         val bodyKey = HumResourceLookup.body(actorDress, actorSex, selectedFrame.coerceIn(0, 599)).libraryKey
@@ -754,7 +821,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (::glView.isInitialized) glView.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() && libraries.isEmpty()) scanLibraries()
         if ((activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
-            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock()) {
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock() ||
+            MagicEntityManager.getRenderList().isNotEmpty() || magicAutoSequence) {
             startAnimationLoop()
         }
     }
@@ -1057,7 +1125,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
     private fun startAnimationLoop() {
         val needsFrame = (activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
-            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock()
+            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock() ||
+            MagicEntityManager.getRenderList().isNotEmpty() || magicAutoSequence
         if (frameLoopActive || !needsFrame) return
         frameLoopActive = true
         Choreographer.getInstance().postFrameCallback(this)
@@ -1099,6 +1168,18 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             }
         }
         val nowMs = frameTimeNanos / 1_000_000L
+        if (magicAutoSequence && MagicEntityManager.getRenderList().isEmpty()) {
+            val definitions = MagicResourceLookup.listAll()
+            if (magicAutoNextIndex < definitions.size) {
+                val nextDef = definitions[magicAutoNextIndex++]
+                MagicEntityManager.createMagic(nextDef.magicId, surfaceWidth / 2, surfaceHeight / 2)
+                magicDefSpinner.setSelection(magicAutoNextIndex - 1)
+                glView.requestRender()
+            } else {
+                magicAutoSequence = false
+                magicAutoCheck.isChecked = false
+            }
+        }
         if (spellEffectActive) {
             val spellEvent = humSpellCastRuntime.onActorTick(nowMs)
             spellEffectFrame = spellEvent.snapshot.currentEffectFrame
