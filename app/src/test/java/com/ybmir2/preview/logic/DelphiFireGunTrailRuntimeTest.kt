@@ -41,8 +41,11 @@ class DelphiFireGunTrailRuntimeTest {
         val runtime = DelphiFireGunTrailRuntime(createdAtMs = 0L)
         tick(runtime, 51L)
         val visible = runtime.visibleNodes()
-        assertEquals(1, visible.size)
-        assertEquals(0, visible.single().second)
+        // Delphi increments FireNodes[i] in place while iterating downwards,
+        // then copies it to i+1. The first emission therefore fills all six
+        // slots with FireNumber=1, not only slot zero.
+        assertEquals(6, visible.size)
+        assertTrue(visible.all { it.second == 0 && it.first.fireNumber == 1 })
     }
 
     @Test fun trailEventuallyFinishesAfterEmissionStopsAndNodesAgeOut() {
