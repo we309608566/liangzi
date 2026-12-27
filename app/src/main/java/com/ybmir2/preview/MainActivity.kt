@@ -572,6 +572,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                                 scene, surfaceWidth / 2f, surfaceHeight / 2f
                             )
                         ) NativeSpriteBridge.nativeClear()
+                    } else if (MagicEntityManager.getRenderList().isNotEmpty()) {
+                        HumActorSceneRenderer.renderMagicOnly(
+                            surfaceWidth / 2f, surfaceHeight / 2f
+                        )
                     } else if (frameCount > 0) {
                         NativeSpriteBridge.nativeDecodeAndRender(
                             selectedFrame, surfaceWidth / 2f, surfaceHeight / 2f
