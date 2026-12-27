@@ -24,7 +24,7 @@ class DelphiFireGunDrawListTest {
         assertTrue(commands.all { it.assetKey == "Magic" && it.layer == 4 })
     }
 
-    @Test fun appliesDelphiHalfCellAndCasterRelativeCameraShift() {
+    @Test fun appliesCasterDisplacementWithoutDuplicatingSceneHalfCell() {
         val snapshot = DelphiFireGunTrailSnapshot(
             nodes = listOf(DelphiFireGunNode(100, 200, 1)),
             outOfOil = false,
@@ -32,11 +32,11 @@ class DelphiFireGunDrawListTest {
         )
         val command = DelphiFireGunDrawList.build(
             snapshot,
-            cameraShiftX = 12,
-            cameraShiftY = -4
+            casterDisplacementX = 12,
+            casterDisplacementY = -4
         ).single()
-        assertEquals(88, command.drawX) // 100 - 12; shared half-cell is applied by scene renderer
-        assertEquals(204, command.drawY) // 200 - (-4); shared half-cell is applied by scene renderer
+        assertEquals(88, command.drawX) // 100 - 12; shared half-cell is applied once by scene renderer
+        assertEquals(204, command.drawY) // 200 - (-4); shared half-cell is applied once by scene renderer
     }
 
     @Test fun supportsMagic2LibraryWithoutChangingNodeFrameNumber() {
