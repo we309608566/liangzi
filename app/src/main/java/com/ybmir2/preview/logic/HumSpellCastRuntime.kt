@@ -39,9 +39,11 @@ class HumSpellCastRuntime {
 
     /** Begins a manual preview cast, preserving the original diagnostic API. */
     @Synchronized
-    fun beginCast(effectNumber: Int): Snapshot = beginCast(
-        effectNumber, 0, Int.MAX_VALUE, 200L, 0L, true
-    )
+    fun beginCast(effectNumber: Int): Snapshot {
+        beginCast(effectNumber, 0, Int.MAX_VALUE, 200L, 0L, true)
+        current = current.copy(serverMagicCode = 0)
+        return current
+    }
 
     /**
      * Begins a source-clock cast. The timeout clock starts at the supplied
@@ -64,7 +66,7 @@ class HumSpellCastRuntime {
             effectNumber = effectNumber,
             spellFrameCount = HumSpellEffectResolver.spellFrameCount(effectNumber),
             currentEffectFrame = 0,
-            serverMagicCode = 0,
+            serverMagicCode = -1,
             currentActorFrame = actorStartFrame,
             actorEndFrame = actorEndFrame,
             frameIntervalMs = frameIntervalMs,
