@@ -141,6 +141,18 @@ class HumSpellCastRuntimeTest {
         assertEquals(6, finished.snapshot.currentActorFrame)
     }
 
+    @Test fun sourceClockEndsAttachedOverlayAfterInclusiveActorEndFrame() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 4, 5, 100L, 0L, true)
+        assertTrue(runtime.onActorTick(101L).actorFrameAdvanced)
+        assertEquals(5, runtime.snapshot().currentActorFrame)
+        assertTrue(runtime.snapshot().active)
+        val ended = runtime.onActorTick(202L)
+        assertTrue(ended.actorActionEnded)
+        assertFalse(ended.snapshot.active)
+        assertEquals(5, ended.snapshot.currentActorFrame)
+    }
+
     @Test fun finishAndResetClearCastState() {
         val runtime = HumSpellCastRuntime()
         runtime.beginCast(43)
