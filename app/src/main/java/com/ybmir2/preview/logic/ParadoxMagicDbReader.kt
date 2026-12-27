@@ -21,7 +21,7 @@ object ParadoxMagicDbReader {
 
     data class Field(val name: String, val type: Int, val size: Int, val recordOffset: Int)
 
-    data class Record internal constructor(private val values: Map<String, Any>) {
+    class Record internal constructor(private val values: Map<String, Any>) {
         fun int(name: String): Int =
             values[name] as? Int
                 ?: throw IllegalArgumentException("Magic.DB 字段不是 Long 或不存在：$name")
