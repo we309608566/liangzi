@@ -12,12 +12,14 @@ import android.provider.Settings
 import android.view.Gravity
 import android.widget.*
 import com.ybmir2.preview.asset.AssetCatalog
+import com.ybmir2.preview.asset.WixIndexParser
 import com.ybmir2.preview.render.MirSceneView
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var libraries: Spinner
     private lateinit var catalog: AssetCatalog
+    private val wixParser = WixIndexParser()
     private var libraryItems = emptyList<AssetCatalog.LibraryPair>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,9 +40,17 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 val item = libraryItems.getOrNull(position) ?: return
-                status.text = if (item.format == AssetCatalog.WilSignature.WILI_UNSUPPORTED)
-                    "${item.name}: 检测到 WILI 签名，按规格拒绝解析。"
-                else "${item.name}: 已发现 WIL/WIX 配对，等待索引解析器接入。"
+                if (item.format == AssetCatalog.WilSignature.WILI_UNSUPPORTED) {
+                    status.text = "${item.name}: 检测到 WILI 签名，按规格拒绝解析。"
+                    return
+                }
+                status.text = try {
+                    val index = wixParser.parseFiles(item.wix, item.wil)
+                    val emptyEntries = index.entryRanges(item.wil.length()).count { it.length == 0L }
+                    "${item.name}: WIX 索引读取成功，${index.offsets.size} 项；空范围 ${emptyEntries} 项。帧记录解码尚未接入。"
+                } catch (error: Exception) {
+                    "${item.name}: WIX 无法解析：${error.message ?: "格式或文件错误"}"
+                }
             }
         }
         val controls = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
@@ -91,7 +101,7 @@ class MainActivity : Activity() {
         libraries.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, libraryItems)
         status.text = if (libraryItems.isEmpty())
             "未发现配对 WIL/WIX。请将素材放入 /storage/emulated/0/mir2/Data/。"
-        else "发现 ${libraryItems.size} 组配对图库。帧组映射不会由 WIX 偏移猜测。"
+        else "发现 ${libraryItems.size} 组配对图库。请选择图库读取 WIX 索引。"
     }
 
     companion object { private const val STORAGE_REQUEST = 41 }

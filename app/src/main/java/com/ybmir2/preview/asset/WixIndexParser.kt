@@ -1,11 +1,30 @@
 package com.ybmir2.preview.asset
 
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** Parses only the verified WEMADE #INDX v1.0 envelope; never infers action groups. */
 class WixIndexParser {
-    data class Index(val signature: String, val offsets: List<Long>)
+    data class EntryRange(val index: Int, val start: Long, val endExclusive: Long) {
+        val length: Long get() = endExclusive - start
+    }
+    data class Index(val signature: String, val offsets: List<Long>) {
+        fun entryRanges(wilLength: Long): List<EntryRange> {
+            require(wilLength >= 0) { "Negative WIL length" }
+            return offsets.mapIndexed { index, start ->
+                val end = offsets.getOrNull(index + 1) ?: wilLength
+                require(start <= end && end <= wilLength) { "Invalid WIL range at index $index" }
+                EntryRange(index, start, end)
+            }
+        }
+    }
+
+    fun parseFiles(wixFile: File, wilFile: File): Index {
+        require(wixFile.isFile) { "WIX file does not exist" }
+        require(wilFile.isFile) { "WIL file does not exist" }
+        return parse(wixFile.readBytes(), wilFile.length())
+    }
 
     fun parse(bytes: ByteArray, wilLength: Long): Index {
         require(wilLength >= 0) { "Negative WIL length" }

@@ -14,6 +14,12 @@ class WixIndexParserTest {
         assertEquals(WixIndexParser.SIGNATURE_TEXT, result.signature)
         assertEquals(listOf(1080L, 2048L, 4096L), result.offsets)
     }
+    @Test fun derivesEntryByteRangesWithoutInterpretingFrameSemantics() {
+        val result = parser.parse(fixture(3, intArrayOf(100, 100, 300)), 500)
+        val ranges = result.entryRanges(500)
+        assertEquals(listOf(0L, 200L, 200L), ranges.map { it.length })
+        assertEquals(500L, ranges.last().endExclusive)
+    }
     @Test fun rejectsUnknownSignature() {
         val bytes = fixture(1, intArrayOf(64)); bytes[0] = 0x23
         assertThrows(IllegalArgumentException::class.java) { parser.parse(bytes, 1024) }
