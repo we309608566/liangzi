@@ -21,7 +21,7 @@ class WixIndexParserTest {
         assertEquals(500L, ranges.last().endExclusive)
     }
     @Test fun rejectsUnknownSignature() {
-        val bytes = fixture(1, intArrayOf(64)); bytes[0] = 0x23
+        val bytes = fixture(1, intArrayOf(64)); bytes[0] = 0x24
         assertThrows(IllegalArgumentException::class.java) { parser.parse(bytes, 1024) }
     }
     @Test fun rejectsTruncatedOffsetTable() {
