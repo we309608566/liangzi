@@ -174,6 +174,52 @@ static void runAnniversaryTruncatedFinalRowPadding(const fs::path& dir) {
            sprite.rgba[2] == 30 && sprite.rgba[3] == 255);
     std::cout << "#ILIB final-row padding omission passed\\n";
 }
+static void runRealWemakeIndexHeader(const fs::path& dir) {
+    // Mirrors the actual Data/Magic.WIX header bytes observed in
+    // we309608566/mir2: 36-byte WEMADE title, reserved words at 36/40,
+    // image count 4010 at byte 44, then 4010 little-endian offsets at byte 48.
+    constexpr uint32_t imageCount = 4010u;
+    constexpr uint32_t recordOffset = 1080u;
+    constexpr size_t wilHeader = 56u;
+    constexpr size_t recordSize = 8u;
+
+    std::vector<uint8_t> wil(recordOffset + recordSize + 1u, 0);
+    std::memcpy(wil.data(), "#ILIB", 5);
+    put32(wil, 40, 1u);
+    put32(wil, 44, imageCount);
+    put32(wil, 48, 256u);
+    wil[wilHeader + 4u] = 30u;
+    wil[wilHeader + 5u] = 20u;
+    wil[wilHeader + 6u] = 10u;
+    put16(wil, recordOffset, 1);
+    put16(wil, recordOffset + 2u, 1);
+    wil[recordOffset + recordSize] = 1u;
+
+    std::vector<uint8_t> wix(48u + size_t(imageCount) * 4u, 0);
+    const std::string title = "#INDX v1.0-WEMADE Entertainment inc.";
+    assert(title.size() == 36u);
+    std::memcpy(wix.data(), title.data(), title.size());
+    put32(wix, 36u, 15u);
+    put32(wix, 40u, 0x00d94a54u);
+    put32(wix, 44u, imageCount);
+    put32(wix, 48u, recordOffset);
+
+    const fs::path wilPath = dir / "wemade-real-header.wil";
+    const fs::path wixPath = dir / "wemade-real-header.wix";
+    writeFile(wilPath, wil);
+    writeFile(wixPath, wix);
+
+    ybmir2::WilParser parser;
+    assert(parser.open(wilPath.string(), wixPath.string()));
+    assert(parser.imageCount() == imageCount);
+    ybmir2::DecodedSprite sprite;
+    assert(parser.decodeFrame(0u, sprite));
+    assert(sprite.width == 1 && sprite.height == 1);
+    assert(sprite.rgba.size() == 4u);
+    assert(sprite.rgba[0] == 10u && sprite.rgba[1] == 20u &&
+           sprite.rgba[2] == 30u && sprite.rgba[3] == 255u);
+    std::cout << "WEMADE 4010-entry #INDX header layout passed\\n";
+}
 int main() {
     const fs::path dir = fs::temp_directory_path() / "ybmir2_wil_parser_test";
     fs::create_directories(dir);
@@ -183,6 +229,7 @@ int main() {
     runAnniversaryLayout(dir, true);
     runAnniversaryLayout(dir, false, 0u);
     runAnniversaryTruncatedFinalRowPadding(dir);
+    runRealWemakeIndexHeader(dir);
 
     const fs::path wiliPath = dir / "wili.wil";
     const fs::path wixPath = dir / "wili.wix";
