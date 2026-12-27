@@ -1,6 +1,7 @@
 package com.ybmir2.preview.logic
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -36,22 +37,24 @@ class MagicAnimationCatalogTest {
     }
 
     @Test
-    fun resolvesThunderByEffectPairAndUsesMagic2() {
-        val mapping = MagicAnimationCatalog.resolve(
-            ServerMagicRecord(
-                magicId = 11,
-                name = "雷电术",
-                effectType = 7,
-                effectNumber = 9,
-                delayMs = 100
-            )
+    fun resolvesThunderAliasesByEffectPairAndUsesMagic2() {
+        val records = listOf(
+            ServerMagicRecord(11, "雷电术", 7, 9, 100),
+            ServerMagicRecord(37, "群体雷电术", 7, 9, 500),
+            ServerMagicRecord(202, "雷电术", 7, 9, 900)
         )
 
-        assertNotNull(mapping)
-        assertEquals("Magic2", mapping!!.wilAssetKey)
+        val mappings = records.map { MagicAnimationCatalog.resolve(it) }
+        assertTrue(mappings.all { it != null })
+        assertEquals(mappings.first(), mappings[1])
+        assertEquals(mappings.first(), mappings[2])
+
+        val mapping = mappings.first()!!
+        assertEquals("Magic2", mapping.wilAssetKey)
         assertEquals(10, mapping.startIndex)
         assertEquals(6, mapping.frameCount)
         assertEquals(50, mapping.frameTimeMs)
+        assertEquals(false, mapping.loop)
     }
 
     @Test
