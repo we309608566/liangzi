@@ -120,3 +120,37 @@ The pinned Delphi source distinguishes two additional shared libraries: Share.pa
 THumActor.CalcActorFrame decodes m_btEffect from Effectfeature(m_nFeatureEx). The wing resource offset is 352 for feature 50; otherwise it is (m_btEffect - 1) * 600. In LoadSurface / DefaultMotion, feature 50 uses WEffectImg with 20 frames and a 100ms independent tick, while other nonzero effect features use WHumWingImages: for actor frames below 64 the lookup is offset + direction * 8 + wingFrame (eight wing frames); at actor frames 64 and above it is offset + currentFrame. The ordinary wing tick uses the actor's current frame time. In DrawChr, directions 3, 4, and 5 place the wing pass behind the base weapon/body/hair passes; directions 0, 1, 2, 6, and 7 place it after those base passes. The special feature-50 path is drawn as a blended overlay after the base parts.
 
 This change registers these two exact source-backed resource libraries and adds a pure frame resolver with tests. It deliberately does not yet render wings: the feature-50 animation has a separate 20-frame clock and special toggle state, and the Delphi draw path has blend/boFlag-dependent passes. The next implementation step is to preserve those semantics in a dedicated runtime and scene builder rather than append every wing as a generic front overlay.
+
+
+## Wing animation clock
+
+`HumWingAnimationClock` preserves the two timing branches in
+`THumActor.DefaultMotion` (also repeated in `LoadSurface`):
+
+- `Effectfeature == 50`: only while actor frame <= 536; advance after strictly
+  more than 100ms; frame 0..19; on wrap, toggle the source `m_bo2D0` bit and
+  return to frame zero. The source field is retained as data only; this revision
+  does not invent a rendering meaning for it.
+- Other nonzero effect features: only while actor frame < 64; advance after
+  strictly more than the actor's current `m_dwFrameTime`; frame 0..7 and wrap.
+  At actor frame >= 64, the image is indexed by the actor's current frame and
+  this wing counter does not advance.
+
+The clock accepts the caller's current actor frame, actor frame interval, and
+monotonic time. It does not own actor state transitions or infer Effectfeature.
+The same source `m_dwFrameTick` is shared by these branches and initialized in
+`THumActor.Create`; callers must seed the state from that lifecycle rather than
+silently resetting it on every action change.
+
+## Bubble-defence overlay
+
+`HumBubbleShieldResolver` records the exact `THumActor.DrawChr` selection:
+the state bit `STATE_BUBBLEDEFENCEUP` gates visibility. During
+`SM_STRUCK`, while `m_nCurBubbleStruck < 3`, use
+`MAGBUBBLESTRUCKBASE + m_nCurBubbleStruck` (base 3900). Otherwise use
+`MAGBUBBLEBASE + (m_nGenAniCount mod 3)` (base 3890). Both come from
+`WMagicImages` and are blended at the actor origin plus the decoded sprite
+offset. The actor Run loop advances `m_nGenAniCount` and
+`m_nCurBubbleStruck` when elapsed time is strictly greater than 120ms.
+The resolver only computes the frame; it does not activate the state bit or
+simulate that shared actor counter.
