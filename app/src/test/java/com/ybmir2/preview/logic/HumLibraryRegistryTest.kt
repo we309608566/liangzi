@@ -92,6 +92,15 @@ class HumLibraryRegistryTest {
         assertTrue(HumLibraryRegistry.isUsableMagicImageCount(4096))
     }
 
+    @Test fun validatesMagicFrameIndicesAgainstActualLibraryImageCount() {
+        assertFalse(HumLibraryRegistry.isMagicFrameIndexInRange(-1, 100))
+        assertTrue(HumLibraryRegistry.isMagicFrameIndexInRange(0, 1))
+        assertTrue(HumLibraryRegistry.isMagicFrameIndexInRange(99, 100))
+        assertFalse(HumLibraryRegistry.isMagicFrameIndexInRange(100, 100))
+        assertFalse(HumLibraryRegistry.isMagicFrameIndexInRange(0, 0))
+        assertFalse(HumLibraryRegistry.isMagicFrameIndexInRange(1, -1))
+    }
+
     @Test fun reportsMissingMagicLibrariesBeforePlayback() {
         assertEquals("缺少或尚未打开 Data/Magic.wil + Magic.wix", HumLibraryRegistry.magicAssetStatus("Magic"))
         assertEquals("缺少或尚未打开 Data/Magic2.wil + Magic2.wix", HumLibraryRegistry.magicAssetStatus("Magic2"))

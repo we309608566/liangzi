@@ -48,6 +48,29 @@ object HumLibraryRegistry {
 
     internal fun isUsableMagicImageCount(imageCount: Int): Boolean = imageCount > 0
 
+    internal fun isMagicFrameIndexInRange(frameIndex: Int, imageCount: Int): Boolean =
+        frameIndex >= 0 && imageCount > 0 && frameIndex < imageCount
+
+    /** Return a user-facing reason when a requested sprite index cannot exist in its library. */
+    @Synchronized
+    fun magicFrameIssue(assetKey: String, frameIndex: Int): String? {
+        val registryKey = when (assetKey) {
+            "Magic" -> "WMagicImages"
+            "Magic2" -> "WMagic2Images"
+            else -> return "不支持的 Magic 图库标识：" + assetKey
+        }
+        val nativeId = ids.getValue(registryKey)
+        val imageCount = openedMagicImageCounts[nativeId] ?: 0
+        if (!openedPaths.containsKey(nativeId) || !isUsableMagicImageCount(imageCount)) {
+            return "技能图库未就绪：" + assetKey
+        }
+        if (!isMagicFrameIndexInRange(frameIndex, imageCount)) {
+            return "技能帧越界：" + assetKey + " 帧 " + frameIndex +
+                "，图库有效范围 0.." + (imageCount - 1) + "（共 " + imageCount + " 帧）"
+        }
+        return null
+    }
+
     @Synchronized
     private fun refreshMagicImageCounts(bindings: List<Binding>) {
         openedMagicImageCounts = bindings.mapNotNull { binding ->

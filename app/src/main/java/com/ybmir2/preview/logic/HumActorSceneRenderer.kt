@@ -55,7 +55,13 @@ object HumActorSceneRenderer {
         val unresolved = commands.firstOrNull {
             HumLibraryRegistry.resolveMagicAssetKey(it.assetKey) == null
         }
+        val invalidFrame = commands.firstOrNull {
+            HumLibraryRegistry.magicFrameIssue(it.assetKey, it.spriteIndex) != null
+        }
         val resolved = commands.mapNotNull { command ->
+            if (HumLibraryRegistry.magicFrameIssue(command.assetKey, command.spriteIndex) != null) {
+                return@mapNotNull null
+            }
             val libraryId = HumLibraryRegistry.resolveMagicAssetKey(command.assetKey) ?: return@mapNotNull null
             PendingMagic(command, libraryId, FrameKey(libraryId, command.spriteIndex))
         }
@@ -77,7 +83,10 @@ object HumActorSceneRenderer {
         releaseFrames(pinnedMagicFrames - nextPinned)
         pinnedMagicFrames = nextPinned
         lastMagicRenderWarning = when {
-            unresolved != null -> "技能图库未解析：${unresolved.assetKey}；请确认对应 WIL/WIX 已打开"
+            unresolved != null -> "技能图库未解析：" + unresolved.assetKey + "；请确认对应 WIL/WIX 已打开"
+            invalidFrame != null -> HumLibraryRegistry.magicFrameIssue(
+                invalidFrame.assetKey, invalidFrame.spriteIndex
+            )
             preloadFailure != null -> "技能帧预加载失败：${preloadFailure.command.assetKey}，帧 ${preloadFailure.command.spriteIndex}"
             resolved.isEmpty() -> "没有可渲染的技能图库"
             else -> null
