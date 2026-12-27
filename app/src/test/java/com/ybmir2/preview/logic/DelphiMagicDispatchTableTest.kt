@@ -33,11 +33,22 @@ class DelphiMagicDispatchTableTest {
         assertEquals(1160, explo10.initialFrameBase)
         assertEquals(1360, explo10.explosionFrameBase)
         assertEquals(1540, explo17.explosionFrameBase)
+        assertEquals(10, explo10.frameCount)
+        assertEquals(50, explo10.frameTimeMs)
         assertEquals(DelphiMagicTargetMode.TRACK_ACTOR, explo10.targetMode)
 
-        assertEquals(16, DelphiMagicDispatchTable.resolve(9, 11)!!.frameCount)
-        assertEquals(16, DelphiMagicDispatchTable.resolve(9, 12)!!.frameCount)
-        assertEquals(24, DelphiMagicDispatchTable.resolve(9, 46)!!.frameCount)
+        val ground11 = DelphiMagicDispatchTable.resolve(9, 11)!!
+        val ground12 = DelphiMagicDispatchTable.resolve(9, 12)!!
+        val ground46 = DelphiMagicDispatchTable.resolve(9, 46)!!
+        assertEquals(16, ground11.frameCount)
+        assertEquals(16, ground12.frameCount)
+        assertEquals(24, ground46.frameCount)
+        assertEquals(50, ground46.frameTimeMs)
+        assertEquals(1320, ground11.explosionFrameBase)
+        assertEquals(1340, ground12.explosionFrameBase)
+        assertEquals("Magic", ground11.explosionLibraryKey)
+        assertEquals(950, ground46.explosionFrameBase)
+        assertEquals("Magic2", ground46.explosionLibraryKey)
 
         val mon21 = DelphiMagicDispatchTable.resolve(13, 32)!!
         assertEquals("Mon21", mon21.libraryKey)
