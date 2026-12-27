@@ -35,5 +35,35 @@ class FrameWindowCacheTest {
         cache.put(0, 7)
         assertEquals(IntRange.EMPTY, cache.moveTo(0, 0))
         assertEquals(emptySet<Int>(), cache.cachedIndices())
+        assertEquals(0L, cache.currentWeight())
+    }
+    @Test fun evictsFarthestNeighborsToRespectWeightBudget() {
+        val cache = FrameWindowCache<String>(radius = 2, maxWeight = 10L) { it.length.toLong() }
+        cache.moveTo(10, 30)
+        cache.put(8, "1234")
+        cache.put(9, "1234")
+        cache.put(10, "center")
+        cache.put(11, "1234")
+        cache.put(12, "1234")
+        assertEquals(setOf(9, 10), cache.cachedIndices())
+        assertEquals(10L, cache.currentWeight())
+        assertEquals("center", cache.get(10))
+    }
+    @Test fun oversizedCenterIsNotCachedButDoesNotBreakWindow() {
+        val cache = FrameWindowCache<String>(radius = 2, maxWeight = 4L) { it.length.toLong() }
+        cache.moveTo(10, 30)
+        cache.put(10, "oversized")
+        cache.put(9, "ok")
+        assertNull(cache.get(10))
+        assertEquals("ok", cache.get(9))
+        assertEquals(2L, cache.currentWeight())
+    }
+    @Test fun replacingEntryUpdatesRetainedWeight() {
+        val cache = FrameWindowCache<String>(radius = 1, maxWeight = 8L) { it.length.toLong() }
+        cache.moveTo(5, 10)
+        cache.put(5, "1234")
+        cache.put(5, "12")
+        assertEquals(2L, cache.currentWeight())
+        assertEquals("12", cache.get(5))
     }
 }
