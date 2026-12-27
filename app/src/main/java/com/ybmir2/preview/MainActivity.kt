@@ -354,8 +354,14 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         spellAdvanceButton.setOnClickListener {
             if (!spellEffectActive) return@setOnClickListener
             val event = humSpellCastRuntime.onActorTick(System.nanoTime() / 1_000_000L)
-            syncSpellActorCursor(event.snapshot)
-            updateSpellEffectInfo(if (event.actorFrameAdvanced) "时钟推进" else "等待帧间隔或服务端结果")
+            applySpellClockEvent(event)
+            updateSpellEffectInfo(
+                when {
+                    event.actorActionEnded -> "原动作结束"
+                    event.actorFrameAdvanced -> "时钟推进"
+                    else -> "等待帧间隔或服务端结果"
+                }
+            )
             event.launchMagicCode?.let {
                 status.text = "施法发射门槛已触发（MagicCode=$it）；投射实体仍待独立接线"
             }
@@ -999,6 +1005,20 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         )
     }
 
+    private fun applySpellClockEvent(event: HumSpellCastRuntime.Event) {
+        if (event.actorFrameAdvanced) syncSpellActorCursor(event.snapshot)
+        if (event.actorActionEnded) {
+            spellEffectActive = false
+            player.pause()
+            playButton.text = "播放"
+            spellEffectToggle.text = "施法附着层：关闭"
+            spellEffectFrameBar.isEnabled = true
+            spellAdvanceButton.isEnabled = false
+            spellServerResultButton.isEnabled = false
+        }
+        glView.requestRender()
+    }
+
     private fun syncSpellActorCursor(snapshot: HumSpellCastRuntime.Snapshot) {
         if (snapshot.currentActorFrame < 0) return
         player.seekTo(snapshot.currentActorFrame)
@@ -1076,11 +1096,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (spellEffectActive) {
             val spellEvent = humSpellCastRuntime.onActorTick(nowMs)
             spellEffectFrame = spellEvent.snapshot.currentEffectFrame
-            if (spellEvent.actorFrameAdvanced) {
-                // Keep the visible Hum actor on the same source action frame
-                // as the Delphi cast clock instead of advancing only the overlay.
-                syncSpellActorCursor(spellEvent.snapshot)
-                updateSpellEffectInfo()
+            // Keep actor frame and attached-overlay lifecycle aligned with
+            // Delphi Run: after the inclusive action end, m_boUseMagic clears.
+            applySpellClockEvent(spellEvent)
+            if (spellEvent.actorFrameAdvanced || spellEvent.actorActionEnded) {
+                updateSpellEffectInfo(if (spellEvent.actorActionEnded) "原动作结束" else null)
             }
             spellEvent.launchMagicCode?.let {
                 status.text = "原版施法门槛触发（MagicCode=$it）；投射实体仍待独立接线"
