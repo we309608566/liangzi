@@ -2,7 +2,6 @@ package com.ybmir2.preview.logic
 
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.rint
 
 /**
  * Deterministic movement/phase model for the Delphi TMagicEff projectile path
@@ -241,5 +240,5 @@ class DelphiProjectileRuntime(
         }
     }
 
-    private fun delphiRound(value: Double): Int = rint(value).toInt()
+    private fun delphiRound(value: Double): Int = Math.rint(value).toInt()
 }
