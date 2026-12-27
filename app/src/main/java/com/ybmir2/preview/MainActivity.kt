@@ -92,11 +92,14 @@ class MainActivity : Activity() {
                 pendingFrameDecode = null
                 playbackDriver?.close()
                 playbackDriver = null
-                // Close the group cache before its backing WIL session.
-                animationFrameCache?.close()
+                // Retire cache and file handles on the decoder worker. Both close
+                // operations can wait for an in-flight synchronized decode/cache acquire;
+                // doing that wait on the UI thread can freeze library switching.
+                val retiredCache = animationFrameCache
+                val retiredSession = assetSession
                 animationFrameCache = null
-                assetSession?.close()
                 assetSession = null
+                retireAssetResources(retiredCache, retiredSession)
                 frameRanges = emptyList()
                 animationGroups = null
                 selectedAnimationGroup = -1
@@ -432,6 +435,20 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun retireAssetResources(
+        cache: AnimationGroupFrameCache<WilFrameDecoder.Frame>?,
+        session: com.ybmir2.preview.asset.AssetLibrarySession?
+    ) {
+        if (cache == null && session == null) return
+        frameDecodeExecutor.execute {
+            try {
+                cache?.close()
+            } finally {
+                session?.close()
+            }
+        }
+    }
+
     private fun checkStorageAccess() {
         if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
             status.text = "请允许访问所有文件，以扫描 /storage/emulated/0/mir2/Data/"
@@ -455,13 +472,16 @@ class MainActivity : Activity() {
         loadGeneration.incrementAndGet()
         pendingFrameDecode?.cancel(true)
         pendingFrameDecode = null
-        frameDecodeExecutor.shutdownNow()
         playbackDriver?.close()
         playbackDriver = null
-        animationFrameCache?.close()
+        val retiredCache = animationFrameCache
+        val retiredSession = assetSession
         animationFrameCache = null
-        assetSession?.close()
         assetSession = null
+        // Queue cleanup behind any active decode, then shut down gracefully so
+        // the queued close is not discarded by shutdownNow().
+        retireAssetResources(retiredCache, retiredSession)
+        frameDecodeExecutor.shutdown()
         super.onDestroy()
     }
 
