@@ -84,7 +84,7 @@ class MainActivity : Activity() {
                 animationGroups = null
                 selectedAnimationGroup = -1
                 lastRequestedPlaybackFrame = -1
-                if (::animationGroupSpinner.isInitialized) animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
+                if (::animationGroupSpinner.isInitialized) animationGroupSpinner.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
                 if (::groupFrameSeek.isInitialized) { groupFrameSeek.max = 0; groupFrameSeek.progress = 0; groupFrameSeek.isEnabled = false }
                 decodedFrames.clear()
                 currentFrame = -1
@@ -155,7 +155,7 @@ class MainActivity : Activity() {
         root.addView(importGroups)
 
         animationGroupSpinner = Spinner(this)
-        animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
+        animationGroupSpinner.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
         animationGroupSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
@@ -358,7 +358,7 @@ class MainActivity : Activity() {
             animationGroups = null
             selectedAnimationGroup = -1
             lastRequestedPlaybackFrame = -1
-            animationGroupSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
+            animationGroupSpinner.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
             groupFrameSeek.isEnabled = false
             status.text = "帧组配置导入失败：${error.message ?: "格式错误"}"
         }
@@ -402,7 +402,7 @@ class MainActivity : Activity() {
 
     private fun scanAssets() {
         libraryItems = catalog.scan()
-        libraries.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, libraryItems)
+        libraries.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, libraryItems)
         status.text = if (libraryItems.isEmpty())
             "未发现配对 WIL/WIX。请将素材放入 /storage/emulated/0/mir2/Data/。"
         else "发现 ${libraryItems.size} 组配对图库。请选择图库检查帧索引。"
