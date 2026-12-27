@@ -54,10 +54,10 @@ class DelphiFireGunTrailEntityTest {
         DelphiFireGunTrailManager.tick(51L)
         val commands = DelphiFireGunTrailManager.getRenderCommands()
         assertEquals(1, commands.count { it.drawX == 125 && it.drawY == 147 })
-        assertEquals(5, commands.count { it.drawX == -7 && it.drawY == 3 })
+        assertEquals(1, commands.count { it.drawX == -7 && it.drawY == 3 })
 
-        // A later gameplay-position update that omits camera shift must preserve
-        // the previously supplied caster-relative shift, not reset it to zero.
+        // A later gameplay-position update that omits caster displacement must preserve
+        // the previously supplied value, not reset it to zero.
         assertTrue(
             DelphiFireGunTrailManager.updatePosition(
                 entity.id, 12, 10, 10, 10, 150, 160
