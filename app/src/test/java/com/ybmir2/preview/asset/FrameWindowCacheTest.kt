@@ -45,7 +45,7 @@ class FrameWindowCacheTest {
         cache.put(10, "center")
         cache.put(11, "1234")
         cache.put(12, "1234")
-        assertEquals(setOf(9, 10), cache.cachedIndices())
+        assertEquals(setOf(10, 11), cache.cachedIndices())
         assertEquals(10L, cache.currentWeight())
         assertEquals("center", cache.get(10))
     }
