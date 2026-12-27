@@ -103,6 +103,32 @@ class HumSpellCastRuntimeTest {
         assertTrue(runtime.onActorTick(101L).actorFrameAdvanced)
     }
 
+
+    @Test fun actorAnimationContinuesAfterOneShotMagicDispatch() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 0, 20, 100L, 0L, true)
+        runtime.onServerMagicResult(731, 1L)
+        repeat(9) { index -> runtime.onActorTick((index + 1) * 101L) }
+        assertTrue(runtime.snapshot().launchDispatched)
+        val before = runtime.snapshot().currentActorFrame
+        val next = runtime.onActorTick(1010L)
+        assertTrue(next.actorFrameAdvanced)
+        assertEquals(before + 1, next.snapshot.currentActorFrame)
+        assertNull(next.launchMagicCode)
+    }
+
+    @Test fun sourceResultArrivingAfterTimeoutIsIgnored() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 0, 20, 100L, 0L, true)
+        val late = runtime.onServerMagicResult(731, 3001L)
+        assertTrue(late.timedOut)
+        assertEquals(0, late.snapshot.serverMagicCode)
+        assertNull(late.launchMagicCode)
+        val later = runtime.onServerMagicResult(731, 3100L)
+        assertEquals(0, later.snapshot.serverMagicCode)
+        assertTrue(later.snapshot.timedOut)
+    }
+
     @Test fun finishAndResetClearCastState() {
         val runtime = HumSpellCastRuntime()
         runtime.beginCast(43)
