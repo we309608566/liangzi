@@ -203,7 +203,7 @@ procedure NewMagic(
 - `TExploBujaukEffect`：飞行阶段帧组为 3 帧，帧间隔 50ms；命中后爆炸帧数取基类默认 `ExplosionFrame=10`，爆炸帧基址由 NewMagic 覆盖为 1360/1540。分派对象记录的是爆炸阶段 10 帧，不把飞行帧组混为同一帧数。
 - `TFireGunEffect`：构造器明确设置 50ms 更新间隔；`FIREGUNFRAME=6` 是喷火轨迹节点数量，不是普通顺序帧组；持续喷射超过 800ms 或施法者与当前实体距离达到源码阈值后停止生成新节点，再等待轨迹节点消退。
 
-Kotlin 分派元数据因此增加独立的 `explosionLibraryKey`、`explosionFrameBase`、`trailNodeCount` 和 `activeDurationMs`，避免把分阶段图库和喷火轨迹错误压扁成一个静态动画。源码：[magiceff.pas#L1150-L1450](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1150-L1450)
+Kotlin 分派元数据因此增加独立的 `explosionLibraryKey`、`explosionFrameBase`、`trailNodeCount` 和 `emissionDurationMs`，避免把分阶段图库和喷火轨迹错误压扁成一个静态动画。源码：[magiceff.pas#L1150-L1450](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L1150-L1450)
 
 
 ## 10. 特殊 EffectType 的分阶段参数
