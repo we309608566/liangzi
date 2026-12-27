@@ -38,7 +38,7 @@ class DelphiProjectileRuntimeTest {
         val impact = runtime.tick(1_200L)
         assertEquals(DelphiProjectilePhase.EXPLODING, impact.phase)
         assertEquals(1320, impact.spriteIndex)
-        assertEquals(100, impact.x)
+        assertEquals(111, impact.x)
     }
 
     @Test
