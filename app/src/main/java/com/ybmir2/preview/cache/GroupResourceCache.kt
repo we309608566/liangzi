@@ -48,15 +48,16 @@ class GroupResourceCache<K : Any, V : Any>(
                 if (key !in resources) newlyAcquired[key] = acquire(key)
             }
         } catch (error: Exception) {
-            newlyAcquired.values.forEach(release)
+            releaseAll(newlyAcquired.values)?.let(error::addSuppressed)
             throw error
         }
 
-        val obsoleteKeys = resources.keys.filter { it !in targetReferences }
-        obsoleteKeys.forEach { key ->
-            val removed = resources.remove(key)!!
-            release(removed.value)
-        }
+        // Commit the new ownership graph before releasing obsolete values.
+        // A faulty release callback must never leave reference counts and group
+        // membership half-mutated or prevent later obsolete values being freed.
+        val obsoleteValues = resources.keys
+            .filter { it !in targetReferences }
+            .mapNotNull { key -> resources.remove(key)?.value }
         newlyAcquired.forEach { (key, value) ->
             resources[key] = Entry(value, targetReferences.getValue(key))
         }
@@ -64,6 +65,7 @@ class GroupResourceCache<K : Any, V : Any>(
             resources[key]?.referenceCount = references
         }
         groupKeys = targetKeys
+        releaseAll(obsoleteValues)?.let { throw it }
         return targetGroups
     }
 
@@ -86,6 +88,19 @@ class GroupResourceCache<K : Any, V : Any>(
         val values = resources.values.map { it.value }
         resources.clear()
         groupKeys = emptyMap()
-        values.forEach(release)
+        releaseAll(values)?.let { throw it }
+    }
+
+    /** Attempts every release and returns the first failure with later ones suppressed. */
+    private fun releaseAll(values: Iterable<V>): Throwable? {
+        var failure: Throwable? = null
+        values.forEach { value ->
+            try {
+                release(value)
+            } catch (error: Throwable) {
+                if (failure == null) failure = error else failure!!.addSuppressed(error)
+            }
+        }
+        return failure
     }
 }
