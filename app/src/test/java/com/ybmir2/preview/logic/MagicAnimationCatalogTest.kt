@@ -14,7 +14,10 @@ class MagicAnimationCatalogTest {
             Triple(29, 27, "Magic" to (1800 to (10 to 80))),
             Triple(33, 31, "Magic" to (3850 to (20 to 80))),
             Triple(47, 45, "Magic2" to (920 to (20 to 100))),
-            Triple(51, 47, "Magic2" to (1010 to (20 to 100)))
+            Triple(51, 47, "Magic2" to (1010 to (20 to 100))),
+            Triple(60, 40, "Magic2" to (620 to (20 to 100))),
+            Triple(61, 48, "Magic2" to (1060 to (40 to 50))),
+            Triple(62, 49, "Magic2" to (1110 to (10 to 100)))
         )
 
         cases.forEach { (magicId, effectNumber, expected) ->
@@ -115,6 +118,11 @@ class MagicAnimationCatalogTest {
         assertNull(MagicAnimationCatalog.toPreviewDef(
             ServerMagicRecord(20, "诱惑之光", 2, 18, 60)
         ))
+        assertNull(
+            MagicAnimationCatalog.resolve(
+                ServerMagicRecord(63, "未知特效", 2, 50, 60)
+            )
+        )
     }
 
     @Test
