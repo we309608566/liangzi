@@ -88,13 +88,14 @@ class MainActivity : Activity() {
                 loadGeneration.incrementAndGet()
                 pendingFrameDecode?.cancel(true)
                 pendingFrameDecode = null
+                playbackDriver?.close()
+                playbackDriver = null
+                // Close the group cache before its backing WIL session.
+                animationFrameCache?.close()
+                animationFrameCache = null
                 assetSession?.close()
                 assetSession = null
                 frameRanges = emptyList()
-                playbackDriver?.close()
-                playbackDriver = null
-                animationFrameCache?.close()
-                animationFrameCache = null
                 animationGroups = null
                 selectedAnimationGroup = -1
                 lastRequestedPlaybackFrame = -1
@@ -273,14 +274,16 @@ class MainActivity : Activity() {
             return
         }
         val generation = loadGeneration.incrementAndGet()
-        val window = decodedFrames.moveTo(index, frameRanges.size)
         val groupCatalog = animationGroups
         val groupIndex = selectedAnimationGroup
         val groupLocalIndex = if (groupCatalog != null && groupIndex in groupCatalog.groups.indices) {
             groupCatalog.frameIndicesForGroup(groupIndex).indexOf(index)
         } else -1
         val groupCache = animationFrameCache
-        status.text = if (groupCache != null && groupLocalIndex >= 0) {
+        val usingGroupCache = groupCache != null && groupCatalog != null &&
+            groupIndex in groupCatalog.groups.indices && groupLocalIndex >= 0
+        val window = if (usingGroupCache) emptyList() else decodedFrames.moveTo(index, frameRanges.size)
+        status.text = if (usingGroupCache) {
             "${item.name}: 正在读取帧组缓存（当前组及前后组预加载）…"
         } else "${item.name}: 正在读取帧索引 $index，并预加载邻近条目…"
         pendingFrameDecode?.cancel(true)
@@ -288,8 +291,7 @@ class MainActivity : Activity() {
             var bitmap: Bitmap? = null
             try {
                 val palette = session.palette
-                val frame = if (groupCache != null && groupCatalog != null &&
-                    groupIndex in groupCatalog.groups.indices && groupLocalIndex >= 0) {
+                val frame = if (usingGroupCache && groupCache != null) {
                     // The cache owns decoded frame data only. A fresh Bitmap is
                     // created below for MirSceneView, which owns and recycles it.
                     groupCache.frame(groupIndex, groupLocalIndex)
@@ -303,7 +305,7 @@ class MainActivity : Activity() {
                 // Keep the active five-entry source-index window warm. These are
                 // raw WIX entries, not asserted animation groups.
                 for (neighbor in window) {
-                    if (neighbor == index || generation != loadGeneration.get()) continue
+                    if (neighbor == index || generation != loadGeneration.get() || Thread.currentThread().isInterrupted) continue
                     if (decodedFrames.get(neighbor) != null) continue
                     try {
                         decodedFrames.put(neighbor, session.decodeFrame(neighbor))
@@ -331,7 +333,11 @@ class MainActivity : Activity() {
                     frameSeek.progress = index
                     frameSeek.isEnabled = true
                     frameLabel.text = "帧索引：$index / ${frameRanges.lastIndex}"
-                    status.text = "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first}–${window.last}。动画帧组映射仍待核验。"
+                    status.text = if (usingGroupCache && groupCache != null) {
+                        "${item.name}: 已显示帧组索引 $index（${frame.width}×${frame.height}），五组缓存窗口 ${groupCache.cachedGroups().sorted()}。"
+                    } else {
+                        "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first}–${window.last}。动画帧组映射仍待核验。"
+                    }
                     bitmap = null
                 }
             } catch (error: Exception) {
@@ -355,12 +361,18 @@ class MainActivity : Activity() {
             val configText = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: error("无法读取所选配置文件")
             val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
+            loadGeneration.incrementAndGet()
+            pendingFrameDecode?.cancel(true)
+            pendingFrameDecode = null
             playbackDriver?.close()
             animationFrameCache?.close()
+            val sessionForGroups = assetSession ?: error("Asset library session is unavailable")
             animationFrameCache = AnimationGroupFrameCache(
                 parsed,
-                acquireFrame = { frameIndex -> assetSession?.decodeFrame(frameIndex)
-                    ?: error("Asset library session is unavailable") },
+                acquireFrame = { frameIndex ->
+                    if (Thread.currentThread().isInterrupted) throw InterruptedException("Frame preload cancelled")
+                    sessionForGroups.decodeFrame(frameIndex)
+                },
                 releaseFrame = { /* Decoded byte arrays are GC-managed; Bitmap ownership stays with the view. */ }
             )
             animationGroups = parsed
