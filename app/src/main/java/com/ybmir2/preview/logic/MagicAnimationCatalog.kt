@@ -16,8 +16,10 @@ data class ServerMagicRecord(
 )
 
 /**
- * A fixed-position animation mapping confirmed by both a Magic.DB row and
- * the pinned Delphi client's active NewMagic/TMagicEff branches.
+ * A fixed-position animation mapping confirmed by the pinned Delphi client's
+ * active NewMagic/TMagicEff branches. The caller supplies EffectType and
+ * EffectNumber from an imported server record; this catalog does not claim
+ * that every possible pair is present in a particular Magic.DB deployment.
  *
  * `layer` is intentionally absent: the source evidence gathered so far does
  * not establish a numeric mapping into this previewer's internal layer order.
