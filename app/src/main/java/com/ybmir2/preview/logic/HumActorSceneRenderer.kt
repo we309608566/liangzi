@@ -61,6 +61,8 @@ object HumActorSceneRenderer {
         if (!canRender(scene)) {
             releaseFrames(pinnedFrames)
             pinnedFrames = emptySet()
+            releaseFrames(pinnedMagicFrames)
+            pinnedMagicFrames = emptySet()
             return false
         }
 
