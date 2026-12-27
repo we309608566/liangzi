@@ -33,6 +33,38 @@ class AnimationGroupFrameCacheTest {
         cache.close()
     }
 
+    @Test fun releaseFailureDoesNotCorruptTheCommittedWindow() {
+        val released = mutableListOf<Int>()
+        val catalog = AnimationGroupCatalog(
+            (0..6).map { group ->
+                AnimationGroupDefinition("g$group", listOf(group, group + 1), 100, true)
+            },
+            frameIndexCount = 8
+        )
+        val cache = AnimationGroupFrameCache(
+            catalog,
+            acquireFrame = { "frame-$it" },
+            releaseFrame = {
+                val index = it.removePrefix("frame-").toInt()
+                released += index
+                if (index == 0) error("simulated release failure")
+            }
+        )
+
+        cache.prepareGroup(2)
+        try {
+            cache.prepareGroup(5)
+            throw AssertionError("Expected release callback failure")
+        } catch (expected: IllegalStateException) {
+            assertEquals("simulated release failure", expected.message)
+        }
+        assertEquals(setOf(3, 4, 5, 6), cache.cachedGroups())
+        assertEquals("frame-5", cache.frame(4, 0))
+        assertTrue(released.contains(0))
+        assertTrue(released.contains(1))
+        cache.close()
+    }
+
     @Test fun closeReleasesEveryDecodedFrameOnce() {
         val released = mutableListOf<Int>()
         val catalog = AnimationGroupCatalog(
