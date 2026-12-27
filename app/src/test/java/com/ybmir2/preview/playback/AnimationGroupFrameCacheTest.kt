@@ -59,7 +59,7 @@ class AnimationGroupFrameCacheTest {
             assertEquals("simulated release failure", expected.message)
         }
         assertEquals(setOf(3, 4, 5, 6), cache.cachedGroups())
-        assertEquals("frame-5", cache.frame(4, 0))
+        assertEquals("frame-4", cache.frame(4, 0))
         assertTrue(released.contains(0))
         assertTrue(released.contains(1))
         cache.close()
