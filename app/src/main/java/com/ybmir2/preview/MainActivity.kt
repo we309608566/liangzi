@@ -257,8 +257,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             addView(hitEffectButton, LinearLayout.LayoutParams(0, dp(40), 1f))
             addView(weaponBreakButton, LinearLayout.LayoutParams(0, dp(40), 1f))
             visibility = android.view.View.GONE
-        }
-        root.addView(effectRow, LinearLayout.LayoutParams(-1, dp(42)))
+        }        root.addView(effectRow, LinearLayout.LayoutParams(-1, dp(42)))
         wingFeatureSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
                 listOf("无翼 0", "翼部 1", "翼部 2", "特殊翼 50"))
@@ -345,7 +344,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        }
+        })
         bubbleShieldCheck.setOnCheckedChangeListener { _, checked ->
             humBubbleShieldRuntime.setShieldActive(checked)
             glView.requestRender()
@@ -517,8 +516,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                             )
                         ) NativeSpriteBridge.nativeClear()
                     } else if (frameCount > 0) {
-                        NativeSpriteBridge.nativeDecodeAndRender(
-                            selectedFrame, surfaceWidth / 2f, surfaceHeight / 2f
+                        NativeSpriteBridge.nativeDecodeAndRender(                            selectedFrame, surfaceWidth / 2f, surfaceHeight / 2f
                         )
                     } else NativeSpriteBridge.nativeClear()
                 }
@@ -898,99 +896,3 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         loopCheck.isChecked = group.loop
         frameBar.max = (group.frameCount - 1).coerceAtLeast(0)
         frameBar.progress = 0
-        selectedFrame = group.startIndex
-        playButton.isEnabled = true
-        playButton.text = "暂停"
-        glView.requestRender()
-        updateStatus()
-        startAnimationLoop()
-    }
-
-    private fun advanceGroup() {
-        if (actionNames.isEmpty()) return
-        val next = ActionGroupSelection.nextActionIndex(actionNames, activeGroup, hasDirectionalGroups) ?: return
-        groupSpinner.setSelection(next)
-    }
-
-    private fun stepFrame(direction: Int) {
-        val group = activeGroup ?: return
-        if (direction < 0) player.stepBack() else player.stepForward()
-        selectedFrame = player.sourceFrameIndex ?: group.startIndex
-        humEffectRuntime.updateHitActionFrame(player.framePosition)
-        frameBar.progress = player.framePosition
-        glView.requestRender()
-        updateStatus()
-    }
-
-    private fun updateStatus() {
-        val group = activeGroup
-        status.text = if (group == null) {
-            "索引帧 $selectedFrame / ${(frameCount - 1).coerceAtLeast(0)}"
-        } else {
-            "${group.name}  帧 ${player.framePosition + 1}/${group.frameCount}  索引 $selectedFrame"
-        }
-    }
-
-    private fun startAnimationLoop() {
-        val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
-            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield
-        if (frameLoopActive || !needsFrame) return
-        frameLoopActive = true
-        Choreographer.getInstance().postFrameCallback(this)
-    }
-
-    private fun hasActiveWingAnimation(): Boolean {
-        if (!renderHumActor || wingEffectFeature <= 0) return false
-        val frame = selectedFrame.coerceIn(0, 599)
-        return if (wingEffectFeature == 50) frame <= 536 else frame < 64
-    }
-
-    private fun stopAnimationLoop() {
-        if (!frameLoopActive) return
-        frameLoopActive = false
-        Choreographer.getInstance().removeFrameCallback(this)
-    }
-
-    override fun doFrame(frameTimeNanos: Long) {
-        if (!frameLoopActive) return
-        val group = activeGroup
-        if (player.isPlaying && group != null) {
-            player.tick(frameTimeNanos)
-            selectedFrame = player.sourceFrameIndex ?: group.startIndex
-            frameBar.progress = player.framePosition
-            humEffectRuntime.updateHitActionFrame(player.framePosition)
-            if (!player.isPlaying) {
-                humEffectRuntime.finishHitAction()
-                humBubbleShieldRuntime.finishStruck()
-                hitEffectButton.text = "受击层测试"
-            }
-        }
-        val nowMs = frameTimeNanos / 1_000_000L
-        humEffectRuntime.tick(nowMs)
-        if (renderHumActor) humBubbleShieldRuntime.tick(nowMs)
-        if (wingEffectFeature > 0 && renderHumActor) {
-            humWingRuntime.tick(
-                effectFeature = wingEffectFeature,
-                actorFrame = selectedFrame.coerceIn(0, 599),
-                actorFrameTimeMs = (group?.frameTimeMs ?: 200L).toInt().coerceAtLeast(1),
-                nowMs = nowMs
-            )
-        }
-        glView.requestRender()
-        updateStatus()
-        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect ||
-            hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield) {
-            Choreographer.getInstance().postFrameCallback(this)
-        } else {
-            frameLoopActive = false
-        }
-        if (!player.isPlaying) playButton.text = "播放"
-    }
-
-    override fun onDestroy() {
-        stopAnimationLoop()
-        worker.shutdownNow()
-        super.onDestroy()
-    }
-
-}
