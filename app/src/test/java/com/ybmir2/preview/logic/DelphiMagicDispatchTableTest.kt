@@ -23,11 +23,18 @@ class DelphiMagicDispatchTableTest {
         assertEquals(10, thunder.initialFrameBase)
         assertEquals(6, thunder.explosionFrameCount)
         assertNull(thunder.initialFrameCount)
-        assertNull(thunder.frameTimeMs)
+        assertEquals(50, thunder.frameTimeMs)
 
         val alternateThunder = DelphiMagicDispatchTable.resolve(14, 0)!!
         assertEquals(140, alternateThunder.initialFrameBase)
         assertEquals(10, alternateThunder.explosionFrameCount)
+        assertEquals(50, alternateThunder.frameTimeMs)
+
+        val lighting = DelphiMagicDispatchTable.resolve(6, 1)!!
+        assertEquals(970, lighting.initialFrameBase)
+        assertEquals(10, lighting.explosionFrameCount)
+        assertEquals(50, lighting.frameTimeMs)
+        assertEquals(DelphiMagicTargetMode.TRACK_ACTOR, lighting.targetMode)
     }
 
     @Test
@@ -37,6 +44,9 @@ class DelphiMagicDispatchTableTest {
         assertEquals(1160, explo10.initialFrameBase)
         assertEquals(1360, explo10.explosionFrameBase)
         assertEquals(1540, explo17.explosionFrameBase)
+        assertEquals(3, explo17.initialFrameCount)
+        assertEquals(10, explo17.explosionFrameCount)
+        assertEquals(50, explo17.frameTimeMs)
         assertEquals(3, explo10.initialFrameCount)
         assertEquals(10, explo10.explosionFrameCount)
         assertEquals(50, explo10.frameTimeMs)
