@@ -80,6 +80,27 @@ class GroupResourceCacheTest {
         assertNotNull(cache.get("stable-0"))
     }
 
+    @Test fun closeAttemptsAllReleasesWhenCallbacksThrowSameFailureInstance() {
+        val attempted = mutableListOf<String>()
+        val sharedFailure = IllegalStateException("release failed")
+        val cache = GroupResourceCache<String, String>(
+            acquire = { "resource-$it" },
+            release = {
+                attempted += it
+                throw sharedFailure
+            }
+        )
+        cache.moveTo(1, 3) { listOf("key-$it") }
+
+        val thrown = assertThrows(IllegalStateException::class.java) {
+            cache.close()
+        }
+
+        assertEquals(true, thrown === sharedFailure)
+        assertEquals(listOf("resource-key-0", "resource-key-1", "resource-key-2"), attempted)
+        assertEquals(emptySet<String>(), cache.cachedKeys())
+    }
+
     @Test fun closeReleasesEachCachedResourceExactlyOnceAndIsIdempotent() {
         val released = mutableListOf<String>()
         val cache = GroupResourceCache<String, String>(
