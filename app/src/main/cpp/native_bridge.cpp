@@ -303,3 +303,54 @@ Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderLibraryScene(JNIEnv* 
     env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
 }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_ybmir2_preview_jni_NativeSpriteBridge_nativeRenderMagicScene(
+    JNIEnv* env, jclass, jintArray libraryIds, jintArray frameIndices,
+    jfloatArray offsetsXY, jfloat anchorX, jfloat anchorY) {
+    if (!libraryIds || !frameIndices || !offsetsXY) return JNI_FALSE;
+    const jsize count = env->GetArrayLength(frameIndices);
+    if (env->GetArrayLength(libraryIds) != count || env->GetArrayLength(offsetsXY) != count * 2)
+        return JNI_FALSE;
+    jint* libs = env->GetIntArrayElements(libraryIds, nullptr);
+    jint* frames = env->GetIntArrayElements(frameIndices, nullptr);
+    jfloat* offsets = env->GetFloatArrayElements(offsetsXY, nullptr);
+    if (!libs || !frames || !offsets) {
+        if (libs) env->ReleaseIntArrayElements(libraryIds, libs, JNI_ABORT);
+        if (frames) env->ReleaseIntArrayElements(frameIndices, frames, JNI_ABORT);
+        if (offsets) env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
+        return JNI_FALSE;
+    }
+    bool ok = true;
+    {
+        std::lock_guard<std::mutex> lock(parserMutex);
+        std::vector<ybmir2::SpriteDrawCommand> commands;
+        commands.reserve(static_cast<size_t>(count));
+        for (jsize i = 0; i < count; ++i) {
+            if (libs[i] <= 0 || frames[i] < 0) { ok = false; continue; }
+            auto* selected = parserFor(static_cast<uint32_t>(libs[i]));
+            if (!selected) { ok = false; continue; }
+            ybmir2::SpriteDrawCommand command;
+            command.libraryId = static_cast<uint32_t>(libs[i]);
+            command.frameIndex = static_cast<uint32_t>(frames[i]);
+            command.offsetX = offsets[i * 2];
+            command.offsetY = offsets[i * 2 + 1];
+            // Kotlin has already ordered Magic by layer, then world Y, then X.
+            // A monotonically increasing sort key preserves that exact order.
+            command.sortY = static_cast<float>(i);
+            command.useCachedTexture = canvas.hasCachedLibraryFrame(command.libraryId, command.frameIndex);
+            if (!command.useCachedTexture &&
+                !selected->decodeFrame(command.frameIndex, command.sprite)) {
+                ok = false;
+                continue;
+            }
+            commands.emplace_back(std::move(command));
+        }
+        // Independent Magic pass: retain the actor pass already drawn this frame.
+        canvas.renderScene(commands, anchorX, anchorY, false);
+    }
+    env->ReleaseIntArrayElements(libraryIds, libs, JNI_ABORT);
+    env->ReleaseIntArrayElements(frameIndices, frames, JNI_ABORT);
+    env->ReleaseFloatArrayElements(offsetsXY, offsets, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
