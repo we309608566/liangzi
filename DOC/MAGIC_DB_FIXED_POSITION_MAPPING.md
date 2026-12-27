@@ -123,3 +123,15 @@ Delphi 客户端固定 commit 的具体位置：
 - `magiceff.pas`：`TMagicEff.Create` 从第 405 行开始；基础帧间隔在构造初始化中设为 50ms（第 685 行）。`TThuderEffect.Create` 位于第 1210 行，继承传入的 effect base，并把目标设为传入对象（此处为 nil）。
 
 以上行号均对应 `lzxsz/MIR2` commit `98711dad31567d9a7e272956f6c5a2487000848`。数据库复核是数据事实；动画参数与生命周期判断是客户端源码事实。尚未完成完整 Paradox 自动解析和全部 56 条记录分类。
+
+### 播放生命周期补充核验
+
+继续检查 `magiceff.pas` 后，固定位置判定与播放结束条件也有了直接源码证据：
+- `TMagicEff.Create` 对 `mtExplosion`、`mtThunder`、`mtLightingThunder` 统一初始化 `FixedEffect := TRUE`、`Repetition := FALSE`（第 470 行附近）。
+- 同一构造函数将基础 `NextFrameTime` 设为 50ms（第 685 行）。
+- `TMagicEff.Update` 在非循环分支按 `NextFrameTime` 推进帧；越过最后一帧时把当前帧钳制到末帧并返回 `FALSE`（第 721–735 行）。因此这些映射是单次播放，不应默认循环。
+- 固定效果更新时，如果 `TargetActor = nil`，使用保存的目标屏幕坐标并扣除主角视口偏移来定位效果；若目标不为空，则改用目标角色当前坐标/偏移（第 817–840 行）。
+- `TMagicEff.DrawEff` 的固定效果分支从 `MagExplosionBase + curframe` 取图，并以 `px - UNITX div 2`、`py - UNITY div 2` 绘制（第 866–891 行）。这说明当前目录记录的起始帧是图像库索引基址；锚点仍受每帧缓存图像返回的 `px/py` 影响，不能仅凭动画表推断统一中心锚点。
+- Thunder 的专用 `TThuderEffect.DrawEff` 则从 `EffectBase + curframe` 取图（第 1223 行附近），同样使用图像返回的偏移绘制；不要把普通爆炸分支的 `MagExplosionBase` 公式套到 Thunder。
+
+这补齐了固定/单次播放的源码依据，但没有替代 WIL/WIX 实体帧核验；实际像素锚点、透明区域和资源边界仍需在素材加载后验证。
