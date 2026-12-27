@@ -1,0 +1,101 @@
+package com.ybmir2.preview.cache
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class GroupResourceCacheTest {
+    @Test fun sharesResourcesAcrossGroupsAndCountsReferences() {
+        val acquired = mutableListOf<String>()
+        val released = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = { acquired += it; "resource-$it" },
+            release = { released += it }
+        )
+
+        cache.moveTo(1, 3) { group ->
+            when (group) {
+                0 -> listOf("a", "b")
+                1 -> listOf("b", "c")
+                else -> listOf("c", "d")
+            }
+        }
+
+        assertEquals(listOf("a", "b", "c", "d"), acquired)
+        assertEquals(2, cache.referenceCount("b"))
+        assertEquals(2, cache.referenceCount("c"))
+        assertEquals("resource-b", cache.get("b"))
+        assertEquals(emptyList<String>(), released)
+        cache.close()
+    }
+
+    @Test fun releasesSharedResourceOnlyAfterLastReferencingGroupLeaves() {
+        val released = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = { "resource-$it" },
+            release = { released += it }
+        )
+        val keys: (Int) -> Iterable<String> = { group ->
+            when (group) {
+                0 -> listOf("shared", "left")
+                1 -> listOf("shared", "middle")
+                2 -> listOf("shared", "right")
+                else -> listOf("other-$group")
+            }
+        }
+
+        cache.moveTo(0, 6, keys)
+        assertEquals(3, cache.referenceCount("shared"))
+        cache.moveTo(2, 6, keys)
+        assertEquals(1, cache.referenceCount("shared"))
+        assertEquals(listOf("left", "middle"), released)
+        cache.moveTo(5, 6, keys)
+        assertEquals(0, cache.referenceCount("shared"))
+        assertEquals(listOf("left", "middle", "shared", "right"), released)
+    }
+
+    @Test fun failedAcquireKeepsPreviousWindowAndReleasesPartialLoads() {
+        val released = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = {
+                if (it == "bad") error("decode failed")
+                "resource-$it"
+            },
+            release = { released += it }
+        )
+        cache.moveTo(0, 3) { listOf("stable-$it") }
+        val oldKeys = cache.cachedKeys()
+
+        assertThrows(IllegalStateException::class.java) {
+            cache.moveTo(2, 6) { group ->
+                if (group == 4) listOf("bad") else listOf("new-$group")
+            }
+        }
+
+        assertEquals(oldKeys, cache.cachedKeys())
+        assertEquals(setOf(0, 1, 2), cache.cachedGroups())
+        assertEquals(listOf("resource-new-3"), released)
+        assertNotNull(cache.get("stable-0"))
+    }
+
+    @Test fun closeReleasesEachCachedResourceExactlyOnceAndIsIdempotent() {
+        val released = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = { "resource-$it" },
+            release = { released += it }
+        )
+        cache.moveTo(1, 3) { listOf("shared-$it") }
+
+        cache.close()
+        cache.close()
+
+        assertEquals(listOf("resource-shared-0", "resource-shared-1", "resource-shared-2"), released)
+        assertEquals(emptySet<String>(), cache.cachedKeys())
+        assertNull(cache.get("shared-1"))
+        assertThrows(IllegalStateException::class.java) {
+            cache.moveTo(0, 1) { emptyList() }
+        }
+    }
+}
