@@ -48,6 +48,6 @@ Native ID 不在 MagicDef 中硬编码。渲染时由 `HumLibraryRegistry.resolv
 
 - 没有真实 Magic.ini 样本，不能填入原版技能清单和帧组数据。
 - 当前 UI 尚未增加 Magic.ini 加载按钮、技能 Spinner、自动连续播放开关；没有真实配置时不会展示虚构技能列表。
-- 当前 Magic pass 仅在 Hum 场景渲染路径之后执行；独立 Magic-only 画布入口尚未接入。
+- 已接入 Magic-only 画布渲染入口：当没有 Hum Actor 预览、但管理器存在 Magic 实例时，先清画布再绘制独立 Magic 批次。Hum 场景存在时仍在 Actor 批次后绘制 Magic。
 - GL 的 hotX/hotY 复用现有 Sprite 绘制实现；尚未用原版 Magic 实际帧验证锚点方向和坐标基准。
 - CI 和 Android 真机验证需要以最新提交对应的 Actions 结果及手机实际运行结果为准；本文件不把源码实现等同于通过验收。
