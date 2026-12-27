@@ -90,6 +90,20 @@ object HumLibraryRegistry {
         return result
     }
 
+    /** Explain whether the requested Magic WIL/WIX pair is open before playback starts. */
+    @Synchronized
+    fun magicAssetStatus(assetKey: String): String {
+        val registryKey = when (assetKey) {
+            "Magic" -> "WMagicImages"
+            "Magic2" -> "WMagic2Images"
+            else -> return "不支持的 Magic 图库标识：$assetKey"
+        }
+        val nativeId = ids.getValue(registryKey)
+        if (openedPaths.containsKey(nativeId)) return "可用"
+        val fileName = if (assetKey == "Magic") "Magic.wil + Magic.wix" else "Magic2.wil + Magic2.wix"
+        return "缺少或尚未打开 Data/$fileName"
+    }
+
     /** Resolve the public MagicDef asset key only when that exact WIL is open. */
     @Synchronized
     fun resolveMagicAssetKey(assetKey: String): Int? {
