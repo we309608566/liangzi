@@ -98,5 +98,7 @@ class WilFrameDecoder {
         const val PALETTE_BYTES = PALETTE_ENTRIES * PALETTE_ENTRY_BYTES
         const val IMAGE_INFO_SIZE = 12
         const val MAX_PIXELS = 16L * 1024L * 1024L
+        // Maximum padded 8-bit record size for the pixel cap and signed-16-bit height.
+        const val MAX_FRAME_RECORD_BYTES = MAX_PIXELS + 3L * 32767L + IMAGE_INFO_SIZE
     }
 }
