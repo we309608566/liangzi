@@ -1,11 +1,6 @@
 package com.ybmir2.preview.logic
 
-/**
- * Scene-level owner for independent, fixed-position Magic animations.
- *
- * The manager owns lifecycle only. Rendering and native texture pinning remain
- * in the scene renderer; HumSpellCastRuntime is deliberately not referenced.
- */
+/** Scene-level lifecycle owner for independent, fixed-position Magic animations. */
 object MagicEntityManager {
     private val entities = mutableListOf<MagicEntity>()
 
@@ -16,8 +11,8 @@ object MagicEntityManager {
 
     @Synchronized
     fun createMagic(magicId: Int, x: Int, y: Int): MagicEntity {
-        val def = MagicResourceLookup.getMagicDef(magicId).copy(x = x, y = y)
-        return MagicEntity(def).also { entities += it }
+        val def = MagicResourceLookup.getMagicDef(magicId)
+        return MagicEntity(def, x, y).also { entities += it }
     }
 
     @Synchronized
@@ -26,9 +21,9 @@ object MagicEntityManager {
         entities.removeAll { it.finished }
     }
 
+    /** Lifecycle manager returns a snapshot; scene renderer owns draw ordering. */
     @Synchronized
-    fun getRenderList(): List<MagicEntity> =
-        entities.sortedWith(compareBy<MagicEntity> { it.def.layer }.thenBy { it.def.y }.thenBy { it.def.x })
+    fun getRenderList(): List<MagicEntity> = entities.toList()
 
     @Synchronized
     fun clear() {
