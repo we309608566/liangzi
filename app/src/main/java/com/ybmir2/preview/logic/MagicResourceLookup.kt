@@ -1,18 +1,65 @@
 package com.ybmir2.preview.logic
 
+import java.io.File
+
 /**
- * Registry for explicitly verified Magic animation definitions.
- *
- * The current repository does not contain a Magic.ini sample or a verified
- * ServerMagicCode -> EffectNumber/frame-group schema. Therefore this registry
- * accepts complete definitions from a verified loader/mapping and refuses
- * unknown IDs; it does not invent a default Magic.ini parser or frame ranges.
+ * Magic definitions are accepted only from a verified parser or explicit test registration.
+ * The current source tree has no Magic.ini sample and no verified field mapping.
  */
 object MagicResourceLookup {
     private val definitions = linkedMapOf<Int, MagicDef>()
 
+    /**
+     * One-argument entry point deliberately refuses to guess the INI grammar.
+     * Once a real ten-year client Magic.ini is available, bind its verified
+     * line/section parser here rather than assuming comma-separated columns.
+     */
     @Synchronized
-    fun register(def: MagicDef) {
+    fun loadFromIni(iniFilePath: String) {
+        val file = File(iniFilePath)
+        require(file.isFile) { "Magic.ini 不存在或不是文件：$iniFilePath" }
+        throw UnsupportedOperationException(
+            "Magic.ini 格式尚未核验，拒绝猜测字段顺序；请提供原版样本后实现解析器：$iniFilePath"
+        )
+    }
+
+    /**
+     * Parser-injection overload. The caller must supply a parser verified against
+     * the actual original Magic.ini format. Returning null skips comments/headers.
+     * The registry is replaced only after the entire file parses successfully.
+     */
+    @Synchronized
+    fun loadFromIni(
+        iniFilePath: String,
+        parseVerifiedLine: (String) -> MagicDef?
+    ) {
+        val file = File(iniFilePath)
+        require(file.isFile) { "Magic.ini 不存在或不是文件：$iniFilePath" }
+
+        val parsed = linkedMapOf<Int, MagicDef>()
+        file.bufferedReader().useLines { lines ->
+            lines.forEachIndexed { index, line ->
+                val raw = line.trim()
+                if (raw.isEmpty() || raw.startsWith(";") || raw.startsWith("#")) return@forEachIndexed
+                val def = try {
+                    parseVerifiedLine(raw)
+                } catch (error: Exception) {
+                    throw IllegalArgumentException(
+                        "Magic.ini 第 ${index + 1} 行解析失败：${error.message}", error
+                    )
+                } ?: return@forEachIndexed
+                require(parsed.put(def.magicId, def) == null) {
+                    "Magic.ini 第 ${index + 1} 行出现重复 magicId：${def.magicId}"
+                }
+            }
+        }
+        definitions.clear()
+        definitions.putAll(parsed)
+    }
+
+    /** 调试/临时校验专用；待原版INI真实数据替换，禁止批量虚构配置。 */
+    @Synchronized
+    fun registerTestDef(def: MagicDef) {
         require(!definitions.containsKey(def.magicId)) {
             "Duplicate MagicId: ${def.magicId}"
         }
@@ -20,23 +67,12 @@ object MagicResourceLookup {
     }
 
     @Synchronized
-    fun replaceAll(defs: Collection<MagicDef>) {
-        val next = linkedMapOf<Int, MagicDef>()
-        for (def in defs) {
-            require(next.put(def.magicId, def) == null) {
-                "Duplicate MagicId: ${def.magicId}"
-            }
-        }
-        definitions.clear()
-        definitions.putAll(next)
-    }
-
-    @Synchronized
     fun getMagicDef(magicId: Int): MagicDef =
-        definitions[magicId] ?: throw IllegalArgumentException("MagicId not found: $magicId")
+        definitions[magicId]
+            ?: throw NoSuchElementException("MagicResourceLookup：不存在 magicId = $magicId")
 
     @Synchronized
-    fun all(): List<MagicDef> = definitions.values.toList()
+    fun listAll(): List<MagicDef> = definitions.values.toList()
 
     @Synchronized
     fun clear() {
