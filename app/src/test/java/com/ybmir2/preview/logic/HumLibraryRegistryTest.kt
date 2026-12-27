@@ -85,6 +85,12 @@ class HumLibraryRegistryTest {
         assertNull(HumLibraryRegistry.externalFileIndex(lib("50", "Data"), "Human"))
     }
 
+    @Test fun reportsMissingMagicLibrariesBeforePlayback() {
+        assertEquals("缺少或尚未打开 Data/Magic.wil + Magic.wix", HumLibraryRegistry.magicAssetStatus("Magic"))
+        assertEquals("缺少或尚未打开 Data/Magic2.wil + Magic2.wix", HumLibraryRegistry.magicAssetStatus("Magic2"))
+        assertTrue(HumLibraryRegistry.magicAssetStatus("Unknown").contains("不支持"))
+    }
+
     @Test fun dataDirectoryMatchingIsCaseInsensitive() {
         assertNotNull(HumLibraryRegistry.resolve(
             listOf(lib("Hum", "data"), lib("Hair", "DATA"), lib("Weapon", "Data"))
