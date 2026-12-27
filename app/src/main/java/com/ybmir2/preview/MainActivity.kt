@@ -31,7 +31,11 @@ class MainActivity : Activity() {
     private lateinit var catalog: AssetCatalog
     private val wixParser = WixIndexParser()
     private val wilDecoder = WilFrameDecoder()
-    private val decodedFrames = FrameWindowCache<WilFrameDecoder.Frame>(radius = 2)
+    private val decodedFrames = FrameWindowCache<WilFrameDecoder.Frame>(
+        radius = 2,
+        maxWeight = MAX_DECODED_FRAME_CACHE_BYTES,
+        weigher = { it.indices.size.toLong() }
+    )
     private val mainHandler = Handler(Looper.getMainLooper())
     private val loadGeneration = AtomicInteger()
     private var libraryItems = emptyList<AssetCatalog.LibraryPair>()
@@ -251,5 +255,6 @@ class MainActivity : Activity() {
     companion object {
         private const val STORAGE_REQUEST = 41
         private const val MAX_FRAME_RECORD_BYTES = 64L * 1024L * 1024L
+        private const val MAX_DECODED_FRAME_CACHE_BYTES = 32L * 1024L * 1024L
     }
 }
