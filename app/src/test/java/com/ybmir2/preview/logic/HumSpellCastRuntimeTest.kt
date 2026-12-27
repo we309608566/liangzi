@@ -129,6 +129,18 @@ class HumSpellCastRuntimeTest {
         assertTrue(later.snapshot.timedOut)
     }
 
+    @Test fun sourceClockAdvancesOntoInclusiveActorEndFrameAndThenStops() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 4, 6, 100L, 0L, true)
+        assertTrue(runtime.onActorTick(101L).actorFrameAdvanced)
+        assertEquals(5, runtime.snapshot().currentActorFrame)
+        assertTrue(runtime.onActorTick(202L).actorFrameAdvanced)
+        assertEquals(6, runtime.snapshot().currentActorFrame)
+        val finished = runtime.onActorTick(303L)
+        assertFalse(finished.actorFrameAdvanced)
+        assertEquals(6, finished.snapshot.currentActorFrame)
+    }
+
     @Test fun finishAndResetClearCastState() {
         val runtime = HumSpellCastRuntime()
         runtime.beginCast(43)
