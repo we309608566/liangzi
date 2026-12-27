@@ -19,6 +19,18 @@ class AnimationGroupCatalogTest {
         assertEquals(listOf(PlaybackGroupTiming(3, 120, false), PlaybackGroupTiming(3, 95, true)), catalog.timings())
     }
 
+    @Test fun snapshotsCallerOwnedListsSoCatalogCannotBeMutatedExternally() {
+        val frames = mutableListOf(4, 2)
+        val definitions = mutableListOf(AnimationGroupDefinition("stable", frames, 80, true))
+        val catalog = AnimationGroupCatalog(definitions, frameIndexCount = 5)
+
+        frames[0] = 0
+        definitions.clear()
+
+        assertEquals(listOf(4, 2), catalog.frameIndicesForGroup(0))
+        assertEquals(4, catalog.frameIndex(0, 0))
+    }
+
     @Test fun permitsSharedFrameReferencesAcrossGroups() {
         val catalog = AnimationGroupCatalog(
             listOf(

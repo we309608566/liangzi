@@ -1,5 +1,7 @@
 package com.ybmir2.preview.playback
 
+import java.util.Collections
+
 /**
  * An animation group is an explicit, ordered list of WIL frame indices.
  * No relationship between adjacent WIX entries is inferred here.
@@ -40,7 +42,9 @@ class AnimationGroupCatalog(
                 "Animation group '${group.id}' references a frame outside the opened WIX index"
             }
         }
-        this.groups = groups.toList()
+        this.groups = Collections.unmodifiableList(groups.map { group ->
+            group.copy(frameIndices = Collections.unmodifiableList(group.frameIndices.toList()))
+        })
     }
 
     fun timings(): List<PlaybackGroupTiming> = groups.map { it.timing }
