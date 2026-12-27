@@ -34,6 +34,7 @@ import com.ybmir2.preview.logic.HumActorEffectSceneBuilder
 import com.ybmir2.preview.logic.HumBubbleShieldRuntime
 import com.ybmir2.preview.logic.HumBubbleShieldSceneBuilder
 import com.ybmir2.preview.logic.HumSpellEffectResolver
+import com.ybmir2.preview.logic.HumSpellCastRuntime
 import com.ybmir2.preview.logic.HumSpellEffectSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
@@ -49,6 +50,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private val humEffectRuntime = HumActorEffectRuntime()
     private val humBubbleShieldRuntime = HumBubbleShieldRuntime()
     private val humWingRuntime = HumWingPreviewRuntime()
+    private val humSpellCastRuntime = HumSpellCastRuntime()
     private lateinit var glView: GLSurfaceView
     private lateinit var librarySpinner: Spinner
     private lateinit var groupSpinner: Spinner
@@ -74,6 +76,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var spellEffectSpinner: Spinner
     private lateinit var spellEffectFrameBar: SeekBar
     private lateinit var spellEffectInfo: TextView
+    private lateinit var spellEventRow: LinearLayout
+    private lateinit var spellAdvanceButton: Button
+    private lateinit var spellServerResultButton: Button
     private lateinit var hitEffectButton: Button
     private lateinit var weaponBreakButton: Button
     private lateinit var actorSexSpinner: Spinner
@@ -318,9 +323,51 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
         root.addView(spellEffectFrameBar, LinearLayout.LayoutParams(-1, dp(30)))
         spellEffectFrameBar.visibility = android.view.View.GONE
+        spellAdvanceButton = Button(this).apply { text = "推进施法帧"; isEnabled = false }
+        spellServerResultButton = Button(this).apply { text = "模拟服务端返回码 1"; isEnabled = false }
+        spellEventRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(spellAdvanceButton, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(spellServerResultButton, LinearLayout.LayoutParams(0, dp(40), 1.3f))
+            visibility = android.view.View.GONE
+        }
+        root.addView(spellEventRow, LinearLayout.LayoutParams(-1, dp(42)))
         spellEffectToggle.setOnClickListener {
-            spellEffectActive = !spellEffectActive
-            spellEffectToggle.text = if (spellEffectActive) "施法附着层：开启" else "施法附着层：关闭"
+            if (spellEffectActive) {
+                humSpellCastRuntime.finishCast()
+                spellEffectActive = false
+                spellEffectFrame = 0
+            } else {
+                humSpellCastRuntime.beginCast(spellEffectNumber)
+                spellEffectActive = true
+                spellEffectFrame = 0
+            }
+            spellEffectToggle.text = if (spellEffectActive) "结束施法诊断" else "施法附着层：关闭"
+            spellEffectFrameBar.isEnabled = !spellEffectActive
+            spellAdvanceButton.isEnabled = spellEffectActive
+            spellServerResultButton.isEnabled = spellEffectActive
+            updateSpellEffectInfo()
+            glView.requestRender()
+        }
+        spellAdvanceButton.setOnClickListener {
+            if (!spellEffectActive) return@setOnClickListener
+            val event = humSpellCastRuntime.onEffectFrameAdvanced()
+            spellEffectFrame = event.snapshot.currentEffectFrame
+            spellEffectFrameBar.progress = spellEffectFrame
+            updateSpellEffectInfo()
+            event.launchMagicCode?.let {
+                status.text = "施法发射门槛已触发（MagicCode=$it）；投射实体仍待独立接线"
+            }
+            glView.requestRender()
+        }
+        spellServerResultButton.setOnClickListener {
+            if (!spellEffectActive) return@setOnClickListener
+            val event = humSpellCastRuntime.onServerMagicResult(1)
+            updateSpellEffectInfo(if (event.launchMagicCode != null) "已触发" else "已收到码 1，等待施法帧")
+            event.launchMagicCode?.let {
+                status.text = "施法发射门槛已触发（MagicCode=$it）；投射实体仍待独立接线"
+            }
             glView.requestRender()
         }
         spellEffectSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -331,7 +378,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 spellEffectFrameBar.max = count - 1
                 spellEffectFrame = 0
                 spellEffectFrameBar.progress = 0
-                spellEffectInfo.text = "帧 0/$count" + if (spellEffectNumber in 81..82) " 需坐标" else ""
+                if (spellEffectActive) humSpellCastRuntime.beginCast(spellEffectNumber)
+                updateSpellEffectInfo()
                 glView.requestRender()
             }
         }
@@ -340,7 +388,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 if (!fromUser) return
                 spellEffectFrame = progress
                 val count = HumSpellEffectResolver.spellFrameCount(spellEffectNumber)
-                spellEffectInfo.text = "帧 $progress/$count" + if (spellEffectNumber in 81..82) " 需坐标" else ""
+                updateSpellEffectInfo()
                 glView.requestRender()
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
@@ -501,7 +549,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                             HumSpellEffectSceneBuilder.append(
                                 base = bubbleScene,
                                 effectNumber = spellEffectNumber,
-                                currentEffectFrame = spellEffectFrame,
+                                currentEffectFrame = if (spellEffectActive) humSpellCastRuntime.snapshot().currentEffectFrame else spellEffectFrame,
                                 worldX = null,
                                 worldY = null,
                                 libraryIds = humActorLibraryIds
@@ -758,8 +806,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         bubbleShieldRow.visibility = android.view.View.GONE
         spellEffectRow.visibility = android.view.View.GONE
         spellEffectFrameBar.visibility = android.view.View.GONE
+        spellEventRow.visibility = android.view.View.GONE
+        humSpellCastRuntime.reset()
         spellEffectActive = false
         spellEffectToggle.text = "施法附着层：关闭"
+        spellEffectFrameBar.isEnabled = true
+        spellAdvanceButton.isEnabled = false
+        spellServerResultButton.isEnabled = false
         humBubbleShieldRuntime.reset()
         bubbleShieldCheck.isChecked = false
         wingEffectFeature = 0
@@ -794,6 +847,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 bubbleShieldRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 spellEffectRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 spellEffectFrameBar.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
+                spellEventRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 wingFeatureSpinner.isEnabled = renderHumActor
                 if (renderHumActor) {
                     humWingRuntime.seed(System.nanoTime() / 1_000_000L)
@@ -920,6 +974,17 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         frameBar.progress = player.framePosition
         glView.requestRender()
         updateStatus()
+    }
+
+    private fun updateSpellEffectInfo(eventStatus: String? = null) {
+        val snapshot = humSpellCastRuntime.snapshot()
+        val count = if (snapshot.active) snapshot.spellFrameCount
+            else HumSpellEffectResolver.spellFrameCount(spellEffectNumber)
+        val frame = if (snapshot.active) snapshot.currentEffectFrame else spellEffectFrame
+        val coordinateHint = if (spellEffectNumber in 81..82) " 需坐标" else ""
+        val eventHint = eventStatus?.let { " · $it" }
+            ?: if (snapshot.serverMagicCode > 0) " · 已收码" else ""
+        spellEffectInfo.text = "帧 $frame/$count$coordinateHint$eventHint"
     }
 
     private fun updateStatus() {
