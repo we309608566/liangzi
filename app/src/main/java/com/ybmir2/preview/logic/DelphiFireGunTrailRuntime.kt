@@ -60,14 +60,18 @@ class DelphiFireGunTrailRuntime(
 
             // The stop-triggering call still emits one last node in Delphi.
             for (i in nodeCount - 2 downTo 0) {
-                fireNodes[i + 1] = fireNodes[i].copy(fireNumber = fireNodes[i].fireNumber + 1)
+                val aged = fireNodes[i].copy(fireNumber = fireNodes[i].fireNumber + 1)
+                fireNodes[i] = aged
+                fireNodes[i + 1] = aged
             }
             fireNodes[0] = DelphiFireGunNode(x = flyX, y = flyY, fireNumber = 1)
         } else {
             var allGone = true
             for (i in nodeCount - 2 downTo 0) {
                 if (fireNodes[i].fireNumber <= nodeCount) {
-                    fireNodes[i + 1] = fireNodes[i].copy(fireNumber = fireNodes[i].fireNumber + 1)
+                    val aged = fireNodes[i].copy(fireNumber = fireNodes[i].fireNumber + 1)
+                    fireNodes[i] = aged
+                    fireNodes[i + 1] = aged
                     allGone = false
                 }
             }
