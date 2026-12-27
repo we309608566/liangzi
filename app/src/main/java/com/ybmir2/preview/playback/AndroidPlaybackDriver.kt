@@ -35,7 +35,7 @@ class AndroidPlaybackDriver(
                 lastTickMs = now
                 cursor = PlaybackEngine.advance(cursor, elapsed, catalog.timings(), settings)
                 onCursorChanged(cursor)
-                if (cursor.isPlaying) handler.postDelayed(this, FRAME_INTERVAL_MS)
+                if (!closed && cursor.isPlaying) handler.postDelayed(this, FRAME_INTERVAL_MS)
             }
         }
     }
@@ -53,6 +53,7 @@ class AndroidPlaybackDriver(
         cursor = cursor.copy(isPlaying = true)
         lastTickMs = SystemClock.uptimeMillis()
         onCursorChanged(cursor)
+        if (closed || !cursor.isPlaying) return
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, FRAME_INTERVAL_MS)
     }
