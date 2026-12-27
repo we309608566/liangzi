@@ -32,8 +32,8 @@ data class PlaybackCursor(
  * Deterministic playback clock. It consumes caller-provided group timing only;
  * it never derives animation groups from WIX offsets or adjacent image indices.
  *
- * The caller drives this with elapsed monotonic time (for example, a Choreographer
- * or Handler tick) and maps the returned group/frame cursor to its own asset data.
+ * Work is bounded by the number of groups, not the number of elapsed frames.
+ * This keeps recovery after a delayed UI tick from iterating once per missed frame.
  */
 object PlaybackEngine {
     fun advance(
@@ -54,22 +54,42 @@ object PlaybackEngine {
         var frameIndex = cursor.frameIndex
         var remaining = cursor.elapsedInFrameMs + elapsedMs.toDouble()
 
-        while (true) {
-            val frameDuration = groups[groupIndex].frameDurationMs.toDouble() / settings.speed
-            if (remaining < frameDuration) break
-            remaining -= frameDuration
+        while (groupIndex in groups.indices) {
+            val group = groups[groupIndex]
+            val frameDuration = group.frameDurationMs.toDouble() / settings.speed
 
-            if (frameIndex + 1 < groups[groupIndex].frameCount) {
-                frameIndex++
-            } else if (settings.loopCurrentGroup && groups[groupIndex].loop) {
-                frameIndex = 0
-            } else if (settings.autoNextGroup && groupIndex + 1 < groups.size) {
+            if (settings.loopCurrentGroup && group.loop) {
+                val cycleDuration = frameDuration * group.frameCount
+                val phase = (frameIndex * frameDuration + remaining) % cycleDuration
+                val nextFrame = (phase / frameDuration).toInt().coerceIn(0, group.frameCount - 1)
+                val elapsedInFrame = phase - nextFrame * frameDuration
+                return PlaybackCursor(groupIndex, nextFrame, elapsedInFrame, isPlaying = true)
+            }
+
+            val framesUntilGroupEnd = group.frameCount - frameIndex
+            val timeUntilGroupEnd = frameDuration * framesUntilGroupEnd
+            if (remaining < timeUntilGroupEnd) {
+                val advancedFrames = (remaining / frameDuration).toInt()
+                frameIndex += advancedFrames
+                remaining -= advancedFrames * frameDuration
+                return PlaybackCursor(groupIndex, frameIndex, remaining, isPlaying = true)
+            }
+
+            remaining -= timeUntilGroupEnd
+            if (settings.autoNextGroup && groupIndex + 1 < groups.size) {
                 groupIndex++
                 frameIndex = 0
             } else {
-                return PlaybackCursor(groupIndex, frameIndex, 0.0, isPlaying = false)
+                return PlaybackCursor(
+                    groupIndex,
+                    group.frameCount - 1,
+                    0.0,
+                    isPlaying = false
+                )
             }
         }
-        return PlaybackCursor(groupIndex, frameIndex, remaining, isPlaying = true)
+
+        // The loop above either returns a cursor or stops at the final group.
+        error("Playback cursor advanced beyond the catalog")
     }
 }
