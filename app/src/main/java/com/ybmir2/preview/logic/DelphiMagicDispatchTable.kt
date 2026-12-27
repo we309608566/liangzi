@@ -34,6 +34,7 @@ data class DelphiMagicDispatch(
     val libraryKey: String?,
     val initialFrameBase: Int?,
     val explosionFrameBase: Int? = null,
+    val explosionLibraryKey: String? = null,
     val frameCount: Int? = null,
     val frameTimeMs: Int? = null,
     val targetMode: DelphiMagicTargetMode,
@@ -78,11 +79,13 @@ object DelphiMagicDispatchTable {
                 10 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.EXPLO_BUJAUK,
                     "Magic", 1160, explosionFrameBase = 1360,
+                    frameCount = 10, frameTimeMs = 50,
                     targetMode = DelphiMagicTargetMode.TRACK_ACTOR
                 )
                 17 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.EXPLO_BUJAUK,
                     "Magic", 1160, explosionFrameBase = 1540,
+                    frameCount = 10, frameTimeMs = 50,
                     targetMode = DelphiMagicTargetMode.TRACK_ACTOR
                 )
                 else -> null
@@ -90,12 +93,17 @@ object DelphiMagicDispatchTable {
             MT_BUJAUK_GROUND -> when (effectNumber) {
                 11, 12 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.BUJAUK_GROUND,
-                    "Magic", 1160, frameCount = 16,
+                    "Magic", 1160, frameCount = 16, frameTimeMs = 50,
+                    explosionFrameBase = if (effectNumber == 11) 1320 else 1340,
+                    explosionLibraryKey = "Magic",
                     targetMode = DelphiMagicTargetMode.GROUND_MAP_EFFECT
                 )
                 46 -> DelphiMagicDispatch(
                     effectType, effectNumber, DelphiMagicRuntimeKind.BUJAUK_GROUND,
-                    "Magic", 1160, frameCount = 24,
+                    "Magic", 1160, frameCount = 24, frameTimeMs = 50,
+                    // DrawEff calls GetEffectBase(45, 0), switching the explosion to Magic2.
+                    explosionFrameBase = 950,
+                    explosionLibraryKey = "Magic2",
                     targetMode = DelphiMagicTargetMode.GROUND_MAP_EFFECT
                 )
                 else -> DelphiMagicDispatch(
