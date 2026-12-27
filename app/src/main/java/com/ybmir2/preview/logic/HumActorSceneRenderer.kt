@@ -1,3 +1,7 @@
+package com.ybmir2.preview.logic
+
+import com.ybmir2.preview.jni.NativeSpriteBridge
+
 object HumActorSceneRenderer {
     // Delphi Grobal2.pas: UNITX=48, UNITY=32, HALFX=24, HALFY=16.
     // Static-source anchor formula only; final visual alignment remains pending real-device asset comparison.
