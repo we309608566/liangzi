@@ -13,8 +13,7 @@ class WixIndexParser {
         require(bytes.copyOfRange(0, SIGNATURE_SIZE).contentEquals(SIGNATURE)) { "Unsupported WIX signature" }
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         val count = buffer.getInt(COUNT_OFFSET)
-        require(count >= 0) { "Negative WIX entry count" }
-        require(count <= MAX_ENTRIES) { "WIX entry count exceeds safety limit" }
+        require(count >= 0 && count <= MAX_ENTRIES) { "Invalid WIX entry count" }
         require(HEADER_SIZE.toLong() + count.toLong() * OFFSET_SIZE <= bytes.size.toLong()) { "WIX offset table is truncated" }
         val offsets = ArrayList<Long>(count)
         var previous = 0L
