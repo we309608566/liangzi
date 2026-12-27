@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Environment
 import android.provider.Settings
 import android.view.Choreographer
@@ -27,6 +28,8 @@ import com.ybmir2.preview.logic.GroupWindowCache
 import com.ybmir2.preview.logic.HumanActionTable
 import com.ybmir2.preview.logic.HumActorSceneBuilder
 import com.ybmir2.preview.logic.HumActorSceneRenderer
+import com.ybmir2.preview.logic.HumWingPreviewRuntime
+import com.ybmir2.preview.logic.HumWingSceneBuilder
 import com.ybmir2.preview.logic.HumActorEffectRuntime
 import com.ybmir2.preview.logic.HumActorEffectSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
@@ -41,6 +44,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private val worker = Executors.newSingleThreadExecutor()
     private val player = AnimPlayer { advanceGroup() }
     private val humEffectRuntime = HumActorEffectRuntime()
+    private val humWingRuntime = HumWingPreviewRuntime()
     private lateinit var glView: GLSurfaceView
     private lateinit var librarySpinner: Spinner
     private lateinit var groupSpinner: Spinner
@@ -53,6 +57,12 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private lateinit var autoNextCheck: CheckBox
     private lateinit var actorRow: LinearLayout
     private lateinit var effectRow: LinearLayout
+    private lateinit var wingRow: LinearLayout
+    private lateinit var wingFeatureSpinner: Spinner
+    private lateinit var wingMainSelfCheck: CheckBox
+    private lateinit var wingBlendCheck: CheckBox
+    private lateinit var wingBoFlagCheck: CheckBox
+    private lateinit var wingTargetCheck: CheckBox
     private lateinit var hitEffectButton: Button
     private lateinit var weaponBreakButton: Button
     private lateinit var actorSexSpinner: Spinner
@@ -64,6 +74,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     @Volatile private var actorWeapon = 0
     @Volatile private var actorHairFeature = 0
     @Volatile private var actorDirection = 0
+    @Volatile private var wingEffectFeature = 0
     private var actorDressValues = listOf(0)
     private var actorWeaponValues = listOf(0)
     private var actorHairValues = listOf(0)
@@ -230,6 +241,26 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             visibility = android.view.View.GONE
         }
         root.addView(effectRow, LinearLayout.LayoutParams(-1, dp(42)))
+        wingFeatureSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("无翼 0", "翼部 1", "翼部 2", "特殊翼 50"))
+            isEnabled = false
+        }
+        wingMainSelfCheck = CheckBox(this).apply { text = "主角"; setTextColor(Color.WHITE) }
+        wingBlendCheck = CheckBox(this).apply { text = "blend"; setTextColor(Color.WHITE) }
+        wingBoFlagCheck = CheckBox(this).apply { text = "boFlag"; setTextColor(Color.WHITE); isChecked = true }
+        wingTargetCheck = CheckBox(this).apply { text = "目标"; setTextColor(Color.WHITE) }
+        wingRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(wingFeatureSpinner, LinearLayout.LayoutParams(0, dp(40), 1.25f))
+            addView(wingMainSelfCheck, LinearLayout.LayoutParams(0, dp(40), 0.8f))
+            addView(wingBlendCheck, LinearLayout.LayoutParams(0, dp(40), 0.8f))
+            addView(wingBoFlagCheck, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(wingTargetCheck, LinearLayout.LayoutParams(0, dp(40), 0.8f))
+            visibility = android.view.View.GONE
+        }
+        root.addView(wingRow, LinearLayout.LayoutParams(-1, dp(42)))
         hitEffectButton.setOnClickListener {
             if (humEffectRuntime.snapshot().hitAction != null) {
                 humEffectRuntime.finishHitAction()
@@ -240,13 +271,28 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 hitEffectButton.text = "结束受击"
             }
             glView.requestRender()
-            if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect) startAnimationLoop()
+            if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect || hasActiveWingAnimation()) startAnimationLoop()
             else stopAnimationLoop()
         }
         weaponBreakButton.setOnClickListener {
             humEffectRuntime.triggerWeaponBreak()
             glView.requestRender()
             startAnimationLoop()
+        }
+        wingFeatureSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (position in 0..3) {
+                    wingEffectFeature = listOf(0, 1, 2, 50)[position]
+                    glView.requestRender()
+                    if (hasActiveWingAnimation()) startAnimationLoop()
+                    else if (!humEffectRuntime.hasActiveEffect && !(activeGroup != null && player.isPlaying)) stopAnimationLoop()
+                }
+            }
+        }
+        val wingControls = listOf(wingMainSelfCheck, wingBlendCheck, wingBoFlagCheck, wingTargetCheck)
+        wingControls.forEach { control ->
+            control.setOnCheckedChangeListener { _, _ -> glView.requestRender() }
         }
         actorSexSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("性别 0", "性别 1"))
@@ -323,8 +369,23 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                             ),
                             humActorLibraryIds
                         )
-                        val scene = HumActorEffectSceneBuilder.append(
+                        val wingScene = HumWingSceneBuilder.append(
                             base = baseScene,
+                            input = HumWingSceneBuilder.Input(
+                                effectFeature = wingEffectFeature,
+                                direction = actorDirection,
+                                currentFrame = selectedFrame.coerceIn(0, 599),
+                                wingFrame = humWingRuntime.snapshot().frame,
+                                actorFrameTimeMs = (activeGroup?.frameTimeMs ?: 200L).toInt().coerceAtLeast(1),
+                                isMainSelf = wingMainSelfCheck.isChecked,
+                                hasFocusOrMagicTarget = wingTargetCheck.isChecked,
+                                blend = wingBlendCheck.isChecked,
+                                boFlag = wingBoFlagCheck.isChecked
+                            ),
+                            libraryIds = humActorLibraryIds
+                        )
+                        val scene = HumActorEffectSceneBuilder.append(
+                            base = wingScene,
                             input = humEffectRuntime.sceneInput(actorDirection),
                             libraryIds = humActorLibraryIds
                         )
@@ -569,6 +630,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         renderHumActor = false
         actorRow.visibility = android.view.View.GONE
         effectRow.visibility = android.view.View.GONE
+        wingRow.visibility = android.view.View.GONE
+        wingEffectFeature = 0
+        wingFeatureSpinner.setSelection(0)
         humEffectRuntime.reset()
         hitEffectButton.text = "受击层测试"
         val oldCache = groupCache
@@ -595,7 +659,15 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 renderHumActor = isHumLibrary && actorReady
                 actorRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
                 effectRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
-                if (renderHumActor) refreshActorOptions()
+                wingRow.visibility = if (renderHumActor) android.view.View.VISIBLE else android.view.View.GONE
+                wingFeatureSpinner.isEnabled = renderHumActor
+                if (renderHumActor) {
+                    humWingRuntime.seed(System.nanoTime() / 1_000_000L)
+                    refreshActorOptions()
+                } else {
+                    wingEffectFeature = 0
+                    wingFeatureSpinner.setSelection(0)
+                }
                 frameCount = count
                 selectedFrame = 0
                 val configuredGroups = if (library.name.equals("Hum", ignoreCase = true)) {
@@ -724,10 +796,16 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     }
 
     private fun startAnimationLoop() {
-        val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect
+        val needsFrame = (activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect || hasActiveWingAnimation()
         if (frameLoopActive || !needsFrame) return
         frameLoopActive = true
         Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    private fun hasActiveWingAnimation(): Boolean {
+        if (!renderHumActor || wingEffectFeature <= 0) return false
+        val frame = selectedFrame.coerceIn(0, 599)
+        return if (wingEffectFeature == 50) frame <= 536 else frame < 64
     }
 
     private fun stopAnimationLoop() {
@@ -749,10 +827,19 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 hitEffectButton.text = "受击层测试"
             }
         }
-        humEffectRuntime.tick(frameTimeNanos / 1_000_000L)
+        val nowMs = frameTimeNanos / 1_000_000L
+        humEffectRuntime.tick(nowMs)
+        if (wingEffectFeature > 0 && renderHumActor) {
+            humWingRuntime.tick(
+                effectFeature = wingEffectFeature,
+                actorFrame = selectedFrame.coerceIn(0, 599),
+                actorFrameTimeMs = (group?.frameTimeMs ?: 200L).toInt().coerceAtLeast(1),
+                nowMs = nowMs
+            )
+        }
         glView.requestRender()
         updateStatus()
-        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect) {
+        if ((activeGroup != null && player.isPlaying) || humEffectRuntime.hasActiveEffect || hasActiveWingAnimation()) {
             Choreographer.getInstance().postFrameCallback(this)
         } else {
             frameLoopActive = false
