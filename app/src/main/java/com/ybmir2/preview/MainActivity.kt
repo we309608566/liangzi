@@ -421,6 +421,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 return@setOnClickListener
             }
             MagicEntityManager.clear()
+            DelphiFireGunTrailManager.clear()
             magicAutoNextIndex = magicDefSpinner.selectedItemPosition + 1
             magicAutoSequence = magicAutoCheck.isChecked
             MagicEntityManager.createMagic(selected.magicId, surfaceWidth / 2, surfaceHeight / 2)
@@ -1175,7 +1176,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun startAnimationLoop() {
         val needsFrame = (activeGroup != null && player.isPlaying && !spellEffectActive) || humEffectRuntime.hasActiveEffect ||
             hasActiveWingAnimation() || humBubbleShieldRuntime.hasActiveShield || hasActiveSpellActorClock() ||
-            MagicEntityManager.getRenderList().isNotEmpty() || magicAutoSequence
+            MagicEntityManager.getRenderList().isNotEmpty() || DelphiFireGunTrailManager.hasActiveEntities() || magicAutoSequence
         if (frameLoopActive || !needsFrame) return
         frameLoopActive = true
         Choreographer.getInstance().postFrameCallback(this)
