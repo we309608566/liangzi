@@ -163,6 +163,55 @@ class MagicAnimationCatalogTest {
         assertNull(MagicAnimationCatalog.resolve(ServerMagicRecord(23, "", 2, 21, 60)))
     }
     @Test
+    fun preservesEveryActiveDelphiFrameBaseAndHitBase() {
+        val expectedEffectBases = listOf(
+            0, 200, 400, 600, 0, 900, 920, 940, 20, 940,
+            940, 940, 0, 1380, 1500, 1520, 940, 1560, 1590, 1620,
+            1650, 1680, 0, 0, 0, 3960, 1790, 0, 3880, 3920,
+            3840, 0, 40, 130, 160, 190, 0, 210, 400, 600,
+            1500, 650, 710, 740, 910, 940, 990, 1040, 1110
+        )
+        val expectedHitBases = listOf(800, 1410, 1700, 3480, 3390, 40, 220, 740)
+
+        expectedEffectBases.forEachIndexed { index, expected ->
+            assertEquals("EffectBase[$index]", expected, DelphiMagicEffectMap.effectBaseAt(index))
+        }
+        expectedHitBases.forEachIndexed { index, expected ->
+            assertEquals("HitEffectBase[$index]", expected, DelphiMagicEffectMap.hitEffectBaseAt(index))
+        }
+        assertNull(DelphiMagicEffectMap.effectBaseAt(49))
+        assertNull(DelphiMagicEffectMap.hitEffectBaseAt(8))
+    }
+
+    @Test
+    fun resolvesCoordinateDependentDragonFrameBases() {
+        assertEquals(
+            DelphiMagicResourceSelection("Dragon", 130, true),
+            DelphiMagicEffectMap.resolve(80, 0, worldX = 84)
+        )
+        assertEquals(
+            DelphiMagicResourceSelection("Dragon", 140, true),
+            DelphiMagicEffectMap.resolve(80, 0, worldX = 83)
+        )
+        assertEquals(
+            DelphiMagicResourceSelection("Dragon", 150, true),
+            DelphiMagicEffectMap.resolve(81, 0, worldX = 78, worldY = 48)
+        )
+        assertEquals(
+            DelphiMagicResourceSelection("Dragon", 160, true),
+            DelphiMagicEffectMap.resolve(81, 0, worldX = 78, worldY = 47)
+        )
+        assertEquals(
+            DelphiMagicResourceSelection("Dragon", 180, true),
+            DelphiMagicEffectMap.resolve(82, 0)
+        )
+        assertEquals(
+            DelphiMagicResourceSelection("Dragon", 350),
+            DelphiMagicEffectMap.resolve(89, 0)
+        )
+    }
+
+    @Test
     fun mirrorsDelphiGetEffectBaseLibrarySelection() {
         // PlayScn.NewMagic passes Effect - 1 to GetEffectBase(mag, 0, ...).
         assertEquals("Magic", DelphiMagicLibrarySelector.select(20, 0))
