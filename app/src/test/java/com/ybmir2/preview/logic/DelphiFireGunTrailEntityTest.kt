@@ -27,12 +27,12 @@ class DelphiFireGunTrailEntityTest {
         DelphiFireGunTrailManager.tick(151L)
 
         val commands = DelphiFireGunTrailManager.getRenderCommands()
-        assertEquals(6, commands.size)
+        assertEquals(2, commands.size) // Delphi DrawEff suppresses repeated consecutive positions.
         assertTrue(commands.all { it.assetKey == "Magic2" && it.layer == 3 })
         assertTrue(commands.all { it.spriteIndex == 930 })
         // Delphi shifts the old zeroed nodes first, then positions only node 0.
         assertEquals(1, commands.count { it.drawX == 240 && it.drawY == 160 })
-        assertEquals(5, commands.count { it.drawX == 0 && it.drawY == 0 })
+        assertEquals(1, commands.count { it.drawX == 0 && it.drawY == 0 })
         assertFalse(entity.finished)
     }
 
@@ -119,7 +119,7 @@ class DelphiFireGunTrailEntityTest {
         // Cast anchor=(482,317); current caster=(527,292), displacement=(45,-25).
         // Delphi DrawEff subtracts that displacement from every node.
         assertEquals(1, commands.count { it.drawX == 87 && it.drawY == 169 })
-        assertEquals(5, commands.count { it.drawX == -45 && it.drawY == 25 })
+        assertEquals(1, commands.count { it.drawX == -45 && it.drawY == 25 })
     }
 
 }
