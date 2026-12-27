@@ -13,16 +13,29 @@ object DelphiFireGunDrawList {
         layer: Int = 0,
         casterDisplacementX: Int = 0,
         casterDisplacementY: Int = 0
-    ): List<MagicDrawCmd> = snapshot.nodes.mapNotNull { node ->
-        if (node.fireNumber !in 1..6) return@mapNotNull null
-        MagicDrawCmd(
-            assetKey = assetKey,
-            spriteIndex = effectBase + node.fireNumber - 1,
-            // Keep node coordinates caster-relative here. HumActorSceneRenderer
-            // applies the shared half-cell anchor once; native rendering applies WIL hotX/hotY.
-            drawX = node.x - casterDisplacementX,
-            drawY = node.y - casterDisplacementY,
-            layer = layer
-        )
+    ): List<MagicDrawCmd> {
+        val commands = mutableListOf<MagicDrawCmd>()
+        var previousDrawKey: Triple<Int, Int, Int>? = null
+        snapshot.nodes.forEach { node ->
+            if (node.fireNumber !in 1..6) return@forEach
+            val spriteIndex = effectBase + node.fireNumber - 1
+            val drawX = node.x - casterDisplacementX
+            val drawY = node.y - casterDisplacementY
+            // TFireGunEffect.DrawEff suppresses only consecutive identical
+            // final draw positions (prx/pry); retain later repeats after a
+            // different position, as the original loop does.
+            val drawKey = Triple(drawX, drawY, spriteIndex)
+            if (drawKey != previousDrawKey) {
+                commands += MagicDrawCmd(
+                    assetKey = assetKey,
+                    spriteIndex = spriteIndex,
+                    drawX = drawX,
+                    drawY = drawY,
+                    layer = layer
+                )
+                previousDrawKey = drawKey
+            }
+        }
+        return commands
     }
 }
