@@ -29,4 +29,18 @@ class MagicDrawListTest {
         assertEquals(50, commands.first().drawX)
         assertEquals(90, commands.first().drawY)
     }
+
+    @Test fun magicOffsetsUseDelphiCellCenterAndWILHotOffsets() {
+        val command = MagicDrawCmd(
+            assetKey = "Magic",
+            spriteIndex = 12,
+            drawX = 400,
+            drawY = 300,
+            layer = 1
+        )
+        assertEquals(
+            listOf(376f, 284f),
+            HumActorSceneRenderer.buildMagicOffsets(listOf(command), 0f, 0f).toList()
+        )
+    }
 }
