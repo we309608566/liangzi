@@ -170,3 +170,26 @@ procedure NewMagic(
 三项均在对应分支中将 `TargetActor := nil`，因此按目标地图坐标播放；其 EffectNumber - 1 索引分别命中 Magic2 选择集合。帧基址、帧数与间隔均来自 `PlayScn.NewMagic` 的显式赋值，不使用 Magic.DB 的 Delay 字段推算。当前静态表仍只收录固定坐标且帧参数完整明确的分支；目标 Actor 跟随、飞行和命中后爆炸的动态效果暂不伪装成静态帧组。
 
 对应源码：[PlayScn.pas#L1424-L1585](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1424-L1585)
+
+
+## 10. 特殊 EffectType 分派表（不等同于静态帧组）
+
+新增 `DelphiMagicDispatchTable`，将 `PlayScn.NewMagic` 中非普通固定爆炸分支转成可测试的源码分派元数据。它只记录源码明确赋值的字段；未从对应派生类构造函数确认的帧数、帧间隔和运动参数保持 null，不虚构可播放动画。
+
+| TMagicType ordinal | 分支 | 源码确认内容 | 运行模式 |
+|---:|---|---|---|
+| 4 | mtFireWind | `meff := nil`，无效果 | NO_EFFECT |
+| 5 | mtFireGun | `TFireGunEffect.Create(930,...)` | FIRE_GUN |
+| 6 | mtLightingThunder | `TLightingThunder.Create(970,...,target)` | LIGHTING_THUNDER / 跟随目标 |
+| 7 | mtThunder | `TThuderEffect.Create(10,...)`，6帧，Magic2 | THUNDER |
+| 8 | mtExploBujauk, Effect 10/17 | 起始基址1160；爆炸基址1360/1540 | EXPLO_BUJAUK / 跟随目标 |
+| 9 | mtBujaukGroundEffect, Effect 11/12/46 | 基址1160；帧数16/16/24 | BUJAUK_GROUND |
+| 13 | 怪物专用 Effect 32/37 | Mon21基址3580、Mon22基址3520；20ms；Light 3/5 | MONSTER_TARGET_EFFECT |
+| 14 | mt14 | Thunder基址140，10帧，Magic2 | THUNDER |
+| 15 | mt15 | `TFlyingBug`，目标Actor | FLYING_BUG / 投射物跟随目标 |
+
+注意：所有这些 `NewMagic` 创建的实体在该函数末尾仍加入 `m_EffectList`；`mt15` 的 `bofly := TRUE` 并不会把它移入 `m_FlyList`。真正加入 `m_FlyList` 的是独立入口 `NewFlyObject`。这一区别在 Kotlin 分派元数据中保留为运行类型/目标模式，而不是错误地按 `bofly` 改集合。
+
+单元测试覆盖上述分支、EffectNumber 子分支、明确的无效果分支，以及未知编号拒绝解析。该表仍不是完整运行时；下一阶段需要逐个移植 `TFireGunEffect`、`TThuderEffect`、`TLightingThunder`、`TExploBujaukEffect`、`TBujaukGroundEffect`、`TFlyingBug` 的构造、Run/Shift 与 DrawEff。
+
+源码：[PlayScn.pas#L1497-L1775](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1497-L1775)、[magiceff.pas](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas)
