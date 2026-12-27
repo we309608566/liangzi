@@ -29,7 +29,7 @@ public:
     void renderCached(uint32_t frameIndex, float anchorX, float anchorY);
     void render(uint32_t frameIndex, const DecodedSprite& sprite, float anchorX, float anchorY);
     // Draw multiple independent sprites in stable world-Y order in one canvas frame.
-    void renderScene(const std::vector<SpriteDrawCommand>& commands, float anchorX, float anchorY);
+    void renderScene(const std::vector<SpriteDrawCommand>& commands, float anchorX, float anchorY, bool clearBeforeDraw = true);
     void clearTextures();
     void release();
 private:
