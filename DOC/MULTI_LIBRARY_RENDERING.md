@@ -154,3 +154,15 @@ offset. The actor Run loop advances `m_nGenAniCount` and
 `m_nCurBubbleStruck` when elapsed time is strictly greater than 120ms.
 The resolver only computes the frame; it does not activate the state bit or
 simulate that shared actor counter.
+
+
+## Bubble-defence animation counters
+
+`HumGeneralEffectClock` mirrors the `THumActor.Run` counter branch. When
+elapsed time is strictly greater than 120ms, it updates the general animation
+counter (wrapping to zero only after it exceeds 100000) and increments the
+bubble-struck counter. Entering `SM_STRUCK` resets the bubble-struck counter
+to zero and resets its tick origin to the action-entry time; it does not reset
+the general animation counter. This clock remains a pure state helper: the
+runtime must feed it the actor lifecycle events and use the snapshot with
+`HumBubbleShieldResolver`.
