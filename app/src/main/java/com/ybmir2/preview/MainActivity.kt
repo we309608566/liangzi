@@ -38,6 +38,7 @@ import com.ybmir2.preview.logic.HumSpellCastRuntime
 import com.ybmir2.preview.logic.HumSpellEffectSceneBuilder
 import com.ybmir2.preview.logic.HumLibraryRegistry
 import com.ybmir2.preview.logic.HumResourceLookup
+import com.ybmir2.preview.logic.MagicEntityManager
 import com.ybmir2.preview.logic.OriginalAnimConfig
 import com.ybmir2.preview.logic.WilLibrary
 import java.util.concurrent.Executors
@@ -516,6 +517,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                     NativeSpriteBridge.nativeSurfaceChanged(surfaceWidth, surfaceHeight)
                 }
                 override fun onDrawFrame(gl: GL10?) {
+                    MagicEntityManager.tick(System.nanoTime() / 1_000_000L)
                     if (renderHumActor && humActorLibraryReady) {
                         // Preview one Hum actor using the selected source-counted appearance.
                         // selectedFrame is the semantic action's current frame (0..599),
