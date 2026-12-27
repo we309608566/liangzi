@@ -4,7 +4,7 @@
 
 - 仓库：`lzxsz/MIR2`
 - 固定 commit：`98711dad31567d9a7e272956f6c5a2487000848`
-- 客户端目录：`GameOfMir/MirClient/`
+- 客户端目录：`GameOfMir/Client/`
 - 关键文件：
   - `Actor.pas`
   - `PlayScn.pas`
@@ -26,7 +26,7 @@ PlayScene.NewMagic(
 
 调用之后，Actor 根据 `bofly` 选择施法音效，并清零 `m_CurMagic.ServerMagicCode`。
 
-源码位置：[Actor.pas#L2585-L2620](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/Actor.pas#L2585-L2620)
+源码位置：[Actor.pas#L2585-L2620](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/Actor.pas#L2585-L2620)
 
 `TPlayScene.NewMagic` 的真实声明：
 
@@ -43,7 +43,7 @@ procedure NewMagic(
 
 重要差异：`bofly` 是 `var` 输出参数，不是传入的实体类型参数；`Target` 在这里以整数 `targetcode` 传递，并通过 `FindActor(targetcode)` 查找目标 Actor。
 
-源码位置：[PlayScn.pas#L1497-L1528](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1497-L1528)
+源码位置：[PlayScn.pas#L1497-L1528](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1497-L1528)
 
 ## 2. NewMagic 的实际职责和集合归属
 
@@ -54,8 +54,8 @@ procedure NewMagic(
 **关键纠正：** `NewMagic` 不会因为 `bofly = TRUE` 就把实体加入 `m_FlyList`。它的实体最终统一加入 `m_EffectList`。`bofly` 在 Actor 调用端用于选择施法音效。另一个独立入口 `TPlayScene.NewFlyObject` 才会将飞行对象加入 `m_FlyList`。
 
 源码位置：
-- [PlayScn.pas#L1497-L1775](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1497-L1775)
-- [PlayScn.pas#L1791-L1815](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1791-L1815)
+- [PlayScn.pas#L1497-L1775](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1497-L1775)
+- [PlayScn.pas#L1791-L1815](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1791-L1815)
 
 场景确实维护三个不同集合：
 - `m_GroundEffectList`：逐帧 Run；绘制在地图底层瓦片之后、角色主体之前。
@@ -65,10 +65,10 @@ procedure NewMagic(
 三个集合分别由场景循环更新和清理。不能将所有 Magic 统统塞进人物附着层，也不能仅凭 `bofly` 将 NewMagic 产物改放到 FlyList。
 
 源码位置：
-- [PlayScn.pas#L1010-L1050](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1010-L1050)
-- [PlayScn.pas#L1180-L1195](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1180-L1195)
-- [PlayScn.pas#L1290-L1330](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1290-L1330)
-- [PlayScn.pas#L1330-L1410](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1330-L1410)
+- [PlayScn.pas#L1010-L1050](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1010-L1050)
+- [PlayScn.pas#L1180-L1195](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1180-L1195)
+- [PlayScn.pas#L1290-L1330](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1290-L1330)
+- [PlayScn.pas#L1330-L1410](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1330-L1410)
 
 ## 3. 原版实体类型和参数含义边界
 
@@ -78,7 +78,7 @@ procedure NewMagic(
 
 `TMagicEff` 保存服务端 Magic ID、施法者、目标 Actor、图像库、帧基址、起点/目标/飞行坐标、方向、循环标志、爆炸帧数、帧间隔和动画游标等状态。存在 `TFlyingAxe`、`TFlyingBug`、`TFlyingArrow`、`TFlyingFireBall`、`TCharEffect`、`TMapEffect`、`TFireGunEffect`、`TExploBujaukEffect`、`TBujaukGroundEffect` 等派生类。
 
-源码位置：[magiceff.pas#L155-L325](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L155-L325)
+源码位置：[magiceff.pas#L155-L325](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L155-L325)
 
 参数边界：
 - `magid`：保存为 `ServerMagicId`，并用于 NewMagic 的重复实体检查；不等于已证实的资源帧编号。
@@ -104,8 +104,8 @@ procedure NewMagic(
 `TMagicEff.Run` 调用 `Shift`，并以运行超过 10,000ms 作为兜底结束条件。
 
 源码位置：
-- [magiceff.pas#L405-L560](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L405-L560)
-- [magiceff.pas#L703-L907](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L703-L907)
+- [magiceff.pas#L405-L560](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L405-L560)
+- [magiceff.pas#L703-L907](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L703-L907)
 
 ## 5. 资源库选择：已启用代码与注释代码必须区分
 
@@ -114,11 +114,11 @@ procedure NewMagic(
 - `mtype = 1`：选择命中特效表；索引达到 5 时切换到 `g_WMagic2Images`。
 - `NewMagic` 的具体分支还可能覆盖 `MagExplosionBase`、`NextFrameTime`、`ExplosionFrame` 和 `ImgLib`。例如 34、40、45、47、48、49 等分支会在有返回图像库时替换为 Magic2 图像库。
 
-**不能将注释块当成活动映射：** `GetEffectBase` 中 Mon21、Mon22、Dragon 的对应选择代码处于注释块内；`PlayScn.NewMagic` 中怪物专属 `mt13` 分支也处于注释块内。因此当前固定 commit 不能证明这些注释分支正在运行。仓库其他文件/其他调用入口是否另行使用这些库，需要独立追踪。
+**活动分支纠正：** 在本固定 commit 的 `magiceff.pas` 中，`GetEffectBase` 的 `mag=31` → `FrmMain.WMon21Img`、`mag=36` → `FrmMain.WMon22Img`、`mag=80..82/89` → `FrmMain.WDragonImg` 都是活动代码，不在注释块内。此前将这些分支误判为注释代码的记录已撤销。`PlayScn.NewMagic` 中的怪物专属 `mt13` 分支需单独按其自身源码状态判断，不能与 `GetEffectBase` 的活动分支混为一谈。
 
 源码位置：
-- [magiceff.pas#L330-L403](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/magiceff.pas#L330-L403)
-- [PlayScn.pas#L1520-L1750](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/MirClient/PlayScn.pas#L1520-L1750)
+- [magiceff.pas#L330-L403](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/magiceff.pas#L330-L403)
+- [PlayScn.pas#L1520-L1750](https://github.com/lzxsz/MIR2/blob/98711dad31567d9a7e272956f6c5a2487000848/GameOfMir/Client/PlayScn.pas#L1520-L1750)
 
 本次追踪没有证明 NewMagic 通过 Magic.ini 查询 ServerMagicCode。当前可确认的直接路径是 EffectNumber（magnumb）进入 GetEffectBase；不要先实现未经证实的 Magic.ini 映射。
 
@@ -141,3 +141,17 @@ procedure NewMagic(
 4. 对照 ybmir2-preview 当前 native library ID 与缓存接口，设计独立 Magic 的帧组资源引用。
 5. 实现独立实体/管理器、单元测试，再接入画布渲染。
 6. Android 真机验证仍未完成；CI 通过不代表资源显示、坐标、混合和动画已在设备上验证。
+
+
+## 8. 完整静态资源基址表已落入 Android 工程
+
+新增 `DelphiMagicEffectMap.kt`，逐项录入活动源码中的 49 项 `EffectBase[0..48]` 与 8 项 `HitEffectBase[0..7]`。索引保持 Delphi 零基语义：`PlayScn.NewMagic` 将服务端 EffectNumber（magnumb）减 1 后传给 `GetEffectBase`。
+
+活动图库选择分支也完整保留：
+- 普通 Magic2 索引集合：8、27、33..35、37..39、41..48。
+- 索引 31 选择 Mon21；索引 36 选择 Mon22。
+- 索引 80..82、89 选择 Dragon；80、81 的帧基址受世界坐标条件影响，82 固定为 180，89 固定为 350。
+- 其他索引默认选择 Magic；表外索引的 EffectBase 不伪造为已知值。
+- 命中特效类型 1 使用 HitEffectBase；索引 5 及以上选择 Magic2。
+
+该静态表只复刻源码已明确给出的资源库与帧基址，不将其扩展成未经逐分支追踪的帧数、帧间隔、循环或绘制层级。对应单元测试覆盖全部 49+8 个表项及 Mon21/Mon22/Dragon 坐标分支。
