@@ -18,13 +18,10 @@ data class MagicDef(
     val layer: Int
 ) {
     init {
-        require(magicId >= 0) { "magicId must be non-negative" }
-        require(name.isNotBlank()) { "Magic name must not be blank" }
         require(wilAssetKey.isNotBlank()) { "wilAssetKey must not be blank" }
         require(startIndex >= 0) { "startIndex must be non-negative" }
         require(frameCount > 0) { "frameCount must be positive" }
         require(frameTimeMs > 0) { "frameTimeMs must be positive" }
-        require(layer >= 0) { "layer must be non-negative" }
         require(startIndex.toLong() + frameCount - 1 <= Int.MAX_VALUE) {
             "Magic sprite index range overflows Int"
         }
