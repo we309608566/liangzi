@@ -101,6 +101,55 @@ class MagicAnimationCatalogTest {
     }
 
     @Test
+    fun convertsOnlyVerifiedRowsIntoPreviewDefinitions() {
+        val def = MagicAnimationCatalog.toPreviewDef(
+            ServerMagicRecord(23, "爆裂火焰", 2, 21, 9999)
+        )
+        assertNotNull(def)
+        assertEquals(23, def!!.magicId)
+        assertEquals("Magic", def.wilAssetKey)
+        assertEquals(1660, def.startIndex)
+        assertEquals(20, def.frameCount)
+        assertEquals(80, def.frameTimeMs)
+        assertEquals(0, def.layer) // isolated-canvas neutral sort key
+        assertNull(MagicAnimationCatalog.toPreviewDef(
+            ServerMagicRecord(20, "诱惑之光", 2, 18, 60)
+        ))
+    }
+
+    @Test
+    fun registryImportsVerifiedRowsAndRejectsAmbiguousDuplicateIdsAtomically() {
+        MagicResourceLookup.clear()
+        try {
+            val imported = MagicResourceLookup.replaceFromServerRecords(
+                listOf(
+                    ServerMagicRecord(23, "爆裂火焰", 2, 21, 60),
+                    ServerMagicRecord(11, "雷电术", 7, 9, 60),
+                    ServerMagicRecord(1, "火球术", 1, 1, 60)
+                )
+            )
+            assertEquals(2, imported)
+            assertEquals(listOf(23, 11), MagicResourceLookup.listAll().map { it.magicId })
+
+            var rejected = false
+            try {
+                MagicResourceLookup.replaceFromServerRecords(
+                    listOf(
+                        ServerMagicRecord(23, "爆裂火焰", 2, 21, 60),
+                        ServerMagicRecord(23, "雷电术别名", 7, 9, 60)
+                    )
+                )
+            } catch (_: IllegalArgumentException) {
+                rejected = true
+            }
+            assertTrue(rejected)
+            assertEquals(listOf(23, 11), MagicResourceLookup.listAll().map { it.magicId })
+        } finally {
+            MagicResourceLookup.clear()
+        }
+    }
+
+    @Test
     fun invalidServerIdentityDoesNotResolve() {
         assertNull(MagicAnimationCatalog.resolve(ServerMagicRecord(0, "bad", 2, 21, 60)))
         assertNull(MagicAnimationCatalog.resolve(ServerMagicRecord(23, "", 2, 21, 60)))
