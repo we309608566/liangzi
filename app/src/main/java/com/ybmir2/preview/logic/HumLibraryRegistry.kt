@@ -35,7 +35,10 @@ object HumLibraryRegistry {
         "WMagicImages" to 4,
         "WMagic2Images" to 5,
         "WHumWingImages" to 6,
-        "WEffectImg" to 7
+        "WEffectImg" to 7,
+        "WMon21Img" to 8,
+        "WMon22Img" to 9,
+        "WDragonImg" to 10
     )
     private val externalHumBaseId = 10_000
     private val externalWeaponBaseId = 20_000
@@ -103,6 +106,9 @@ object HumLibraryRegistry {
         uniqueDataLibrary("Magic2")?.let { bindings += Binding("WMagic2Images", ids.getValue("WMagic2Images"), it) }
         uniqueDataLibrary("HumEffect")?.let { bindings += Binding("WHumWingImages", ids.getValue("WHumWingImages"), it) }
         uniqueDataLibrary("Effect")?.let { bindings += Binding("WEffectImg", ids.getValue("WEffectImg"), it) }
+        uniqueDataLibrary("Mon21")?.let { bindings += Binding("WMon21Img", ids.getValue("WMon21Img"), it) }
+        uniqueDataLibrary("Mon22")?.let { bindings += Binding("WMon22Img", ids.getValue("WMon22Img"), it) }
+        uniqueDataLibrary("Dragon")?.let { bindings += Binding("WDragonImg", ids.getValue("WDragonImg"), it) }
         return bindings
     }
 

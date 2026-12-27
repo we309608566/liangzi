@@ -22,7 +22,8 @@ object HumLayerComposition {
         WING_BEHIND_ACTOR,
         WING_FRONT_ACTOR,
         WING_SPECIAL_EFFECT_OVERLAY,
-        BUBBLE_SHIELD
+        BUBBLE_SHIELD,
+        SPELL_CAST_EFFECT
     }
 
     data class Input(

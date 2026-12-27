@@ -21,6 +21,17 @@ class HumLibraryRegistryTest {
         assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), result.map { it.nativeId })
     }
 
+    @Test fun resolvesOptionalDragonAndMonsterSpellLibraries() {
+        val result = HumLibraryRegistry.resolve(
+            listOf(lib("Hum"), lib("Mon21"), lib("Mon22"), lib("Dragon"))
+        )!!
+        assertEquals(
+            listOf("WHumImg", "WMon21Img", "WMon22Img", "WDragonImg"),
+            result.map { it.key }
+        )
+        assertEquals(listOf(1, 8, 9, 10), result.map { it.nativeId })
+    }
+
     @Test fun onlyTheBodyLibraryIsRequiredForBaseActorPreview() {
         val result = HumLibraryRegistry.resolve(listOf(lib("Hum")))
         assertNotNull(result)
