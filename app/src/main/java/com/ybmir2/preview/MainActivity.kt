@@ -131,27 +131,42 @@ class MainActivity : Activity() {
             return
         }
         val generation = loadGeneration.incrementAndGet()
-        decodedFrames.moveTo(index, frameRanges.size)
-        val cachedFrame = decodedFrames.get(index)
-        status.text = "${item.name}: 正在读取帧索引 $index…"
+        val window = decodedFrames.moveTo(index, frameRanges.size)
+        status.text = "${item.name}: 正在读取帧索引 $index，并预加载邻近条目…"
         Thread {
             var bitmap: Bitmap? = null
             try {
                 val prefix = ByteArray(WilFrameDecoder.MODERN_HEADER_SIZE + WilFrameDecoder.PALETTE_BYTES)
-                val frameBytes = ByteArray(range.length.toInt())
-                val header: WilFrameDecoder.Header
                 val palette: List<WilFrameDecoder.PaletteColor>
+                val frame: WilFrameDecoder.Frame
                 RandomAccessFile(item.wil, "r").use { file ->
                     require(file.length() >= prefix.size) { "WIL头部或调色板不完整" }
-                    file.seek(0); file.readFully(prefix)
-                    header = wilDecoder.parseHeader(prefix)
+                    file.seek(0)
+                    file.readFully(prefix)
+                    val header = wilDecoder.parseHeader(prefix)
                     palette = wilDecoder.parsePalette(prefix, header)
                     require(index < header.imageCount || header.imageCount == 0) {
                         "WIX索引项数超过WIL头部图像数"
                     }
-                    file.seek(range.start); file.readFully(frameBytes)
+                    frame = decodedFrames.get(index) ?: decodeFrameAt(file, range).also {
+                        decodedFrames.put(index, it)
+                    }
+
+                    // Keep the active five-entry source-index window warm. These are
+                    // raw WIX entries, not asserted animation groups.
+                    for (neighbor in window) {
+                        if (neighbor == index || generation != loadGeneration.get()) continue
+                        if (decodedFrames.get(neighbor) != null) continue
+                        val neighborRange = frameRanges[neighbor]
+                        if (neighborRange.length < WilFrameDecoder.IMAGE_INFO_SIZE ||
+                            neighborRange.length > MAX_FRAME_RECORD_BYTES) continue
+                        try {
+                            decodedFrames.put(neighbor, decodeFrameAt(file, neighborRange))
+                        } catch (_: Exception) {
+                            // A malformed neighbor must not prevent the selected frame from displaying.
+                        }
+                    }
                 }
-                val frame = cachedFrame ?: wilDecoder.decodeEntry(frameBytes).also { decodedFrames.put(index, it) }
                 val rgba = wilDecoder.toRgba(frame, palette)
                 val colors = IntArray(frame.width * frame.height) { p ->
                     val o = p * 4
@@ -169,12 +184,10 @@ class MainActivity : Activity() {
                     }
                     scene.showFrame(bitmap!!, frame.hotX, frame.hotY, index)
                     currentFrame = index
-                    changingSeekProgrammatically = true
                     frameSeek.progress = index
                     frameSeek.isEnabled = true
-                    changingSeekProgrammatically = false
                     frameLabel.text = "帧索引：$index / ${frameRanges.lastIndex}"
-                    status.text = "${item.name}: 已解码索引 $index（${frame.width}×${frame.height}），热点(${frame.hotX},${frame.hotY})。此索引不等于已验证的动画帧组。"
+                    status.text = "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first}–${window.last}。动画帧组映射仍待核验。"
                     bitmap = null
                 }
             } catch (error: Exception) {
@@ -186,6 +199,18 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private fun decodeFrameAt(
+        file: RandomAccessFile,
+        range: WixIndexParser.EntryRange
+    ): WilFrameDecoder.Frame {
+        require(range.length >= WilFrameDecoder.IMAGE_INFO_SIZE) { "WIL image record header is truncated" }
+        require(range.length <= MAX_FRAME_RECORD_BYTES) { "Frame record exceeds safe read limit" }
+        val bytes = ByteArray(range.length.toInt())
+        file.seek(range.start)
+        file.readFully(bytes)
+        return wilDecoder.decodeEntry(bytes)
     }
 
     private fun checkStorageAccess() {
