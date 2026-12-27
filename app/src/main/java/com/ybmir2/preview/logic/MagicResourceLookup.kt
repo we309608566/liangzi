@@ -1,7 +1,7 @@
 package com.ybmir2.preview.logic
 
-import android.util.Log
 import java.io.File
+import java.util.logging.Logger
 
 /**
  * Magic definitions are accepted only from a verified parser or explicit test registration.
@@ -11,6 +11,7 @@ object MagicResourceLookup {
     /** Only true after format is checked against original Delphi source and a real Magic.ini sample. */
     const val INI_VALIDATED: Boolean = false
     private const val TAG = "MagicResourceLookup"
+    private val logger = Logger.getLogger(TAG)
     private val definitions = linkedMapOf<Int, MagicDef>()
 
     /**
@@ -59,7 +60,10 @@ object MagicResourceLookup {
         }
         definitions.clear()
         definitions.putAll(parsed)
-        if (!INI_VALIDATED) Log.w(TAG, "Magic.ini loaded, format not validated against original client source. Frame timing / wil mapping may be wrong.")
+        if (!INI_VALIDATED) logger.warning(
+            "Magic.ini loaded, format not validated against original client source. " +
+                "Frame timing / wil mapping may be wrong."
+        )
     }
 
     /** 调试/临时校验专用；待原版INI真实数据替换，禁止批量虚构配置。 */
