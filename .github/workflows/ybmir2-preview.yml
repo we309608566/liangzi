@@ -42,8 +42,8 @@ jobs:
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ybmir2-preview-v0.0.2
-          name: ybmir2-preview v0.0.2
+          tag_name: ybmir2-preview-v0.0.3
+          name: ybmir2-preview v0.0.3
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: app/build/outputs/apk/release/*.apk
