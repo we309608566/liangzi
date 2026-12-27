@@ -1191,10 +1191,20 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         if (magicAutoSequence && MagicEntityManager.getRenderList().isEmpty()) {
             val definitions = MagicResourceLookup.listAll()
             if (magicAutoNextIndex < definitions.size) {
-                val nextDef = definitions[magicAutoNextIndex++]
-                MagicEntityManager.createMagic(nextDef.magicId, surfaceWidth / 2, surfaceHeight / 2)
-                magicDefSpinner.setSelection(magicAutoNextIndex - 1)
-                glView.requestRender()
+                val nextDef = definitions[magicAutoNextIndex]
+                val assetStatus = HumLibraryRegistry.magicAssetStatus(nextDef.wilAssetKey)
+                if (assetStatus != "可用") {
+                    magicAutoSequence = false
+                    magicAutoCheck.isChecked = false
+                    val message = "自动播放已停止：\${nextDef.name} 所需图库不可用：\$assetStatus"
+                    status.text = message
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                } else {
+                    magicAutoNextIndex++
+                    MagicEntityManager.createMagic(nextDef.magicId, surfaceWidth / 2, surfaceHeight / 2)
+                    magicDefSpinner.setSelection(magicAutoNextIndex - 1)
+                    glView.requestRender()
+                }
             } else {
                 magicAutoSequence = false
                 magicAutoCheck.isChecked = false
