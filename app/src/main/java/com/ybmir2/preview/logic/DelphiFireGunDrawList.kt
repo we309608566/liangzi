@@ -21,9 +21,9 @@ object DelphiFireGunDrawList {
             val spriteIndex = effectBase + node.fireNumber - 1
             val drawX = node.x - casterDisplacementX
             val drawY = node.y - casterDisplacementY
-            // TFireGunEffect.DrawEff suppresses only consecutive identical
-            // final draw positions (prx/pry); retain later repeats after a
-            // different position, as the original loop does.
+            // Safe subset of Delphi's prx/pry suppression: identical frame + node
+            // position guarantees identical WIL hot offsets. Cross-frame
+            // final-position dedupe requires resolved WIL hotX/hotY values.
             val drawKey = Triple(drawX, drawY, spriteIndex)
             if (drawKey != previousDrawKey) {
                 commands += MagicDrawCmd(
