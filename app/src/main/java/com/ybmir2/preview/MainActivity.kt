@@ -336,7 +336,7 @@ class MainActivity : Activity() {
                     status.text = if (usingGroupCache && groupCache != null) {
                         "${item.name}: 已显示帧组索引 $index（${frame.width}×${frame.height}），五组缓存窗口 ${groupCache.cachedGroups().sorted()}。"
                     } else {
-                        "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first}–${window.last}。动画帧组映射仍待核验。"
+                        "${item.name}: 已显示索引 $index（${frame.width}×${frame.height}），邻近原始索引缓存窗口 ${window.first()}–${window.last()}。动画帧组映射仍待核验。"
                     }
                     bitmap = null
                 }
