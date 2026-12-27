@@ -13,6 +13,7 @@ class DelphiProjectileRuntimeTest {
         start = start,
         target = target,
         initialFrameBase = 1160,
+        initialLibraryKey = "Magic",
         initialFrameCount = initialFrames,
         explosionFrameBase = 1320,
         explosionFrameCount = explosionFrames,
@@ -55,6 +56,7 @@ class DelphiProjectileRuntimeTest {
             start = DelphiProjectilePoint(0, 0),
             target = DelphiProjectilePoint(100, 0),
             initialFrameBase = 1160,
+            initialLibraryKey = "Magic",
             initialFrameCount = 3,
             explosionFrameBase = 1360,
             explosionFrameCount = 10,
@@ -104,6 +106,36 @@ class DelphiProjectileRuntimeTest {
         val finished = runtime.tick(1_302L)
         assertEquals(DelphiProjectilePhase.FINISHED, finished.phase)
         assertEquals(1321, finished.spriteIndex)
+    }
+
+    @Test
+    fun dispatchFactorySwitchesGroundExplosionToMagic2WhenSpecified() {
+        val dispatch = DelphiMagicDispatchTable.resolve(9, 46)!!
+        val runtime = DelphiProjectileRuntime.fromDispatch(
+            dispatch,
+            start = DelphiProjectilePoint(0, 0),
+            target = DelphiProjectilePoint(100, 0),
+            initialDirection16 = 0
+        )!!
+        assertEquals("Magic", runtime.tick(1_000L).libraryKey)
+        val impact = runtime.tick(1_200L)
+        assertEquals(DelphiProjectilePhase.EXPLODING, impact.phase)
+        assertEquals("Magic2", impact.libraryKey)
+        assertEquals(950, impact.spriteIndex)
+    }
+
+    @Test
+    fun dispatchFactoryRejectsRowsWithoutCompleteProjectileFrameMetadata() {
+        val incomplete = DelphiMagicDispatchTable.resolve(9, 20)!!
+        assertEquals(
+            null,
+            DelphiProjectileRuntime.fromDispatch(
+                incomplete,
+                DelphiProjectilePoint(0, 0),
+                DelphiProjectilePoint(100, 0),
+                initialDirection16 = 0
+            )
+        )
     }
 
     @Test
