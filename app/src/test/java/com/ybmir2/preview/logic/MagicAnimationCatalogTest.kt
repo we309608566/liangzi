@@ -154,4 +154,26 @@ class MagicAnimationCatalogTest {
         assertNull(MagicAnimationCatalog.resolve(ServerMagicRecord(0, "bad", 2, 21, 60)))
         assertNull(MagicAnimationCatalog.resolve(ServerMagicRecord(23, "", 2, 21, 60)))
     }
+    @Test
+    fun mirrorsDelphiGetEffectBaseLibrarySelection() {
+        // PlayScn.NewMagic passes Effect - 1 to GetEffectBase(mag, 0, ...).
+        assertEquals("Magic", DelphiMagicLibrarySelector.select(20, 0))
+        assertEquals("Magic", DelphiMagicLibrarySelector.select(26, 0))
+        assertEquals("Magic", DelphiMagicLibrarySelector.select(30, 0))
+        assertEquals("Magic2", DelphiMagicLibrarySelector.select(44, 0))
+        assertEquals("Magic2", DelphiMagicLibrarySelector.select(46, 0))
+        assertEquals("Magic", DelphiMagicLibrarySelector.select(4, 1))
+        assertEquals("Magic2", DelphiMagicLibrarySelector.select(5, 1))
+        assertNull(DelphiMagicLibrarySelector.select(4, 7))
+        assertNull(DelphiMagicLibrarySelector.select(-1, 0))
+
+        // All catalog explosion libraries must agree with the Delphi selector.
+        MagicAnimationCatalog.all().filter { it.effectType == 2 }.forEach { mapping ->
+            assertEquals(
+                DelphiMagicLibrarySelector.select(mapping.effectNumber - 1, 0),
+                mapping.wilAssetKey
+            )
+        }
+    }
+
 }

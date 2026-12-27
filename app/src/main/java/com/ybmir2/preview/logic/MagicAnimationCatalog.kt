@@ -48,7 +48,7 @@ data class MagicAnimationMapping(
  * - we309608566/mir2: mirserver/Mud2/DB/Magic.DB (Magic table rows)
  * - lzxsz/MIR2 @ 98711dad31567d9a7e272956f6c5a2487000848:
  *   GameOfMir/MirClient/PlayScn.pas, TPlayScene.NewMagic
- *   GameOfMir/MirClient/magiceff.pas, TMagicEff.Create / TThuderEffect
+ *   GameOfMir/MirClient/magiceff.pas, GetEffectBase / TMagicEff.Create / TThuderEffect
  *
  * Only branches whose active code fixes the effect at the requested map
  * coordinate are included. Target-following and moving effects are excluded.
@@ -57,17 +57,21 @@ object MagicAnimationCatalog {
     private const val MT_EXPLOSION = 2
     private const val MT_THUNDER = 7
 
-    private val mappings = listOf(
-        // NewMagic mtExplosion: TargetActor := nil; Magic library.
-        MagicAnimationMapping(MT_EXPLOSION, 21, "Magic", 1660, 20, 80),
-        MagicAnimationMapping(MT_EXPLOSION, 27, "Magic", 1800, 10, 80),
-        MagicAnimationMapping(MT_EXPLOSION, 31, "Magic", 3850, 20, 80),
+    private fun explosionLibrary(effectNumber: Int): String {
+        // NewMagic passes magnumb - 1 to GetEffectBase(mag, 0, ...).
+        return checkNotNull(DelphiMagicLibrarySelector.select(effectNumber - 1, 0))
+    }
 
-        // NewMagic comments identify these as Magic2 effects.
-        // GetEffectBase selects Magic2 for effect indexes 44 and 46;
-        // NewMagic overrides the explosion frame bases below.
-        MagicAnimationMapping(MT_EXPLOSION, 45, "Magic2", 920, 20, 100),
-        MagicAnimationMapping(MT_EXPLOSION, 47, "Magic2", 1010, 20, 100),
+    private val mappings = listOf(
+        // NewMagic mtExplosion: TargetActor := nil; library selected by GetEffectBase.
+        MagicAnimationMapping(MT_EXPLOSION, 21, explosionLibrary(21), 1660, 20, 80),
+        MagicAnimationMapping(MT_EXPLOSION, 27, explosionLibrary(27), 1800, 10, 80),
+        MagicAnimationMapping(MT_EXPLOSION, 31, explosionLibrary(31), 3850, 20, 80),
+
+        // Effect 45/47: NewMagic overrides the frame base; GetEffectBase
+        // selects Magic2 for indexes 44/46 (EffectNumber - 1).
+        MagicAnimationMapping(MT_EXPLOSION, 45, explosionLibrary(45), 920, 20, 100),
+        MagicAnimationMapping(MT_EXPLOSION, 47, explosionLibrary(47), 1010, 20, 100),
 
         // mtThunder creates TThuderEffect at the supplied map coordinate,
         // sets six frames, and explicitly selects g_WMagic2Images.

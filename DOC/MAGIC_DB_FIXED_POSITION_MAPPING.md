@@ -210,3 +210,18 @@ Delphi 客户端固定 commit 的具体位置：
 边界说明：当前单测使用合成小表，尚未把 18 KB 的真实 Magic.DB 文件复制进客户端仓库或 CI 测试资源。真实文件的 46 字段、8 块链和 56 条记录已在本轮独立字节扫描中核对；待 CI 通过后，再增加真实样本的自动回归方式。
 
 因此，之前“尚未完成 Paradox 自动解析和全部 56 条记录分类”的状态已更新为：解析器和分类代码/文档已补齐；仍待 CI 验证、真实 DB 自动回归，以及 WIL/WIX 图像资源核验。
+
+
+## 2026-12-27 GetEffectBase 资源库选择实现
+
+本轮将 Delphi 客户端 `magiceff.pas / GetEffectBase` 落为 Kotlin 逻辑：
+
+- `DelphiMagicLibrarySelector.select(effectIndex, magicType)` 的 `effectIndex` 对应 `PlayScn.NewMagic` 传入的 `magnumb - 1`，不是 WIL 帧起点。
+- `magicType=0` 时，索引 8、27、33..35、37..39、41..48 选择 Magic2，其余有效索引选择 Magic。
+- `magicType=1` 时，先选 Magic；索引大于等于 5 再切换 Magic2。
+- 其他 magicType 或负索引返回 null。
+- `MagicAnimationCatalog` 的固定位置爆炸条目现在通过该选择器确定图库，不再手工硬编码 Magic/Magic2。雷电术仍按 `NewMagic` 的专用 `TThuderEffect` 分支显式选择 Magic2。
+
+自动化测试覆盖 Effect 21/27/31 对应的 Magic，以及 Effect 45/47 经 `Effect - 1` 得到索引 44/46 后选择 Magic2；同时覆盖 hit effect 的库切换边界。
+
+源码依据：`magiceff.pas` 的 `GetEffectBase`（334–402 行）；调用点为 `PlayScn.pas` 的 `NewMagic`（1516 行），专用覆盖分支位于 mtExplosion（1534 行以后）。此逻辑只负责图库选择，不代替各技能分支对动画起点、帧数和帧间隔的赋值。
