@@ -20,9 +20,7 @@ class HumSpellCastRuntimeTest {
     @Test fun dispatchesServerMagicOnlyAtTheSourceDefinedLaunchFrame() {
         val runtime = HumSpellCastRuntime()
         runtime.beginCast(1)
-        repeat(9) {
-            assertNull(runtime.onEffectFrameAdvanced().launchMagicCode)
-        }
+        repeat(9) { assertNull(runtime.onEffectFrameAdvanced().launchMagicCode) }
         assertEquals(9, runtime.snapshot().currentEffectFrame)
         val event = runtime.onServerMagicResult(731)
         assertEquals(731, event.launchMagicCode)
@@ -34,9 +32,7 @@ class HumSpellCastRuntimeTest {
         val runtime = HumSpellCastRuntime()
         runtime.beginCast(22)
         assertNull(runtime.onServerMagicResult(42).launchMagicCode)
-        repeat(8) {
-            assertNull(runtime.onEffectFrameAdvanced().launchMagicCode)
-        }
+        repeat(8) { assertNull(runtime.onEffectFrameAdvanced().launchMagicCode) }
         assertEquals(42, runtime.onEffectFrameAdvanced().launchMagicCode)
         assertEquals(0, runtime.snapshot().serverMagicCode)
     }
@@ -47,6 +43,64 @@ class HumSpellCastRuntimeTest {
         runtime.onServerMagicResult(99)
         repeat(9) { runtime.onEffectFrameAdvanced() }
         assertNull(runtime.onServerMagicResult(99).launchMagicCode)
+    }
+
+    @Test fun sourceClockWaitsAtFrameCountMinusTwoUntilServerResult() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 100, 109, 100L, 0L, true)
+        repeat(8) { index -> assertTrue(runtime.onActorTick((index + 1) * 101L).actorFrameAdvanced) }
+        assertEquals(8, runtime.snapshot().currentEffectFrame)
+        val waiting = runtime.onActorTick(909L)
+        assertFalse(waiting.actorFrameAdvanced)
+        assertEquals(8, waiting.snapshot.currentEffectFrame)
+        runtime.onServerMagicResult(731, 910L)
+        val launch = runtime.onActorTick(1011L)
+        assertEquals(9, launch.snapshot.currentEffectFrame)
+        assertEquals(731, launch.launchMagicCode)
+        assertEquals(0, launch.snapshot.serverMagicCode)
+        assertTrue(launch.snapshot.launchDispatched)
+    }
+
+    @Test fun localPlayerTimeoutIsStrictlyGreaterThanThreeSeconds() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 0, 20, 100L, 0L, true)
+        repeat(8) { index -> runtime.onActorTick((index + 1) * 101L) }
+        val atBoundary = runtime.onActorTick(3000L)
+        assertFalse(atBoundary.timedOut)
+        assertFalse(atBoundary.actorFrameAdvanced)
+        val afterBoundary = runtime.onActorTick(3001L)
+        assertTrue(afterBoundary.timedOut)
+        assertTrue(afterBoundary.actorFrameAdvanced)
+        assertEquals(0, afterBoundary.snapshot.serverMagicCode)
+        assertTrue(afterBoundary.snapshot.timedOut)
+    }
+
+    @Test fun remoteActorTimeoutIsStrictlyGreaterThanTwoSeconds() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 0, 20, 180L, 0L, false)
+        repeat(8) { index -> runtime.onActorTick((index + 1) * 101L) }
+        val atBoundary = runtime.onActorTick(2000L)
+        assertFalse(atBoundary.timedOut)
+        val afterBoundary = runtime.onActorTick(2001L)
+        assertTrue(afterBoundary.timedOut)
+        assertTrue(afterBoundary.actorFrameAdvanced)
+    }
+
+    @Test fun negativeServerCodeKeepsActorAtWaitGateUntilTimeout() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 0, 20, 100L, 0L, true)
+        repeat(8) { index -> runtime.onActorTick((index + 1) * 101L) }
+        runtime.onServerMagicResult(-1, 900L)
+        val waiting = runtime.onActorTick(909L)
+        assertFalse(waiting.actorFrameAdvanced)
+        assertEquals(-1, waiting.snapshot.serverMagicCode)
+    }
+
+    @Test fun remoteActorUsesDelphiEighteenSpeedFactor() {
+        val runtime = HumSpellCastRuntime()
+        runtime.beginCast(1, 0, 20, 180L, 0L, false)
+        assertFalse(runtime.onActorTick(100L).actorFrameAdvanced)
+        assertTrue(runtime.onActorTick(101L).actorFrameAdvanced)
     }
 
     @Test fun finishAndResetClearCastState() {
