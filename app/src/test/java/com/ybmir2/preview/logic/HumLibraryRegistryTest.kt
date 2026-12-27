@@ -11,7 +11,7 @@ class HumLibraryRegistryTest {
     @Test fun resolvesDelphiSharedLibrariesWithStableNativeIds() {
         val result = HumLibraryRegistry.resolve(
             listOf(lib("Hum"), lib("Hair"), lib("Weapon"), lib("Magic"), lib("Magic2"),
-                lib("Hum", "Graphics"))
+                lib("HumEffect"), lib("Effect"), lib("Hum", "Graphics"))
         )
         assertNotNull(result)
         assertEquals(

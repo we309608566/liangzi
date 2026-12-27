@@ -26,7 +26,7 @@ object HumLibraryRegistry {
 
     data class Binding(val key: String, val nativeId: Int, val library: WilLibrary)
 
-    // IDs 1..5 are the pinned Delphi shared Data libraries. External equipment
+    // IDs 1..7 are the pinned Delphi shared Data libraries. External equipment
     // uses disjoint 10,000+ and 20,000+ ranges.
     private val ids = linkedMapOf(
         "WHumImg" to 1,
