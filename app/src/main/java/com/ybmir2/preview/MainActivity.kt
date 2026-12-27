@@ -386,6 +386,13 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 Toast.makeText(this, "没有可播放的已验证 Magic 定义", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            val assetStatus = HumLibraryRegistry.magicAssetStatus(selected.wilAssetKey)
+            if (assetStatus != "可用") {
+                val message = "无法播放 ${selected.name}：$assetStatus"
+                status.text = message
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             MagicEntityManager.clear()
             magicAutoNextIndex = magicDefSpinner.selectedItemPosition + 1
             magicAutoSequence = magicAutoCheck.isChecked
