@@ -92,7 +92,7 @@ class AnimationGroupFrameCacheTest {
 
         val frame = cache.acquireFrame("a.wil", 0)
         assertNotNull(frame)
-        assertEquals(1, cache.getUsedBytes())
+        assertEquals(frame!!.byteSize(), cache.getUsedBytes())
         cache.clearAll()
 
         assertNull(cache.acquireFrame("a.wil", 0))
