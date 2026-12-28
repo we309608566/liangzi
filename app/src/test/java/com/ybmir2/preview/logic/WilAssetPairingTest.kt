@@ -21,4 +21,12 @@ class WilAssetPairingTest {
         assertTrue(result[0].hasWixIndex)
         assertFalse(result[1].hasWixIndex)
     }
+
+    @Test fun excludesAmbiguousCaseVariantsInsteadOfPairingArbitrarily() {
+        val result = WilAssetPairing.pair(
+            listOf("Hum.wil", "HUM.WIL", "hum.wix", "Magic.wil", "magic.WIX", "MAGIC.wix")
+        )
+        assertEquals(listOf("Hum.wil"), result.map { it.wilName })
+        assertTrue(result.single().hasWixIndex)
+    }
 }
