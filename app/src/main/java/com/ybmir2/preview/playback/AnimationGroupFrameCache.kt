@@ -15,7 +15,6 @@ class AnimationGroupFrameCache(
 ) {
     private data class Entry(val frame: SpriteFrame, val bytes: Long)
     private val loaded = linkedMapOf<String, Entry>()
-    private var window = emptySet<Int>()
     private var activeFrameKeys = emptySet<String>()
     private var usedBytes = 0L
     private var closed = false
@@ -39,6 +38,9 @@ class AnimationGroupFrameCache(
             }
         }
         val needed = required.keys
+        // The requested window becomes authoritative even if decoding later fails.
+        // This ensures leases for frames outside the new window are reclaimed on return.
+        activeFrameKeys = needed
 
         // Reclaim obsolete, unleased frames before decoding replacements. This lets a full
         // 32 MiB window slide without temporarily exceeding the hard resident-memory cap.
@@ -85,8 +87,6 @@ class AnimationGroupFrameCache(
             loaded[key] = entry
             usedBytes = Math.addExact(usedBytes, entry.bytes)
         }
-        window = target
-        activeFrameKeys = needed
         check(usedBytes <= memoryBudgetBytes) { "resident memory budget invariant violated" }
     }
 
@@ -126,7 +126,6 @@ class AnimationGroupFrameCache(
                 session.releaseFrame(entry.frame)
             }
         }
-        window = emptySet()
         activeFrameKeys = emptySet()
     }
 
