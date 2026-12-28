@@ -75,6 +75,17 @@ class WilFrameDecoder {
         return Frame(width, height, hotX, hotY, pixels)
     }
 
+    /** Converts palette indices directly to Android ARGB pixels without an RGBA staging array. */
+    fun toArgb(frame: Frame, palette: List<PaletteColor>): IntArray {
+        require(palette.size >= PALETTE_ENTRIES) { "A 256-entry palette is required" }
+        return IntArray(frame.indices.size) { index ->
+            val colorIndex = frame.indices[index].toInt() and 0xff
+            val color = palette[colorIndex]
+            val alpha = if (colorIndex == 0) 0 else 0xff
+            (alpha shl 24) or (color.red shl 16) or (color.green shl 8) or color.blue
+        }
+    }
+
     fun toRgba(frame: Frame, palette: List<PaletteColor>): ByteArray {
         require(palette.size >= PALETTE_ENTRIES) { "A 256-entry palette is required" }
         val rgba = ByteArray(frame.indices.size * 4)
@@ -97,7 +108,7 @@ class WilFrameDecoder {
         const val PALETTE_ENTRY_BYTES = 4
         const val PALETTE_BYTES = PALETTE_ENTRIES * PALETTE_ENTRY_BYTES
         const val IMAGE_INFO_SIZE = 12
-        const val MAX_PIXELS = 16L * 1024L * 1024L
+        const val MAX_PIXELS = 4L * 1024L * 1024L
         // Maximum padded 8-bit record size for the pixel cap and signed-16-bit height.
         const val MAX_FRAME_RECORD_BYTES = MAX_PIXELS + 3L * 32767L + IMAGE_INFO_SIZE
     }
