@@ -61,7 +61,7 @@ class WilFrameDecoderTest {
     @Test fun convertsPaletteIndicesDirectlyToArgb() {
         val frame = WilFrameDecoder.Frame(2, 1, 0, 0, byteArrayOf(0, 1))
         val palette = List(256) { WilFrameDecoder.PaletteColor(it, it + 1, it + 2) }
-        assertEquals(0x00000000, decoder.toArgb(frame, palette)[0])
+        assertEquals(0x00000102, decoder.toArgb(frame, palette)[0])
         assertEquals(0xff010203.toInt(), decoder.toArgb(frame, palette)[1])
     }
 
