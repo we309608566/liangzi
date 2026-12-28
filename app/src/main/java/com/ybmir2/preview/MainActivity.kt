@@ -432,25 +432,14 @@ class MainActivity : Activity() {
             status.text = "帧组配置导入失败：${error.message ?: "格式错误"}"
             return
         }
+        var candidateCache: AnimationGroupFrameCache<WilFrameDecoder.Frame>? = null
+        var candidateDriver: AndroidPlaybackDriver? = null
+        val candidateAdapter: ArrayAdapter<String>
         try {
-            playbackDrivenSpinnerSelection = null
-            // The animation cache receives the same 32 MiB allowance; drop the
-            // previous raw-index browsing window so both caches cannot each retain 32 MiB.
-            loadGeneration.incrementAndGet()
-            pendingFrameDecode?.cancel(true)
-            pendingFrameDecode = null
-            playbackDriver?.close()
-            playbackDriver = null
-            // Cache close may wait for an in-flight frame acquisition. Retire it
-            // behind the active decoder task instead of blocking the UI callback.
-            val retiredCache = animationFrameCache
-            animationFrameCache = null
-            retireAssetResources(retiredCache, null)
-            // Serialize cache clearing behind any in-flight decode so a stale
-            // worker cannot repopulate the 32 MiB raw-frame cache after it is cleared.
-            frameDecodeExecutor.execute { decodedFrames.clear() }
             val sessionForGroups = assetSession ?: error("Asset library session is unavailable")
-            animationFrameCache = AnimationGroupFrameCache(
+            // Build candidates before touching the active player, cache, or UI.
+            // Constructors are inert: no frames are loaded and playback does not start.
+            candidateCache = AnimationGroupFrameCache(
                 catalog = parsed,
                 acquireFrame = { frameIndex ->
                     if (Thread.currentThread().isInterrupted) throw InterruptedException("Frame preload cancelled")
@@ -458,16 +447,12 @@ class MainActivity : Activity() {
                 },
                 releaseFrame = { /* Frame index arrays are GC-managed; Bitmap ownership stays with the view. */ },
                 maxCachedWeightBytes = MAX_DECODED_FRAME_CACHE_BYTES,
-                // Align with the ordinary cache's 32 MiB budget using RGBA-equivalent
-                // payload size, even though WIL frames are retained as 8-bit indices.
+                // Count decoded index frames at RGBA-equivalent weight.
                 frameWeightBytes = { frame ->
                     frame.width.toLong() * frame.height.toLong() * 4L
                 }
             )
-            animationGroups = parsed
-            selectedAnimationGroup = -1
-            lastRequestedPlaybackFrame = -1
-            playbackDriver = AndroidPlaybackDriver(parsed, { cursor ->
+            candidateDriver = AndroidPlaybackDriver(parsed, { cursor ->
                 if (cursor.groupIndex in parsed.groups.indices) {
                     if (selectedAnimationGroup != cursor.groupIndex) {
                         selectedAnimationGroup = cursor.groupIndex
@@ -485,29 +470,44 @@ class MainActivity : Activity() {
                     if (!cursor.isPlaying) status.text = "帧组播放结束。"
                 }
             }, playbackSettings)
-            animationGroupSpinner.adapter = ArrayAdapter(
+            candidateAdapter = ArrayAdapter(
                 this,
                 android.R.layout.simple_spinner_dropdown_item,
                 parsed.groups.mapIndexed { index, group ->
                     "${index + 1}. ${group.id}（${group.frameIndices.size} 帧）"
                 }
             )
-            animationGroupSpinner.setSelection(0)
-            status.text = "已导入 ${parsed.groups.size} 个显式帧组。帧组顺序、时长和循环标记均来自配置文件。"
         } catch (error: Exception) {
-            playbackDriver?.close()
-            playbackDriver = null
-            val failedCache = animationFrameCache
-            animationFrameCache = null
-            retireAssetResources(failedCache, null)
-            animationGroups = null
-            selectedAnimationGroup = -1
-            playbackDrivenSpinnerSelection = null
-            lastRequestedPlaybackFrame = -1
-            animationGroupSpinner.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
-            groupFrameSeek.isEnabled = false
-            status.text = "帧组配置导入失败：${error.message ?: "格式错误"}"
+            candidateDriver?.close()
+            candidateCache?.close()
+            status.text = "帧组配置导入失败：${error.message ?: "初始化失败"}"
+            return
         }
+
+        // Candidate initialization succeeded: atomically replace active references.
+        playbackDrivenSpinnerSelection = null
+        loadGeneration.incrementAndGet()
+        pendingFrameDecode?.cancel(true)
+        pendingFrameDecode = null
+        val retiredDriver = playbackDriver
+        val retiredCache = animationFrameCache
+        retiredDriver?.close()
+        playbackDriver = candidateDriver
+        animationFrameCache = candidateCache
+        animationGroups = parsed
+        selectedAnimationGroup = -1
+        lastRequestedPlaybackFrame = -1
+        candidateDriver = null
+        candidateCache = null
+        retireAssetResources(retiredCache, null)
+        // Clear after any active decode so it cannot repopulate the raw cache.
+        frameDecodeExecutor.execute { decodedFrames.clear() }
+        animationGroupSpinner.adapter = candidateAdapter
+        groupFrameSeek.max = 0
+        groupFrameSeek.progress = 0
+        groupFrameSeek.isEnabled = false
+        animationGroupSpinner.setSelection(0)
+        status.text = "已导入 ${parsed.groups.size} 个显式帧组。帧组顺序、时长和循环标记均来自配置文件。"
     }
 
     private fun retireAssetResources(
