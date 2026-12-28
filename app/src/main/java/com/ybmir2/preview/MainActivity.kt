@@ -8,7 +8,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.SafAssetFileManager
-import com.ybmir2.preview.resource.FrameGroupIndex
 
 class MainActivity : AppCompatActivity() {
     private lateinit var assets: SafAssetFileManager
@@ -53,7 +52,6 @@ class MainActivity : AppCompatActivity() {
             else -> "发现 ${files.size} 个 WIL 文件，其中 ${paired} 个有同名 WIX 索引，${missingIndex} 个缺少 WIX。帧组映射尚未核验，暂不生成虚假动画组。"
         }
         statusText.text = "Native: $native\n目录：${assets.displayLocation()}\n$status\n解析器与渲染器仍为存根，尚未播放真实帧。"
-        files.forEach { FrameGroupIndex.buildIndexForWil(it.wilName) }
     }
 
     companion object { private const val REQUEST_PICK_TREE = 4102 }
