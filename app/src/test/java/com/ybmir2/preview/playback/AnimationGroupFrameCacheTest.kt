@@ -164,8 +164,16 @@ class AnimationGroupFrameCacheTest {
         cache.prepareGroup(0)
         // Group 1 is cached, but centering on it would require four entries.
         assertEquals(1, cache.frame(1, 0))
-        assertEquals(listOf(0, 1, 2), acquired)
+        // The fourth candidate is attempted, then rolled back when the
+        // four-frame window exceeds the 12-byte budget.
+        assertEquals(listOf(0, 1, 2, 3), acquired)
         assertEquals(setOf(0, 1, 2), cache.cachedGroups())
+        assertEquals(12L, cache.currentWeightBytes())
+
+        // The rejected group is remembered; another playback tick reuses the
+        // still-cached requested frame without retrying the whole window.
+        assertEquals(1, cache.frame(1, 0))
+        assertEquals(listOf(0, 1, 2, 3), acquired)
         assertEquals(12L, cache.currentWeightBytes())
         cache.close()
     }
