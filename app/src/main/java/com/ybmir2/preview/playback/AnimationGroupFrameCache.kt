@@ -72,7 +72,7 @@ class AnimationGroupFrameCache(
             }
         } catch (e: Exception) {
             candidates.values.forEach { session.releaseFrame(it.frame) }
-            warningLogger("preload stopped; retained frames remain valid: ${e.message}")
+            warningLogger("preload stopped; already-retained frames remain valid: ${e.message}")
             return
         }
 
