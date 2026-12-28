@@ -1,21 +1,25 @@
 package com.ybmir2.preview.playback
 
+import com.ybmir2.preview.cache.CacheBudgetExceededException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AnimationGroupFrameCacheTest {
+    private fun catalog(groupCount: Int = 7): AnimationGroupCatalog =
+        AnimationGroupCatalog(
+            (0 until groupCount).map { group ->
+                AnimationGroupDefinition("g$group", listOf(group, group + 1), 100, true)
+            },
+            frameIndexCount = groupCount + 1
+        )
+
     @Test fun preparesFiveGroupWindowAndSharesDecodedFrames() {
         val acquired = mutableListOf<Int>()
         val released = mutableListOf<Int>()
-        val catalog = AnimationGroupCatalog(
-            (0..6).map { group ->
-                AnimationGroupDefinition("g$group", listOf(group, group + 1), 100, true)
-            },
-            frameIndexCount = 8
-        )
         val cache = AnimationGroupFrameCache(
-            catalog,
+            catalog(),
             acquireFrame = { acquired += it; "frame-$it" },
             releaseFrame = { released += it.removePrefix("frame-").toInt() }
         )
@@ -33,16 +37,116 @@ class AnimationGroupFrameCacheTest {
         cache.close()
     }
 
+    @Test fun rgbaWeightIsCountedOnceForFramesSharedByGroups() {
+        val acquired = mutableListOf<Int>()
+        val cache = AnimationGroupFrameCache(
+            catalog(),
+            acquireFrame = { acquired += it; it },
+            releaseFrame = {},
+            maxCachedWeightBytes = 24L,
+            frameWeightBytes = { 4L }
+        )
+
+        cache.prepareGroup(2)
+        // Five groups contain six unique frame indices, not ten group references.
+        assertEquals(6, acquired.size)
+        assertEquals(24L, cache.currentWeightBytes())
+        assertEquals(24L, cache.memoryBudgetBytes())
+        cache.close()
+    }
+
+    @Test fun budgetBoundaryIsAcceptedExactly() {
+        val cache = AnimationGroupFrameCache(
+            catalog(),
+            acquireFrame = { it },
+            releaseFrame = {},
+            maxCachedWeightBytes = 24L,
+            frameWeightBytes = { 4L }
+        )
+
+        cache.prepareGroup(2)
+        assertEquals(setOf(0, 1, 2, 3, 4), cache.cachedGroups())
+        assertEquals(24L, cache.currentWeightBytes())
+    }
+
+    @Test fun overBudgetWindowRollsBackNewFramesAndPreservesPreviousWindow() {
+        val released = mutableListOf<Int>()
+        val cache = AnimationGroupFrameCache(
+            catalog(groupCount = 5),
+            acquireFrame = { it },
+            releaseFrame = { released += it },
+            maxCachedWeightBytes = 12L,
+            frameWeightBytes = { 4L }
+        )
+
+        cache.prepareGroup(0)
+        val oldKeys = cache.cachedKeys()
+        val oldGroups = cache.cachedGroups()
+        assertEquals(12L, cache.currentWeightBytes())
+
+        try {
+            cache.prepareGroup(2)
+            throw AssertionError("Expected animation cache budget rejection")
+        } catch (expected: CacheBudgetExceededException) {
+            assertTrue(expected.message!!.contains("budget"))
+        }
+
+        assertEquals(oldKeys, cache.cachedKeys())
+        assertEquals(oldGroups, cache.cachedGroups())
+        assertEquals(12L, cache.currentWeightBytes())
+        assertEquals(listOf(3, 4, 5), released)
+        assertEquals(1, cache.referenceCount(2))
+    }
+
+    @Test fun rejectedPreloadFallsBackToUncachedRequestedFrameWithoutEvictingOldWindow() {
+        val released = mutableListOf<Int>()
+        val decoded = mutableListOf<Int>()
+        val cache = AnimationGroupFrameCache(
+            catalog(groupCount = 5),
+            acquireFrame = { decoded += it; it },
+            releaseFrame = { released += it },
+            maxCachedWeightBytes = 12L,
+            frameWeightBytes = { 4L }
+        )
+
+        cache.prepareGroup(0)
+        val oldKeys = cache.cachedKeys()
+
+        // Group 4 is outside the previous window. Its five-group target is too large.
+        assertEquals(4, cache.frame(4, 0))
+        assertEquals(oldKeys, cache.cachedKeys())
+        assertEquals(setOf(0, 1, 2), cache.cachedGroups())
+        assertEquals(12L, cache.currentWeightBytes())
+        // New preload entries 3, 4, 5 were rolled back; frame 4 was then decoded once
+        // as a transient request and was not inserted into the old cache.
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 4), decoded)
+        assertEquals(listOf(3, 4, 5), released)
+        assertFalse(4 in cache.cachedKeys())
+    }
+
+    @Test fun movingWindowReleasesOnlyFramesNoLongerReferencedByTargetGroups() {
+        val released = mutableListOf<Int>()
+        val cache = AnimationGroupFrameCache(
+            catalog(),
+            acquireFrame = { it },
+            releaseFrame = { released += it },
+            maxCachedWeightBytes = 1024L,
+            frameWeightBytes = { 4L }
+        )
+
+        cache.prepareGroup(2)
+        cache.prepareGroup(5)
+        assertEquals(setOf(3, 4, 5, 6), cache.cachedGroups())
+        assertTrue(released.contains(0))
+        assertTrue(released.contains(1))
+        assertFalse(2 in cache.cachedKeys())
+        assertEquals(5L * 4L, cache.currentWeightBytes())
+    }
+
     @Test fun releaseFailureDoesNotCorruptTheCommittedWindow() {
         val released = mutableListOf<Int>()
-        val catalog = AnimationGroupCatalog(
-            (0..6).map { group ->
-                AnimationGroupDefinition("g$group", listOf(group, group + 1), 100, true)
-            },
-            frameIndexCount = 8
-        )
         val cache = AnimationGroupFrameCache(
-            catalog,
+            catalog(),
             acquireFrame = { "frame-$it" },
             releaseFrame = {
                 val index = it.removePrefix("frame-").toInt()
@@ -67,12 +171,11 @@ class AnimationGroupFrameCacheTest {
 
     @Test fun closeReleasesEveryDecodedFrameOnce() {
         val released = mutableListOf<Int>()
-        val catalog = AnimationGroupCatalog(
-            listOf(AnimationGroupDefinition("only", listOf(4, 2, 4), 100, true)),
-            frameIndexCount = 5
-        )
         val cache = AnimationGroupFrameCache(
-            catalog,
+            AnimationGroupCatalog(
+                listOf(AnimationGroupDefinition("only", listOf(4, 2, 4), 100, true)),
+                frameIndexCount = 5
+            ),
             acquireFrame = { "frame-$it" },
             releaseFrame = { released += it.removePrefix("frame-").toInt() }
         )
