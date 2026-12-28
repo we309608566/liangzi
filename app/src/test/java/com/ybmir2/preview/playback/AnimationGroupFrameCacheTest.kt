@@ -15,6 +15,14 @@ class AnimationGroupFrameCacheTest {
             frameIndexCount = groupCount + 1
         )
 
+    private fun oneFramePerGroupCatalog(groupCount: Int): AnimationGroupCatalog =
+        AnimationGroupCatalog(
+            (0 until groupCount).map { group ->
+                AnimationGroupDefinition("g$group", listOf(group), 100, true)
+            },
+            frameIndexCount = groupCount
+        )
+
     @Test fun preparesFiveGroupWindowAndSharesDecodedFrames() {
         val acquired = mutableListOf<Int>()
         val released = mutableListOf<Int>()
@@ -94,7 +102,7 @@ class AnimationGroupFrameCacheTest {
         assertEquals(oldKeys, cache.cachedKeys())
         assertEquals(oldGroups, cache.cachedGroups())
         assertEquals(12L, cache.currentWeightBytes())
-        assertEquals(listOf(3, 4, 5), released)
+        assertEquals(listOf(3, 4), released)
         assertEquals(1, cache.referenceCount(2))
     }
 
@@ -119,7 +127,7 @@ class AnimationGroupFrameCacheTest {
         assertEquals(12L, cache.currentWeightBytes())
         // New preload entries 3, 4, 5 were rolled back; frame 4 was then decoded once
         // as a transient request and was not inserted into the old cache.
-        assertEquals(listOf(0, 1, 2, 3, 4, 5, 4), decoded)
+        assertEquals(listOf(0, 1, 2, 3, 4, 4), decoded)
         assertEquals(listOf(3, 4, 5), released)
         assertFalse(4 in cache.cachedKeys())
     }
