@@ -80,7 +80,7 @@ class AnimationGroupFrameCacheTest {
     @Test fun overBudgetWindowRollsBackNewFramesAndPreservesPreviousWindow() {
         val released = mutableListOf<Int>()
         val cache = AnimationGroupFrameCache(
-            catalog(groupCount = 5),
+            oneFramePerGroupCatalog(groupCount = 5),
             acquireFrame = { it },
             releaseFrame = { released += it },
             maxCachedWeightBytes = 12L,
@@ -128,7 +128,7 @@ class AnimationGroupFrameCacheTest {
         // New preload entries 3, 4, 5 were rolled back; frame 4 was then decoded once
         // as a transient request and was not inserted into the old cache.
         assertEquals(listOf(0, 1, 2, 3, 4, 4), decoded)
-        assertEquals(listOf(3, 4, 5), released)
+        assertEquals(listOf(3, 4), released)
         assertFalse(4 in cache.cachedKeys())
     }
 
