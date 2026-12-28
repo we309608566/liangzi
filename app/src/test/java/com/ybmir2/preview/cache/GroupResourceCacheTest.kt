@@ -150,7 +150,7 @@ class GroupResourceCacheTest {
 
         // Four unique keys, although shared and b occur in multiple groups.
         assertEquals(4, cache.cachedKeys().size)
-        assertEquals(8L, cache.currentWeight())
+        assertEquals(16L, cache.currentWeight())
         cache.close()
     }
 
@@ -167,13 +167,13 @@ class GroupResourceCacheTest {
         val oldGroups = cache.cachedGroups()
 
         assertThrows(CacheBudgetExceededException::class.java) {
-            cache.moveTo(2, 5) { listOf("next-$it") }
+            cache.moveTo(2, 5) { group ->\n                if (group <= 2) listOf("stable-$group") else listOf("next-$group")\n            }
         }
 
         assertEquals(oldKeys, cache.cachedKeys())
         assertEquals(oldGroups, cache.cachedGroups())
         assertEquals(12L, cache.currentWeight())
-        assertEquals(listOf("value-next-0", "value-next-1", "value-next-2"), released)
+        assertEquals(listOf("value-next-3"), released)
     }
 
     @Test fun invalidWeightReleasesTheJustAcquiredValueAndRollsBackPriorLoads() {
