@@ -14,6 +14,13 @@ class AnimPlayerTest {
         assertEquals(20, player.getCurrentGlobalFrameIndex())
     }
 
+    @Test fun zeroTimestampIsAValidClockStart() {
+        val player = player()
+        player.tick(0L)
+        player.tick(100L)
+        assertEquals(21, player.getCurrentGlobalFrameIndex())
+    }
+
     @Test fun advancesOnlyAfterFullFrameInterval() {
         val player = player()
         player.tick(1_000L)
