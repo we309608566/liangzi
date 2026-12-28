@@ -61,7 +61,11 @@ class AnimationGroupFrameCache(
     val decoded = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt(), remainingBytes)
     val frame = when (decoded) {
      is FrameDecodeResult.Ready -> decoded.frame
-     FrameDecodeResult.Missing -> continue
+     FrameDecodeResult.Missing -> {
+      candidates.values.forEach(::safeRelease)
+      Log.w(TAG, "preload rejected; a required animation frame is missing")
+      return false
+     }
      FrameDecodeResult.OverBudget -> {
       candidates.values.forEach(::safeRelease)
       Log.w(TAG, "preload rejected; decoder reported frame exceeds remaining budget")
