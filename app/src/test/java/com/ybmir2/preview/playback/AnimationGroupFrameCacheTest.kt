@@ -102,6 +102,29 @@ class AnimationGroupFrameCacheTest {
         assertTrue(warnings.single().contains("already-retained frames remain valid"))
     }
 
+    @Test fun failedPreloadStillReleasesLeaseOutsideRequestedWindowWhenReturned() {
+        val session = FakeSession()
+        val frameBytes = 8L * 8L * 4L
+        val cache = AnimationGroupFrameCache(session, frameBytes * 6) { }
+        val groups = (0..6).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
+
+        cache.setCenterGroupIndex(groups, 2)
+        val obsolete = cache.acquireFrame("a.wil", 0)
+        assertNotNull(obsolete)
+        session.failAtFrameIndex = 5
+
+        cache.setCenterGroupIndex(groups, 3)
+        assertEquals(frameBytes * 6, cache.getUsedBytes())
+        assertEquals(1, obsolete!!.refCount)
+
+        cache.releaseFrame("a.wil", 0)
+
+        assertEquals(0, obsolete.refCount)
+        assertEquals(frameBytes * 4, cache.getUsedBytes())
+        assertEquals(1, session.released)
+        assertNull(cache.acquireFrame("a.wil", 0))
+    }
+
     @Test fun leasedOldFramePreventsOverBudgetSlideAndSurvives() {
         val session = FakeSession()
         val frameBytes = 8L * 8L * 4L
