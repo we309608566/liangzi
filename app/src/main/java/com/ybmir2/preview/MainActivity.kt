@@ -230,7 +230,14 @@ class MainActivity : Activity() {
                 val groups = animationGroups ?: return
                 val groupIndex = selectedAnimationGroup
                 if (fromUser && groupIndex in groups.groups.indices) {
-                    loadFrame(groups.frameIndex(groupIndex, progress))
+                    // Keep the driver's cursor aligned with the manually selected frame.
+                    // seek() preserves the current playing state and resets frame timing.
+                    val driver = playbackDriver
+                    if (driver != null) {
+                        driver.seek(groupIndex, progress)
+                    } else {
+                        loadFrame(groups.frameIndex(groupIndex, progress))
+                    }
                 }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
