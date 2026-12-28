@@ -59,7 +59,10 @@ class SafAssetFileManager(private val context: Context) {
     fun openAssetInputStream(fileName: String): InputStream? {
         AssetFileName.requireSupported(fileName)
         lastOpenError = null
-        val tree = savedTree() ?: return null
+        val tree = savedTree() ?: run {
+            lastOpenError = "未选择素材目录"
+            return null
+        }
         return try {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
@@ -92,6 +95,23 @@ class SafAssetFileManager(private val context: Context) {
         } catch (error: Exception) {
             lastOpenError = error.message ?: error.javaClass.simpleName
             null
+        }
+    }
+
+    /**
+     * Verifies that SAF can open a WIL stream and read its first byte.
+     * This is only an I/O check; it does not validate the WIL binary format.
+     */
+    fun probeAssetReadable(fileName: String): Boolean {
+        val stream = openAssetInputStream(fileName) ?: return false
+        return try {
+            stream.use {
+                if (it.read() < 0) error("asset is empty: $fileName")
+            }
+            true
+        } catch (error: Exception) {
+            lastOpenError = error.message ?: error.javaClass.simpleName
+            false
         }
     }
 
