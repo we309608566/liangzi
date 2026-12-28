@@ -1,14 +1,38 @@
 package com.ybmir2.preview.resource
-class SpriteFrame(val width: Int, val height: Int, val pixels: ByteArray) {
+
+/**
+ * RGBA frame. The accounted byte weight is required to equal the backing pixel array,
+ * so the cache cannot undercount memory due to malformed dimensions or buffer lengths.
+ */
+class SpriteFrame(
+ val width: Int,
+ val height: Int,
+ val pixels: ByteArray
+) {
+ private val rgbaByteSize: Long = run {
+  require(width >= 0 && height >= 0) { "Frame dimensions must be non-negative" }
+  val bytes = try {
+   Math.multiplyExact(Math.multiplyExact(width.toLong(), height.toLong()), 4L)
+  } catch (e: ArithmeticException) {
+   throw IllegalArgumentException("Frame dimensions overflow RGBA byte size", e)
+  }
+  require(bytes <= Int.MAX_VALUE.toLong()) { "Frame is too large for a single ByteArray" }
+  require(pixels.size.toLong() == bytes) { "RGBA pixel buffer size does not match dimensions" }
+  bytes
+ }
+
  var refCount: Int = 0
   private set
- init {
-  require(width >= 0 && height >= 0)
-  val bytes = width.toLong() * height.toLong() * 4L
-  require(bytes <= Int.MAX_VALUE.toLong())
-  require(pixels.size.toLong() <= bytes || bytes == 0L)
+
+ @Synchronized fun retain() {
+  check(refCount < Int.MAX_VALUE) { "Frame reference count overflow" }
+  refCount++
  }
- @Synchronized fun retain() { check(refCount < Int.MAX_VALUE); refCount++ }
- @Synchronized fun release() { check(refCount > 0) { "Frame reference count underflow" }; refCount-- }
- fun byteSize(): Long = width.toLong() * height.toLong() * 4L
+
+ @Synchronized fun release() {
+  check(refCount > 0) { "Frame reference count underflow" }
+  refCount--
+ }
+
+ fun byteSize(): Long = rgbaByteSize
 }
