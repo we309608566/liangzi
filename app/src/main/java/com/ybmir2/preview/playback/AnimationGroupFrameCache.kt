@@ -25,54 +25,21 @@ class AnimationGroupFrameCache(
         check(!closed) { "cache is closed" }
         if (groups.isEmpty()) { clearWindow(); return }
         require(centerIdx in groups.indices)
+
         val target = (max(0, centerIdx - 2)..min(groups.lastIndex, centerIdx + 2)).toSet()
-        val required = linkedSetOf<Pair<String, Int>>()
+        val required = linkedMapOf<String, Pair<String, Int>>()
         target.forEach { idx ->
-            val g = groups[idx]
-            for (frameIndex in g.startFrame until Math.addExact(g.startFrame, g.totalFrame)) {
-                required += session.makeFrameKey(g.wilKey, frameIndex) to frameIndex
+            val group = groups[idx]
+            val end = Math.addExact(group.startFrame, group.totalFrame)
+            for (frameIndex in group.startFrame until end) {
+                val key = session.makeFrameKey(group.wilKey, frameIndex)
+                required.putIfAbsent(key, group.wilKey to frameIndex)
             }
         }
-        val needed = required.map { it.first }.toSet()
-        val candidates = linkedMapOf<String, Entry>()
-        var candidateBytes = 0L
-        try {
-            for ((key, frameIndex) in required) {
-                if (loaded.containsKey(key)) continue
-                val wil = groups[target.first()].wilKey.let { _ ->
-                    // key is canonicalized by SpriteSession; recover the group owning this frame.
-                    target.asSequence().map { groups[it] }.first { g ->
-                        frameIndex >= g.startFrame && frameIndex < g.startFrame + g.totalFrame &&
-                            session.makeFrameKey(g.wilKey, frameIndex) == key
-                    }.wilKey
-                }
-                val remaining = memoryBudgetBytes - usedBytes - candidateBytes
-                if (remaining <= 0L) throw IllegalStateException("no remaining cache budget")
-                val frame = session.decodeFrame(wil, frameIndex, remaining)
-                    ?: throw IllegalStateException("required frame decode failed or exceeded budget: $key")
-                val bytes = frame.byteSize()
-                if (bytes > memoryBudgetBytes || candidateBytes > memoryBudgetBytes - bytes) {
-                    session.releaseFrame(frame)
-                    throw IllegalStateException("frame cache budget exceeded")
-                }
-                candidates[key] = Entry(frame, bytes)
-                candidateBytes += bytes
-            }
-        } catch (e: Exception) {
-            candidates.values.forEach { session.releaseFrame(it.frame) }
-            Log.w(TAG, "preload transaction rolled back: ${e.message}")
-            return
-        }
+        val needed = required.keys
 
-        val pinnedOld = loaded.filter { (key, entry) -> key !in needed && entry.frame.refCount > 0 }
-        val retainedBytes = pinnedOld.values.sumOf { it.bytes }
-        val existingNeededBytes = loaded.filterKeys { it in needed }.values.sumOf { it.bytes }
-        if (retainedBytes + existingNeededBytes + candidateBytes > memoryBudgetBytes) {
-            candidates.values.forEach { session.releaseFrame(it.frame) }
-            Log.w(TAG, "preload transaction exceeds resident memory budget")
-            return
-        }
-
+        // Reclaim obsolete, unleased frames before decoding replacements. This lets a full
+        // 32 MiB window slide without temporarily exceeding the hard resident-memory cap.
         val iterator = loaded.iterator()
         while (iterator.hasNext()) {
             val (key, entry) = iterator.next()
@@ -82,7 +49,40 @@ class AnimationGroupFrameCache(
                 session.releaseFrame(entry.frame)
             }
         }
-        candidates.forEach { (key, entry) -> loaded[key] = entry; usedBytes += entry.bytes }
+
+        val candidates = linkedMapOf<String, Entry>()
+        var candidateBytes = 0L
+        try {
+            for ((key, source) in required) {
+                if (loaded.containsKey(key)) continue
+                val remaining = memoryBudgetBytes - usedBytes - candidateBytes
+                if (remaining <= 0L) throw IllegalStateException("no remaining cache budget")
+                val (wilKey, frameIndex) = source
+                val frame = session.decodeFrame(wilKey, frameIndex, remaining)
+                    ?: throw IllegalStateException("required frame decode failed or exceeded budget: $key")
+                val bytes = frame.byteSize()
+                if (bytes > remaining) {
+                    session.releaseFrame(frame)
+                    throw IllegalStateException("frame exceeds remaining cache budget: $key")
+                }
+                candidates[key] = Entry(frame, bytes)
+                candidateBytes = Math.addExact(candidateBytes, bytes)
+            }
+        } catch (e: Exception) {
+            candidates.values.forEach { session.releaseFrame(it.frame) }
+            Log.w(TAG, "preload stopped; retained frames remain valid: ${e.message}")
+            return
+        }
+
+        if (usedBytes + candidateBytes > memoryBudgetBytes) {
+            candidates.values.forEach { session.releaseFrame(it.frame) }
+            Log.w(TAG, "preload exceeds resident memory budget")
+            return
+        }
+        candidates.forEach { (key, entry) ->
+            loaded[key] = entry
+            usedBytes = Math.addExact(usedBytes, entry.bytes)
+        }
         window = target
         check(usedBytes <= memoryBudgetBytes) { "resident memory budget invariant violated" }
     }
@@ -115,7 +115,9 @@ class AnimationGroupFrameCache(
         while (it.hasNext()) {
             val (_, entry) = it.next()
             if (entry.frame.refCount == 0) {
-                it.remove(); usedBytes -= entry.bytes; session.releaseFrame(entry.frame)
+                it.remove()
+                usedBytes -= entry.bytes
+                session.releaseFrame(entry.frame)
             }
         }
         window = emptySet()
@@ -126,11 +128,16 @@ class AnimationGroupFrameCache(
         while (it.hasNext()) {
             val (_, entry) = it.next()
             if (entry.frame.refCount == 0) {
-                it.remove(); usedBytes -= entry.bytes; session.releaseFrame(entry.frame)
+                it.remove()
+                usedBytes -= entry.bytes
+                session.releaseFrame(entry.frame)
             }
         }
         window = emptySet()
     }
 
-    companion object { const val DEFAULT_MEMORY_BUDGET_BYTES = 32L * 1024L * 1024L; private const val TAG = "AnimGroupCache" }
+    companion object {
+        const val DEFAULT_MEMORY_BUDGET_BYTES = 32L * 1024L * 1024L
+        private const val TAG = "AnimGroupCache"
+    }
 }
