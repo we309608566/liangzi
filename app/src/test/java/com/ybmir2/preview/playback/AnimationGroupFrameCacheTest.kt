@@ -119,6 +119,23 @@ class AnimationGroupFrameCacheTest {
         assertNull(cache.acquireFrame("a.wil", 0))
     }
 
+    @Test fun emptyWindowReleasesOutstandingLeaseWhenReturned() {
+        val session = FakeSession()
+        val cache = AnimationGroupFrameCache(session)
+        val groups = listOf(FrameGroupDef(0, "g", "a.wil", 0, 1, 100, 0))
+        cache.setCenterGroupIndex(groups, 0)
+        val frame = cache.acquireFrame("a.wil", 0)
+        assertNotNull(frame)
+
+        cache.setCenterGroupIndex(emptyList(), 0)
+        assertEquals(frame!!.byteSize(), cache.getUsedBytes())
+        assertEquals(0, session.released)
+
+        cache.releaseFrame("a.wil", 0)
+        assertEquals(0L, cache.getUsedBytes())
+        assertEquals(1, session.released)
+    }
+
     @Test fun clearAllDefersReleaseUntilOutstandingLeaseReturns() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session)
