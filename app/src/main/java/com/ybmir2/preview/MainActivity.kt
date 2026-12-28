@@ -402,8 +402,19 @@ class MainActivity : Activity() {
         if (requestCode != ANIM_CONFIG_REQUEST || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         try {
-            val configText = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                ?: error("无法读取所选配置文件")
+            val configText = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                val buffer = CharArray(8192)
+                val text = StringBuilder()
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    require(text.length + count <= AnimationGroupConfigParser.MAX_CONFIG_CHARS) {
+                        "帧组配置超过 1 MiB 安全上限。"
+                    }
+                    text.append(buffer, 0, count)
+                }
+                text.toString()
+            } ?: error("无法读取所选配置文件")
             val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
             loadGeneration.incrementAndGet()
             pendingFrameDecode?.cancel(true)
