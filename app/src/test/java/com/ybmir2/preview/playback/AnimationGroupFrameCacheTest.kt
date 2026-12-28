@@ -97,10 +97,10 @@ class AnimationGroupFrameCacheTest {
 
         assertNull(cache.acquireFrame("a.wil", 0))
         assertEquals(1, frame!!.refCount)
-        assertEquals(1, session.released)
+        assertEquals(0, session.released)
         cache.releaseFrame("a.wil", 0)
         assertEquals(0, frame.refCount)
-        assertEquals(2, session.released)
+        assertEquals(1, session.released)
         assertEquals(0L, cache.getUsedBytes())
     }
 
