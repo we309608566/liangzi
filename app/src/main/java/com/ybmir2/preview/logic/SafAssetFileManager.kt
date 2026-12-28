@@ -6,8 +6,6 @@ import android.provider.DocumentsContract
 import java.io.InputStream
 import java.util.Locale
 
-data class WilAsset(val wilName: String, val hasWixIndex: Boolean)
-
 /** SAF-backed directory access; supports arbitrary .wil/.wix files without broad storage access. */
 class SafAssetFileManager(private val context: Context) {
     fun rememberTree(uri: Uri) {
@@ -26,29 +24,19 @@ class SafAssetFileManager(private val context: Context) {
         return runCatching {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
-            val files = linkedMapOf<String, Pair<String, String>>()
+            val names = mutableListOf<String>()
             context.contentResolver.query(
                 children,
-                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
                 null, null, DocumentsContract.Document.COLUMN_DISPLAY_NAME + " COLLATE NOCASE"
             )?.use { cursor ->
-                val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 while (cursor.moveToNext()) {
-                    val id = cursor.getString(idCol) ?: continue
                     val name = cursor.getString(nameCol) ?: continue
-                    files[name.lowercase(Locale.ROOT)] = name to id
+                    names += name
                 }
             }
-            files.keys.asSequence()
-                .filter { it.endsWith(".wil") }
-                .map { wilLower ->
-                    val displayName = files.getValue(wilLower).first
-                    WilAsset(displayName, files.containsKey(wilLower.removeSuffix(".wil") + ".wix"))
-                }
-                .sortedBy { it.wilName.lowercase(Locale.ROOT) }
-                .toList()
+            WilAssetPairing.pair(names)
         }.getOrDefault(emptyList())
     }
 
