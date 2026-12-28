@@ -1,0 +1,50 @@
+package com.ybmir2.preview.playback
+
+import com.ybmir2.preview.resource.FrameGroupDef
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AnimPlayerTest {
+    private fun player(frameCount: Int = 4, intervalMs: Int = 100) =
+        AnimPlayer(FrameGroupDef(0, "idle", "Hum.wil", 20, frameCount, intervalMs, 1))
+
+    @Test fun firstTickOnlyInitializesClock() {
+        val player = player()
+        player.tick(1_000L)
+        assertEquals(20, player.getCurrentGlobalFrameIndex())
+    }
+
+    @Test fun advancesOnlyAfterFullFrameInterval() {
+        val player = player()
+        player.tick(1_000L)
+        player.tick(1_099L)
+        assertEquals(20, player.getCurrentGlobalFrameIndex())
+        player.tick(1_100L)
+        assertEquals(21, player.getCurrentGlobalFrameIndex())
+    }
+
+    @Test fun catchesUpAndWrapsWithinGroup() {
+        val player = player(frameCount = 3)
+        player.tick(1_000L)
+        player.tick(1_550L)
+        assertEquals(22, player.getCurrentGlobalFrameIndex())
+    }
+
+    @Test fun resetRestartsAtFirstFrameAndReinitializesClock() {
+        val player = player()
+        player.tick(1_000L)
+        player.tick(1_200L)
+        assertEquals(22, player.getCurrentGlobalFrameIndex())
+        player.reset()
+        assertEquals(20, player.getCurrentGlobalFrameIndex())
+        player.tick(5_000L)
+        assertEquals(20, player.getCurrentGlobalFrameIndex())
+    }
+
+    @Test fun ignoresClockMovingBackwards() {
+        val player = player()
+        player.tick(2_000L)
+        player.tick(1_000L)
+        assertEquals(20, player.getCurrentGlobalFrameIndex())
+    }
+}
