@@ -62,6 +62,10 @@ class MainActivity : Activity() {
     private var animationGroups: AnimationGroupCatalog? = null
     private var animationFrameCache: AnimationGroupFrameCache<WilFrameDecoder.Frame>? = null
     private var selectedAnimationGroup = -1
+    // Spinner callbacks are delivered after setSelection(); remember a
+    // playback-driven selection so it does not seek the playback clock back
+    // to frame zero when auto-next advances into the next group.
+    private var playbackDrivenSpinnerSelection: Int? = null
     private var playbackDriver: AndroidPlaybackDriver? = null
     private var playbackSettings = PlaybackSettings()
     private var lastRequestedPlaybackFrame = -1
@@ -203,6 +207,10 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 val groups = animationGroups ?: return
                 if (position !in groups.groups.indices) return
+                if (playbackDrivenSpinnerSelection == position) {
+                    playbackDrivenSpinnerSelection = null
+                    return
+                }
                 selectedAnimationGroup = position
                 val frames = groups.frameIndicesForGroup(position)
                 lastRequestedPlaybackFrame = frames.first()
@@ -448,6 +456,7 @@ class MainActivity : Activity() {
                 if (cursor.groupIndex in parsed.groups.indices) {
                     if (selectedAnimationGroup != cursor.groupIndex) {
                         selectedAnimationGroup = cursor.groupIndex
+                        playbackDrivenSpinnerSelection = cursor.groupIndex
                         animationGroupSpinner.setSelection(cursor.groupIndex)
                     }
                     val frameIndex = parsed.frameIndex(cursor.groupIndex, cursor.frameIndex)
