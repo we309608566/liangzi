@@ -137,7 +137,8 @@ class AnimationGroupFrameCacheTest {
         cache.setCenterGroupIndex(groups, 3)
         assertEquals(frameBytes * 5, cache.getUsedBytes())
         assertEquals(1, leased!!.refCount)
-        assertNotNull(cache.acquireFrame("a.wil", 0)?.also { cache.releaseFrame("a.wil", 0) })
+        // Existing lease remains valid, but obsolete frames cannot be newly acquired.
+        assertNull(cache.acquireFrame("a.wil", 0))
         assertNull(cache.acquireFrame("a.wil", 5))
 
         cache.releaseFrame("a.wil", 0)
