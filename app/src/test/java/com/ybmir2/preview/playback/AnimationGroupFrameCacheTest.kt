@@ -1,4 +1,5 @@
 package com.ybmir2.preview.playback
+import com.ybmir2.preview.resource.FrameDecodeResult
 import com.ybmir2.preview.resource.FrameGroupDef
 import com.ybmir2.preview.resource.SpriteFrame
 import com.ybmir2.preview.resource.SpriteSession
@@ -8,9 +9,10 @@ class AnimationGroupFrameCacheTest {
  private class FakeSession : SpriteSession() {
   val released = mutableListOf<SpriteFrame>()
   val decodeLimits = mutableListOf<Long>()
-  override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
+  override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): FrameDecodeResult {
    decodeLimits += maxBytes
-   return if (16L <= maxBytes) SpriteFrame(2, 2, ByteArray(16)) else null
+   return if (16L <= maxBytes) FrameDecodeResult.Ready(SpriteFrame(2, 2, ByteArray(16)))
+   else FrameDecodeResult.OverBudget
   }
   override fun releaseFrame(frame: SpriteFrame) { released += frame }
  }
