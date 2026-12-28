@@ -16,6 +16,7 @@ class AnimationGroupFrameCache(
     private data class Entry(val frame: SpriteFrame, val bytes: Long)
     private val loaded = linkedMapOf<String, Entry>()
     private var window = emptySet<Int>()
+    private var activeFrameKeys = emptySet<String>()
     private var usedBytes = 0L
     private var closed = false
 
@@ -85,6 +86,7 @@ class AnimationGroupFrameCache(
             usedBytes = Math.addExact(usedBytes, entry.bytes)
         }
         window = target
+        activeFrameKeys = needed
         check(usedBytes <= memoryBudgetBytes) { "resident memory budget invariant violated" }
     }
 
@@ -100,12 +102,15 @@ class AnimationGroupFrameCache(
             return
         }
         entry.frame.release()
-        if (closed && entry.frame.refCount == 0) {
+        if ((closed || keyFor(wilKey, frameIndex) !in activeFrameKeys) && entry.frame.refCount == 0) {
             loaded.entries.removeAll { it.value === entry }
             usedBytes -= entry.bytes
             session.releaseFrame(entry.frame)
         }
     }
+
+    private fun keyFor(wilKey: String, frameIndex: Int): String =
+        session.makeFrameKey(wilKey, frameIndex)
 
     @Synchronized fun getUsedBytes(): Long = usedBytes
     fun getBudget(): Long = memoryBudgetBytes
@@ -122,6 +127,7 @@ class AnimationGroupFrameCache(
             }
         }
         window = emptySet()
+        activeFrameKeys = emptySet()
     }
 
     private fun clearWindow() {
@@ -135,6 +141,7 @@ class AnimationGroupFrameCache(
             }
         }
         window = emptySet()
+        activeFrameKeys = emptySet()
     }
 
     companion object {
