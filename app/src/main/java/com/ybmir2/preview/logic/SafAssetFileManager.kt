@@ -90,7 +90,18 @@ class SafAssetFileManager(private val context: Context) {
         }.getOrNull()
     }
 
-    fun displayLocation(): String = savedTree()?.lastPathSegment ?: "未选择素材目录"
+    fun displayLocation(): String {
+        val tree = savedTree() ?: return "未选择素材目录"
+        return runCatching {
+            val documentId = DocumentsContract.getTreeDocumentId(tree)
+            val separator = documentId.indexOf(':')
+            if (separator >= 0) {
+                documentId.substring(separator + 1).ifBlank { documentId }
+            } else {
+                documentId
+            }
+        }.getOrElse { tree.lastPathSegment ?: "已授权目录" }
+    }
 
     companion object {
         private const val PREFS = "asset_tree"
