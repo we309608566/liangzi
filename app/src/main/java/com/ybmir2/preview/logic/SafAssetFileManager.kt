@@ -4,11 +4,12 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.InputStream
-import java.util.Locale
 
 /** SAF-backed directory access; supports arbitrary .wil/.wix files without broad storage access. */
 class SafAssetFileManager(private val context: Context) {
     var lastScanError: String? = null
+        private set
+    var lastOpenError: String? = null
         private set
 
     fun rememberTree(uri: Uri) {
@@ -56,15 +57,14 @@ class SafAssetFileManager(private val context: Context) {
 
     /** Opens the selected document through the persisted SAF grant; caller must close the stream. */
     fun openAssetInputStream(fileName: String): InputStream? {
-        require(fileName == fileName.substringAfterLast('/') && fileName == fileName.substringAfterLast('\\'))
-        val ext = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        require(ext == "wil" || ext == "wix")
+        AssetFileName.requireSupported(fileName)
+        lastOpenError = null
         val tree = savedTree() ?: return null
-        return runCatching {
+        return try {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
             val matchingDocumentIds = mutableListOf<String>()
-            context.contentResolver.query(
+            val cursor = context.contentResolver.query(
                 children,
                 arrayOf(
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -72,22 +72,27 @@ class SafAssetFileManager(private val context: Context) {
                     DocumentsContract.Document.COLUMN_MIME_TYPE
                 ),
                 null, null, null
-            )?.use { cursor ->
-                val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                while (cursor.moveToNext()) {
-                    if (cursor.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
-                    if (cursor.getString(nameCol)?.equals(fileName, ignoreCase = true) == true) {
-                        matchingDocumentIds += cursor.getString(idCol)
+            ) ?: error("SAF provider returned no directory listing")
+            cursor.use {
+                val idCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                while (it.moveToNext()) {
+                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    if (it.getString(nameCol)?.equals(fileName, ignoreCase = true) == true) {
+                        matchingDocumentIds += it.getString(idCol)
                     }
                 }
             }
-            // Do not open an arbitrary document when a provider exposes case-colliding names.
-            val id = matchingDocumentIds.singleOrNull() ?: return null
+            val id = matchingDocumentIds.singleOrNull()
+                ?: error(if (matchingDocumentIds.isEmpty()) "asset not found: $fileName" else "ambiguous asset name: $fileName")
             val documentUri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             context.contentResolver.openInputStream(documentUri)
-        }.getOrNull()
+                ?: error("SAF provider could not open asset: $fileName")
+        } catch (error: Exception) {
+            lastOpenError = error.message ?: error.javaClass.simpleName
+            null
+        }
     }
 
     fun displayLocation(): String {
