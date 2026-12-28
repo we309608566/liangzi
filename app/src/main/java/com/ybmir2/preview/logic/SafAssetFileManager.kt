@@ -26,7 +26,7 @@ class SafAssetFileManager(private val context: Context) {
         return runCatching {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
-            val files = linkedMapOf<String, String>()
+            val files = linkedMapOf<String, Pair<String, String>>()
             context.contentResolver.query(
                 children,
                 arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -38,13 +38,13 @@ class SafAssetFileManager(private val context: Context) {
                 while (cursor.moveToNext()) {
                     val id = cursor.getString(idCol) ?: continue
                     val name = cursor.getString(nameCol) ?: continue
-                    files[name.lowercase(Locale.ROOT)] = id
+                    files[name.lowercase(Locale.ROOT)] = name to id
                 }
             }
             files.keys.asSequence()
                 .filter { it.endsWith(".wil") }
                 .map { wilLower ->
-                    val displayName = files.keys.first { it == wilLower }
+                    val displayName = files.getValue(wilLower).first
                     WilAsset(displayName, files.containsKey(wilLower.removeSuffix(".wil") + ".wix"))
                 }
                 .sortedBy { it.wilName.lowercase(Locale.ROOT) }
