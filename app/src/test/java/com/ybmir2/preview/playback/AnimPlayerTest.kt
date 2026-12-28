@@ -37,6 +37,13 @@ class AnimPlayerTest {
         assertEquals(22, player.getCurrentGlobalFrameIndex())
     }
 
+    @Test fun veryLargeElapsedTimeDoesNotOverflowFrameArithmetic() {
+        val player = player()
+        player.tick(0L)
+        player.tick(Long.MAX_VALUE)
+        assertEquals(22, player.getCurrentGlobalFrameIndex())
+    }
+
     @Test fun resetRestartsAtFirstFrameAndReinitializesClock() {
         val player = player()
         player.tick(1_000L)
