@@ -46,7 +46,10 @@ class AnimationGroupFrameCache(
                             session.makeFrameKey(g.wilKey, frameIndex) == key
                     }.wilKey
                 }
-                val frame = session.decodeFrame(wil, frameIndex) ?: throw IllegalStateException("required frame decode failed: $key")
+                val remaining = memoryBudgetBytes - usedBytes - candidateBytes
+                if (remaining <= 0L) throw IllegalStateException("no remaining cache budget")
+                val frame = session.decodeFrame(wil, frameIndex, remaining)
+                    ?: throw IllegalStateException("required frame decode failed or exceeded budget: $key")
                 val bytes = frame.byteSize()
                 if (bytes > memoryBudgetBytes || candidateBytes > memoryBudgetBytes - bytes) {
                     session.releaseFrame(frame)
