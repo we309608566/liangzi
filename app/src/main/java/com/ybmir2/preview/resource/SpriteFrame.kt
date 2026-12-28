@@ -21,6 +21,7 @@ class SpriteFrame(
   bytes
  }
 
+ @Volatile
  var refCount: Int = 0
   private set
 
