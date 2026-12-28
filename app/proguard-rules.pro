@@ -1,3 +1,0 @@
--keep class com.ybmir2.preview.jni.** { *; }
--keepclasseswithmembernames class * { native <methods>; }
--keepclassmembers class * { native <methods>; }
