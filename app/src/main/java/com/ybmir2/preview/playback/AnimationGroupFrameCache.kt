@@ -28,6 +28,7 @@ class AnimationGroupFrameCache<V : Any>(
         weigher = frameWeightBytes
     )
     private var closed = false
+    private var currentCenterGroup: Int? = null
     private var lastBudgetRejectedGroup: Int? = null
 
     init {
@@ -40,9 +41,11 @@ class AnimationGroupFrameCache<V : Any>(
         check(!closed) { "Animation frame cache is closed" }
         require(groupIndex in catalog.groups.indices) { "Animation group is out of range" }
         lastBudgetRejectedGroup = null
-        return resources.moveTo(groupIndex, catalog.groups.size) { index ->
+        val window = resources.moveTo(groupIndex, catalog.groups.size) { index ->
             catalog.frameIndicesForGroup(index)
         }
+        currentCenterGroup = groupIndex
+        return window
     }
 
     /**
@@ -54,20 +57,21 @@ class AnimationGroupFrameCache<V : Any>(
     fun frame(groupIndex: Int, localFrameIndex: Int): V {
         check(!closed) { "Animation frame cache is closed" }
         val frameIndex = catalog.frameIndex(groupIndex, localFrameIndex)
-        if (groupIndex !in resources.cachedGroups()) {
-            if (lastBudgetRejectedGroup != groupIndex) {
-                try {
-                    prepareGroup(groupIndex)
-                } catch (error: CacheBudgetExceededException) {
-                    lastBudgetRejectedGroup = groupIndex
-                    return acquireFrame(frameIndex)
-                }
-            } else {
-                return acquireFrame(frameIndex)
+
+        // Recenter for every selected group, even when that group is already
+        // inside the previous window. Otherwise moving from center 0 to 1
+        // would incorrectly keep the old {0,1,2} window instead of {0..3}.
+        if (currentCenterGroup != groupIndex && lastBudgetRejectedGroup != groupIndex) {
+            try {
+                prepareGroup(groupIndex)
+            } catch (error: CacheBudgetExceededException) {
+                lastBudgetRejectedGroup = groupIndex
             }
         }
-        return resources.get(frameIndex)
-            ?: error("Frame $frameIndex was not acquired for animation group $groupIndex")
+
+        // A failed recenter must not decode a duplicate when the requested
+        // frame is already present in the previous committed window.
+        return resources.get(frameIndex) ?: acquireFrame(frameIndex)
     }
 
     @Synchronized fun cachedGroups(): Set<Int> = resources.cachedGroups()
@@ -80,6 +84,7 @@ class AnimationGroupFrameCache<V : Any>(
     override fun close() {
         if (closed) return
         closed = true
+        currentCenterGroup = null
         lastBudgetRejectedGroup = null
         resources.close()
     }
