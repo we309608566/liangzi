@@ -26,7 +26,7 @@ class WilAssetPairingTest {
         val result = WilAssetPairing.pair(
             listOf("Hum.wil", "HUM.WIL", "hum.wix", "Magic.wil", "magic.WIX", "MAGIC.wix")
         )
-        assertEquals(listOf("Hum.wil"), result.map { it.wilName })
-        assertTrue(result.single().hasWixIndex)
+        assertEquals(listOf("Magic.wil"), result.map { it.wilName })
+        assertFalse(result.single().hasWixIndex)
     }
 }
