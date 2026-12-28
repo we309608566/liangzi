@@ -54,7 +54,7 @@ class AssetLibrarySession private constructor(
     }
 
     companion object {
-        private const val MAX_WIX_BYTES = 16L * 1024L * 1024L
+        private val MAX_WIX_BYTES = WixIndexParser.MAX_INDEX_BYTES
         private const val MAX_FRAME_RECORD_BYTES = 64L * 1024L * 1024L
 
         fun open(wilFile: File, wixFile: File, parser: WixIndexParser, decoder: WilFrameDecoder): AssetLibrarySession {
