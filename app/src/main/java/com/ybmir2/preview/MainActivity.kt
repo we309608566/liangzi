@@ -51,13 +51,13 @@ class MainActivity : AppCompatActivity() {
             files.isEmpty() -> "已授权目录，但未发现 WIL 文件。请确认选择的是素材目录本身。"
             else -> "发现 ${files.size} 个 WIL 文件，其中 ${paired} 个有同名 WIX 索引，${missingIndex} 个缺少 WIX。帧组映射尚未核验，暂不生成虚假动画组。"
         }
-        val sampleList = files.take(8).joinToString("\\n") { asset ->
+        val sampleList = files.take(8).joinToString("\n") { asset ->
             "• ${asset.wilName}" + if (asset.hasWixIndex) "" else "（缺少同名 WIX）"
         }
         val remainder = (files.size - 8).coerceAtLeast(0)
-        val listing = if (sampleList.isEmpty()) "" else "\\n文件示例：\\n$sampleList" +
-            if (remainder > 0) "\\n……另有 $remainder 个文件" else ""
-        statusText.text = "Native: $native\\n目录：${assets.displayLocation()}\\n$status$listing\\n解析器与渲染器仍为存根，尚未播放真实帧。"
+        val listing = if (sampleList.isEmpty()) "" else "\n文件示例：\n$sampleList" +
+            if (remainder > 0) "\n……另有 $remainder 个文件" else ""
+        statusText.text = "Native: $native\n目录：${assets.displayLocation()}\n$status$listing\n解析器与渲染器仍为存根，尚未播放真实帧。"
     }
 
     companion object { private const val REQUEST_PICK_TREE = 4102 }
