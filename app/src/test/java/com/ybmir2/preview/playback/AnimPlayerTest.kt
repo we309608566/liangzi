@@ -44,6 +44,15 @@ class AnimPlayerTest {
         assertEquals(22, player.getCurrentGlobalFrameIndex())
     }
 
+    @Test fun hugeElapsedTimeAfterPriorAdvanceDoesNotOverflowOffsetAddition() {
+        val player = player(frameCount = 7, intervalMs = 1)
+        player.tick(0L)
+        player.tick(3L)
+        assertEquals(23, player.getCurrentGlobalFrameIndex())
+        player.tick(Long.MAX_VALUE)
+        assertEquals(24, player.getCurrentGlobalFrameIndex())
+    }
+
     @Test fun resetRestartsAtFirstFrameAndReinitializesClock() {
         val player = player()
         player.tick(1_000L)
