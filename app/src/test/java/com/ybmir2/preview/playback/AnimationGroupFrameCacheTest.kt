@@ -24,6 +24,14 @@ class AnimationGroupFrameCacheTest {
   assertEquals(0, frame.refCount); frame.retain(); assertEquals(1, frame.refCount)
   frame.release(); assertEquals(0, frame.refCount)
  }
+ @Test(expected = IllegalArgumentException::class)
+ fun spriteFrameRejectsMismatchedPixelBuffer() {
+  SpriteFrame(4, 4, ByteArray(16))
+ }
+ @Test(expected = IllegalArgumentException::class)
+ fun spriteFrameRejectsOverflowingDimensions() {
+  SpriteFrame(Int.MAX_VALUE, Int.MAX_VALUE, ByteArray(0))
+ }
  @Test fun defaultBudgetIs32MiB() {
   val cache = AnimationGroupFrameCache(FakeSession())
   assertEquals(32L * 1024L * 1024L, cache.getBudget()); cache.close()
