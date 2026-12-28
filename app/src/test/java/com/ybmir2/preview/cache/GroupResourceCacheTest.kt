@@ -132,6 +132,73 @@ class GroupResourceCacheTest {
         assertEquals(emptySet<Int>(), cache.cachedGroups())
     }
 
+    @Test fun weightBudgetCountsSharedKeysOnceAndAcceptsExactBoundary() {
+        val cache = GroupResourceCache<String, String>(
+            acquire = { "value-$it" },
+            release = {},
+            maxWeight = 8L,
+            weigher = { 4L }
+        )
+
+        cache.moveTo(1, 3) { group ->
+            when (group) {
+                0 -> listOf("a", "shared")
+                1 -> listOf("shared", "b")
+                else -> listOf("b", "c")
+            }
+        }
+
+        // Four unique keys, although shared and b occur in multiple groups.
+        assertEquals(4, cache.cachedKeys().size)
+        assertEquals(8L, cache.currentWeight())
+        cache.close()
+    }
+
+    @Test fun weightBudgetFailureRollsBackOnlyNewResources() {
+        val released = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = { "value-$it" },
+            release = { released += it },
+            maxWeight = 12L,
+            weigher = { 4L }
+        )
+        cache.moveTo(0, 5) { listOf("stable-$it") }
+        val oldKeys = cache.cachedKeys()
+        val oldGroups = cache.cachedGroups()
+
+        assertThrows(CacheBudgetExceededException::class.java) {
+            cache.moveTo(2, 5) { listOf("next-$it") }
+        }
+
+        assertEquals(oldKeys, cache.cachedKeys())
+        assertEquals(oldGroups, cache.cachedGroups())
+        assertEquals(12L, cache.currentWeight())
+        assertEquals(listOf("value-next-0", "value-next-1", "value-next-2"), released)
+    }
+
+    @Test fun invalidWeightReleasesTheJustAcquiredValueAndRollsBackPriorLoads() {
+        val released = mutableListOf<String>()
+        val cache = GroupResourceCache<String, String>(
+            acquire = { "value-$it" },
+            release = { released += it },
+            maxWeight = 100L,
+            weigher = { if (it.endsWith("bad")) -1L else 1L }
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            cache.moveTo(2, 5) { group ->
+                if (group == 4) listOf("bad") else listOf("ok-$group")
+            }
+        }
+
+        assertEquals(
+            listOf("value-ok-0", "value-ok-1", "value-ok-2", "value-ok-3", "value-bad"),
+            released
+        )
+        assertEquals(emptySet<String>(), cache.cachedKeys())
+        assertEquals(0L, cache.currentWeight())
+    }
+
     @Test fun closeAttemptsAllReleasesWhenCallbacksThrowSameFailureInstance() {
         val attempted = mutableListOf<String>()
         val sharedFailure = IllegalStateException("release failed")
