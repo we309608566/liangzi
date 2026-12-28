@@ -17,7 +17,7 @@ class AssetFileNameTest {
     @Test fun rejectsPathTraversalAndSeparators() {
         assertRejected("../Hum.wil")
         assertRejected("folder/Hum.wil")
-        assertRejected("folder\\\\Hum.wil")
+        assertRejected("folder\\Hum.wil")
         assertRejected(".")
         assertRejected("..")
     }
