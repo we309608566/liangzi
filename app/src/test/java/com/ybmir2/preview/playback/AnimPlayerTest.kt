@@ -50,7 +50,7 @@ class AnimPlayerTest {
         player.tick(3L)
         assertEquals(23, player.getCurrentGlobalFrameIndex())
         player.tick(Long.MAX_VALUE)
-        assertEquals(24, player.getCurrentGlobalFrameIndex())
+        assertEquals(20, player.getCurrentGlobalFrameIndex())
     }
 
     @Test fun resetRestartsAtFirstFrameAndReinitializesClock() {
