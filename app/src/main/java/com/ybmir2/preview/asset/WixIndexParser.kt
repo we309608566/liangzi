@@ -23,12 +23,16 @@ class WixIndexParser {
     fun parseFiles(wixFile: File, wilFile: File): Index {
         require(wixFile.isFile) { "WIX file does not exist" }
         require(wilFile.isFile) { "WIL file does not exist" }
+        require(wixFile.length() in HEADER_SIZE.toLong()..MAX_INDEX_BYTES) {
+            "WIX file size is outside the supported safety limit"
+        }
         return parse(wixFile.readBytes(), wilFile.length())
     }
 
     fun parse(bytes: ByteArray, wilLength: Long): Index {
         require(wilLength >= 0) { "Negative WIL length" }
         require(bytes.size >= HEADER_SIZE) { "WIX header is truncated" }
+        require(bytes.size.toLong() <= MAX_INDEX_BYTES) { "WIX file exceeds the supported safety limit" }
         require(bytes.copyOfRange(0, SIGNATURE_SIZE).contentEquals(SIGNATURE)) { "Unsupported WIX signature" }
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         val count = buffer.getInt(COUNT_OFFSET)
@@ -52,6 +56,7 @@ class WixIndexParser {
         const val COUNT_OFFSET = 44
         const val OFFSET_SIZE = 4
         const val MAX_ENTRIES = 2_000_000
+        const val MAX_INDEX_BYTES = 16L * 1024L * 1024L
         const val SIGNATURE_TEXT = "#INDX v1.0-WEMADE Entertainment inc."
         private val SIGNATURE = SIGNATURE_TEXT.toByteArray(Charsets.US_ASCII)
     }
