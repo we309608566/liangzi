@@ -36,15 +36,16 @@ class AnimationGroupFrameCache(
    val g = groups[idx]
    for (n in g.startFrame until g.startFrame + g.totalFrame) targetKeys += session.makeFrameKey(g.wilKey, n)
   }
-  var retainedBytes = 0L
-  entries.forEach { (key, entry) ->
-   if (key in targetKeys || entry.frame.refCount > 0) retainedBytes = checkedAdd(retainedBytes, entry.bytes)
-  }
-  if (retainedBytes > memoryBudgetBytes) {
-   Log.w(TAG, "preload rejected; retained frames already exceed budget")
+
+  // Count every currently resident frame during staging. Frames outside the next window
+  // cannot be evicted until commit, otherwise a rejected preload could not restore the old
+  // window. Excluding them here would let the decoder allocate above the physical cache cap.
+  val residentBytes = entries.values.fold(0L) { total, entry -> checkedAdd(total, entry.bytes) }
+  if (residentBytes > memoryBudgetBytes) {
+   Log.w(TAG, "preload rejected; resident frames already exceed budget")
    return false
   }
-  val availableBytes = memoryBudgetBytes - retainedBytes
+  val availableBytes = memoryBudgetBytes - residentBytes
   val candidates = LinkedHashMap<String, SpriteFrame>()
   var candidateBytes = 0L
   try {
