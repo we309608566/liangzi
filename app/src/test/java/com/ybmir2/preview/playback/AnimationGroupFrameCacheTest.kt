@@ -55,7 +55,7 @@ class AnimationGroupFrameCacheTest {
         assertEquals(frameBytes * 5, cache.getUsedBytes())
         assertTrue(cache.getUsedBytes() <= cache.getBudget())
         assertNull(cache.acquireFrame("a.wil", 0))
-        assertNotNull(cache.acquireFrame("a.wil", 5))
+        assertNotNull(cache.acquireFrame("a.wil", 5))?.let { cache.releaseFrame("a.wil", 5) }
     }
 
     @Test fun frameReferenceCountIsBalanced() {
