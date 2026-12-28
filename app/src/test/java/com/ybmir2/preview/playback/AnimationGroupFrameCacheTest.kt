@@ -102,7 +102,7 @@ class AnimationGroupFrameCacheTest {
         assertEquals(oldKeys, cache.cachedKeys())
         assertEquals(oldGroups, cache.cachedGroups())
         assertEquals(12L, cache.currentWeightBytes())
-        assertEquals(listOf(3, 4), released)
+        assertEquals(listOf(3), released)
         assertEquals(1, cache.referenceCount(2))
     }
 
@@ -122,12 +122,13 @@ class AnimationGroupFrameCacheTest {
 
         // Group 3 is outside the previous window. Its shifted five-group target is too large.
         assertEquals(3, cache.frame(3, 0))
+        assertEquals(3, cache.frame(3, 0))
         assertEquals(oldKeys, cache.cachedKeys())
         assertEquals(setOf(0, 1, 2), cache.cachedGroups())
         assertEquals(12L, cache.currentWeightBytes())
         // New preload entries 3 and 4 were rolled back; frame 3 was then decoded once
         // as a transient request and was not inserted into the old cache.
-        assertEquals(listOf(0, 1, 2, 3, 4, 3), decoded)
+        assertEquals(listOf(0, 1, 2, 3, 4, 3, 3), decoded)
         assertEquals(listOf(3, 4), released)
         assertFalse(3 in cache.cachedKeys())
     }

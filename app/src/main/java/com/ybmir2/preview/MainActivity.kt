@@ -409,6 +409,9 @@ class MainActivity : Activity() {
                 text.toString()
             } ?: error("无法读取所选配置文件")
             val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
+            // The animation cache receives the same 32 MiB allowance; drop the
+            // previous raw-index browsing window so both caches cannot each retain 32 MiB.
+            decodedFrames.clear()
             loadGeneration.incrementAndGet()
             pendingFrameDecode?.cancel(true)
             pendingFrameDecode = null
