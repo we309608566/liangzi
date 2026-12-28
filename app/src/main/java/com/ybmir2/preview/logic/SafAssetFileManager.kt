@@ -8,6 +8,9 @@ import java.util.Locale
 
 /** SAF-backed directory access; supports arbitrary .wil/.wix files without broad storage access. */
 class SafAssetFileManager(private val context: Context) {
+    var lastScanError: String? = null
+        private set
+
     fun rememberTree(uri: Uri) {
         context.contentResolver.takePersistableUriPermission(
             uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -20,28 +23,32 @@ class SafAssetFileManager(private val context: Context) {
         .getString(KEY_TREE_URI, null)?.let(Uri::parse)
 
     fun listWilAssets(): List<WilAsset> {
+        lastScanError = null
         val tree = savedTree() ?: return emptyList()
         return runCatching {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
             val names = mutableListOf<String>()
-            context.contentResolver.query(
+            val cursor = context.contentResolver.query(
                 children,
                 arrayOf(
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                     DocumentsContract.Document.COLUMN_MIME_TYPE
                 ),
                 null, null, DocumentsContract.Document.COLUMN_DISPLAY_NAME + " COLLATE NOCASE"
-            )?.use { cursor ->
-                val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                while (cursor.moveToNext()) {
-                    if (cursor.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
-                    val name = cursor.getString(nameCol) ?: continue
+            ) ?: error("SAF provider returned no directory listing")
+            cursor.use {
+                val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                while (it.moveToNext()) {
+                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    val name = it.getString(nameCol) ?: continue
                     names += name
                 }
             }
             WilAssetPairing.pair(names)
+        }.onFailure {
+            lastScanError = it.message ?: it.javaClass.simpleName
         }.getOrDefault(emptyList())
     }
 
