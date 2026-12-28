@@ -5,7 +5,7 @@ open class SpriteSession {
         require(frameIndex >= 0)
         return "${wilKey.lowercase()}:$frameIndex"
     }
-    /** Decoder stub: real WIL/WIX parsing is deliberately not claimed yet. */
-    open fun decodeFrame(wilKey: String, frameIndex: Int): SpriteFrame? = null
+    /** maxBytes is checked by a real decoder before allocating the RGBA pixel buffer. */
+    open fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? = null
     open fun releaseFrame(frame: SpriteFrame) = Unit
 }
