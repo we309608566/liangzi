@@ -92,6 +92,7 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 val item = libraryItems.getOrNull(position) ?: return
                 selectedLibrary = item
+                playbackDrivenSpinnerSelection = null
                 loadGeneration.incrementAndGet()
                 pendingFrameDecode?.cancel(true)
                 pendingFrameDecode = null
@@ -207,10 +208,9 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 val groups = animationGroups ?: return
                 if (position !in groups.groups.indices) return
-                if (playbackDrivenSpinnerSelection == position) {
-                    playbackDrivenSpinnerSelection = null
-                    return
-                }
+                val drivenSelection = playbackDrivenSpinnerSelection
+                playbackDrivenSpinnerSelection = null
+                if (drivenSelection == position && selectedAnimationGroup == position) return
                 selectedAnimationGroup = position
                 val frames = groups.frameIndicesForGroup(position)
                 lastRequestedPlaybackFrame = frames.first()
@@ -419,6 +419,7 @@ class MainActivity : Activity() {
                 text.toString()
             } ?: error("无法读取所选配置文件")
             val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
+            playbackDrivenSpinnerSelection = null
             // The animation cache receives the same 32 MiB allowance; drop the
             // previous raw-index browsing window so both caches cannot each retain 32 MiB.
             loadGeneration.incrementAndGet()
@@ -456,6 +457,8 @@ class MainActivity : Activity() {
                 if (cursor.groupIndex in parsed.groups.indices) {
                     if (selectedAnimationGroup != cursor.groupIndex) {
                         selectedAnimationGroup = cursor.groupIndex
+                        groupFrameSeek.max = parsed.frameIndicesForGroup(cursor.groupIndex).lastIndex
+                        groupFrameSeek.isEnabled = true
                         playbackDrivenSpinnerSelection = cursor.groupIndex
                         animationGroupSpinner.setSelection(cursor.groupIndex)
                     }
@@ -485,6 +488,7 @@ class MainActivity : Activity() {
             retireAssetResources(failedCache, null)
             animationGroups = null
             selectedAnimationGroup = -1
+            playbackDrivenSpinnerSelection = null
             lastRequestedPlaybackFrame = -1
             animationGroupSpinner.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
             groupFrameSeek.isEnabled = false
