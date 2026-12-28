@@ -51,6 +51,20 @@ class WilFrameDecoderTest {
         assertThrows(IllegalArgumentException::class.java) { decoder.decodeEntry(huge) }
     }
 
+    @Test fun rejectsFramesAboveFourMillionPixelsBeforeAllocatingPixelBuffer() {
+        val header = ByteArray(WilFrameDecoder.IMAGE_INFO_SIZE)
+        ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+            .putShort(0, 2048).putShort(2, 2049)
+        assertThrows(IllegalArgumentException::class.java) { decoder.decodeEntry(header) }
+    }
+
+    @Test fun convertsPaletteIndicesDirectlyToArgb() {
+        val frame = WilFrameDecoder.Frame(2, 1, 0, 0, byteArrayOf(0, 1))
+        val palette = List(256) { WilFrameDecoder.PaletteColor(it, it + 1, it + 2) }
+        assertEquals(0x00000000, decoder.toArgb(frame, palette)[0])
+        assertEquals(0xff010203.toInt(), decoder.toArgb(frame, palette)[1])
+    }
+
     @Test fun paletteIndexZeroIsTransparent() {
         val frame = WilFrameDecoder.Frame(2, 1, 0, 0, byteArrayOf(0, 1))
         val palette = List(256) { WilFrameDecoder.PaletteColor(it, it, it) }
