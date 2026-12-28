@@ -11,17 +11,35 @@ class AnimationGroupFrameCacheTest {
         var decoded = 0
         var released = 0
         var failAtFrameIndex: Int? = null
+        var ignoreBudget = false
         override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
             decoded++
             if (frameIndex == failAtFrameIndex) return null
             val frame = SpriteFrame(8, 8, ByteArray(8 * 8 * 4))
-            return frame.takeIf { it.byteSize() <= maxBytes }
+            return if (ignoreBudget) frame else frame.takeIf { it.byteSize() <= maxBytes }
         }
         override fun releaseFrame(frame: SpriteFrame) { released++ }
     }
 
     @Test fun defaultBudgetIs32MiB() {
         assertEquals(32L * 1024 * 1024, AnimationGroupFrameCache(FakeSession()).getBudget())
+    }
+
+    @Test fun cacheRejectsAndReleasesDecoderFrameLargerThanRemainingBudget() {
+        val session = FakeSession().apply { ignoreBudget = true }
+        val frameBytes = 8L * 8L * 4L
+        val warnings = mutableListOf<String>()
+        val cache = AnimationGroupFrameCache(session, frameBytes - 1) { warnings += it }
+        val groups = listOf(FrameGroupDef(0, "g", "a.wil", 0, 1, 100, 0))
+
+        cache.setCenterGroupIndex(groups, 0)
+
+        assertEquals(1, session.decoded)
+        assertEquals(1, session.released)
+        assertEquals(0L, cache.getUsedBytes())
+        assertNull(cache.acquireFrame("a.wil", 0))
+        assertEquals(1, warnings.size)
+        assertTrue(warnings.single().contains("exceeded budget"))
     }
 
     @Test fun fiveGroupWindowAndBudget() {
