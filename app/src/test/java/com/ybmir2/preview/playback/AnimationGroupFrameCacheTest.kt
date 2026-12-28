@@ -133,6 +133,43 @@ class AnimationGroupFrameCacheTest {
         assertFalse(3 in cache.cachedKeys())
     }
 
+    @Test fun selectingAdjacentCachedGroupRecentersTheFiveGroupWindow() {
+        val cache = AnimationGroupFrameCache(
+            catalog(),
+            acquireFrame = { it },
+            releaseFrame = {},
+            maxCachedWeightBytes = 1024L,
+            frameWeightBytes = { 4L }
+        )
+
+        cache.prepareGroup(0)
+        assertEquals(setOf(0, 1, 2), cache.cachedGroups())
+        assertEquals(1, cache.frame(1, 0))
+        // Group 1 was already in the old window, but its new center needs group 3.
+        assertEquals(setOf(0, 1, 2, 3), cache.cachedGroups())
+        assertTrue(4 in cache.cachedKeys())
+        cache.close()
+    }
+
+    @Test fun failedRecenteringUsesAlreadyCachedRequestedFrameWithoutDuplicateDecode() {
+        val acquired = mutableListOf<Int>()
+        val cache = AnimationGroupFrameCache(
+            oneFramePerGroupCatalog(groupCount = 5),
+            acquireFrame = { acquired += it; it },
+            releaseFrame = {},
+            maxCachedWeightBytes = 12L,
+            frameWeightBytes = { 4L }
+        )
+
+        cache.prepareGroup(0)
+        // Group 1 is cached, but centering on it would require four entries.
+        assertEquals(1, cache.frame(1, 0))
+        assertEquals(listOf(0, 1, 2), acquired)
+        assertEquals(setOf(0, 1, 2), cache.cachedGroups())
+        assertEquals(12L, cache.currentWeightBytes())
+        cache.close()
+    }
+
     @Test fun movingWindowReleasesOnlyFramesNoLongerReferencedByTargetGroups() {
         val released = mutableListOf<Int>()
         val cache = AnimationGroupFrameCache(
