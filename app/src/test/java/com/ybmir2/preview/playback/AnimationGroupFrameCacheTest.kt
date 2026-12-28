@@ -10,8 +10,10 @@ class AnimationGroupFrameCacheTest {
     private class FakeSession : SpriteSession() {
         var decoded = 0
         var released = 0
+        var failAtFrameIndex: Int? = null
         override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
             decoded++
+            if (frameIndex == failAtFrameIndex) return null
             val frame = SpriteFrame(8, 8, ByteArray(8 * 8 * 4))
             return frame.takeIf { it.byteSize() <= maxBytes }
         }
@@ -72,6 +74,32 @@ class AnimationGroupFrameCacheTest {
         val loadedFive = cache.acquireFrame("a.wil", 5)
         assertNotNull(loadedFive)
         cache.releaseFrame("a.wil", 5)
+    }
+
+    @Test fun failedPreloadKeepsAlreadyLoadedFramesWithinBudgetAndReportsPartialRetention() {
+        val session = FakeSession()
+        val frameBytes = 8L * 8L * 4L
+        val warnings = mutableListOf<String>()
+        val cache = AnimationGroupFrameCache(session, frameBytes * 6) { warnings += it }
+        val groups = (0..6).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
+
+        cache.setCenterGroupIndex(groups, 2)
+        assertEquals(frameBytes * 5, cache.getUsedBytes())
+
+        session.failAtFrameIndex = 5
+        cache.setCenterGroupIndex(groups, 3)
+
+        assertEquals(frameBytes * 4, cache.getUsedBytes())
+        assertTrue(cache.getUsedBytes() <= cache.getBudget())
+        assertNull(cache.acquireFrame("a.wil", 0))
+        for (index in 1..4) {
+            val retained = cache.acquireFrame("a.wil", index)
+            assertNotNull("previously loaded frame $index should remain available", retained)
+            cache.releaseFrame("a.wil", index)
+        }
+        assertNull(cache.acquireFrame("a.wil", 5))
+        assertEquals(1, warnings.size)
+        assertTrue(warnings.single().contains("already-retained frames remain valid"))
     }
 
     @Test fun leasedOldFramePreventsOverBudgetSlideAndSurvives() {
