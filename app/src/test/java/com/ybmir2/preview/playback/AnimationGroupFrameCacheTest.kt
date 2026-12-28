@@ -19,6 +19,10 @@ class AnimationGroupFrameCacheTest {
  private fun groups(n: Int, frameCount: (Int) -> Int = { 1 }) =
   (0 until n).map { FrameGroupDef(it, "g$it", "wil$it", 0, frameCount(it), 100, 0) }
 
+ @Test(expected = IllegalArgumentException::class)
+ fun frameGroupRejectsOverflowingFrameRange() {
+  FrameGroupDef(0, "bad", "bad.wil", Int.MAX_VALUE - 1, 4, 100, 0)
+ }
  @Test fun refCountAcquireRelease() {
   val frame = SpriteFrame(4, 4, ByteArray(64))
   assertEquals(0, frame.refCount); frame.retain(); assertEquals(1, frame.refCount)
