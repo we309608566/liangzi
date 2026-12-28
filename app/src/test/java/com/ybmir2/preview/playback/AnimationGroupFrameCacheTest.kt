@@ -48,7 +48,7 @@ class AnimationGroupFrameCacheTest {
   val cache = AnimationGroupFrameCache(session, 32L)
   assertTrue(cache.setCenterGroupIndex(groups(5), 2))
   assertEquals(32L, cache.getUsedBytes())
-  assertEquals(listOf(32L, 16L, 0L), session.decodeLimits)
+  assertEquals(listOf(32L, 16L), session.decodeLimits)
   cache.close()
  }
  @Test fun activeFrameIsPinnedAfterLeavingWindow() {
