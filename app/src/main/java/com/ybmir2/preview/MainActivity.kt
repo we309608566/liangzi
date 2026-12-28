@@ -8,14 +8,17 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.SafAssetFileManager
+import com.ybmir2.preview.ui.PreviewGLView
 
 class MainActivity : AppCompatActivity() {
     private lateinit var assets: SafAssetFileManager
     private lateinit var statusText: TextView
+    private var glView: PreviewGLView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        glView = findViewById(R.id.glView)
         assets = SafAssetFileManager(this)
         statusText = findViewById(R.id.statusText)
         findViewById<Button>(R.id.chooseFolderButton).setOnClickListener {
@@ -28,6 +31,16 @@ class MainActivity : AppCompatActivity() {
             startActivityForResult(intent, REQUEST_PICK_TREE)
         }
         refreshStatus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        glView?.onResume()
+    }
+
+    override fun onPause() {
+        glView?.onPause()
+        super.onPause()
     }
 
     @Deprecated("Uses the platform document-tree picker for broad Android compatibility")
