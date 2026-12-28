@@ -1,22 +1,58 @@
 package com.ybmir2.preview
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.ybmir2.preview.jni.NativeSpriteBridge
-import com.ybmir2.preview.logic.AssetFileManager
+import com.ybmir2.preview.logic.SafAssetFileManager
 import com.ybmir2.preview.resource.FrameGroupIndex
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var assets: SafAssetFileManager
+    private lateinit var statusText: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        assets = SafAssetFileManager(this)
+        statusText = findViewById(R.id.statusText)
+        findViewById<Button>(R.id.chooseFolderButton).setOnClickListener {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_PICK_TREE)
+        }
+        refreshStatus()
+    }
+
+    @Deprecated("Uses the platform document-tree picker for broad Android compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_PICK_TREE && resultCode == RESULT_OK) {
+            val uri: Uri = data?.data ?: return
+            runCatching { assets.rememberTree(uri) }
+                .onSuccess { refreshStatus() }
+                .onFailure { statusText.text = "目录授权失败：${it.message}" }
+        }
+    }
+
+    private fun refreshStatus() {
         val native = runCatching { NativeSpriteBridge.nativeVersion() }.getOrDefault(-1)
-        val files = AssetFileManager().listWilFiles()
-        val status = if (files.isEmpty()) "未找到 WIL 文件：/storage/emulated/0/mir2/data/"
-            else "发现 ${files.size} 个 WIL 文件；帧组映射尚未核验，暂不生成虚假动画组。"
-        findViewById<TextView>(R.id.statusText)?.text = "Native: $native\n$status"
-        // The parser and renderer are stubs in this baseline; no real sprite playback is claimed.
+        val files = assets.listWilFiles()
+        val status = when {
+            assets.savedTree() == null -> "请先选择包含 WIL/WIX 的素材目录。"
+            files.isEmpty() -> "已授权目录，但未发现 WIL 文件。请确认选择的是素材目录本身。"
+            else -> "发现 ${files.size} 个 WIL 文件；帧组映射尚未核验，暂不生成虚假动画组。"
+        }
+        statusText.text = "Native: $native\n目录：${assets.displayLocation()}\n$status\n解析器与渲染器仍为存根，尚未播放真实帧。"
         files.forEach { FrameGroupIndex.buildIndexForWil(it) }
     }
+
+    companion object { private const val REQUEST_PICK_TREE = 4102 }
 }
