@@ -51,7 +51,11 @@ class AnimationGroupFrameCache(
     if (entries.containsKey(key)) continue
     val split = key.lastIndexOf(':')
     val remainingBytes = availableBytes - candidateBytes
-    if (remainingBytes == 0L) break
+    if (remainingBytes == 0L) {
+     candidates.values.forEach(::safeRelease)
+     Log.w(TAG, "preload rejected; no budget remains for required frames")
+     return false
+    }
     val frame = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt(), remainingBytes) ?: continue
     val frameBytes = frame.byteSize()
     if (frameBytes > availableBytes - candidateBytes) {
