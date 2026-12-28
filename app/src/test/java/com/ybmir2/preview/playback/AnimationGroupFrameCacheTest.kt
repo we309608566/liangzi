@@ -98,6 +98,27 @@ class AnimationGroupFrameCacheTest {
         assertTrue(cache.getUsedBytes() <= cache.getBudget())
     }
 
+    @Test fun obsoleteLeaseIsReleasedWhenReturnedAfterSuccessfulWindowSlide() {
+        val session = FakeSession()
+        val frameBytes = 8L * 8L * 4L
+        val cache = AnimationGroupFrameCache(session, frameBytes * 6)
+        val groups = (0..6).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
+
+        cache.setCenterGroupIndex(groups, 2)
+        val oldFrame = cache.acquireFrame("a.wil", 0)
+        assertNotNull(oldFrame)
+
+        cache.setCenterGroupIndex(groups, 3)
+        assertEquals(frameBytes * 6, cache.getUsedBytes())
+        assertEquals(0, session.released)
+
+        cache.releaseFrame("a.wil", 0)
+
+        assertEquals(1, session.released)
+        assertEquals(frameBytes * 5, cache.getUsedBytes())
+        assertNull(cache.acquireFrame("a.wil", 0))
+    }
+
     @Test fun clearAllDefersReleaseUntilOutstandingLeaseReturns() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session)
