@@ -29,4 +29,9 @@ class WilAssetPairingTest {
         assertEquals(listOf("Magic.wil"), result.map { it.wilName })
         assertFalse(result.single().hasWixIndex)
     }
+
+    @Test fun excludesRepeatedIdenticalDisplayNames() {
+        val result = WilAssetPairing.pair(listOf("Hum.wil", "Hum.wil", "Hum.wix"))
+        assertTrue(result.isEmpty())
+    }
 }
