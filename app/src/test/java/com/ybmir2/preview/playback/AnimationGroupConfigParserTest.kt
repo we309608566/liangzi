@@ -43,4 +43,26 @@ class AnimationGroupConfigParserTest {
         }
         assertEquals(true, error.message!!.contains("outside the opened WIX index"))
     }
+
+    @Test fun rejectsConfigurationLargerThanOneMiB() {
+        val oversized = "#".padEnd(AnimationGroupConfigParser.MAX_CONFIG_CHARS + 1, 'x')
+        assertThrows(IllegalArgumentException::class.java) {
+            AnimationGroupConfigParser.parse(oversized, 1)
+        }
+    }
+
+    @Test fun rejectsTooManyGroups() {
+        val oversized = (0..AnimationGroupConfigParser.MAX_GROUPS)
+            .joinToString("\\n") { "g$it|100|false|0" }
+        assertThrows(IllegalArgumentException::class.java) {
+            AnimationGroupConfigParser.parse(oversized, 1)
+        }
+    }
+
+    @Test fun rejectsTooManyFramesInOneGroup() {
+        val indices = (0..AnimationGroupConfigParser.MAX_FRAMES_PER_GROUP).joinToString(",")
+        assertThrows(IllegalArgumentException::class.java) {
+            AnimationGroupConfigParser.parse("large|100|false|$indices", AnimationGroupConfigParser.MAX_FRAMES_PER_GROUP + 1)
+        }
+    }
 }
