@@ -92,7 +92,11 @@ class AnimationGroupFrameCache(
 
     @Synchronized fun acquireFrame(wilKey: String, frameIndex: Int): SpriteFrame? {
         if (closed) return null
-        return loaded[session.makeFrameKey(wilKey, frameIndex)]?.frame?.also { it.retain() }
+        val key = session.makeFrameKey(wilKey, frameIndex)
+        // An outstanding lease keeps an obsolete frame alive for its current consumer,
+        // but the frame must not be handed to new consumers outside the active window.
+        if (key !in activeFrameKeys) return null
+        return loaded[key]?.frame?.also { it.retain() }
     }
 
     @Synchronized fun releaseFrame(wilKey: String, frameIndex: Int) {
