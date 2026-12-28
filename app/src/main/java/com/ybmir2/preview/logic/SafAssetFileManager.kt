@@ -51,7 +51,7 @@ class SafAssetFileManager(private val context: Context) {
         return runCatching {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
-            var documentId: String? = null
+            val matchingDocumentIds = mutableListOf<String>()
             context.contentResolver.query(
                 children,
                 arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -62,12 +62,12 @@ class SafAssetFileManager(private val context: Context) {
                 val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 while (cursor.moveToNext()) {
                     if (cursor.getString(nameCol)?.equals(fileName, ignoreCase = true) == true) {
-                        documentId = cursor.getString(idCol)
-                        break
+                        matchingDocumentIds += cursor.getString(idCol)
                     }
                 }
             }
-            val id = documentId ?: return null
+            // Do not open an arbitrary document when a provider exposes case-colliding names.
+            val id = matchingDocumentIds.singleOrNull() ?: return null
             val documentUri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             context.contentResolver.openInputStream(documentUri)
         }.getOrNull()
