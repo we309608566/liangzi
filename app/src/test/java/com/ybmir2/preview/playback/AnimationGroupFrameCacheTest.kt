@@ -9,14 +9,19 @@ import org.junit.Test
 class AnimationGroupFrameCacheTest {
     private class FakeSession : SpriteSession() {
         var decoded = 0
+        var released = 0
         override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
             decoded++
-            return SpriteFrame(8, 8, ByteArray(8 * 8 * 4))
+            val frame = SpriteFrame(8, 8, ByteArray(8 * 8 * 4))
+            return frame.takeIf { it.byteSize() <= maxBytes }
         }
+        override fun releaseFrame(frame: SpriteFrame) { released++ }
     }
+
     @Test fun defaultBudgetIs32MiB() {
         assertEquals(32L * 1024 * 1024, AnimationGroupFrameCache(FakeSession()).getBudget())
     }
+
     @Test fun fiveGroupWindowAndBudget() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session, 32 * 1024L)
@@ -25,6 +30,7 @@ class AnimationGroupFrameCacheTest {
         assertEquals(10, session.decoded)
         assertTrue(cache.getUsedBytes() <= cache.getBudget())
     }
+
     @Test fun repeatedWindowDoesNotDecodeAgain() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session)
@@ -33,9 +39,30 @@ class AnimationGroupFrameCacheTest {
         cache.setCenterGroupIndex(groups, 0)
         assertEquals(2, session.decoded)
     }
+
+    @Test fun fullBudgetWindowCanSlideByEvictingObsoleteUnleasedFrames() {
+        val session = FakeSession()
+        val frameBytes = 8L * 8L * 4L
+        val cache = AnimationGroupFrameCache(session, frameBytes * 5)
+        val groups = (0..6).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
+
+        cache.setCenterGroupIndex(groups, 2) // groups 0..4 fill the budget exactly
+        assertEquals(frameBytes * 5, cache.getUsedBytes())
+        assertEquals(5, session.decoded)
+
+        cache.setCenterGroupIndex(groups, 3) // evict group 0, then decode group 5
+        assertEquals(6, session.decoded)
+        assertEquals(frameBytes * 5, cache.getUsedBytes())
+        assertTrue(cache.getUsedBytes() <= cache.getBudget())
+        assertNull(cache.acquireFrame("a.wil", 0))
+        assertNotNull(cache.acquireFrame("a.wil", 5))
+    }
+
     @Test fun frameReferenceCountIsBalanced() {
         val frame = SpriteFrame(4, 4, ByteArray(64))
-        frame.retain(); assertEquals(1, frame.refCount)
-        frame.release(); assertEquals(0, frame.refCount)
+        frame.retain()
+        assertEquals(1, frame.refCount)
+        frame.release()
+        assertEquals(0, frame.refCount)
     }
 }
