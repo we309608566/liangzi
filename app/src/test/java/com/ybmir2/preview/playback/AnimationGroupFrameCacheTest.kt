@@ -84,6 +84,26 @@ class AnimationGroupFrameCacheTest {
         assertTrue(cache.getUsedBytes() <= cache.getBudget())
     }
 
+    @Test fun clearAllDefersReleaseUntilOutstandingLeaseReturns() {
+        val session = FakeSession()
+        val cache = AnimationGroupFrameCache(session)
+        val groups = listOf(FrameGroupDef(0, "g", "a.wil", 0, 1, 100, 0))
+        cache.setCenterGroupIndex(groups, 0)
+
+        val frame = cache.acquireFrame("a.wil", 0)
+        assertNotNull(frame)
+        assertEquals(1, cache.getUsedBytes())
+        cache.clearAll()
+
+        assertNull(cache.acquireFrame("a.wil", 0))
+        assertEquals(1, frame!!.refCount)
+        assertEquals(1, session.released)
+        cache.releaseFrame("a.wil", 0)
+        assertEquals(0, frame.refCount)
+        assertEquals(2, session.released)
+        assertEquals(0L, cache.getUsedBytes())
+    }
+
     @Test fun frameReferenceCountIsBalanced() {
         val frame = SpriteFrame(4, 4, ByteArray(64))
         frame.retain()
