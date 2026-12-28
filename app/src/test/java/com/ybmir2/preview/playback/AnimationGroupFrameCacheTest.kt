@@ -31,6 +31,20 @@ class AnimationGroupFrameCacheTest {
         assertTrue(cache.getUsedBytes() <= cache.getBudget())
     }
 
+    @Test fun sharedFramesAcrossGroupsAreDecodedAndCountedOnce() {
+        val session = FakeSession()
+        val cache = AnimationGroupFrameCache(session)
+        val groups = listOf(
+            FrameGroupDef(0, "first", "a.wil", 0, 2, 100, 0),
+            FrameGroupDef(1, "second", "a.wil", 1, 2, 100, 0)
+        )
+
+        cache.setCenterGroupIndex(groups, 0)
+
+        assertEquals(3, session.decoded)
+        assertEquals(3L * 8L * 8L * 4L, cache.getUsedBytes())
+    }
+
     @Test fun repeatedWindowDoesNotDecodeAgain() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session)
@@ -46,11 +60,11 @@ class AnimationGroupFrameCacheTest {
         val cache = AnimationGroupFrameCache(session, frameBytes * 5)
         val groups = (0..6).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
 
-        cache.setCenterGroupIndex(groups, 2) // groups 0..4 fill the budget exactly
+        cache.setCenterGroupIndex(groups, 2)
         assertEquals(frameBytes * 5, cache.getUsedBytes())
         assertEquals(5, session.decoded)
 
-        cache.setCenterGroupIndex(groups, 3) // evict group 0, then decode group 5
+        cache.setCenterGroupIndex(groups, 3)
         assertEquals(6, session.decoded)
         assertEquals(frameBytes * 5, cache.getUsedBytes())
         assertTrue(cache.getUsedBytes() <= cache.getBudget())
