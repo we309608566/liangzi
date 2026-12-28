@@ -61,6 +61,21 @@ class AnimationGroupFrameCacheTest {
   assertEquals(listOf(32L, 16L), session.decodeLimits)
   cache.close()
  }
+ @Test fun stagingCountsOldFramesUntilTransactionalCommit() {
+  val session = FakeSession()
+  val cache = AnimationGroupFrameCache(session, 16L)
+  val defs = groups(8) { if (it == 0 || it == 5) 1 else 0 }
+  assertTrue(cache.setCenterGroupIndex(defs, 0))
+  val oldKeys = cache.cachedFrameKeys()
+  // The old frame is still resident while the new window is staged. Reject rather than
+  // transiently allocating a second 16-byte frame above the 16-byte hard limit.
+  assertFalse(cache.setCenterGroupIndex(defs, 5))
+  assertEquals(oldKeys, cache.cachedFrameKeys())
+  assertEquals(setOf(0, 1, 2), cache.cachedGroupIndices())
+  assertEquals(16L, cache.getUsedBytes())
+  assertEquals(listOf(16L), session.decodeLimits)
+  cache.close()
+ }
  @Test fun activeFrameIsPinnedAfterLeavingWindow() {
   val session = FakeSession(); val cache = AnimationGroupFrameCache(session, 1024L)
   val defs = groups(8); assertTrue(cache.setCenterGroupIndex(defs, 1))
