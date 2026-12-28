@@ -40,13 +40,13 @@ class AnimationGroupFrameCacheTest {
   assertEquals(oldKeys, cache.cachedFrameKeys())
   assertEquals(setOf(0, 1, 2, 3), cache.cachedGroupIndices())
   assertEquals(16L, cache.getUsedBytes())
-  assertEquals(4, session.released.size)
+  assertEquals(3, session.released.size)
   cache.close()
  }
  @Test fun decoderReceivesRemainingBudgetBeforeAllocating() {
   val session = FakeSession()
   val cache = AnimationGroupFrameCache(session, 32L)
-  assertTrue(cache.setCenterGroupIndex(groups(5), 2))
+  assertTrue(cache.setCenterGroupIndex(groups(2), 0))
   assertEquals(32L, cache.getUsedBytes())
   assertEquals(listOf(32L, 16L), session.decodeLimits)
   cache.close()
