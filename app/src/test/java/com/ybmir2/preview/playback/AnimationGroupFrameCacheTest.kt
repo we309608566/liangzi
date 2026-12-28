@@ -120,16 +120,16 @@ class AnimationGroupFrameCacheTest {
         cache.prepareGroup(0)
         val oldKeys = cache.cachedKeys()
 
-        // Group 4 is outside the previous window. Its five-group target is too large.
-        assertEquals(4, cache.frame(4, 0))
+        // Group 3 is outside the previous window. Its shifted five-group target is too large.
+        assertEquals(3, cache.frame(3, 0))
         assertEquals(oldKeys, cache.cachedKeys())
         assertEquals(setOf(0, 1, 2), cache.cachedGroups())
         assertEquals(12L, cache.currentWeightBytes())
-        // New preload entries 3 and 4 were rolled back; frame 4 was then decoded once
+        // New preload entries 3 and 4 were rolled back; frame 3 was then decoded once
         // as a transient request and was not inserted into the old cache.
-        assertEquals(listOf(0, 1, 2, 3, 4, 4), decoded)
+        assertEquals(listOf(0, 1, 2, 3, 4, 3), decoded)
         assertEquals(listOf(3, 4), released)
-        assertFalse(4 in cache.cachedKeys())
+        assertFalse(3 in cache.cachedKeys())
     }
 
     @Test fun movingWindowReleasesOnlyFramesNoLongerReferencedByTargetGroups() {
