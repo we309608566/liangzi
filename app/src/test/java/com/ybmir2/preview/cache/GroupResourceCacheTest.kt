@@ -194,7 +194,7 @@ class GroupResourceCacheTest {
         }
 
         assertEquals(
-            listOf("value-ok-0", "value-ok-1", "value-ok-2", "value-ok-3", "value-bad"),
+            listOf("value-bad", "value-ok-0", "value-ok-1", "value-ok-2", "value-ok-3"),
             released
         )
         assertEquals(emptySet<String>(), cache.cachedKeys())
