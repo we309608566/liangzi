@@ -184,6 +184,28 @@ class AnimationGroupFrameCacheTest {
         assertEquals(0L, cache.getUsedBytes())
     }
 
+    @Test fun unmatchedReleaseDoesNotUnderflowOrEvictCachedFrame() {
+        val session = FakeSession()
+        val warnings = mutableListOf<String>()
+        val cache = AnimationGroupFrameCache(session, warningLogger = { warnings += it })
+        val groups = listOf(FrameGroupDef(0, "g", "a.wil", 0, 1, 100, 0))
+
+        cache.setCenterGroupIndex(groups, 0)
+        val bytesBefore = cache.getUsedBytes()
+
+        cache.releaseFrame("a.wil", 0)
+
+        assertEquals(bytesBefore, cache.getUsedBytes())
+        assertEquals(0, session.released)
+        assertEquals(1, warnings.size)
+        val frame = cache.acquireFrame("a.wil", 0)
+        assertNotNull(frame)
+        assertEquals(1, frame!!.refCount)
+        cache.releaseFrame("a.wil", 0)
+        assertEquals(0, frame.refCount)
+        assertEquals(bytesBefore, cache.getUsedBytes())
+    }
+
     @Test fun frameReferenceCountIsBalanced() {
         val frame = SpriteFrame(4, 4, ByteArray(64))
         frame.retain()
