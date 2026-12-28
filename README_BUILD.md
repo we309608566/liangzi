@@ -26,10 +26,13 @@ is possible. No MANAGE_EXTERNAL_STORAGE or SAF flow is included.
 
 ## Cache contract
 Five-group sliding window; default hard memory ceiling 32 MiB, weighted as
-width × height × 4. Preload is transactional: rejected candidates are released
-and the previous window stays intact. Frames with active renderer references
-remain pinned after leaving the window and count against the budget until
-released. Tests use a deterministic fake decoder because the real decoder is stubbed.
+width × height × 4. The cache passes the remaining byte allowance into
+`SpriteSession.decodeFrame`; a real decoder must inspect frame metadata and
+return `OverBudget` before allocating pixel storage when the frame cannot fit.
+A rejected or incomplete preload releases all candidate frames and preserves
+the previously committed window. Frames with active renderer references remain
+pinned after leaving the window and count against the budget until released.
+Tests use a deterministic fake decoder because the real decoder is stubbed.
 
 ## Deferred
 No speculative WIL/WIX/WILI parsing, Magic.ini, palette parsing, or multi-layer
