@@ -182,6 +182,9 @@ class AnimationGroupFrameCacheTest {
         cache.setCenterGroupIndex(emptyList(), 0)
         assertEquals(frame!!.byteSize(), cache.getUsedBytes())
         assertEquals(0, session.released)
+        // The old consumer may finish, but a cleared window grants no new leases.
+        assertNull(cache.acquireFrame("a.wil", 0))
+        assertEquals(1, frame.refCount)
 
         cache.releaseFrame("a.wil", 0)
         assertEquals(0L, cache.getUsedBytes())
