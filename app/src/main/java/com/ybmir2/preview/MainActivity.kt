@@ -421,12 +421,18 @@ class MainActivity : Activity() {
             retireAssetResources(retiredCache, null)
             val sessionForGroups = assetSession ?: error("Asset library session is unavailable")
             animationFrameCache = AnimationGroupFrameCache(
-                parsed,
+                catalog = parsed,
                 acquireFrame = { frameIndex ->
                     if (Thread.currentThread().isInterrupted) throw InterruptedException("Frame preload cancelled")
                     sessionForGroups.decodeFrame(frameIndex)
                 },
-                releaseFrame = { /* Decoded byte arrays are GC-managed; Bitmap ownership stays with the view. */ }
+                releaseFrame = { /* Frame index arrays are GC-managed; Bitmap ownership stays with the view. */ },
+                maxCachedWeightBytes = MAX_DECODED_FRAME_CACHE_BYTES,
+                // Align with the ordinary cache's 32 MiB budget using RGBA-equivalent
+                // payload size, even though WIL frames are retained as 8-bit indices.
+                frameWeightBytes = { frame ->
+                    frame.width.toLong() * frame.height.toLong() * 4L
+                }
             )
             animationGroups = parsed
             selectedAnimationGroup = -1
