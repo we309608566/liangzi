@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [ybmir2-preview-rebuild]
   workflow_dispatch:
+
+concurrency:
+  group: android-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
