@@ -343,14 +343,7 @@ class MainActivity : Activity() {
                         // A malformed neighbor must not prevent the selected frame from displaying.
                     }
                 }
-                val rgba = wilDecoder.toRgba(frame, palette)
-                val colors = IntArray(frame.width * frame.height) { p ->
-                    val o = p * 4
-                    ((rgba[o + 3].toInt() and 0xff) shl 24) or
-                        ((rgba[o].toInt() and 0xff) shl 16) or
-                        ((rgba[o + 1].toInt() and 0xff) shl 8) or
-                        (rgba[o + 2].toInt() and 0xff)
-                }
+                val colors = wilDecoder.toArgb(frame, palette)
                 val readyBitmap = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
                 bitmap = readyBitmap
                 readyBitmap.setPixels(colors, 0, frame.width, 0, 0, frame.width, frame.height)
