@@ -10,11 +10,10 @@ class PreviewRenderer(private val cache: AnimationGroupFrameCache) {
         p.tick(nowMs)
         val group = p.group
         val frameIndex = p.getCurrentGlobalFrameIndex()
-        val frame = cache.acquireFrame(group.wilKey, frameIndex) ?: return
+        if (cache.acquireFrame(group.wilKey, frameIndex) == null) return
         try {
             // Rendering is intentionally a no-op until decoded RGBA frames exist.
             // Keep the acquired index stable so release always matches this exact lease.
-            frame.width
         } finally {
             cache.releaseFrame(group.wilKey, frameIndex)
         }
