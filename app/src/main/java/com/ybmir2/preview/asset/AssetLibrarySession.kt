@@ -55,7 +55,7 @@ class AssetLibrarySession private constructor(
 
     companion object {
         private val MAX_WIX_BYTES = WixIndexParser.MAX_INDEX_BYTES
-        private const val MAX_FRAME_RECORD_BYTES = 64L * 1024L * 1024L
+        private const val MAX_FRAME_RECORD_BYTES = WilFrameDecoder.MAX_FRAME_RECORD_BYTES
 
         fun open(wilFile: File, wixFile: File, parser: WixIndexParser, decoder: WilFrameDecoder): AssetLibrarySession {
             require(wilFile.isFile && wixFile.isFile) { "WIL/WIX pair is unavailable" }
