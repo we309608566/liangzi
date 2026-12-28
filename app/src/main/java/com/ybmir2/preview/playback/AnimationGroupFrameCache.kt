@@ -50,7 +50,8 @@ class AnimationGroupFrameCache(
    for (key in targetKeys) {
     if (entries.containsKey(key)) continue
     val split = key.lastIndexOf(':')
-    val frame = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt()) ?: continue
+    val remainingBytes = availableBytes - candidateBytes
+    val frame = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt(), remainingBytes) ?: continue
     val frameBytes = frame.byteSize()
     if (frameBytes > availableBytes - candidateBytes) {
      safeRelease(frame)
