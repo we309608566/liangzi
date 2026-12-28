@@ -9,8 +9,10 @@ class AnimationGroupFrameCacheTest {
  private class FakeSession : SpriteSession() {
   val released = mutableListOf<SpriteFrame>()
   val decodeLimits = mutableListOf<Long>()
+  var missingWilKey: String? = null
   override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): FrameDecodeResult {
    decodeLimits += maxBytes
+   if (wilKey == missingWilKey) return FrameDecodeResult.Missing
    return if (16L <= maxBytes) FrameDecodeResult.Ready(SpriteFrame(2, 2, ByteArray(16)))
    else FrameDecodeResult.OverBudget
   }
@@ -55,6 +57,23 @@ class AnimationGroupFrameCacheTest {
   assertEquals(setOf(0, 1, 2, 3), cache.cachedGroupIndices())
   assertEquals(16L, cache.getUsedBytes())
   assertEquals(3, session.released.size)
+  cache.close()
+ }
+ @Test fun missingRequiredFrameRejectsAndPreservesCommittedWindow() {
+  val session = FakeSession()
+  val cache = AnimationGroupFrameCache(session, 1024L)
+  val defs = groups(8)
+  assertTrue(cache.setCenterGroupIndex(defs, 1))
+  val oldKeys = cache.cachedFrameKeys()
+  val oldGroups = cache.cachedGroupIndices()
+  val oldBytes = cache.getUsedBytes()
+  session.missingWilKey = "wil5"
+  assertFalse(cache.setCenterGroupIndex(defs, 6))
+  assertEquals(oldKeys, cache.cachedFrameKeys())
+  assertEquals(oldGroups, cache.cachedGroupIndices())
+  assertEquals(oldBytes, cache.getUsedBytes())
+  // The successfully decoded candidate frames are rolled back on the missing frame.
+  assertEquals(1, session.released.size)
   cache.close()
  }
  @Test fun decoderReceivesRemainingBudgetBeforeAllocating() {
