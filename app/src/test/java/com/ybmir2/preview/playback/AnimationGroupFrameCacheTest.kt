@@ -9,7 +9,7 @@ import org.junit.Test
 class AnimationGroupFrameCacheTest {
     private class FakeSession : SpriteSession() {
         var decoded = 0
-        override fun decodeFrame(wilKey: String, frameIndex: Int): SpriteFrame {
+        override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
             decoded++
             return SpriteFrame(8, 8, ByteArray(8 * 8 * 4))
         }
