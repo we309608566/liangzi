@@ -26,9 +26,10 @@
 - SpriteSession.decodeFrame 当前返回 null。
 - FrameGroupIndex 故意不生成 hum/mon/magic 的虚构帧组范围。WIL 文件保存精灵帧，不足以单独证明动作组边界；必须先有经原版数据核验的映射。
 - 动画帧组缓存采用当前组前后各两组的五组窗口，默认 RGBA 内存预算 32 MiB，并保护仍被引用的帧。
-- AssetFileManager 目前使用 File 直接扫描 `/storage/emulated/0/mir2/data/`。Android 11+ 分区存储及 Android 13/14 的媒体权限并不保证允许直接读取任意 .wil/.wix；此版本尚未接入 SAF/持久目录授权，故目录扫描成功与否取决于设备权限环境。
+- 素材目录通过系统 SAF 文件夹选择器授权，授权会持久保存；`SafAssetFileManager` 可扫描顶层 WIL/WIX 配对，并通过 `ContentResolver.openInputStream()` 打开文件流。无需申请宽泛的媒体/全部文件权限。
+- 默认素材位置约定仍为 `/storage/emulated/0/mir2/data/`，但用户需要在系统选择器中选中该目录；应用不会绕过系统授权直接读取路径。
 - 当前 GL View 只清屏并显示扫描状态；没有真实精灵画面，不能视为素材播放完成。
 
 ## 素材目录
 
-默认约定：`/storage/emulated/0/mir2/data/`。文件名大小写不敏感地扫描顶层 .wil 文件；不会递归扫描子目录。
+默认约定：`/storage/emulated/0/mir2/data/`。文件名大小写不敏感地扫描顶层 .wil/.wix 文件并核对同名索引；不会递归扫描子目录。
