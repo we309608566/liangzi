@@ -48,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         val missingIndex = files.size - paired
         val status = when {
             assets.savedTree() == null -> "请先选择包含 WIL/WIX 的素材目录。"
+            assets.lastScanError != null -> "读取素材目录失败：${assets.lastScanError}"
             files.isEmpty() -> "已授权目录，但未发现 WIL 文件。请确认选择的是素材目录本身。"
             else -> "发现 ${files.size} 个 WIL 文件，其中 ${paired} 个有同名 WIX 索引，${missingIndex} 个缺少 WIX。帧组映射尚未核验，暂不生成虚假动画组。"
         }
