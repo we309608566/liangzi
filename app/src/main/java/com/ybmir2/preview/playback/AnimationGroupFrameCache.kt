@@ -35,31 +35,35 @@ class AnimationGroupFrameCache(
    val g = groups[idx]
    for (n in g.startFrame until g.startFrame + g.totalFrame) targetKeys += session.makeFrameKey(g.wilKey, n)
   }
+  var retainedBytes = 0L
+  entries.forEach { (key, entry) ->
+   if (key in targetKeys || entry.frame.refCount > 0) retainedBytes = checkedAdd(retainedBytes, entry.bytes)
+  }
+  if (retainedBytes > memoryBudgetBytes) {
+   Log.w(TAG, "preload rejected; retained frames already exceed budget")
+   return false
+  }
+  val availableBytes = memoryBudgetBytes - retainedBytes
   val candidates = LinkedHashMap<String, SpriteFrame>()
   var candidateBytes = 0L
   try {
-   targetKeys.forEach { key ->
-    if (entries.containsKey(key)) return@forEach
+   for (key in targetKeys) {
+    if (entries.containsKey(key)) continue
     val split = key.lastIndexOf(':')
-    val frame = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt()) ?: return@forEach
-    candidateBytes = checkedAdd(candidateBytes, frame.byteSize())
+    val frame = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt()) ?: continue
+    val frameBytes = frame.byteSize()
+    if (frameBytes > availableBytes - candidateBytes) {
+     safeRelease(frame)
+     candidates.values.forEach(::safeRelease)
+     Log.w(TAG, "preload rejected before exceeding memory budget; old window preserved")
+     return false
+    }
+    candidateBytes = checkedAdd(candidateBytes, frameBytes)
     candidates[key] = frame
    }
   } catch (t: Throwable) {
    candidates.values.forEach(::safeRelease)
    throw t
-  }
-  var retainedBytes = 0L
-  entries.forEach { (key, entry) ->
-   if (key in targetKeys || entry.frame.refCount > 0) retainedBytes = checkedAdd(retainedBytes, entry.bytes)
-  }
-  val projected = try { checkedAdd(retainedBytes, candidateBytes) } catch (_: ArithmeticException) {
-   candidates.values.forEach(::safeRelease); return false
-  }
-  if (projected > memoryBudgetBytes) {
-   candidates.values.forEach(::safeRelease)
-   Log.w(TAG, "preload rejected; old window preserved ($projected > $memoryBudgetBytes)")
-   return false
   }
   entries.forEach { (key, entry) -> entry.inWindow = key in targetKeys }
   candidates.forEach { (key, frame) -> entries[key] = Entry(frame, frame.byteSize(), true) }
