@@ -53,7 +53,7 @@ class AnimationGroupConfigParserTest {
 
     @Test fun rejectsTooManyGroups() {
         val oversized = (0..AnimationGroupConfigParser.MAX_GROUPS)
-            .joinToString("\\n") { "g$it|100|false|0" }
+            .joinToString("\n") { "g$it|100|false|0" }
         assertThrows(IllegalArgumentException::class.java) {
             AnimationGroupConfigParser.parse(oversized, 1)
         }
