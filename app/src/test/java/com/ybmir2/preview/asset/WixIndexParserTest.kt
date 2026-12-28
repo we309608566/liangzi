@@ -31,6 +31,11 @@ class WixIndexParserTest {
         assertThrows(IllegalArgumentException::class.java) { parser.parse(fixture(1, intArrayOf(2048)), 1024) }
         assertThrows(IllegalArgumentException::class.java) { parser.parse(fixture(2, intArrayOf(100, 80)), 1024) }
     }
+    @Test fun rejectsWixInputAboveSixteenMiB() {
+        val oversized = ByteArray(WixIndexParser.MAX_INDEX_BYTES.toInt() + 1)
+        WixIndexParser.SIGNATURE_TEXT.toByteArray(Charsets.US_ASCII).copyInto(oversized)
+        assertThrows(IllegalArgumentException::class.java) { parser.parse(oversized, 0) }
+    }
     private fun fixture(count: Int, offsets: IntArray): ByteArray {
         val bytes = ByteArray(WixIndexParser.HEADER_SIZE + offsets.size * 4)
         WixIndexParser.SIGNATURE_TEXT.toByteArray(Charsets.US_ASCII).copyInto(bytes)
