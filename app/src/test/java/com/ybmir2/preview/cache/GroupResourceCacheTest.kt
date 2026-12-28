@@ -136,7 +136,7 @@ class GroupResourceCacheTest {
         val cache = GroupResourceCache<String, String>(
             acquire = { "value-$it" },
             release = {},
-            maxWeight = 8L,
+            maxWeight = 16L,
             weigher = { 4L }
         )
 
@@ -167,7 +167,9 @@ class GroupResourceCacheTest {
         val oldGroups = cache.cachedGroups()
 
         assertThrows(CacheBudgetExceededException::class.java) {
-            cache.moveTo(2, 5) { group ->\n                if (group <= 2) listOf("stable-$group") else listOf("next-$group")\n            }
+            cache.moveTo(2, 5) { group ->
+                if (group <= 2) listOf("stable-$group") else listOf("next-$group")
+            }
         }
 
         assertEquals(oldKeys, cache.cachedKeys())
