@@ -103,13 +103,15 @@ class MainActivity : Activity() {
                 animationFrameCache = null
                 assetSession = null
                 retireAssetResources(retiredCache, retiredSession)
+                // Clear after any active decode has finished: an older worker may
+                // still insert its completed frame after the UI invalidates it.
+                frameDecodeExecutor.execute { decodedFrames.clear() }
                 frameRanges = emptyList()
                 animationGroups = null
                 selectedAnimationGroup = -1
                 lastRequestedPlaybackFrame = -1
                 if (::animationGroupSpinner.isInitialized) animationGroupSpinner.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, emptyList<String>())
                 if (::groupFrameSeek.isInitialized) { groupFrameSeek.max = 0; groupFrameSeek.progress = 0; groupFrameSeek.isEnabled = false }
-                decodedFrames.clear()
                 currentFrame = -1
                 frameSeek.max = 0
                 frameSeek.progress = 0
@@ -411,7 +413,6 @@ class MainActivity : Activity() {
             val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
             // The animation cache receives the same 32 MiB allowance; drop the
             // previous raw-index browsing window so both caches cannot each retain 32 MiB.
-            decodedFrames.clear()
             loadGeneration.incrementAndGet()
             pendingFrameDecode?.cancel(true)
             pendingFrameDecode = null
@@ -422,6 +423,9 @@ class MainActivity : Activity() {
             val retiredCache = animationFrameCache
             animationFrameCache = null
             retireAssetResources(retiredCache, null)
+            // Serialize cache clearing behind any in-flight decode so a stale
+            // worker cannot repopulate the 32 MiB raw-frame cache after it is cleared.
+            frameDecodeExecutor.execute { decodedFrames.clear() }
             val sessionForGroups = assetSession ?: error("Asset library session is unavailable")
             animationFrameCache = AnimationGroupFrameCache(
                 catalog = parsed,
