@@ -101,6 +101,12 @@ class AnimationGroupFrameCache(
  @Synchronized fun releaseFrame(wilKey: String, frameIndex: Int) {
   val key = session.makeFrameKey(wilKey, frameIndex)
   val entry = entries[key] ?: return
+  // Ignore an unmatched release rather than allowing a caller bug to underflow the
+  // shared frame reference count or prematurely invalidate another renderer's lease.
+  if (entry.frame.refCount == 0) {
+   Log.w(TAG, "ignored release without a matching acquire: $key")
+   return
+  }
   entry.frame.release()
   if (!entry.inWindow && entry.frame.refCount == 0) {
    entries.remove(key); safeRelease(entry.frame); currentUsedBytes -= entry.bytes
