@@ -1,5 +1,6 @@
 package com.ybmir2.preview.playback
 import android.util.Log
+import com.ybmir2.preview.resource.FrameDecodeResult
 import com.ybmir2.preview.resource.FrameGroupDef
 import com.ybmir2.preview.resource.SpriteFrame
 import com.ybmir2.preview.resource.SpriteSession
@@ -56,7 +57,16 @@ class AnimationGroupFrameCache(
      Log.w(TAG, "preload rejected; no budget remains for required frames")
      return false
     }
-    val frame = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt(), remainingBytes) ?: continue
+    val decoded = session.decodeFrame(key.substring(0, split), key.substring(split + 1).toInt(), remainingBytes)
+    val frame = when (decoded) {
+     is FrameDecodeResult.Ready -> decoded.frame
+     FrameDecodeResult.Missing -> continue
+     FrameDecodeResult.OverBudget -> {
+      candidates.values.forEach(::safeRelease)
+      Log.w(TAG, "preload rejected; decoder reported frame exceeds remaining budget")
+      return false
+     }
+    }
     val frameBytes = frame.byteSize()
     if (frameBytes > availableBytes - candidateBytes) {
      safeRelease(frame)
