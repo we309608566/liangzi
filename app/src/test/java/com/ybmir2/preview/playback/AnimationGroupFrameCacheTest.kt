@@ -7,7 +7,11 @@ import org.junit.Test
 class AnimationGroupFrameCacheTest {
  private class FakeSession : SpriteSession() {
   val released = mutableListOf<SpriteFrame>()
-  override fun decodeFrame(wilKey: String, frameIndex: Int) = SpriteFrame(2, 2, ByteArray(16))
+  val decodeLimits = mutableListOf<Long>()
+  override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
+   decodeLimits += maxBytes
+   return if (16L <= maxBytes) SpriteFrame(2, 2, ByteArray(16)) else null
+  }
   override fun releaseFrame(frame: SpriteFrame) { released += frame }
  }
  private fun groups(n: Int, frameCount: (Int) -> Int = { 1 }) =
@@ -37,6 +41,14 @@ class AnimationGroupFrameCacheTest {
   assertEquals(setOf(0, 1, 2, 3), cache.cachedGroupIndices())
   assertEquals(16L, cache.getUsedBytes())
   assertEquals(4, session.released.size)
+  cache.close()
+ }
+ @Test fun decoderReceivesRemainingBudgetBeforeAllocating() {
+  val session = FakeSession()
+  val cache = AnimationGroupFrameCache(session, 32L)
+  assertTrue(cache.setCenterGroupIndex(groups(5), 2))
+  assertEquals(32L, cache.getUsedBytes())
+  assertEquals(listOf(32L, 16L, 0L), session.decodeLimits)
   cache.close()
  }
  @Test fun activeFrameIsPinnedAfterLeavingWindow() {
