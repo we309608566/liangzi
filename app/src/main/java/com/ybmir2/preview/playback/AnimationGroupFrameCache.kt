@@ -10,7 +10,8 @@ import kotlin.math.min
 /** Five-group sliding window with a hard decoded-RGBA memory cap. */
 class AnimationGroupFrameCache(
     private val session: SpriteSession,
-    private val memoryBudgetBytes: Long = DEFAULT_MEMORY_BUDGET_BYTES
+    private val memoryBudgetBytes: Long = DEFAULT_MEMORY_BUDGET_BYTES,
+    private val warningLogger: (String) -> Unit = { Log.w(TAG, it) }
 ) {
     private data class Entry(val frame: SpriteFrame, val bytes: Long)
     private val loaded = linkedMapOf<String, Entry>()
@@ -70,13 +71,13 @@ class AnimationGroupFrameCache(
             }
         } catch (e: Exception) {
             candidates.values.forEach { session.releaseFrame(it.frame) }
-            Log.w(TAG, "preload stopped; retained frames remain valid: ${e.message}")
+            warningLogger("preload stopped; retained frames remain valid: ${e.message}")
             return
         }
 
         if (usedBytes + candidateBytes > memoryBudgetBytes) {
             candidates.values.forEach { session.releaseFrame(it.frame) }
-            Log.w(TAG, "preload exceeds resident memory budget")
+            warningLogger("preload exceeds resident memory budget")
             return
         }
         candidates.forEach { (key, entry) ->
@@ -95,7 +96,7 @@ class AnimationGroupFrameCache(
     @Synchronized fun releaseFrame(wilKey: String, frameIndex: Int) {
         val entry = loaded[session.makeFrameKey(wilKey, frameIndex)] ?: return
         if (entry.frame.refCount == 0) {
-            Log.w(TAG, "ignored release without matching acquire")
+            warningLogger("ignored release without matching acquire")
             return
         }
         entry.frame.release()
