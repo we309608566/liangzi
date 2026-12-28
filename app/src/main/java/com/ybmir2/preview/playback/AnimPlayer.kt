@@ -30,7 +30,8 @@ class AnimPlayer(val group: FrameGroupDef) {
         val steps = delta / interval
         if (steps <= 0L) return
 
-        currentFrameOffset = ((currentFrameOffset.toLong() + steps) % group.totalFrame).toInt()
+        val frameSteps = steps % group.totalFrame.toLong()
+        currentFrameOffset = ((currentFrameOffset.toLong() + frameSteps) % group.totalFrame).toInt()
         // Keep the fractional interval remainder so frequent ticks do not lose elapsed time.
         lastTimeMs = nowMs - (delta % interval)
     }
