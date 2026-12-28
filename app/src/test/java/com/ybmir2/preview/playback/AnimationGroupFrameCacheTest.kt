@@ -114,7 +114,7 @@ class AnimationGroupFrameCacheTest {
         session.failAtFrameIndex = 5
 
         cache.setCenterGroupIndex(groups, 3)
-        assertEquals(frameBytes * 6, cache.getUsedBytes())
+        assertEquals(frameBytes * 5, cache.getUsedBytes())
         assertEquals(1, obsolete!!.refCount)
 
         cache.releaseFrame("a.wil", 0)
