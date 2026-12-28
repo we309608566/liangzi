@@ -139,7 +139,6 @@ class AnimationGroupFrameCache(
                 session.releaseFrame(entry.frame)
             }
         }
-        window = emptySet()
         activeFrameKeys = emptySet()
     }
 
