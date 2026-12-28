@@ -52,6 +52,7 @@ class MainActivity : Activity() {
         Thread(task, "mir2-frame-decoder").apply { isDaemon = true }
     }
     @Volatile private var pendingFrameDecode: Future<*>? = null
+    @Volatile private var pendingLibraryOpen: Future<*>? = null
     private var libraryItems = emptyList<AssetCatalog.LibraryPair>()
     private var selectedLibrary: AssetCatalog.LibraryPair? = null
     @Volatile private var assetSession: com.ybmir2.preview.asset.AssetLibrarySession? = null
@@ -90,6 +91,8 @@ class MainActivity : Activity() {
                 loadGeneration.incrementAndGet()
                 pendingFrameDecode?.cancel(true)
                 pendingFrameDecode = null
+                pendingLibraryOpen?.cancel(true)
+                pendingLibraryOpen = null
                 playbackDriver?.close()
                 playbackDriver = null
                 // Retire cache and file handles on the decoder worker. Both close
@@ -117,30 +120,47 @@ class MainActivity : Activity() {
                 }
                 status.text = "${item.name}: 正在读取 WIX 索引…"
                 val generation = loadGeneration.get()
-                Thread {
+                pendingLibraryOpen = frameDecodeExecutor.submit {
                     try {
                         val opened = com.ybmir2.preview.asset.AssetLibrarySession.open(
                             item.wil, item.wix, wixParser, wilDecoder
                         )
-                        mainHandler.post {
-                            if (generation != loadGeneration.get()) {
-                                opened.close()
-                                return@post
-                            }
-                            assetSession = opened
-                            frameRanges = opened.ranges
-                            frameSeek.max = frameRanges.lastIndex
-                            frameSeek.progress = 0
-                            loadFrame(0)
+                        // A cancelled open may finish despite interruption. It must
+                        // close its own handles before leaving the serialized worker.
+                        if (generation != loadGeneration.get() || Thread.currentThread().isInterrupted) {
+                            opened.close()
+                            return@submit
                         }
+                        val posted = try {
+                            mainHandler.post {
+                                if (generation != loadGeneration.get()) {
+                                    // This session was never published to the Activity,
+                                    // so no decoder can be holding its synchronized lock.
+                                    opened.close()
+                                    return@post
+                                }
+                                assetSession = opened
+                                frameRanges = opened.ranges
+                                frameSeek.max = frameRanges.lastIndex
+                                frameSeek.progress = 0
+                                loadFrame(0)
+                            }
+                        } catch (error: Exception) {
+                            opened.close()
+                            throw error
+                        }
+                        if (!posted) opened.close()
                     } catch (error: Exception) {
+                        if (generation != loadGeneration.get() || Thread.currentThread().isInterrupted) {
+                            return@submit
+                        }
                         mainHandler.post {
                             if (generation != loadGeneration.get()) return@post
                             scene.clearFrame()
                             status.text = "${item.name}: 索引读取失败：${error.message ?: "文件格式错误"}"
                         }
                     }
-                }.start()
+                }
             }
         }
 
@@ -483,6 +503,8 @@ class MainActivity : Activity() {
         loadGeneration.incrementAndGet()
         pendingFrameDecode?.cancel(true)
         pendingFrameDecode = null
+        pendingLibraryOpen?.cancel(true)
+        pendingLibraryOpen = null
         playbackDriver?.close()
         playbackDriver = null
         val retiredCache = animationFrameCache
