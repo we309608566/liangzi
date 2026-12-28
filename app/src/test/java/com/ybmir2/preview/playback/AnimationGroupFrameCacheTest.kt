@@ -63,7 +63,7 @@ class AnimationGroupFrameCacheTest {
     @Test fun leasedOldFramePreventsOverBudgetSlideAndSurvives() {
         val session = FakeSession()
         val frameBytes = 8L * 8L * 4L
-        val cache = AnimationGroupFrameCache(session, frameBytes * 5)
+        val cache = AnimationGroupFrameCache(session, frameBytes * 5) { }
         val groups = (0..6).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
 
         cache.setCenterGroupIndex(groups, 2)
