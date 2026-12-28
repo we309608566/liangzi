@@ -66,10 +66,20 @@ class GroupResourceCache<K : Any, V : Any>(
                     targetWeight = checkedAdd(targetWeight, existing.weight)
                 } else {
                     val value = acquire(key)
-                    val weight = weigher(value)
-                    require(weight >= 0L) { "Cache entry weight cannot be negative" }
-                    newlyAcquired[key] = Entry(value, weight, targetReferences.getValue(key))
-                    targetWeight = checkedAdd(targetWeight, weight)
+                    try {
+                        val weight = weigher(value)
+                        require(weight >= 0L) { "Cache entry weight cannot be negative" }
+                        val updatedWeight = checkedAdd(targetWeight, weight)
+                        newlyAcquired[key] = Entry(value, weight, targetReferences.getValue(key))
+                        targetWeight = updatedWeight
+                    } catch (error: Throwable) {
+                        try {
+                            release(value)
+                        } catch (cleanupError: Throwable) {
+                            if (error !== cleanupError) error.addSuppressed(cleanupError)
+                        }
+                        throw error
+                    }
                 }
                 if (targetWeight > maxWeight) {
                     throw CacheBudgetExceededException(
