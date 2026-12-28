@@ -404,7 +404,9 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != ANIM_CONFIG_REQUEST || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
-        try {
+        // Validate the candidate before touching the currently active player/cache.
+        // A bad URI, unreadable file, or invalid config must leave the previous config usable.
+        val parsed = try {
             val configText = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
                 val buffer = CharArray(8192)
                 val text = StringBuilder()
@@ -418,7 +420,12 @@ class MainActivity : Activity() {
                 }
                 text.toString()
             } ?: error("无法读取所选配置文件")
-            val parsed = AnimationGroupConfigParser.parse(configText, frameRanges.size)
+            AnimationGroupConfigParser.parse(configText, frameRanges.size)
+        } catch (error: Exception) {
+            status.text = "帧组配置导入失败：${error.message ?: "格式错误"}"
+            return
+        }
+        try {
             playbackDrivenSpinnerSelection = null
             // The animation cache receives the same 32 MiB allowance; drop the
             // previous raw-index browsing window so both caches cannot each retain 32 MiB.
