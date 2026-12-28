@@ -44,14 +44,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshStatus() {
         val native = runCatching { NativeSpriteBridge.nativeVersion() }.getOrDefault(-1)
-        val files = assets.listWilFiles()
+        val files = assets.listWilAssets()
+        val paired = files.count { it.hasWixIndex }
+        val missingIndex = files.size - paired
         val status = when {
             assets.savedTree() == null -> "请先选择包含 WIL/WIX 的素材目录。"
             files.isEmpty() -> "已授权目录，但未发现 WIL 文件。请确认选择的是素材目录本身。"
-            else -> "发现 ${files.size} 个 WIL 文件；帧组映射尚未核验，暂不生成虚假动画组。"
+            else -> "发现 ${files.size} 个 WIL 文件，其中 ${paired} 个有同名 WIX 索引，${missingIndex} 个缺少 WIX。帧组映射尚未核验，暂不生成虚假动画组。"
         }
         statusText.text = "Native: $native\n目录：${assets.displayLocation()}\n$status\n解析器与渲染器仍为存根，尚未播放真实帧。"
-        files.forEach { FrameGroupIndex.buildIndexForWil(it) }
+        files.forEach { FrameGroupIndex.buildIndexForWil(it.wilName) }
     }
 
     companion object { private const val REQUEST_PICK_TREE = 4102 }
