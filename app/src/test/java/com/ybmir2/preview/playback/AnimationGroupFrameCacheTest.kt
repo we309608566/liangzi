@@ -39,7 +39,7 @@ class AnimationGroupFrameCacheTest {
         assertEquals(0L, cache.getUsedBytes())
         assertNull(cache.acquireFrame("a.wil", 0))
         assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("exceeded budget"))
+        assertTrue(warnings.single().contains("frame exceeds remaining cache budget"))
     }
 
     @Test fun fiveGroupWindowAndBudget() {
