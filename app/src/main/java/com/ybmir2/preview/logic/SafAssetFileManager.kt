@@ -80,6 +80,7 @@ class SafAssetFileManager(private val context: Context) {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
             val matchingDocumentIds = mutableListOf<String>()
+            var matchingNameCount = 0
             val cursor = context.contentResolver.query(
                 children,
                 arrayOf(
@@ -96,15 +97,19 @@ class SafAssetFileManager(private val context: Context) {
                 while (it.moveToNext()) {
                     if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     if (it.getString(nameCol)?.equals(fileName, ignoreCase = true) == true) {
-                        // Some third-party DocumentsProviders return incomplete rows. Never
-                        // pass a null/blank document ID into buildDocumentUriUsingTree().
+                        // Count every matching display name, including malformed rows with
+                        // missing IDs. Otherwise a duplicate could be silently selected just
+                        // because the other provider row had an incomplete document ID.
+                        matchingNameCount++
                         it.getString(idCol)?.takeIf { documentId -> documentId.isNotBlank() }
                             ?.let(matchingDocumentIds::add)
                     }
                 }
             }
+            if (matchingNameCount == 0) error("asset not found: $fileName")
+            if (matchingNameCount > 1) error("ambiguous asset name: $fileName")
             val id = matchingDocumentIds.singleOrNull()
-                ?: error(if (matchingDocumentIds.isEmpty()) "asset not found: $fileName" else "ambiguous asset name: $fileName")
+                ?: error("SAF provider returned an empty document ID for: $fileName")
             val documentUri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             context.contentResolver.openInputStream(documentUri)
                 ?: error("SAF provider could not open asset: $fileName")
