@@ -233,7 +233,7 @@ class MainActivity : AppCompatActivity() {
                 if (!isActivityDestroyed && generation == refreshGeneration) {
                     statusText.text = result
                     displayFrame?.let {
-                        glView?.showFrame(it.width, it.height, it.rgba)
+                        glView?.showFrame(it.width, it.height, it.rgba, it.hotX, it.hotY, 0)
                         findViewById<TextView>(R.id.frameInfoText).text =
                             "帧：0 / " + (activeFrameCount - 1).coerceAtLeast(0) + "  热点：" + it.hotX + ", " + it.hotY
                     }
@@ -313,7 +313,7 @@ class MainActivity : AppCompatActivity() {
                     currentFrameIndex = group.startFrame
                     loopEnabled = group.playMode == FramePlayMode.LOOP
                     findViewById<Button>(R.id.loopButton).text = if (loopEnabled) "循环开" else "循环关"
-                    glView?.showFrame(frame.width, frame.height, frame.rgba)
+                    glView?.showFrame(frame.width, frame.height, frame.rgba, frame.hotX, frame.hotY, group.layer)
                     findViewById<TextView>(R.id.frameInfoText).text =
                         "${group.name}  组帧：0/${group.totalFrame - 1}  全局帧：${group.startFrame}  热点：${frame.hotX}, ${frame.hotY}  层：${group.layer}"
                 }.onFailure {
