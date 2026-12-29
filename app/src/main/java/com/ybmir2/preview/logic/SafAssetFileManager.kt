@@ -165,7 +165,9 @@ class SafAssetFileManager(private val context: Context) {
                 val idCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val sizeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
+                // Some SAF providers omit COLUMN_SIZE entirely; treat it as unavailable
+                // and fall back to the file descriptor length below.
+                val sizeCol = it.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
                 while (it.moveToNext()) {
                     if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     val name = it.getString(nameCol) ?: continue
@@ -173,7 +175,7 @@ class SafAssetFileManager(private val context: Context) {
                         name.lowercase(Locale.ROOT) == wilName.lowercase(Locale.ROOT) -> {
                             wilMatches++
                             wilId = it.getString(idCol)?.takeIf { id -> id.isNotBlank() }
-                            if (!it.isNull(sizeCol)) wilSize = it.getLong(sizeCol)
+                            if (sizeCol >= 0 && !it.isNull(sizeCol)) wilSize = it.getLong(sizeCol)
                         }
                         name.lowercase(Locale.ROOT) == wixName.lowercase(Locale.ROOT) -> {
                             wixMatches++
