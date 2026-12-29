@@ -3,6 +3,8 @@ package com.ybmir2.preview
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +22,14 @@ class MainActivity : AppCompatActivity() {
     private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var refreshGeneration = 0
     private var isActivityDestroyed = false
+    @Volatile private var activeFrameCount = 0
+    @Volatile private var activePalette: ByteArray? = null
+    private var currentFrameIndex = 0
+    private var loopEnabled = true
+    private var playing = false
+    private val speeds = floatArrayOf(0.5f, 1f, 2f)
+    private var speedIndex = 1
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +46,7 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             startActivityForResult(intent, REQUEST_PICK_TREE)
         }
+        bindPlaybackControls()
         refreshStatus()
     }
 
@@ -52,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         isActivityDestroyed = true
         refreshGeneration++
+        mainHandler.removeCallbacksAndMessages(null)
         ioExecutor.shutdownNow()
         super.onDestroy()
     }
