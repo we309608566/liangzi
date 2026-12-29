@@ -111,7 +111,7 @@ class SafAssetFileManager(private val context: Context) {
         }
     }
 
-    data class WixVerification(val entryCount: Int, val wilLength: Long)
+    data class WixVerification(val entryCount: Int, val wilLength: Long, val rawOffsets: LongArray)
 
     /**
      * Validates the paired WIX index against the provider-reported WIL byte length.
@@ -168,7 +168,41 @@ class SafAssetFileManager(private val context: Context) {
                 ?: error("SAF provider could not open index: $wixName")
             val bytes = wixStream.use { readLimited(it, MAX_WIX_BYTES, wixName) }
             val index = ObservedWixIndexReader.read(bytes, length)
-            WixVerification(index.rawOffsets.size, length)
+            WixVerification(index.rawOffsets.size, length, index.rawOffsets.toLongArray())
+        } catch (error: Exception) {
+            lastOpenError = error.message ?: error.javaClass.simpleName
+            null
+        }
+    }
+
+
+    /**
+     * Opens a WIL through the persisted tree grant as a seekable descriptor.
+     * Native code duplicates the descriptor before this object is closed.
+     */
+    fun openWilFileDescriptor(wilFileName: String): android.os.ParcelFileDescriptor? {
+        lastOpenError = null
+        return try {
+            AssetFileName.requireSupported(wilFileName)
+            require(wilFileName.lowercase(Locale.ROOT).endsWith(".wil")) {
+                "expected a .wil filename: $wilFileName"
+            }
+            val tree = savedTree() ?: error("未选择素材目录")
+            if (!hasPersistedReadPermission(tree)) error("素材目录读取授权已失效，请重新选择目录")
+            val entries = if (directorySnapshotTree == tree.toString()) {
+                directorySnapshot
+            } else {
+                readDirectorySnapshot(tree).also {
+                    directorySnapshot = it
+                    directorySnapshotTree = tree.toString()
+                }
+            } ?: error("SAF directory snapshot unavailable")
+            val matches = entries.filter { it.name.equals(wilFileName, ignoreCase = true) }
+            if (matches.size != 1) error("WIL name is missing or ambiguous: $wilFileName")
+            val id = matches.single().documentId ?: error("SAF provider returned an empty WIL document ID")
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+            context.contentResolver.openFileDescriptor(uri, "r")
+                ?: error("SAF provider could not open WIL descriptor: $wilFileName")
         } catch (error: Exception) {
             lastOpenError = error.message ?: error.javaClass.simpleName
             null
