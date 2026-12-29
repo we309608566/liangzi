@@ -88,7 +88,10 @@ class SafAssetFileManager(private val context: Context) {
                 while (it.moveToNext()) {
                     if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     if (it.getString(nameCol)?.equals(fileName, ignoreCase = true) == true) {
-                        matchingDocumentIds += it.getString(idCol)
+                        // Some third-party DocumentsProviders return incomplete rows. Never
+                        // pass a null/blank document ID into buildDocumentUriUsingTree().
+                        it.getString(idCol)?.takeIf { documentId -> documentId.isNotBlank() }
+                            ?.let(matchingDocumentIds::add)
                     }
                 }
             }
