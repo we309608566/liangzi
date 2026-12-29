@@ -85,17 +85,23 @@ class AnimationGroupFrameCache(
             val remaining = memoryBudgetBytes - usedBytes
             if (remaining > 0L) {
                 val frame = session.decodeFrame(source.wilKey, source.frameIndex, remaining)
-                if (frame != null) {
-                    val bytes = frame.byteSize()
-                    if (bytes <= remaining) {
-                        frame.retain()
-                        loaded[key] = Entry(frame, bytes)
-                        usedBytes = Math.addExact(usedBytes, bytes)
-                        check(usedBytes <= memoryBudgetBytes)
-                        return frame
-                    }
-                    session.releaseFrame(frame)
+                if (frame == null) {
+                    // Null can mean corrupt/missing data OR that this frame is larger than
+                    // the supplied allowance. Do not evict unrelated cached frames blindly.
+                    warningLogger("frame decode unavailable within current free budget: $key")
+                    return null
                 }
+                val bytes = frame.byteSize()
+                if (bytes <= remaining) {
+                    frame.retain()
+                    loaded[key] = Entry(frame, bytes)
+                    usedBytes = Math.addExact(usedBytes, bytes)
+                    check(usedBytes <= memoryBudgetBytes)
+                    return frame
+                }
+                session.releaseFrame(frame)
+                warningLogger("decoded frame exceeds current free budget: $key")
+                return null
             }
             if (!evictOneUnleased(exceptKey = key)) {
                 warningLogger("frame unavailable: memory budget exhausted by pinned or oversized frames: $key")
