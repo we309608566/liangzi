@@ -290,6 +290,44 @@ class SafAssetFileManager(private val context: Context) {
         }
     }
 
+    /** Reads an optional same-basename .pal (exactly 768 RGB bytes); null means absent. */
+    fun readOptionalPalette(wilFileName: String): ByteArray? {
+        lastOpenError = null
+        return try {
+            require(wilFileName.lowercase(Locale.ROOT).endsWith(".wil")) { "expected a .wil filename" }
+            val palName = wilFileName.dropLast(4) + ".pal"
+            val bytes = if (canUseFixedDirectory()) {
+                val matches = fixedDirectoryEntries().filter { it.name.equals(palName, true) }
+                if (matches.isEmpty()) return null
+                if (matches.size != 1) error("PAL name is ambiguous: $palName")
+                File(FIXED_DIRECTORY, matches.single().name).inputStream().use {
+                    readLimited(it, 769, palName)
+                }
+            } else {
+                val tree = savedTree() ?: return null
+                if (!hasPersistedReadPermission(tree)) return null
+                val entries = if (directorySnapshotTree == tree.toString()) directorySnapshot
+                    else readDirectorySnapshot(tree).also {
+                        directorySnapshot = it
+                        directorySnapshotTree = tree.toString()
+                    }
+                val matches = entries.orEmpty().filter { it.name.equals(palName, true) }
+                if (matches.isEmpty()) return null
+                if (matches.size != 1) error("PAL name is ambiguous: $palName")
+                val id = matches.single().documentId ?: error("SAF provider returned an empty PAL document ID")
+                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                val input = context.contentResolver.openInputStream(uri) ?: error("Could not open PAL: $palName")
+                input.use { readLimited(it, 769, palName) }
+            }
+            require(bytes.size == 768) { "PAL must contain exactly 768 RGB bytes; got ${bytes.size}" }
+            bytes
+        } catch (error: Exception) {
+            lastOpenError = error.message ?: error.javaClass.simpleName
+            android.util.Log.w("Mir2Preview", "[PAL_FALLBACK] name=$wilFileName reason=$lastOpenError")
+            null
+        }
+    }
+
     private fun canUseFixedDirectory(): Boolean {
         val directory = File(FIXED_DIRECTORY)
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
