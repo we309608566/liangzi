@@ -182,8 +182,10 @@ class MainActivity : AppCompatActivity() {
                         firstFailure != null -> "首个失败 ${firstFailure.first}：${firstFailure.third ?: "未知错误"}"
                         else -> ""
                     }
+                    // Group ranges are authored against original WIX entry numbers (rawIndex),
+                    // not the compact count of entries surviving validation.
                     val frameCountsByWil = wixResults.mapNotNull { (name, verified, _) ->
-                        verified?.let { name.lowercase(java.util.Locale.ROOT) to it.entryCount }
+                        verified?.let { name.lowercase(java.util.Locale.ROOT) to it.totalEntryCount }
                     }.toMap()
                     decodedPreview = firstVerified?.let { (wilName, verification, _) ->
                         runCatching {
@@ -194,7 +196,14 @@ class MainActivity : AppCompatActivity() {
                                 NativeSpriteBridge.nativeOpenWilFd(it.fd, info.wilLength, info.rawOffsets)
                             }
                             check(opened) { "Native WIL header/frame validation failed" }
-                            val indexed = NativeSpriteBridge.nativeDecodeIndexedFrame(0)
+                            val firstRawIndex = 0
+                            val firstEntry = info.entries.firstOrNull { it.rawIndex == firstRawIndex }
+                                ?: error("first raw WIX entry is invalid or filtered")
+                            android.util.Log.i(
+                                "Mir2Preview",
+                                "[FRAME_0] wil=$wilName rawIndex=${firstEntry.rawIndex} validIndex=${firstEntry.validIndex} offset=${firstEntry.offset}"
+                            )
+                            val indexed = NativeSpriteBridge.nativeDecodeIndexedFrame(firstEntry.validIndex)
                                 ?: error("first WIL frame record is invalid")
                             val palette = NativeSpriteBridge.nativePaletteBgra()
                                 ?: error("embedded WIL palette unavailable")
