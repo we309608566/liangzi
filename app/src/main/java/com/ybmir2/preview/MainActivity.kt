@@ -3,6 +3,11 @@ package com.ybmir2.preview
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.os.Environment
+import android.provider.Settings
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.widget.Button
@@ -47,12 +52,14 @@ class MainActivity : AppCompatActivity() {
             startActivityForResult(intent, REQUEST_PICK_TREE)
         }
         bindPlaybackControls()
+        requestStorageAccessIfNeeded()
         refreshStatus()
     }
 
     override fun onResume() {
         super.onResume()
         glView?.onResume()
+        if (::statusText.isInitialized) refreshStatus()
     }
 
     override fun onPause() {
@@ -76,6 +83,24 @@ class MainActivity : AppCompatActivity() {
             runCatching { assets.rememberTree(uri) }
                 .onSuccess { refreshStatus() }
                 .onFailure { statusText.text = "目录授权失败：${it.message}" }
+        }
+    }
+
+    /** Requests broad shared-storage access for the fixed Mir2 data directory. SAF remains available as fallback. */
+    private fun requestStorageAccessIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (Environment.isExternalStorageManager()) return
+            runCatching {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + packageName)
+                )
+                startActivityForResult(intent, REQUEST_ALL_FILES_ACCESS)
+            }.onFailure {
+                statusText.text = "无法打开所有文件访问设置；可使用下方 SAF 目录选择。"
+            }
+        } else if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), REQUEST_LEGACY_STORAGE)
         }
     }
 
@@ -266,5 +291,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-    companion object { private const val REQUEST_PICK_TREE = 4102 }
+    companion object {
+        private const val REQUEST_PICK_TREE = 4102
+        private const val REQUEST_ALL_FILES_ACCESS = 4103
+        private const val REQUEST_LEGACY_STORAGE = 4104
+    }
 }
