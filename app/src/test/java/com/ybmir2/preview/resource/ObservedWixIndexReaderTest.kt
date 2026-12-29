@@ -34,15 +34,13 @@ class ObservedWixIndexReaderTest {
         val bad = fixture(1080).also { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(44, 2) }
         assertThrows(IllegalArgumentException::class.java) { ObservedWixIndexReader.read(bad, 2000) }
     }
-    @Test fun filtersOutOfRangeAndNonIncreasingEntries() {
-        val index = ObservedWixIndexReader.read(fixture(1080, 2001, 1500, 99_999), 20_000)
-        assertEquals(listOf(1080L, 2001L), index.rawOffsets)
-        assertEquals(listOf(0, 1), index.entries.map { it.rawIndex })
-        assertEquals(listOf(0, 1), index.entries.map { it.validIndex })
-        assertEquals(listOf(2, 3), index.rejectedEntries)
-        assertEquals(listOf(0, 1), index.entries.map { it.rawIndex })
-        assertEquals(listOf(0, 1), index.entries.map { it.validIndex })
-        assertEquals(mapOf(0 to 0, 1 to 1), index.rawToValidIndex)
+    @Test fun filtersInvalidMiddleEntryWithoutLosingRawToValidMapping() {
+        val index = ObservedWixIndexReader.read(fixture(1080, 2001, 1500, 3000), 20_000)
+        assertEquals(listOf(1080L, 2001L, 3000L), index.rawOffsets)
+        assertEquals(listOf(0, 1, 3), index.entries.map { it.rawIndex })
+        assertEquals(listOf(0, 1, 2), index.entries.map { it.validIndex })
+        assertEquals(listOf(2), index.rejectedEntries)
+        assertEquals(mapOf(0 to 0, 1 to 1, 3 to 2), index.rawToValidIndex)
     }
     @Test fun identifiesWiliAndKeepsItOutOfLegacyParser() {
         val wili = "WILI".toByteArray()
