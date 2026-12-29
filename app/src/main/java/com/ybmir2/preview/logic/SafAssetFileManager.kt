@@ -57,8 +57,13 @@ class SafAssetFileManager(private val context: Context) {
 
     /** Opens the selected document through the persisted SAF grant; caller must close the stream. */
     fun openAssetInputStream(fileName: String): InputStream? {
-        AssetFileName.requireSupported(fileName)
         lastOpenError = null
+        try {
+            AssetFileName.requireSupported(fileName)
+        } catch (error: IllegalArgumentException) {
+            lastOpenError = error.message ?: "invalid asset file name"
+            return null
+        }
         val tree = savedTree() ?: run {
             lastOpenError = "未选择素材目录"
             return null
