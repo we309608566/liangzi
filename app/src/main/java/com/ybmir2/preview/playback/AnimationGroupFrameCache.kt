@@ -55,8 +55,9 @@ class AnimationGroupFrameCache(
             if (remaining <= 0L) break
             val frame = session.decodeFrame(source.wilKey, source.frameIndex, remaining)
             if (frame == null) {
-                warningLogger("preload stopped; remaining frames will be decoded lazily: $key")
-                break
+                // A missing/filtered raw WIX entry must not block later valid frames in this group.
+                warningLogger("preload skipped unavailable frame; continuing with later raw indices: $key")
+                continue
             }
             val bytes = frame.byteSize()
             if (bytes > remaining) {
