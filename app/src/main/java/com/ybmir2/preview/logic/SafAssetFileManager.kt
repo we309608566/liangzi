@@ -10,6 +10,10 @@ import java.util.Locale
 
 /** SAF-backed directory access; supports arbitrary .wil/.wix files without broad storage access. */
 class SafAssetFileManager(private val context: Context) {
+    private data class DirectoryEntry(val name: String, val documentId: String?, val size: Long?)
+    private var directorySnapshotTree: String? = null
+    private var directorySnapshot: List<DirectoryEntry>? = null
+
     var lastScanError: String? = null
         private set
     var lastOpenError: String? = null
@@ -28,33 +32,18 @@ class SafAssetFileManager(private val context: Context) {
 
     fun listWilAssets(): List<WilAsset> {
         lastScanError = null
+        directorySnapshot = null
+        directorySnapshotTree = null
         val tree = savedTree() ?: return emptyList()
         if (!hasPersistedReadPermission(tree)) {
             lastScanError = "素材目录读取授权已失效，请重新选择目录"
             return emptyList()
         }
         return runCatching {
-            val treeId = DocumentsContract.getTreeDocumentId(tree)
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
-            val names = mutableListOf<String>()
-            val cursor = context.contentResolver.query(
-                children,
-                arrayOf(
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE
-                ),
-                null, null, DocumentsContract.Document.COLUMN_DISPLAY_NAME + " COLLATE NOCASE"
-            ) ?: error("SAF provider returned no directory listing")
-            cursor.use {
-                val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                while (it.moveToNext()) {
-                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
-                    val name = it.getString(nameCol) ?: continue
-                    names += name
-                }
-            }
-            WilAssetPairing.pair(names)
+            val entries = readDirectorySnapshot(tree)
+            directorySnapshot = entries
+            directorySnapshotTree = tree.toString()
+            WilAssetPairing.pair(entries.map { it.name })
         }.onFailure {
             lastScanError = it.message ?: it.javaClass.simpleName
         }.getOrDefault(emptyList())
@@ -145,48 +134,28 @@ class SafAssetFileManager(private val context: Context) {
             return null
         }
         return try {
-            val treeId = DocumentsContract.getTreeDocumentId(tree)
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
-            var wilId: String? = null
-            var wixId: String? = null
-            var wilSize: Long? = null
-            var wilMatches = 0
-            var wixMatches = 0
-            val cursor = context.contentResolver.query(
-                children,
-                arrayOf(
-                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE,
-                    DocumentsContract.Document.COLUMN_SIZE
-                ), null, null, null
-            ) ?: error("SAF provider returned no directory listing")
-            cursor.use {
-                val idCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                // Some SAF providers omit COLUMN_SIZE entirely; treat it as unavailable
-                // and fall back to the file descriptor length below.
-                val sizeCol = it.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
-                while (it.moveToNext()) {
-                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
-                    val name = it.getString(nameCol) ?: continue
-                    when {
-                        name.lowercase(Locale.ROOT) == wilName.lowercase(Locale.ROOT) -> {
-                            wilMatches++
-                            wilId = it.getString(idCol)?.takeIf { id -> id.isNotBlank() }
-                            if (sizeCol >= 0 && !it.isNull(sizeCol)) wilSize = it.getLong(sizeCol)
-                        }
-                        name.lowercase(Locale.ROOT) == wixName.lowercase(Locale.ROOT) -> {
-                            wixMatches++
-                            wixId = it.getString(idCol)?.takeIf { id -> id.isNotBlank() }
-                        }
-                    }
+            // listWilAssets() snapshots the directory once. Reuse that metadata for
+            // every WIX pair instead of issuing one full SAF directory query per WIL.
+            val entries = if (directorySnapshotTree == tree.toString()) {
+                directorySnapshot
+            } else {
+                readDirectorySnapshot(tree).also {
+                    directorySnapshot = it
+                    directorySnapshotTree = tree.toString()
                 }
+            } ?: error("SAF directory snapshot unavailable")
+            val wilMatches = entries.filter { it.name.equals(wilName, ignoreCase = true) }
+            val wixMatches = entries.filter { it.name.equals(wixName, ignoreCase = true) }
+            if (wilMatches.size != 1 || wixMatches.size != 1) {
+                error("WIL/WIX pair is missing or ambiguous: $wilName")
             }
-            if (wilMatches != 1 || wixMatches != 1) error("WIL/WIX pair is missing or ambiguous: $wilName")
-            val wilDocumentId = wilId ?: error("SAF provider returned an empty WIL document ID")
-            val wixDocumentId = wixId ?: error("SAF provider returned an empty WIX document ID")
+            val wilEntry = wilMatches.single()
+            val wixEntry = wixMatches.single()
+            val wilDocumentId = wilEntry.documentId
+                ?: error("SAF provider returned an empty WIL document ID")
+            val wixDocumentId = wixEntry.documentId
+                ?: error("SAF provider returned an empty WIX document ID")
+            val wilSize = wilEntry.size
             val wilUri = DocumentsContract.buildDocumentUriUsingTree(tree, wilDocumentId)
             val length = wilSize?.takeIf { it > 0L } ?: run {
                 val descriptor = context.contentResolver.openAssetFileDescriptor(wilUri, "r")
@@ -203,6 +172,40 @@ class SafAssetFileManager(private val context: Context) {
         } catch (error: Exception) {
             lastOpenError = error.message ?: error.javaClass.simpleName
             null
+        }
+    }
+
+    private fun readDirectorySnapshot(tree: Uri): List<DirectoryEntry> {
+        val treeId = DocumentsContract.getTreeDocumentId(tree)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
+        val cursor = context.contentResolver.query(
+            children,
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_SIZE
+            ), null, null, DocumentsContract.Document.COLUMN_DISPLAY_NAME + " COLLATE NOCASE"
+        ) ?: error("SAF provider returned no directory listing")
+        return cursor.use {
+            val idCol = it.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            // COLUMN_SIZE and COLUMN_DOCUMENT_ID can be absent on non-standard providers.
+            val sizeCol = it.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+            buildList {
+                while (it.moveToNext()) {
+                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    val name = it.getString(nameCol) ?: continue
+                    val id = if (idCol >= 0 && !it.isNull(idCol)) {
+                        it.getString(idCol)?.takeIf(String::isNotBlank)
+                    } else null
+                    val size = if (sizeCol >= 0 && !it.isNull(sizeCol)) {
+                        it.getLong(sizeCol).takeIf { value -> value >= 0L }
+                    } else null
+                    add(DirectoryEntry(name, id, size))
+                }
+            }
         }
     }
 
