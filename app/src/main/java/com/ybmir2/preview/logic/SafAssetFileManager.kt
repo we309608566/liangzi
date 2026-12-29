@@ -235,6 +235,7 @@ class SafAssetFileManager(private val context: Context) {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
             val ids = mutableListOf<String>()
+            var matchingNameCount = 0
             val cursor = context.contentResolver.query(
                 children,
                 arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -249,13 +250,18 @@ class SafAssetFileManager(private val context: Context) {
                 while (it.moveToNext()) {
                     if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     if (it.getString(nameCol)?.equals("anim_group.csv", ignoreCase = true) == true) {
+                        // Count every matching display name, even rows with missing IDs;
+                        // otherwise a duplicate could be silently selected.
+                        matchingNameCount++
                         it.getString(idCol)?.takeIf(String::isNotBlank)?.let(ids::add)
                     }
                 }
             }
-            if (ids.isEmpty()) return null
-            if (ids.size != 1) error("anim_group.csv is ambiguous (case-insensitive duplicate)")
-            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, ids.single())
+            if (matchingNameCount == 0) return null
+            if (matchingNameCount > 1) error("anim_group.csv is ambiguous (case-insensitive duplicate)")
+            val documentId = ids.singleOrNull()
+                ?: error("SAF provider returned an empty document ID for anim_group.csv")
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
             val input = context.contentResolver.openInputStream(uri)
                 ?: error("SAF provider could not open anim_group.csv")
             val bytes = input.use { readLimited(it, MAX_CSV_BYTES, "anim_group.csv") }
