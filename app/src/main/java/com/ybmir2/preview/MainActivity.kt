@@ -48,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedComposition: com.ybmir2.preview.resource.LayerCompositionCatalog.Composition? = null
     private var updatingCompositionSpinner = false
     private var updatingGroupSpinner = false
+    private var compositionRenderFailureReported = false
     private var selectedGroupIndex = -1
     private var activeGroup: FrameGroupDef? = null
     private var animPlayer: AnimPlayer? = null
@@ -227,7 +228,7 @@ class MainActivity : AppCompatActivity() {
                     discoveredCompositions = compositions.compositions
                     val compositionStatus = when {
                         compositions.usedExternalCsv ->
-                            "\n显式图层组合：已校验 ${compositions.compositions.size} 组；目前仅登记配置，尚未接入同步绘制。"
+                            "\n显式图层组合：已校验并可同步预览 ${compositions.compositions.size} 组；仅使用配置明确声明的成员。"
                         else ->
                             "\n显式图层组合：${compositions.warning ?: "未配置"}；不会自动拼接帧组。"
                     } + if (layerCsvError != null) "\n图层配置读取错误：$layerCsvError" else ""
@@ -332,6 +333,7 @@ class MainActivity : AppCompatActivity() {
         val primaryIndex = activeGroups.indexOfFirst { it.index == primary.index }
         if (primaryIndex !in activeGroups.indices) return
         selectedComposition = composition
+        compositionRenderFailureReported = false
         selectedGroupIndex = primaryIndex
         updatingGroupSpinner = true
         findViewById<Spinner>(R.id.groupSpinner).setSelection(primaryIndex)
@@ -396,15 +398,21 @@ class MainActivity : AppCompatActivity() {
         val bounded = offset.coerceIn(0, composition.members.first().totalFrame - 1)
         val request = ++frameRequestGeneration
         ioExecutor.execute {
-            val layers = runCatching { buildCompositionLayers(composition, bounded) }.getOrNull() ?: return@execute
+            val result = runCatching { buildCompositionLayers(composition, bounded) }
             runOnUiThread {
-                if (!isActivityDestroyed && generation == groupLoadGeneration &&
-                    request == frameRequestGeneration && selectedComposition === composition) {
+                if (isActivityDestroyed || generation != groupLoadGeneration ||
+                    request != frameRequestGeneration || selectedComposition !== composition) return@runOnUiThread
+                result.onSuccess { layers ->
                     glView?.showLayers(layers)
                     val primary = composition.members.first()
                     currentFrameIndex = primary.startFrame + bounded
                     findViewById<TextView>(R.id.frameInfoText).text =
                         "${composition.name}  同步帧：${bounded}/${primary.totalFrame - 1}  图层：${layers.size}"
+                }.onFailure {
+                    if (!compositionRenderFailureReported) {
+                        compositionRenderFailureReported = true
+                        statusText.append("\\n组合帧渲染暂停：${it.message}")
+                    }
                 }
             }
         }
