@@ -26,11 +26,14 @@ class AnimationGroupFrameCache(
     init { require(memoryBudgetBytes >= 0L) }
 
     @Synchronized
-    fun setCenterGroupIndex(groups: List<FrameGroupDef>, centerIdx: Int) {
+    fun setCenterGroupIndex(groups: List<FrameGroupDef>, centerIdx: Int, additionalGroupIndices: Set<Int> = emptySet()) {
         check(!closed) { "cache is closed" }
         if (groups.isEmpty()) { clearWindow(); return }
         require(centerIdx in groups.indices)
-        val target = (max(0, centerIdx - 2)..min(groups.lastIndex, centerIdx + 2)).toSet()
+        require(additionalGroupIndices.all { it in groups.indices })
+        // Keep the normal center ±2 sliding window and explicitly pin composition members.
+        // The same 32 MiB budget applies to the union; distant layers cannot bypass the cap.
+        val target = ((max(0, centerIdx - 2)..min(groups.lastIndex, centerIdx + 2)).toSet() + additionalGroupIndices)
         val required = linkedMapOf<String, Source>()
         target.forEach { idx ->
             val group = groups[idx]
