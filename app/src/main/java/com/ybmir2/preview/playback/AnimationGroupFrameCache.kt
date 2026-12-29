@@ -50,7 +50,11 @@ class AnimationGroupFrameCache(
             if (loaded.containsKey(key)) continue
             val remaining = memoryBudgetBytes - usedBytes
             if (remaining <= 0L) break
-            val frame = session.decodeFrame(source.wilKey, source.frameIndex, remaining) ?: run {\n                warningLogger("preload stopped; remaining frames will be decoded lazily: $key")\n                break\n            }
+            val frame = session.decodeFrame(source.wilKey, source.frameIndex, remaining)
+            if (frame == null) {
+                warningLogger("preload stopped; remaining frames will be decoded lazily: $key")
+                break
+            }
             val bytes = frame.byteSize()
             if (bytes > remaining) {
                 session.releaseFrame(frame)
