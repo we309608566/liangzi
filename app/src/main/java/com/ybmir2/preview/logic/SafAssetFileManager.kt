@@ -197,7 +197,7 @@ class SafAssetFileManager(private val context: Context) {
             val wixUri = DocumentsContract.buildDocumentUriUsingTree(tree, wixDocumentId)
             val wixStream = context.contentResolver.openInputStream(wixUri)
                 ?: error("SAF provider could not open index: $wixName")
-            val bytes = wixStream.use { readLimited(it, MAX_WIX_BYTES) }
+            val bytes = wixStream.use { readLimited(it, MAX_WIX_BYTES, wixName) }
             val index = ObservedWixIndexReader.read(bytes, length)
             WixVerification(index.rawOffsets.size, length)
         } catch (error: Exception) {
@@ -206,14 +206,14 @@ class SafAssetFileManager(private val context: Context) {
         }
     }
 
-    private fun readLimited(input: InputStream, limit: Int): ByteArray {
+    private fun readLimited(input: InputStream, limit: Int, label: String): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
             if (output.size().toLong() + count > limit.toLong()) {
-                error("WIX file exceeds safety limit of $limit bytes")
+                error("$label exceeds safety limit of $limit bytes")
             }
             output.write(buffer, 0, count)
         }
@@ -258,7 +258,7 @@ class SafAssetFileManager(private val context: Context) {
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, ids.single())
             val input = context.contentResolver.openInputStream(uri)
                 ?: error("SAF provider could not open anim_group.csv")
-            val bytes = input.use { readLimited(it, MAX_CSV_BYTES) }
+            val bytes = input.use { readLimited(it, MAX_CSV_BYTES, "anim_group.csv") }
             Charsets.UTF_8.newDecoder()
                 .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
                 .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
