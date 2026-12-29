@@ -3,11 +3,8 @@ package com.ybmir2.preview.resource
 import java.util.Locale
 
 /**
- * Resolves animation groups from the documented five-column anim_group.csv format.
- *
- * CSV columns: groupName,wilName,startFrame,frameCount,intervalMs
- * If the file is absent or invalid, contiguous preview-only groups are generated.
- * Generated groups are navigation conveniences, not claims about original game actions.
+ * Resolves groups from the user-defined five-column anim_group.csv format.
+ * Generated groups are navigation conveniences, not original game action mappings.
  */
 object FrameGroupCatalog {
     data class Result(
@@ -29,7 +26,7 @@ object FrameGroupCatalog {
             normalizeWil(name) to count
         }
         if (!csvText.isNullOrBlank()) {
-            val parsed = runCatching { parseCsv(csvText, counts) }
+            val parsed = runCatching { parseCsv(csvText.removePrefix("\uFEFF"), counts) }
             if (parsed.isSuccess) {
                 val groups = parsed.getOrThrow()
                 if (groups.isNotEmpty()) return Result(groups, true)
@@ -45,24 +42,27 @@ object FrameGroupCatalog {
 
     private fun parseCsv(text: String, frameCounts: Map<String, Int>): List<FrameGroupDef> {
         val result = mutableListOf<FrameGroupDef>()
+        var firstDataRow = true
         text.lineSequence().forEachIndexed { lineIndex, raw ->
             val line = raw.trim()
             if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
-            val columns = line.split(',').map(String::trim)
-            if (lineIndex == 0 && columns.firstOrNull()?.equals("groupName", true) == true) {
+            val columns = parseLine(line, lineIndex + 1)
+            if (firstDataRow && columns.firstOrNull()?.equals("groupName", true) == true) {
+                firstDataRow = false
                 return@forEachIndexed
             }
+            firstDataRow = false
             require(columns.size == 5) { "line ${lineIndex + 1}: expected 5 columns" }
-            val groupName = columns[0]
+            val groupName = columns[0].trim()
             require(groupName.isNotBlank()) { "line ${lineIndex + 1}: empty group name" }
             val wilName = normalizeWil(columns[1])
             val frameLimit = frameCounts[wilName]
                 ?: error("line ${lineIndex + 1}: WIL not found: ${columns[1]}")
-            val start = columns[2].toIntOrNull()
+            val start = columns[2].trim().toIntOrNull()
                 ?: error("line ${lineIndex + 1}: invalid startFrame")
-            val count = columns[3].toIntOrNull()
+            val count = columns[3].trim().toIntOrNull()
                 ?: error("line ${lineIndex + 1}: invalid frameCount")
-            val interval = columns[4].toIntOrNull()
+            val interval = columns[4].trim().toIntOrNull()
                 ?: error("line ${lineIndex + 1}: invalid intervalMs")
             require(start >= 0 && count > 0) { "line ${lineIndex + 1}: invalid frame range" }
             val end = Math.addExact(start, count)
@@ -73,6 +73,41 @@ object FrameGroupCatalog {
             result += FrameGroupDef(result.size, groupName, wilName, start, count, interval, 0)
         }
         return result
+    }
+
+    /** Parses one physical CSV row, including quoted commas and doubled quote escapes. */
+    private fun parseLine(line: String, lineNumber: Int): List<String> {
+        val fields = mutableListOf<String>()
+        val field = StringBuilder()
+        var quoted = false
+        var closedQuote = false
+        var index = 0
+        while (index < line.length) {
+            val char = line[index]
+            when {
+                quoted && char == '"' && index + 1 < line.length && line[index + 1] == '"' -> {
+                    field.append('"')
+                    index++
+                }
+                char == '"' && !quoted && field.isEmpty() && !closedQuote -> quoted = true
+                char == '"' && quoted -> {
+                    quoted = false
+                    closedQuote = true
+                }
+                char == ',' && !quoted -> {
+                    fields += field.toString()
+                    field.setLength(0)
+                    closedQuote = false
+                }
+                closedQuote && !char.isWhitespace() ->
+                    error("line $lineNumber: unexpected character after closing quote")
+                else -> field.append(char)
+            }
+            index++
+        }
+        require(!quoted) { "line $lineNumber: unterminated quoted field" }
+        fields += field.toString()
+        return fields
     }
 
     private fun generate(
