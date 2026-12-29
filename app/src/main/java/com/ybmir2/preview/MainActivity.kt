@@ -44,6 +44,9 @@ class MainActivity : AppCompatActivity() {
     private val speeds = floatArrayOf(0.25f, 0.5f, 1f, 1.5f, 2f, 3f, 4f)
     private var speedIndex = 2
     private var activeGroups: List<FrameGroupDef> = emptyList()
+    private var activeCompositions: List<com.ybmir2.preview.resource.LayerCompositionCatalog.Composition> = emptyList()
+    private var selectedComposition: com.ybmir2.preview.resource.LayerCompositionCatalog.Composition? = null
+    private var updatingCompositionSpinner = false
     private var selectedGroupIndex = -1
     private var activeGroup: FrameGroupDef? = null
     private var animPlayer: AnimPlayer? = null
@@ -138,6 +141,7 @@ class MainActivity : AppCompatActivity() {
             val paired = files.count { it.hasWixIndex }
             val missingIndex = files.size - paired
             var discoveredGroups: List<FrameGroupDef> = emptyList()
+            var discoveredCompositions: List<com.ybmir2.preview.resource.LayerCompositionCatalog.Composition> = emptyList()
             var decodedPreview: com.ybmir2.preview.resource.RgbaSpriteFrame? = null
             val status = when {
                 savedTree == null && location == "未选择素材目录" -> "固定目录不可用，请授权并确认 /storage/emulated/0/mir2/Data 存在；也可手动选择素材目录。"
@@ -219,6 +223,7 @@ class MainActivity : AppCompatActivity() {
                     val compositions = com.ybmir2.preview.resource.LayerCompositionCatalog.load(
                         layerCsv, catalog.groups
                     )
+                    discoveredCompositions = compositions.compositions
                     val compositionStatus = when {
                         compositions.usedExternalCsv ->
                             "\n显式图层组合：已校验 ${compositions.compositions.size} 组；目前仅登记配置，尚未接入同步绘制。"
@@ -248,7 +253,7 @@ class MainActivity : AppCompatActivity() {
                         findViewById<TextView>(R.id.frameInfoText).text =
                             "帧：0 / " + (activeFrameCount - 1).coerceAtLeast(0) + "  热点：" + it.hotX + ", " + it.hotY
                     }
-                    installGroups(discoveredGroups)
+                    installGroups(discoveredGroups, discoveredCompositions)
                 }
             }
         }
@@ -266,13 +271,19 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             val offset = player.currentFrameOffset
-            if (offset != currentFrameIndex - group.startFrame) requestFrame(offset)
+            if (selectedComposition != null) renderCompositionFrame(offset)
+            else if (offset != currentFrameIndex - group.startFrame) requestFrame(offset)
             mainHandler.postDelayed(this, (group.intervalMs / speeds[speedIndex]).toLong().coerceAtLeast(16L))
         }
     }
 
-    private fun installGroups(groups: List<FrameGroupDef>) {
+    private fun installGroups(
+        groups: List<FrameGroupDef>,
+        compositions: List<com.ybmir2.preview.resource.LayerCompositionCatalog.Composition>
+    ) {
         activeGroups = groups
+        activeCompositions = compositions
+        selectedComposition = null
         val spinner = findViewById<Spinner>(R.id.groupSpinner)
         val labels = groups.map { g ->
             "${g.name} · ${g.wilKey} · ${g.startFrame}+${g.totalFrame} · L${g.layer}"
@@ -282,6 +293,25 @@ class MainActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 if (position != selectedGroupIndex) selectGroup(position)
+            }
+        }
+        val compositionSpinner = findViewById<Spinner>(R.id.compositionSpinner)
+        updatingCompositionSpinner = true
+        compositionSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("单组预览") + compositions.map { "${it.name} · ${it.members.size} 层" }
+        )
+        compositionSpinner.setSelection(0)
+        updatingCompositionSpinner = false
+        compositionSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!updatingCompositionSpinner) {
+                    if (position == 0) {
+                        selectedComposition = null
+                        if (selectedGroupIndex in activeGroups.indices) selectGroup(selectedGroupIndex)
+                    } else selectComposition(position - 1)
+                }
             }
         }
         if (groups.isNotEmpty()) {
@@ -294,8 +324,94 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun selectComposition(index: Int) {
+        if (index !in activeCompositions.indices) return
+        val composition = activeCompositions[index]
+        val primary = composition.members.first()
+        val primaryIndex = activeGroups.indexOfFirst { it.index == primary.index }
+        if (primaryIndex !in activeGroups.indices) return
+        selectedComposition = composition
+        selectedGroupIndex = primaryIndex
+        playing = false
+        mainHandler.removeCallbacks(playbackTick)
+        findViewById<Button>(R.id.playButton).text = "播放"
+        val generation = ++groupLoadGeneration
+        frameRequestGeneration++
+        activeGroup = primary
+        animPlayer = AnimPlayer(primary)
+        currentFrameIndex = primary.startFrame
+        loopEnabled = primary.playMode == FramePlayMode.LOOP
+        findViewById<Button>(R.id.loopButton).text = if (loopEnabled) "循环开" else "循环关"
+        ioExecutor.execute {
+            val loaded = runCatching {
+                val memberIndices = composition.members.mapNotNull { member ->
+                    activeGroups.indexOfFirst { it.index == member.index }.takeIf { it >= 0 }
+                }.toSet()
+                frameCache.setCenterGroupIndex(activeGroups, primaryIndex, memberIndices)
+                buildCompositionLayers(composition, 0)
+            }
+            runOnUiThread {
+                if (isActivityDestroyed || generation != groupLoadGeneration) return@runOnUiThread
+                loaded.onSuccess { layers ->
+                    glView?.showLayers(layers)
+                    findViewById<TextView>(R.id.frameInfoText).text =
+                        "${composition.name}  同步帧：0/${primary.totalFrame - 1}  图层：${layers.size}"
+                    statusText.append("\n已启用显式组合：${composition.name}；成员来自 anim_layer_set.csv，非自动推断。")
+                }.onFailure {
+                    statusText.append("\n组合加载失败：${it.message}")
+                }
+            }
+        }
+    }
+
+    private fun buildCompositionLayers(
+        composition: com.ybmir2.preview.resource.LayerCompositionCatalog.Composition,
+        offset: Int
+    ): List<com.ybmir2.preview.ui.SpriteLayerFrame> {
+        val acquired = mutableListOf<Pair<FrameGroupDef, Int>>()
+        try {
+            return composition.members.map { member ->
+                val frameIndex = member.startFrame + offset.coerceIn(0, member.totalFrame - 1)
+                val frame = frameCache.acquireFrame(member.wilKey, frameIndex)
+                    ?: error("组合成员帧不在缓存内：${member.wilKey} #${frameIndex}（32 MiB预算可能不足）")
+                acquired += member to frameIndex
+                com.ybmir2.preview.ui.SpriteLayerFrame(
+                    member.layer, frame.width, frame.height, frame.hotX, frame.hotY, frame.pixels
+                )
+            }
+        } finally {
+            acquired.forEach { (member, frameIndex) ->
+                frameCache.releaseFrame(member.wilKey, frameIndex)
+            }
+        }
+    }
+
+    private fun renderCompositionFrame(offset: Int) {
+        val composition = selectedComposition ?: return
+        val generation = groupLoadGeneration
+        val bounded = offset.coerceIn(0, composition.members.first().totalFrame - 1)
+        val request = ++frameRequestGeneration
+        ioExecutor.execute {
+            val layers = runCatching { buildCompositionLayers(composition, bounded) }.getOrNull() ?: return@execute
+            runOnUiThread {
+                if (!isActivityDestroyed && generation == groupLoadGeneration &&
+                    request == frameRequestGeneration && selectedComposition === composition) {
+                    glView?.showLayers(layers)
+                    val primary = composition.members.first()
+                    currentFrameIndex = primary.startFrame + bounded
+                    findViewById<TextView>(R.id.frameInfoText).text =
+                        "${composition.name}  同步帧：${bounded}/${primary.totalFrame - 1}  图层：${layers.size}"
+                }
+            }
+        }
+    }
+
     private fun selectGroup(index: Int) {
         if (index !in activeGroups.indices) return
+        selectedComposition = null
+        updatingCompositionSpinner = true
+        findViewById<Spinner>(R.id.compositionSpinner).setSelection(0)
+        updatingCompositionSpinner = false
         selectedGroupIndex = index
         val group = activeGroups[index]
         playing = false
@@ -381,6 +497,7 @@ class MainActivity : AppCompatActivity() {
 
     /** index is relative to the selected group; native decoding receives its absolute WIL frame index. */
     private fun requestFrame(offset: Int) {
+        if (selectedComposition != null) { renderCompositionFrame(offset); return }
         val group = activeGroup ?: return
         val boundedOffset = offset.coerceIn(0, group.totalFrame - 1)
         currentFrameIndex = group.startFrame + boundedOffset
