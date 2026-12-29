@@ -214,6 +214,17 @@ class MainActivity : AppCompatActivity() {
                         else ->
                             "\n分组目录：生成 ${catalog.groups.size} 个连续帧预览组（非原版动作映射）。"
                     } + if (csvReadError != null) "\nCSV读取错误：$csvReadError" else ""
+                    val layerCsv = assets.readAnimLayerSetCsv()
+                    val layerCsvError = assets.lastOpenError
+                    val compositions = com.ybmir2.preview.resource.LayerCompositionCatalog.load(
+                        layerCsv, catalog.groups
+                    )
+                    val compositionStatus = when {
+                        compositions.usedExternalCsv ->
+                            "\n显式图层组合：已校验 ${compositions.compositions.size} 组；目前仅登记配置，尚未接入同步绘制。"
+                        else ->
+                            "\n显式图层组合：${compositions.warning ?: "未配置"}；不会自动拼接帧组。"
+                    } + if (layerCsvError != null) "\n图层配置读取错误：$layerCsvError" else ""
                     val frameStatus = decodedPreview?.let {
                         "\n真实首帧解码：" + it.width + "×" + it.height + "，hotX=" + it.hotX + "，hotY=" + it.hotY + "。"
                     } ?: "\n真实首帧解码未成功： " + (assets.lastOpenError ?: "无可用的有效 WIL/WIX 配对")
