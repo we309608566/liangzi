@@ -63,7 +63,7 @@ class NativeWilSpriteSession(
                 embeddedPalette
             }
             activeEntries = verification.entries
-            activeRawToValidIndex = verification.rawToValidIndex
+            activeRawToValidIndex = verification.entries.associate { it.rawIndex to it.validIndex }
             activeWil = normalized
         }
         val palette = activePalette ?: return null
