@@ -97,16 +97,29 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         "\n文件流检查失败：${assets.lastOpenError ?: "未知错误"}"
                     }
-                    val indexStatus = if (!first.hasWixIndex) {
-                        "\nWIX 索引校验：无同名 WIX 文件。"
-                    } else {
-                        val verified = assets.verifyWixIndex(first.wilName)
-                        if (verified != null) {
-                            "\nWIX 索引校验通过：${verified.entryCount} 个原始偏移，WIL 长度 ${verified.wilLength} 字节；未解码 WIL 帧记录。"
-                        } else {
-                            "\nWIX 索引校验失败：${assets.lastOpenError ?: "未知错误"}"
-                        }
+                    val pairedAssets = files.filter { it.hasWixIndex }
+                    val wixResults = pairedAssets.map { asset ->
+                        val verified = assets.verifyWixIndex(asset.wilName)
+                        Triple(asset.wilName, verified, assets.lastOpenError)
                     }
+                    val validCount = wixResults.count { it.second != null }
+                    val failed = wixResults.filter { it.second == null }
+                    val firstVerified = wixResults.firstOrNull { it.second != null }
+                    val firstFailure = failed.firstOrNull()
+                    val indexSummary = when {
+                        pairedAssets.isEmpty() -> "无同名 WIX 文件。"
+                        failed.isEmpty() -> "${validCount}/${pairedAssets.size} 个 WIX 索引全部通过校验。"
+                        else -> "${validCount}/${pairedAssets.size} 个 WIX 索引通过，${failed.size} 个失败。"
+                    }
+                    val indexDetail = when {
+                        firstVerified != null -> {
+                            val info = firstVerified.second!!
+                            "示例 ${firstVerified.first}：${info.entryCount} 个原始偏移，WIL 长度 ${info.wilLength} 字节。"
+                        }
+                        firstFailure != null -> "首个失败 ${firstFailure.first}：${firstFailure.third ?: "未知错误"}"
+                        else -> ""
+                    }
+                    val indexStatus = "\nWIX 索引校验：$indexSummary $indexDetail 未解码 WIL 帧记录。"
                     readability + indexStatus
                 }
             }
