@@ -119,7 +119,23 @@ class MainActivity : AppCompatActivity() {
                         firstFailure != null -> "首个失败 ${firstFailure.first}：${firstFailure.third ?: "未知错误"}"
                         else -> ""
                     }
-                    val indexStatus = "\nWIX 索引校验：$indexSummary $indexDetail 未解码 WIL 帧记录。"
+                    val frameCountsByWil = wixResults.mapNotNull { (name, verified, _) ->
+                        verified?.let { name.lowercase(java.util.Locale.ROOT) to it.entryCount }
+                    }.toMap()
+                    val csvText = assets.readAnimGroupCsv()
+                    val csvReadError = assets.lastOpenError
+                    val catalog = com.ybmir2.preview.resource.FrameGroupCatalog.load(
+                        csvText, frameCountsByWil
+                    )
+                    val catalogStatus = when {
+                        catalog.usedExternalCsv ->
+                            "\n分组目录：已加载用户提供的 anim_group.csv，共 ${catalog.groups.size} 组。"
+                        catalog.warning != null ->
+                            "\n分组目录：${catalog.warning}；当前生成 ${catalog.groups.size} 个连续帧预览组（非原版动作映射）。"
+                        else ->
+                            "\n分组目录：生成 ${catalog.groups.size} 个连续帧预览组（非原版动作映射）。"
+                    } + if (csvReadError != null) "\nCSV读取错误：$csvReadError" else ""
+                    val indexStatus = "\nWIX 索引校验：$indexSummary $indexDetail 未解码 WIL 帧记录.$catalogStatus"
                     readability + indexStatus
                 }
             }
