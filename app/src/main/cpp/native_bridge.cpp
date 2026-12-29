@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <android/log.h>
+#include <climits>
 #include "sprite/wil_parser.h"
 
 namespace {
