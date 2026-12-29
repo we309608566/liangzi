@@ -14,6 +14,7 @@ class NativeWilSpriteSession(
     private var activeWil: String? = null
     private var activePalette: ByteArray? = null
     private var activeEntries: List<ObservedWixIndexReader.FrameEntry> = emptyList()
+    private var activeRawToValidIndex: Map<Int, Int> = emptyMap()
 
     @Synchronized
     override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
@@ -62,16 +63,24 @@ class NativeWilSpriteSession(
                 embeddedPalette
             }
             activeEntries = verification.entries
+            activeRawToValidIndex = verification.rawToValidIndex
             activeWil = normalized
         }
         val palette = activePalette ?: return null
-        val mapping = activeEntries.getOrNull(frameIndex)
-        if (mapping == null) {
-            android.util.Log.e("Mir2Preview", "[INDEX_MAP_MISS] wil=$wilKey requestedValidIndex=$frameIndex")
+        // Animation-group frame numbers are positions in the original WIX (rawIndex).
+        // Native receives only the compact, validated offset-table index (validIndex).
+        val validIndex = activeRawToValidIndex[frameIndex]
+        if (validIndex == null) {
+            android.util.Log.e("Mir2Preview", "[INDEX_MAP_MISS] wil=$wilKey rawIndex=$frameIndex reason=no validated WIX entry")
+            return null
+        }
+        val mapping = activeEntries.getOrNull(validIndex)
+        if (mapping == null || mapping.rawIndex != frameIndex || mapping.validIndex != validIndex) {
+            android.util.Log.e("Mir2Preview", "[INDEX_MAP_CORRUPT] wil=$wilKey rawIndex=$frameIndex validIndex=$validIndex")
             return null
         }
         android.util.Log.d("Mir2Preview", "[INDEX_MAP] wil=$wilKey rawIndex=${mapping.rawIndex} validIndex=${mapping.validIndex} offset=${mapping.offset}")
-        val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(frameIndex) ?: run {
+        val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(validIndex) ?: run {
             android.util.Log.e("Mir2Preview", "[FRAME_FAIL] wil=$wilKey rawIndex=${mapping.rawIndex} validIndex=${mapping.validIndex} offset=${mapping.offset} native frame read failed")
             return null
         }
