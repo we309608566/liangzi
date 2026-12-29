@@ -142,7 +142,7 @@ class AnimationGroupFrameCacheTest {
         }
         assertNull(cache.acquireFrame("a.wil", 5))
         assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("already-retained frames remain valid"))
+        assertTrue(warnings.single().contains("remaining frames will be decoded lazily"))
     }
 
     @Test fun failedPreloadStillReleasesLeaseOutsideRequestedWindowWhenReturned() {
