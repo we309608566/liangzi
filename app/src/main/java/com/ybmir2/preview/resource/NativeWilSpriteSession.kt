@@ -37,7 +37,28 @@ class NativeWilSpriteSession(
                 return null
             }
             android.util.Log.i("Mir2Preview", "[PAIR_OK] wil=$wilKey wix=$wixName length=${verification.wilLength}")
-            activePalette = NativeSpriteBridge.nativePaletteBgra() ?: return null
+            val embeddedPalette = NativeSpriteBridge.nativePaletteBgra() ?: run {
+                android.util.Log.e("Mir2Preview", "[PALETTE_FAIL] wil=$wilKey embedded palette unavailable")
+                return null
+            }
+            val externalPalette = assets.readOptionalPalette(wilKey)
+            activePalette = if (externalPalette != null && externalPalette.size == 768) {
+                ByteArray(1024).also { bgra ->
+                    for (i in 0 until 256) {
+                        val rgb = i * 3
+                        val quad = i * 4
+                        bgra[quad] = externalPalette[rgb + 2]
+                        bgra[quad + 1] = externalPalette[rgb + 1]
+                        bgra[quad + 2] = externalPalette[rgb]
+                        bgra[quad + 3] = 0
+                    }
+                }.also {
+                    android.util.Log.i("Mir2Preview", "[PAL_OK] wil=$wilKey source=same-name-pal bytes=768")
+                }
+            } else {
+                android.util.Log.i("Mir2Preview", "[PAL_FALLBACK] wil=$wilKey source=embedded-wil-palette")
+                embeddedPalette
+            }
             activeWil = normalized
         }
         val palette = activePalette ?: return null
