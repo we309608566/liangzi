@@ -16,7 +16,7 @@
    <Button android:id="@+id/nextGroupButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="下一组" android:textSize="11sp"/>
   </LinearLayout>
   <Spinner android:id="@+id/compositionSpinner" android:layout_width="match_parent"
-   android:layout_height="wrap_content" android:prompt="显式图层组合（默认单组）"/>
+   android:layout_height="wrap_content"/>
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
    android:orientation="horizontal" android:gravity="center" android:weightSum="5">
    <Button android:id="@+id/previousFrameButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="上一帧" android:textSize="11sp"/>
