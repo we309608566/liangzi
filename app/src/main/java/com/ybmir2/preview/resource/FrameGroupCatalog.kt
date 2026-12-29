@@ -3,7 +3,7 @@ package com.ybmir2.preview.resource
 import java.util.Locale
 
 /**
- * Resolves groups from the user-defined five-column anim_group.csv format.
+ * Resolves groups from the user-defined five-, six-, or seven-column user-defined anim_group.csv format.
  * Generated groups are navigation conveniences, not original game action mappings.
  */
 object FrameGroupCatalog {
@@ -52,7 +52,9 @@ object FrameGroupCatalog {
                 return@forEachIndexed
             }
             firstDataRow = false
-            require(columns.size == 5) { "line ${lineIndex + 1}: expected 5 columns" }
+            require(columns.size in 5..7) {
+                "line ${lineIndex + 1}: expected 5, 6, or 7 columns"
+            }
             val groupName = columns[0].trim()
             require(groupName.isNotBlank()) { "line ${lineIndex + 1}: empty group name" }
             val wilName = normalizeWil(columns[1])
@@ -70,7 +72,19 @@ object FrameGroupCatalog {
                 "line ${lineIndex + 1}: frame range $start..<$end exceeds $wilName count $frameLimit"
             }
             require(interval > 0) { "line ${lineIndex + 1}: intervalMs must be positive" }
-            result += FrameGroupDef(result.size, groupName, wilName, start, count, interval, 0)
+            val layer = if (columns.size >= 6) {
+                columns[5].trim().toIntOrNull()
+                    ?: error("line ${lineIndex + 1}: invalid layerOrdinal")
+            } else 0
+            require(layer >= 0) { "line ${lineIndex + 1}: layerOrdinal must be non-negative" }
+            val playMode = if (columns.size >= 7) {
+                when (columns[6].trim().lowercase(Locale.ROOT)) {
+                    "loop" -> FramePlayMode.LOOP
+                    "once" -> FramePlayMode.ONCE
+                    else -> error("line ${lineIndex + 1}: playMode must be loop or once")
+                }
+            } else FramePlayMode.LOOP
+            result += FrameGroupDef(result.size, groupName, wilName, start, count, interval, layer, playMode)
         }
         return result
     }
