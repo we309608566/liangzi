@@ -33,4 +33,4 @@
 
 ## 素材目录
 
-默认约定：`/storage/emulated/0/mir2/data/`。文件名大小写不敏感地扫描顶层 .wil/.wix 文件并核对同名索引；不会递归扫描子目录。
+默认约定：`/storage/emulated/0/mir2/Data/`。文件名大小写不敏感地扫描顶层 .wil/.wix 文件并核对同名索引；不会递归扫描子目录。
