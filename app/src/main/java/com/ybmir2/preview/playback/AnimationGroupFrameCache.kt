@@ -59,6 +59,13 @@ class AnimationGroupFrameCache(
         try {
             for ((key, source) in required) {
                 if (loaded.containsKey(key)) continue
+                // Subtract only after proving the resident and staged totals fit. This
+                // avoids signed Long underflow for extreme caller-supplied budgets/state.
+                if (usedBytes > memoryBudgetBytes ||
+                    candidateBytes > memoryBudgetBytes - usedBytes
+                ) {
+                    throw IllegalStateException("no remaining cache budget")
+                }
                 val remaining = memoryBudgetBytes - usedBytes - candidateBytes
                 if (remaining <= 0L) throw IllegalStateException("no remaining cache budget")
                 val (wilKey, frameIndex) = source
@@ -78,7 +85,9 @@ class AnimationGroupFrameCache(
             return
         }
 
-        if (usedBytes + candidateBytes > memoryBudgetBytes) {
+        if (usedBytes > memoryBudgetBytes ||
+            candidateBytes > memoryBudgetBytes - usedBytes
+        ) {
             candidates.values.forEach { session.releaseFrame(it.frame) }
             warningLogger("preload exceeds resident memory budget")
             return
