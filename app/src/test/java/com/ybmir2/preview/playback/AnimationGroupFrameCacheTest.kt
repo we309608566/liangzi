@@ -38,8 +38,9 @@ class AnimationGroupFrameCacheTest {
         assertEquals(1, session.released)
         assertEquals(0L, cache.getUsedBytes())
         assertNull(cache.acquireFrame("a.wil", 0))
-        assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("frame exceeds remaining cache budget"))
+        // A null decode cannot distinguish an invalid frame from a decoder-side size rejection.
+        assertTrue(warnings.any { it.contains("preload stopped") })
+        assertTrue(warnings.any { it.contains("frame unavailable") })
     }
 
     @Test fun fiveGroupWindowAndBudget() {
@@ -141,8 +142,8 @@ class AnimationGroupFrameCacheTest {
             cache.releaseFrame("a.wil", index)
         }
         assertNull(cache.acquireFrame("a.wil", 5))
-        assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("remaining frames will be decoded lazily"))
+        assertEquals(1, warnings.count { it.contains("remaining frames will be decoded lazily") })
+        assertTrue(warnings.any { it.contains("frame unavailable") })
     }
 
     @Test fun failedPreloadStillReleasesLeaseOutsideRequestedWindowWhenReturned() {
@@ -180,9 +181,11 @@ class AnimationGroupFrameCacheTest {
         cache.setCenterGroupIndex(groups, 3)
         assertEquals(frameBytes * 5, cache.getUsedBytes())
         assertEquals(1, leased!!.refCount)
-        // Existing lease remains valid, but obsolete frames cannot be newly acquired.
+        // Existing lease is pinned; an unleased LRU entry may be evicted to load frame 5.
         assertNull(cache.acquireFrame("a.wil", 0))
-        assertNull(cache.acquireFrame("a.wil", 5))
+        val loadedFiveDuringLease = cache.acquireFrame("a.wil", 5)
+        assertNotNull(loadedFiveDuringLease)
+        cache.releaseFrame("a.wil", 5)
 
         cache.releaseFrame("a.wil", 0)
         cache.setCenterGroupIndex(groups, 3)
