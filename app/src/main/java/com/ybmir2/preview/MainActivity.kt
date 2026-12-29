@@ -228,7 +228,7 @@ class MainActivity : AppCompatActivity() {
                     val frameStatus = decodedPreview?.let {
                         "\n真实首帧解码：" + it.width + "×" + it.height + "，hotX=" + it.hotX + "，hotY=" + it.hotY + "。"
                     } ?: "\n真实首帧解码未成功： " + (assets.lastOpenError ?: "无可用的有效 WIL/WIX 配对")
-                    val indexStatus = "\nWIX 索引校验：$indexSummary $indexDetail$frameStatus$catalogStatus"
+                    val indexStatus = "\nWIX 索引校验：$indexSummary $indexDetail$frameStatus$catalogStatus$compositionStatus"
                     readability + indexStatus
                 }
             }
