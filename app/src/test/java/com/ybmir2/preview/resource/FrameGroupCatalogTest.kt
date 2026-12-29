@@ -16,6 +16,29 @@ class FrameGroupCatalogTest {
         assertEquals(8, result.groups.single().totalFrame)
     }
 
+    @Test fun readsLayerOrdinalAndOptionalOneShotMode() {
+        val result = FrameGroupCatalog.load(
+            "groupName,wilName,startFrame,frameCount,intervalMs,layerOrdinal,playMode\\ncast,Hum.wil,4,3,80,2,once\\n",
+            mapOf("Hum.wil" to 10)
+        )
+        assertTrue(result.usedExternalCsv)
+        assertEquals(2, result.groups.single().layer)
+        assertEquals(FramePlayMode.ONCE, result.groups.single().playMode)
+    }
+
+    @Test fun acceptsSixColumnsAndDefaultsPlaybackToLoop() {
+        val result = FrameGroupCatalog.load("idle,Hum.wil,0,2,90,3", mapOf("Hum.wil" to 2))
+        assertTrue(result.usedExternalCsv)
+        assertEquals(3, result.groups.single().layer)
+        assertEquals(FramePlayMode.LOOP, result.groups.single().playMode)
+    }
+
+    @Test fun invalidLayerOrPlayModeRejectsWholeCsv() {
+        val badLayer = FrameGroupCatalog.load("idle,Hum.wil,0,2,90,-1", mapOf("Hum.wil" to 2))
+        assertFalse(badLayer.usedExternalCsv)
+        val badMode = FrameGroupCatalog.load("idle,Hum.wil,0,2,90,0,random", mapOf("Hum.wil" to 2))
+        assertFalse(badMode.usedExternalCsv)
+    }
     @Test fun acceptsUtf8BomAndHeaderAfterComment() {
         val result = FrameGroupCatalog.load(
             "\uFEFF# local notes\ngroupName,wilName,startFrame,frameCount,intervalMs\nidle,Hum.wil,0,2,90",
