@@ -191,5 +191,73 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val playbackTick = object : Runnable {
+        override fun run() {
+            if (!playing || activeFrameCount <= 0) return
+            val next = currentFrameIndex + 1
+            if (next >= activeFrameCount) {
+                if (loopEnabled) currentFrameIndex = 0 else {
+                    playing = false
+                    findViewById<Button>(R.id.playButton).text = "播放"
+                    return
+                }
+            } else currentFrameIndex = next
+            requestFrame(currentFrameIndex)
+            mainHandler.postDelayed(this, (120L / speeds[speedIndex]).toLong().coerceAtLeast(16L))
+        }
+    }
+
+    private fun bindPlaybackControls() {
+        findViewById<Button>(R.id.previousFrameButton).setOnClickListener {
+            if (activeFrameCount > 0) requestFrame((currentFrameIndex - 1).coerceAtLeast(0))
+        }
+        findViewById<Button>(R.id.nextFrameButton).setOnClickListener {
+            if (activeFrameCount > 0) {
+                val next = currentFrameIndex + 1
+                requestFrame(if (loopEnabled) next % activeFrameCount else next.coerceAtMost(activeFrameCount - 1))
+            }
+        }
+        findViewById<Button>(R.id.playButton).setOnClickListener {
+            playing = !playing
+            (it as Button).text = if (playing) "暂停" else "播放"
+            mainHandler.removeCallbacks(playbackTick)
+            if (playing) mainHandler.post(playbackTick)
+        }
+        findViewById<Button>(R.id.loopButton).setOnClickListener {
+            loopEnabled = !loopEnabled
+            (it as Button).text = if (loopEnabled) "循环开" else "循环关"
+        }
+        findViewById<Button>(R.id.speedButton).setOnClickListener {
+            speedIndex = (speedIndex + 1) % speeds.size
+            (it as Button).text = speeds[speedIndex].toString() + "x"
+            if (playing) {
+                mainHandler.removeCallbacks(playbackTick)
+                mainHandler.post(playbackTick)
+            }
+        }
+    }
+
+    private fun requestFrame(index: Int) {
+        if (activeFrameCount <= 0) return
+        currentFrameIndex = index.coerceIn(0, activeFrameCount - 1)
+        val requested = currentFrameIndex
+        ioExecutor.execute {
+            val palette = activePalette ?: return@execute
+            val frame = runCatching {
+                val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(requested)
+                    ?: error("帧记录校验失败，已跳过帧 " + requested)
+                IndexedFrameConverter.toRgba(raw, palette)
+            }.onFailure {
+                android.util.Log.w("Mir2Preview", "Frame " + requested + " skipped", it)
+            }.getOrNull() ?: return@execute
+            runOnUiThread {
+                if (!isActivityDestroyed && requested == currentFrameIndex) {
+                    glView?.showFrame(frame.width, frame.height, frame.rgba)
+                    findViewById<TextView>(R.id.frameInfoText).text =
+                        "帧：" + requested + " / " + (activeFrameCount - 1).coerceAtLeast(0) + "  热点：" + frame.hotX + ", " + frame.hotY
+                }
+            }
+        }
+    }
     companion object { private const val REQUEST_PICK_TREE = 4102 }
 }
