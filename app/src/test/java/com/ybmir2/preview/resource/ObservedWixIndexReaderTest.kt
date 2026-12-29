@@ -21,6 +21,9 @@ class ObservedWixIndexReaderTest {
         val index = ObservedWixIndexReader.read(fixture(1080, 5348, 9616), 20_000)
         assertEquals(listOf(1080L, 5348L, 9616L), index.rawOffsets)
         assertEquals(3, index.totalEntries)
+        assertEquals(listOf(0, 1, 2), index.entries.map { it.rawIndex })
+        assertEquals(listOf(0, 1, 2), index.entries.map { it.validIndex })
+        assertEquals(mapOf(0 to 0, 1 to 1, 2 to 2), index.rawToValidIndex)
     }
     @Test fun rejectsTruncatedAndWrongSignature() {
         assertThrows(IllegalArgumentException::class.java) { ObservedWixIndexReader.read(ByteArray(47), 1000) }
@@ -34,10 +37,20 @@ class ObservedWixIndexReaderTest {
     @Test fun filtersOutOfRangeAndNonIncreasingEntries() {
         val index = ObservedWixIndexReader.read(fixture(1080, 2001, 1500, 99_999), 20_000)
         assertEquals(listOf(1080L, 2001L), index.rawOffsets)
+        assertEquals(listOf(0, 1), index.entries.map { it.rawIndex })
+        assertEquals(listOf(0, 1), index.entries.map { it.validIndex })
         assertEquals(listOf(2, 3), index.rejectedEntries)
+        assertEquals(listOf(0, 1), index.entries.map { it.rawIndex })
+        assertEquals(listOf(0, 1), index.entries.map { it.validIndex })
+        assertEquals(mapOf(0 to 0, 1 to 1), index.rawToValidIndex)
     }
-    @Test fun rejectsWiliInsteadOfUsingLegacyLayout() {
-        assertThrows(IllegalArgumentException::class.java) { ObservedWixIndexReader.read("WILI".toByteArray(), 2000) }
+    @Test fun identifiesWiliAndKeepsItOutOfLegacyParser() {
+        val wili = "WILI".toByteArray()
+        assertEquals(ObservedWixIndexReader.Variant.WILI, ObservedWixIndexReader.detectVariant(wili))
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            ObservedWixIndexReader.read(wili, 2000)
+        }
+        org.junit.Assert.assertTrue(error.message!!.contains("WILI 暂不支持"))
     }
     @Test fun rejectsWhenNoEntryIsValid() {
         assertThrows(IllegalArgumentException::class.java) { ObservedWixIndexReader.read(fixture(0, 2001), 2000) }
