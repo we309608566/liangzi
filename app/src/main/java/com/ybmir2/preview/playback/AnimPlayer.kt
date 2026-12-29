@@ -1,19 +1,23 @@
 package com.ybmir2.preview.playback
 
 import com.ybmir2.preview.resource.FrameGroupDef
+import com.ybmir2.preview.resource.FramePlayMode
 
 class AnimPlayer(val group: FrameGroupDef) {
     var currentFrameOffset: Int = 0
+        private set
+    var isFinished: Boolean = false
         private set
     private var lastTimeMs: Long? = null
 
     fun reset() {
         currentFrameOffset = 0
+        isFinished = false
         lastTimeMs = null
     }
 
     fun tick(nowMs: Long) {
-        if (group.totalFrame <= 0) return
+        if (group.totalFrame <= 0 || isFinished) return
         val previous = lastTimeMs
         if (previous == null) {
             lastTimeMs = nowMs
@@ -30,9 +34,16 @@ class AnimPlayer(val group: FrameGroupDef) {
         val steps = delta / interval
         if (steps <= 0L) return
 
-        val frameSteps = steps % group.totalFrame.toLong()
-        currentFrameOffset = ((currentFrameOffset.toLong() + frameSteps) % group.totalFrame).toInt()
-        // Keep the fractional interval remainder so frequent ticks do not lose elapsed time.
+        if (group.playMode == FramePlayMode.ONCE) {
+            val remaining = group.totalFrame - 1 - currentFrameOffset
+            val advance = minOf(steps, remaining.toLong()).toInt()
+            currentFrameOffset += advance
+            if (currentFrameOffset == group.totalFrame - 1) isFinished = true
+        } else {
+            val frameSteps = steps % group.totalFrame.toLong()
+            currentFrameOffset = ((currentFrameOffset.toLong() + frameSteps) % group.totalFrame).toInt()
+        }
+        // Preserve fractional elapsed time across ticks.
         lastTimeMs = nowMs - (delta % interval)
     }
 
