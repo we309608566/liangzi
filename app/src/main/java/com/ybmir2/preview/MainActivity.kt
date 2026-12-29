@@ -90,9 +90,25 @@ class MainActivity : AppCompatActivity() {
             }
             val ioStatus = when {
                 scanError != null || files.isEmpty() -> ""
-                assets.probeAssetReadable(files.first().wilName) ->
-                    "\n文件流检查：${files.first().wilName} 可打开并读取首字节（仅验证 I/O，不代表格式解析成功）。"
-                else -> "\n文件流检查失败：${assets.lastOpenError ?: "未知错误"}"
+                else -> {
+                    val first = files.first()
+                    val readability = if (assets.probeAssetReadable(first.wilName)) {
+                        "\\n文件流检查：${first.wilName} 可打开并读取首字节（仅验证 I/O）。"
+                    } else {
+                        "\\n文件流检查失败：${assets.lastOpenError ?: "未知错误"}"
+                    }
+                    val indexStatus = if (!first.hasWixIndex) {
+                        "\\nWIX 索引校验：无同名 WIX 文件。"
+                    } else {
+                        val verified = assets.verifyWixIndex(first.wilName)
+                        if (verified != null) {
+                            "\\nWIX 索引校验通过：${verified.entryCount} 个原始偏移，WIL 长度 ${verified.wilLength} 字节；未解码 WIL 帧记录。"
+                        } else {
+                            "\\nWIX 索引校验失败：${assets.lastOpenError ?: "未知错误"}"
+                        }
+                    }
+                    readability + indexStatus
+                }
             }
             val sampleList = files.take(8).joinToString("\n") { asset ->
                 "• ${asset.wilName}" + if (asset.hasWixIndex) "" else "（缺少同名 WIX）"
