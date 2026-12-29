@@ -136,7 +136,7 @@ class SafAssetFileManager(private val context: Context) {
         }
     }
 
-    data class WixVerification(val entryCount: Int, val wilLength: Long, val rawOffsets: LongArray)
+    data class WixVerification(val entryCount: Int, val wilLength: Long, val rawOffsets: LongArray, val totalEntryCount: Int = entryCount, val rejectedEntryIndices: List<Int> = emptyList())
 
     /**
      * Validates the paired WIX index against the provider-reported WIL byte length.
@@ -158,7 +158,7 @@ class SafAssetFileManager(private val context: Context) {
                     readLimited(it, MAX_WIX_BYTES, wixName)
                 }
                 val index = ObservedWixIndexReader.read(bytes, length)
-                WixVerification(index.rawOffsets.size, length, index.rawOffsets.toLongArray())
+                WixVerification(index.rawOffsets.size, length, index.rawOffsets.toLongArray(), index.totalEntries, index.rejectedEntries)
             } catch (error: Exception) {
                 lastOpenError = error.message ?: error.javaClass.simpleName
                 null
@@ -213,7 +213,7 @@ class SafAssetFileManager(private val context: Context) {
                 ?: error("SAF provider could not open index: $wixName")
             val bytes = wixStream.use { readLimited(it, MAX_WIX_BYTES, wixName) }
             val index = ObservedWixIndexReader.read(bytes, length)
-            WixVerification(index.rawOffsets.size, length, index.rawOffsets.toLongArray())
+            WixVerification(index.rawOffsets.size, length, index.rawOffsets.toLongArray(), index.totalEntries, index.rejectedEntries)
         } catch (error: Exception) {
             lastOpenError = error.message ?: error.javaClass.simpleName
             null
