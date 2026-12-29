@@ -34,4 +34,11 @@ class WilAssetPairingTest {
         val result = WilAssetPairing.pair(listOf("Hum.wil", "Hum.wil", "Hum.wix"))
         assertTrue(result.isEmpty())
     }
+
+    @Test fun rejectsPathLikeAndControlCharacterNamesDuringDiscovery() {
+        val result = WilAssetPairing.pair(
+            listOf("Hum.wil", "../Escape.wil", "folder/Other.wil", "Bad\u0000.wil", "Line\n.wil")
+        )
+        assertEquals(listOf("Hum.wil"), result.map { it.wilName })
+    }
 }
