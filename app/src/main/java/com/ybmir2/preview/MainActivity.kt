@@ -393,7 +393,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (!isActivityDestroyed && groupGeneration == groupLoadGeneration &&
                     requestGeneration == frameRequestGeneration && requested == currentFrameIndex) {
-                    glView?.showFrame(frame.width, frame.height, frame.rgba)
+                    glView?.showFrame(frame.width, frame.height, frame.rgba, frame.hotX, frame.hotY, group.layer)
                     findViewById<TextView>(R.id.frameInfoText).text =
                         "${group.name}  组帧：${boundedOffset}/${group.totalFrame - 1}  全局帧：${requested}  热点：${frame.hotX}, ${frame.hotY}  层：${group.layer}"
                 }
