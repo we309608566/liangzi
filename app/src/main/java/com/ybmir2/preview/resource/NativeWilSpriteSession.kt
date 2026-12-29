@@ -25,6 +25,7 @@ class NativeWilSpriteSession(
             }
             val wixName = wilKey.substringBeforeLast('.', wilKey) + ".wix"
             android.util.Log.i("Mir2Preview", "[WIX_CHECK] name=$wilKey variant=LEGACY totalEntry=${verification.totalEntryCount} validEntry=${verification.rawOffsets.size} rejected=${verification.rejectedEntryIndices.size}")
+            android.util.Log.i("Mir2Preview", "[INDEX_MAP] wil=$wilKey entries=${verification.entries.size} mapping=rawIndex->validIndex; group/decode indices remain unchanged in this build")
             val descriptor = assets.openWilFileDescriptor(wilKey) ?: run {
                 android.util.Log.e("Mir2Preview", "[PAIR_FAIL] wil=$wilKey wix=$wixName reason=${assets.lastOpenError}")
                 return null
@@ -62,8 +63,14 @@ class NativeWilSpriteSession(
             activeWil = normalized
         }
         val palette = activePalette ?: return null
+        val mapping = assets.verifyWixIndex(wilKey)?.entries?.getOrNull(frameIndex)
+        if (mapping == null) {
+            android.util.Log.e("Mir2Preview", "[INDEX_MAP_MISS] wil=$wilKey requestedValidIndex=$frameIndex")
+            return null
+        }
+        android.util.Log.d("Mir2Preview", "[INDEX_MAP] wil=$wilKey rawIndex=${mapping.rawIndex} validIndex=${mapping.validIndex} offset=${mapping.offset}")
         val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(frameIndex) ?: run {
-            android.util.Log.e("Mir2Preview", "[FRAME_FAIL] wil=$wilKey index=$frameIndex native frame read failed")
+            android.util.Log.e("Mir2Preview", "[FRAME_FAIL] wil=$wilKey rawIndex=${mapping.rawIndex} validIndex=${mapping.validIndex} offset=${mapping.offset} native frame read failed")
             return null
         }
         if (raw.size < 16) return null
