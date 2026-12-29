@@ -40,7 +40,7 @@ class AnimationGroupFrameCacheTest {
         assertNull(cache.acquireFrame("a.wil", 0))
         // A null decode cannot distinguish an invalid frame from a decoder-side size rejection.
         assertTrue(warnings.any { it.contains("preload stopped") })
-        assertTrue(warnings.any { it.contains("frame unavailable") })
+        assertTrue(warnings.any { it.contains("decode unavailable") })
     }
 
     @Test fun fiveGroupWindowAndBudget() {
@@ -143,7 +143,7 @@ class AnimationGroupFrameCacheTest {
         }
         assertNull(cache.acquireFrame("a.wil", 5))
         assertEquals(1, warnings.count { it.contains("remaining frames will be decoded lazily") })
-        assertTrue(warnings.any { it.contains("frame unavailable") })
+        assertTrue(warnings.any { it.contains("decode unavailable") })
     }
 
     @Test fun failedPreloadStillReleasesLeaseOutsideRequestedWindowWhenReturned() {
