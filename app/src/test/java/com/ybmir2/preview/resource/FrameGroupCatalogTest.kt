@@ -16,6 +16,33 @@ class FrameGroupCatalogTest {
         assertEquals(8, result.groups.single().totalFrame)
     }
 
+    @Test fun acceptsUtf8BomAndHeaderAfterComment() {
+        val result = FrameGroupCatalog.load(
+            "\uFEFF# local notes\ngroupName,wilName,startFrame,frameCount,intervalMs\nidle,Hum.wil,0,2,90",
+            mapOf("Hum.wil" to 2)
+        )
+        assertTrue(result.usedExternalCsv)
+        assertEquals("idle", result.groups.single().name)
+    }
+
+    @Test fun supportsQuotedCommasAndEscapedQuotesInGroupNames() {
+        val result = FrameGroupCatalog.load(
+            "\"idle, \"\"ready\"\"",Hum.wil,0,2,90",
+            mapOf("Hum.wil" to 2)
+        )
+        assertTrue(result.usedExternalCsv)
+        assertEquals("idle, \"ready\"", result.groups.single().name)
+    }
+
+    @Test fun malformedQuotedFieldRejectsWholeCsv() {
+        val result = FrameGroupCatalog.load(
+            "\"idle,Hum.wil,0,2,90",
+            mapOf("Hum.wil" to 2)
+        )
+        assertFalse(result.usedExternalCsv)
+        assertTrue(result.warning!!.contains("unterminated quoted field"))
+    }
+
     @Test fun generatesContiguousGroupsWhenCsvIsMissing() {
         val result = FrameGroupCatalog.load(null, mapOf("Hum.wil" to 25), generatedGroupSize = 12)
         assertFalse(result.usedExternalCsv)
