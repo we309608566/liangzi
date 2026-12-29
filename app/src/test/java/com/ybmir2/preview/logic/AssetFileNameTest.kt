@@ -27,6 +27,11 @@ class AssetFileNameTest {
         assertRejected("Hum")
     }
 
+    @Test fun rejectsControlCharacters() {
+        assertRejected("Hum\u0000.wil")
+        assertRejected("Hum\n.wil")
+    }
+
     private fun assertRejected(name: String) {
         try {
             AssetFileName.requireSupported(name)
