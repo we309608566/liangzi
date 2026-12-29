@@ -299,18 +299,14 @@ class MainActivity : AppCompatActivity() {
                 val cached = frameCache.acquireFrame(group.wilKey, group.startFrame)
                     ?: error("帧组首帧未进入 32 MiB 缓存窗口；请检查帧组大小或素材")
                 try {
-                    Triple(
-                        cached.width,
-                        cached.hotX,
-                        cached
-                    )
+                    cached
                 } finally {
                     frameCache.releaseFrame(group.wilKey, group.startFrame)
                 }
             }
             runOnUiThread {
                 if (isActivityDestroyed || generation != groupLoadGeneration) return@runOnUiThread
-                loaded.onSuccess { (_, _, cachedFrame) {
+                loaded.onSuccess { cachedFrame ->
                     val frame = com.ybmir2.preview.resource.RgbaSpriteFrame(cachedFrame.width, cachedFrame.height, cachedFrame.hotX, cachedFrame.hotY, cachedFrame.pixels)
                     activeGroup = group
                     animPlayer = AnimPlayer(group)
