@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
             val missingIndex = files.size - paired
             var decodedPreview: com.ybmir2.preview.resource.RgbaSpriteFrame? = null
             val status = when {
-                savedTree == null -> "请先选择包含 WIL/WIX 的素材目录。"
+                savedTree == null && location == "未选择素材目录" -> "固定目录不可用，请授权并确认 /storage/emulated/0/mir2/Data 存在；也可手动选择素材目录。"
                 scanError != null -> "读取素材目录失败：$scanError"
                 files.isEmpty() -> "已授权目录，但未发现 WIL 文件。请确认选择的是素材目录本身。"
                 else -> "发现 ${files.size} 个 WIL 文件，其中 ${paired} 个有同名 WIX 索引，${missingIndex} 个缺少 WIX。仅对通过索引校验的文件生成预览分组；这些分组不是原版动作映射。"
