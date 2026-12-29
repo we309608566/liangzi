@@ -38,7 +38,7 @@ class MainActivity : AppCompatActivity() {
     private var currentFrameIndex = 0
     private var loopEnabled = true
     private var playing = false
-    private val speeds = floatArrayOf(0.5f, 1f, 2f)
+    private val speeds = floatArrayOf(0.25f, 0.5f, 1f, 1.5f, 2f, 3f, 4f)
     private var speedIndex = 2
     private var activeGroups: List<FrameGroupDef> = emptyList()
     private var selectedGroupIndex = -1
@@ -269,7 +269,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         if (groups.isNotEmpty()) {
-            selectedGroupIndex = -1
+            selectedGroupIndex = 0
             spinner.setSelection(0)
             selectGroup(0)
         } else {
@@ -350,12 +350,9 @@ class MainActivity : AppCompatActivity() {
             (it as Button).text = if (playing) "暂停" else "播放"
             mainHandler.removeCallbacks(playbackTick)
             if (playing) {
-                animPlayer?.reset()
                 // Resume from the currently displayed frame rather than restarting the group.
-                animPlayer?.let { player ->
-                    repeat((currentFrameIndex - (activeGroup?.startFrame ?: 0)).coerceAtLeast(0)) {
-                        player.tick(SystemClock.uptimeMillis() + it.toLong() * 100000L, speeds[speedIndex])
-                    }
+                activeGroup?.let { group ->
+                    animPlayer?.seek((currentFrameIndex - group.startFrame).coerceIn(0, group.totalFrame - 1))
                 }
                 mainHandler.post(playbackTick)
             }
