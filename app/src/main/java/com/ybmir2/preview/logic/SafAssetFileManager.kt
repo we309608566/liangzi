@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import com.ybmir2.preview.resource.ObservedWixIndexReader
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.util.Locale
 
 /** SAF-backed directory access; supports arbitrary .wil/.wix files without broad storage access. */
 class SafAssetFileManager(private val context: Context) {
@@ -129,9 +130,11 @@ class SafAssetFileManager(private val context: Context) {
      */
     fun verifyWixIndex(wilFileName: String): WixVerification? {
         lastOpenError = null
-        val wilName = runCatching { AssetFileName.requireSupported(wilFileName) }
-            .getOrElse { lastOpenError = it.message; return null }
-        if (!wilName.endsWith(".wil", ignoreCase = true)) {
+        runCatching { AssetFileName.requireSupported(wilFileName) }
+            .onFailure { lastOpenError = it.message ?: "invalid asset file name" }
+            .onFailure { return null }
+        val wilName = wilFileName
+        if (!wilName.lowercase(Locale.ROOT).endsWith(".wil")) {
             lastOpenError = "expected a .wil filename: $wilName"
             return null
         }
@@ -167,12 +170,12 @@ class SafAssetFileManager(private val context: Context) {
                     if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     val name = it.getString(nameCol) ?: continue
                     when {
-                        name.equals(wilName, ignoreCase = true) -> {
+                        name.lowercase(Locale.ROOT) == wilName.lowercase(Locale.ROOT) -> {
                             wilMatches++
                             wilId = it.getString(idCol)?.takeIf { id -> id.isNotBlank() }
                             if (!it.isNull(sizeCol)) wilSize = it.getLong(sizeCol)
                         }
-                        name.equals(wixName, ignoreCase = true) -> {
+                        name.lowercase(Locale.ROOT) == wixName.lowercase(Locale.ROOT) -> {
                             wixMatches++
                             wixId = it.getString(idCol)?.takeIf { id -> id.isNotBlank() }
                         }
