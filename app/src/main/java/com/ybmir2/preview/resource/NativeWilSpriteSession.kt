@@ -27,7 +27,7 @@ class NativeWilSpriteSession(
             }
             val wixName = wilKey.substringBeforeLast('.', wilKey) + ".wix"
             android.util.Log.i("Mir2Preview", "[WIX_CHECK] name=$wilKey variant=LEGACY totalEntry=${verification.totalEntryCount} validEntry=${verification.rawOffsets.size} rejected=${verification.rejectedEntryIndices.size}")
-            android.util.Log.i("Mir2Preview", "[INDEX_MAP] wil=$wilKey entries=${verification.entries.size} mapping=rawIndex->validIndex; group/decode indices remain unchanged in this build")
+            android.util.Log.i("Mir2Preview", "[INDEX_MAP_READY] wil=$wilKey entries=${verification.entries.size} groupIndex=rawIndex nativeIndex=validIndex")
             val descriptor = assets.openWilFileDescriptor(wilKey) ?: run {
                 android.util.Log.e("Mir2Preview", "[PAIR_FAIL] wil=$wilKey wix=$wixName reason=${assets.lastOpenError}")
                 return null
