@@ -91,6 +91,22 @@ class AnimationGroupFrameCacheTest {
         assertEquals(3L * 8L * 8L * 4L, cache.getUsedBytes())
     }
 
+    @Test fun explicitCompositionMembersJoinWindowWithoutBypassingBudget() {
+        val session = FakeSession()
+        val frameBytes = 8L * 8L * 4L
+        val cache = AnimationGroupFrameCache(session, frameBytes * 5)
+        val groups = (0..8).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
+
+        cache.setCenterGroupIndex(groups, 0, setOf(8))
+
+        assertTrue(cache.getUsedBytes() <= cache.getBudget())
+        assertNotNull("distant explicit composition member must be active", cache.acquireFrame("a.wil", 8))
+        cache.releaseFrame("a.wil", 8)
+        assertTrue(cache.getUsedBytes() <= cache.getBudget())
+        assertNull("unrelated group outside center window and explicit members stays inactive",
+            cache.acquireFrame("a.wil", 5))
+    }
+
     @Test fun repeatedWindowDoesNotDecodeAgain() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session)
