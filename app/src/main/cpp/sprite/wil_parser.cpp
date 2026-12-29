@@ -88,9 +88,9 @@ bool WilParser::openFd(int fd, uint64_t wilLength,
     const uint32_t declaredFrames = u32le(header + 44);
     const uint32_t paletteCount = u32le(header + 48);
     const uint32_t paletteLength = u32le(header + 52);
-    if (declaredFrames == 0 || declaredFrames != wixOffsets.size()) {
+    if (declaredFrames == 0 || declaredFrames < wixOffsets.size()) {
         ::close(owned);
-        setError(error, "WIL/WIX frame count mismatch");
+        setError(error, "WIL declares fewer frames than the validated WIX entries");
         return false;
     }
     if (paletteCount != kPaletteEntries || paletteLength != kPaletteBytes) {
