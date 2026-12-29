@@ -90,7 +90,7 @@ object FrameGroupCatalog {
     }
 
     /** Parses one physical CSV row, including quoted commas and doubled quote escapes. */
-    private fun parseLine(line: String, lineNumber: Int): List<String> {
+    internal fun parseLine(line: String, lineNumber: Int): List<String> {
         val fields = mutableListOf<String>()
         val field = StringBuilder()
         var quoted = false
