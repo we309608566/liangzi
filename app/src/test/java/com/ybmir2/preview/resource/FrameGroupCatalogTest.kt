@@ -27,7 +27,7 @@ class FrameGroupCatalogTest {
 
     @Test fun supportsQuotedCommasAndEscapedQuotesInGroupNames() {
         val result = FrameGroupCatalog.load(
-            "\"idle, \"\"ready\"\"",Hum.wil,0,2,90",
+            "${'"'}idle, ${'"'}${'"'}ready${'"'}${'"'}${'"'},Hum.wil,0,2,90",
             mapOf("Hum.wil" to 2)
         )
         assertTrue(result.usedExternalCsv)
