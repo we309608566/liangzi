@@ -121,9 +121,10 @@ class PreviewGLView @JvmOverloads constructor(
                 )
                 val offsetX = (framebufferWidth - layout.bounds.width * scale) / 2f
                 val offsetY = (framebufferHeight - layout.bounds.height * scale) / 2f
-                val placementByOrdinal = layout.placements.associateBy { it.layerOrdinal }
+                // Both lists are stably sorted by ordinal. Match by position, not
+                // ordinal: multiple sprites may legitimately share one draw layer.
                 layers.forEachIndexed { index, layer ->
-                    val placement = placementByOrdinal[layer.layerOrdinal] ?: return@forEachIndexed
+                    val placement = layout.placements[index]
                     val left = offsetX + (placement.left - layout.bounds.left) * scale
                     val top = offsetY + (placement.top - layout.bounds.top) * scale
                     val right = offsetX + (placement.right - layout.bounds.left) * scale
