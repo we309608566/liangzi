@@ -23,11 +23,14 @@ import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.SafAssetFileManager
 import com.ybmir2.preview.ui.PreviewGLView
 import com.ybmir2.preview.resource.IndexedFrameConverter
+import com.ybmir2.preview.resource.NativeWilSpriteSession
+import com.ybmir2.preview.playback.AnimationGroupFrameCache
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
     private lateinit var assets: SafAssetFileManager
+    private lateinit var frameCache: AnimationGroupFrameCache
     private lateinit var statusText: TextView
     private var glView: PreviewGLView? = null
     private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -53,6 +56,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         glView = findViewById(R.id.glView)
         assets = SafAssetFileManager(this)
+        frameCache = AnimationGroupFrameCache(NativeWilSpriteSession(assets))
         statusText = findViewById(R.id.statusText)
         findViewById<Button>(R.id.chooseFolderButton).setOnClickListener {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
@@ -83,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         isActivityDestroyed = true
         refreshGeneration++
         mainHandler.removeCallbacksAndMessages(null)
+        frameCache.clearAll()
         ioExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -290,27 +295,23 @@ class MainActivity : AppCompatActivity() {
         statusText.append("\n正在打开帧组：${group.name}（${group.wilKey}）")
         ioExecutor.execute {
             val loaded = runCatching {
-                val verification = assets.verifyWixIndex(group.wilKey)
-                    ?: error(assets.lastOpenError ?: "WIX 校验失败：${group.wilKey}")
-                val descriptor = assets.openWilFileDescriptor(group.wilKey)
-                    ?: error(assets.lastOpenError ?: "无法打开 WIL：${group.wilKey}")
-                val opened = descriptor.use {
-                    NativeSpriteBridge.nativeOpenWilFd(it.fd, verification.wilLength, verification.rawOffsets)
+                frameCache.setCenterGroupIndex(activeGroups, index)
+                val cached = frameCache.acquireFrame(group.wilKey, group.startFrame)
+                    ?: error("帧组首帧未进入 32 MiB 缓存窗口；请检查帧组大小或素材")
+                try {
+                    Triple(
+                        cached.width,
+                        cached.hotX,
+                        cached
+                    )
+                } finally {
+                    frameCache.releaseFrame(group.wilKey, group.startFrame)
                 }
-                check(opened) { "Native WIL header/frame validation failed: ${group.wilKey}" }
-                val count = NativeSpriteBridge.nativeFrameCount()
-                check(group.startFrame + group.totalFrame <= count) { "帧组范围超出 WIL 实际帧数" }
-                val palette = NativeSpriteBridge.nativePaletteBgra()
-                    ?: error("WIL 内嵌调色板不可用")
-                val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(group.startFrame)
-                    ?: error("帧组首帧损坏：${group.startFrame}")
-                Triple(count, palette, IndexedFrameConverter.toRgba(raw, palette))
             }
             runOnUiThread {
                 if (isActivityDestroyed || generation != groupLoadGeneration) return@runOnUiThread
-                loaded.onSuccess { (count, palette, frame) ->
-                    activeFrameCount = count
-                    activePalette = palette
+                loaded.onSuccess { (_, _, cachedFrame) {
+                    val frame = com.ybmir2.preview.resource.RgbaSpriteFrame(cachedFrame.width, cachedFrame.height, cachedFrame.hotX, cachedFrame.hotY, cachedFrame.pixels)
                     activeGroup = group
                     animPlayer = AnimPlayer(group)
                     currentFrameIndex = group.startFrame
@@ -380,13 +381,18 @@ class MainActivity : AppCompatActivity() {
         val groupGeneration = groupLoadGeneration
         val requestGeneration = ++frameRequestGeneration
         ioExecutor.execute {
-            val palette = activePalette ?: return@execute
             val frame = runCatching {
-                val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(requested)
-                    ?: error("帧记录校验失败，已跳过帧 " + requested)
-                IndexedFrameConverter.toRgba(raw, palette)
+                val cached = frameCache.acquireFrame(group.wilKey, requested)
+                    ?: error("帧不在当前五组缓存窗口内或预加载失败：" + requested)
+                try {
+                    com.ybmir2.preview.resource.RgbaSpriteFrame(
+                        cached.width, cached.height, cached.hotX, cached.hotY, cached.pixels
+                    )
+                } finally {
+                    frameCache.releaseFrame(group.wilKey, requested)
+                }
             }.onFailure {
-                android.util.Log.w("Mir2Preview", "Frame " + requested + " skipped", it)
+                android.util.Log.w("Mir2Preview", "Cached frame " + requested + " skipped", it)
             }.getOrNull() ?: return@execute
             runOnUiThread {
                 if (!isActivityDestroyed && groupGeneration == groupLoadGeneration &&
