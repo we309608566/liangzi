@@ -37,30 +37,54 @@ class SafAssetFileManager(private val context: Context) {
 
     fun listWilAssets(): List<WilAsset> {
         lastScanError = null
-        if (canUseFixedDirectory()) {
-            return runCatching {
-                val entries = fixedDirectoryEntries()
-                directorySnapshot = entries
-                directorySnapshotTree = FIXED_DIRECTORY_KEY
-                WilAssetPairing.pair(entries.map { it.name })
+        val candidates = if (canUseFixedDirectory()) {
+            runCatching {
+                fixedDirectoryEntries().also {
+                    directorySnapshot = it
+                    directorySnapshotTree = FIXED_DIRECTORY_KEY
+                }.let { WilAssetPairing.pair(it.map { entry -> entry.name }) }
+            }.onFailure { lastScanError = it.message ?: it.javaClass.simpleName }
+                .getOrDefault(emptyList())
+        } else {
+            directorySnapshot = null
+            directorySnapshotTree = null
+            val tree = savedTree() ?: return emptyList()
+            if (!hasPersistedReadPermission(tree)) {
+                lastScanError = "素材目录读取授权已失效，请重新选择目录"
+                return emptyList()
+            }
+            runCatching {
+                readDirectorySnapshot(tree).also {
+                    directorySnapshot = it
+                    directorySnapshotTree = tree.toString()
+                }.let { WilAssetPairing.pair(it.map { entry -> entry.name }) }
             }.onFailure { lastScanError = it.message ?: it.javaClass.simpleName }
                 .getOrDefault(emptyList())
         }
-        directorySnapshot = null
-        directorySnapshotTree = null
-        val tree = savedTree() ?: return emptyList()
-        if (!hasPersistedReadPermission(tree)) {
-            lastScanError = "素材目录读取授权已失效，请重新选择目录"
-            return emptyList()
+
+        val rejected = mutableListOf<String>()
+        val validated = candidates.filter { candidate ->
+            if (!candidate.hasWixIndex) {
+                rejected += "${candidate.wilName}(missing WIX)"
+                false
+            } else {
+                val result = verifyWixIndex(candidate.wilName)
+                if (result == null) {
+                    rejected += "${candidate.wilName}(${lastOpenError ?: "invalid WIX"})"
+                    false
+                } else {
+                    android.util.Log.i(
+                        "Mir2Preview",
+                        "[WIX_CHECK] name=${candidate.wilName} variant=LEGACY totalEntry=${result.totalEntryCount} validEntry=${result.rawOffsets.size} rejected=${result.rejectedEntryIndices.size}"
+                    )
+                    true
+                }
+            }
         }
-        return runCatching {
-            val entries = readDirectorySnapshot(tree)
-            directorySnapshot = entries
-            directorySnapshotTree = tree.toString()
-            WilAssetPairing.pair(entries.map { it.name })
-        }.onFailure {
-            lastScanError = it.message ?: it.javaClass.simpleName
-        }.getOrDefault(emptyList())
+        if (rejected.isNotEmpty()) {
+            android.util.Log.w("Mir2Preview", "[PAIR_SKIP] count=${rejected.size} files=${rejected.joinToString(";")}")
+        }
+        return validated
     }
 
     fun listWilFiles(): List<String> = listWilAssets().map { it.wilName }
