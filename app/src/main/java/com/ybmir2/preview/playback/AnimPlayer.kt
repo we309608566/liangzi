@@ -10,6 +10,13 @@ class AnimPlayer(val group: FrameGroupDef) {
         private set
     private var lastTimeMs: Long? = null
 
+    fun seek(frameOffset: Int) {
+        require(frameOffset in 0 until group.totalFrame)
+        currentFrameOffset = frameOffset
+        isFinished = false
+        lastTimeMs = null
+    }
+
     fun reset() {
         currentFrameOffset = 0
         isFinished = false
