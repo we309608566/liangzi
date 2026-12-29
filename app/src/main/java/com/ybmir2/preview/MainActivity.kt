@@ -149,6 +149,9 @@ class MainActivity : AppCompatActivity() {
                                 ?: error("first WIL frame record is invalid")
                             val palette = NativeSpriteBridge.nativePaletteBgra()
                                 ?: error("embedded WIL palette unavailable")
+                            activePalette = palette
+                            activeFrameCount = NativeSpriteBridge.nativeFrameCount()
+                            currentFrameIndex = 0
                             IndexedFrameConverter.toRgba(indexed, palette)
                         }.onFailure {
                             android.util.Log.w("Mir2Preview", "First frame decode failed: " + wilName, it)
@@ -185,7 +188,11 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (!isActivityDestroyed && generation == refreshGeneration) {
                     statusText.text = result
-                    displayFrame?.let { glView?.showFrame(it.width, it.height, it.rgba) }
+                    displayFrame?.let {
+                        glView?.showFrame(it.width, it.height, it.rgba)
+                        findViewById<TextView>(R.id.frameInfoText).text =
+                            "帧：0 / " + (activeFrameCount - 1).coerceAtLeast(0) + "  热点：" + it.hotX + ", " + it.hotY
+                    }
                 }
             }
         }
