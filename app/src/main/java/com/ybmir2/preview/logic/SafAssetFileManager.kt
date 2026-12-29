@@ -406,6 +406,76 @@ class SafAssetFileManager(private val context: Context) {
         }
     }
 
+
+    /** Reads the optional explicit multi-layer composition catalog. */
+    fun readAnimLayerSetCsv(): String? {
+        lastOpenError = null
+        if (canUseFixedDirectory()) {
+            return try {
+                val matches = fixedDirectoryEntries().filter { it.name.equals("anim_layer_set.csv", true) }
+                if (matches.isEmpty()) return null
+                if (matches.size != 1) error("anim_layer_set.csv is ambiguous")
+                val bytes = File(FIXED_DIRECTORY, matches.single().name).inputStream().use {
+                    readLimited(it, MAX_CSV_BYTES, "anim_layer_set.csv")
+                }
+                Charsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+            } catch (error: Exception) {
+                lastOpenError = error.message ?: error.javaClass.simpleName
+                null
+            }
+        }
+        val tree = savedTree() ?: return null
+        if (!hasPersistedReadPermission(tree)) {
+            lastOpenError = "素材目录读取授权已失效，请重新选择目录"
+            return null
+        }
+        return try {
+            val treeId = DocumentsContract.getTreeDocumentId(tree)
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
+            val ids = mutableListOf<String>()
+            var matchingNameCount = 0
+            val cursor = context.contentResolver.query(
+                children,
+                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE),
+                null, null, null
+            ) ?: error("SAF provider returned no directory listing")
+            cursor.use {
+                val idCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                while (it.moveToNext()) {
+                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    if (it.getString(nameCol)?.equals("anim_layer_set.csv", ignoreCase = true) == true) {
+                        // Count every matching display name, even rows with missing IDs;
+                        // otherwise a duplicate could be silently selected.
+                        matchingNameCount++
+                        it.getString(idCol)?.takeIf(String::isNotBlank)?.let(ids::add)
+                    }
+                }
+            }
+            if (matchingNameCount == 0) return null
+            if (matchingNameCount > 1) error("anim_layer_set.csv is ambiguous (case-insensitive duplicate)")
+            val documentId = ids.singleOrNull()
+                ?: error("SAF provider returned an empty document ID for anim_layer_set.csv")
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
+            val input = context.contentResolver.openInputStream(uri)
+                ?: error("SAF provider could not open anim_layer_set.csv")
+            val bytes = input.use { readLimited(it, MAX_CSV_BYTES, "anim_layer_set.csv") }
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        } catch (error: Exception) {
+            lastOpenError = error.message ?: error.javaClass.simpleName
+            null
+        }
+    }
+
     /**
      * Verifies that SAF can open a WIL stream and read its first byte.
      * This is only an I/O check; it does not validate the WIL binary format.
