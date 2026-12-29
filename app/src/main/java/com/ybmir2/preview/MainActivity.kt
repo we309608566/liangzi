@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.SafAssetFileManager
 import com.ybmir2.preview.ui.PreviewGLView
+import com.ybmir2.preview.resource.IndexedFrameConverter
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -122,6 +123,24 @@ class MainActivity : AppCompatActivity() {
                     val frameCountsByWil = wixResults.mapNotNull { (name, verified, _) ->
                         verified?.let { name.lowercase(java.util.Locale.ROOT) to it.entryCount }
                     }.toMap()
+                    val decodedPreview = firstVerified?.let { (wilName, verification, _) ->
+                        runCatching {
+                            val info = requireNotNull(verification)
+                            val descriptor = assets.openWilFileDescriptor(wilName)
+                                ?: error(assets.lastOpenError ?: "WIL descriptor unavailable")
+                            val opened = descriptor.use {
+                                NativeSpriteBridge.nativeOpenWilFd(it.fd, info.wilLength, info.rawOffsets)
+                            }
+                            check(opened) { "Native WIL header/frame validation failed" }
+                            val indexed = NativeSpriteBridge.nativeDecodeIndexedFrame(0)
+                                ?: error("first WIL frame record is invalid")
+                            val palette = NativeSpriteBridge.nativePaletteBgra()
+                                ?: error("embedded WIL palette unavailable")
+                            IndexedFrameConverter.toRgba(indexed, palette)
+                        }.onFailure {
+                            android.util.Log.w("Mir2Preview", "First frame decode failed: " + wilName, it)
+                        }.getOrNull()
+                    }
                     val csvText = assets.readAnimGroupCsv()
                     val csvReadError = assets.lastOpenError
                     val catalog = com.ybmir2.preview.resource.FrameGroupCatalog.load(
@@ -135,7 +154,10 @@ class MainActivity : AppCompatActivity() {
                         else ->
                             "\n分组目录：生成 ${catalog.groups.size} 个连续帧预览组（非原版动作映射）。"
                     } + if (csvReadError != null) "\nCSV读取错误：$csvReadError" else ""
-                    val indexStatus = "\nWIX 索引校验：$indexSummary $indexDetail 未解码 WIL 帧记录.$catalogStatus"
+                    val frameStatus = decodedPreview?.let {
+                        "\n真实首帧解码：" + it.width + "×" + it.height + "，hotX=" + it.hotX + "，hotY=" + it.hotY + "。"
+                    } ?: "\n真实首帧解码未成功： " + (assets.lastOpenError ?: "无可用的有效 WIL/WIX 配对")
+                    val indexStatus = "\nWIX 索引校验：$indexSummary $indexDetail$frameStatus$catalogStatus"
                     readability + indexStatus
                 }
             }
@@ -145,10 +167,27 @@ class MainActivity : AppCompatActivity() {
             val remainder = (files.size - 8).coerceAtLeast(0)
             val listing = if (sampleList.isEmpty()) "" else "\n文件示例：\n$sampleList" +
                 if (remainder > 0) "\n……另有 $remainder 个文件" else ""
-            val result = "Native: $native\n目录：$location\n$status$ioStatus$listing\n解析器与渲染器仍为存根，尚未播放真实帧。"
+            val result = "Native: $native\n目录：$location\n$status$ioStatus$listing"
+            val displayFrame = if (scanError == null && files.isNotEmpty()) {
+                files.asSequence().filter { it.hasWixIndex }.mapNotNull { asset ->
+                    val info = assets.verifyWixIndex(asset.wilName) ?: return@mapNotNull null
+                    runCatching {
+                        val descriptor = assets.openWilFileDescriptor(asset.wilName)
+                            ?: error(assets.lastOpenError ?: "WIL descriptor unavailable")
+                        val opened = descriptor.use {
+                            NativeSpriteBridge.nativeOpenWilFd(it.fd, info.wilLength, info.rawOffsets)
+                        }
+                        check(opened)
+                        val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(0) ?: error("frame zero invalid")
+                        val palette = NativeSpriteBridge.nativePaletteBgra() ?: error("palette unavailable")
+                        IndexedFrameConverter.toRgba(raw, palette)
+                    }.getOrNull()
+                }.firstOrNull()
+            } else null
             runOnUiThread {
                 if (!isActivityDestroyed && generation == refreshGeneration) {
                     statusText.text = result
+                    displayFrame?.let { glView?.showFrame(it.width, it.height, it.rgba) }
                 }
             }
         }
