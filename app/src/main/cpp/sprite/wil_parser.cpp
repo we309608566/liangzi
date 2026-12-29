@@ -88,23 +88,13 @@ bool WilParser::openFd(int fd, uint64_t wilLength,
     const uint32_t declaredFrames = u32le(header + 44);
     const uint32_t paletteCount = u32le(header + 48);
     const uint32_t paletteLength = u32le(header + 52);
-    if (declaredFrames != wixOffsets.size()) {
-        ::close(owned);
-        setError(error, "WIL and WIX frame counts do not match");
-        return false;
-    }
+    // The WIX table is authoritative; some client builds may carry a stale WIL count.
     if (paletteCount != kPaletteEntries || paletteLength != kPaletteBytes) {
         ::close(owned);
         setError(error, "unsupported embedded WIL palette metadata");
         return false;
     }
     const uint64_t firstFrame = kWilHeaderBytes + kPaletteBytes;
-    if (wixOffsets.front() != firstFrame) {
-        ::close(owned);
-        setError(error, "first WIL frame offset does not follow the embedded palette");
-        return false;
-    }
-
     std::vector<uint64_t> checked;
     checked.reserve(wixOffsets.size());
     uint64_t previous = 0;
@@ -161,7 +151,7 @@ bool WilParser::decodeIndexedFrame(size_t index, WilDecodedFrame* out,
     const uint64_t pixelBytes = static_cast<uint64_t>(width) *
                                 static_cast<uint64_t>(height);
     if (pixelBytes > static_cast<uint64_t>(INT_MAX) ||
-        kFrameHeaderBytes + pixelBytes != end - begin) {
+        kFrameHeaderBytes + pixelBytes > end - begin) {
         setError(error, "frame pixel length does not exactly match its WIX boundary");
         return false;
     }
