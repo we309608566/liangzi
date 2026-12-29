@@ -1,4 +1,7 @@
 name: Android baseline
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ybmir2-preview-rebuild]
@@ -34,3 +37,14 @@ jobs:
         with:
           name: ybmir2-preview-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish installable APK release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ybmir2-preview-rebuild'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="preview-${GITHUB_RUN_NUMBER}"
+          gh release create "$VERSION" app/build/outputs/apk/debug/app-debug.apk \
+            --target "$GITHUB_SHA" \
+            --title "Mir2 Frame Preview ${VERSION}" \
+            --notes "Automated debug APK from successful unit-test and build workflow. WIL decoding remains a stub; this release verifies the Android baseline and SAF/WIX index validation only." \
+            --prerelease
