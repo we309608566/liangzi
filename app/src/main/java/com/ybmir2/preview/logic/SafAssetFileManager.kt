@@ -429,6 +429,7 @@ class SafAssetFileManager(private val context: Context) {
         }
 
     fun displayLocation(): String {
+        if (canUseFixedDirectory()) return FIXED_DIRECTORY
         val tree = savedTree() ?: return "未选择素材目录"
         return runCatching {
             val documentId = DocumentsContract.getTreeDocumentId(tree)
