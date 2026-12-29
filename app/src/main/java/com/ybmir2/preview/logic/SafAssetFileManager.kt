@@ -1,11 +1,16 @@
 package com.ybmir2.preview.logic
 
 import android.content.Context
+import android.os.Build
+import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.ybmir2.preview.resource.ObservedWixIndexReader
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.io.File
+import java.io.FileInputStream
 import java.util.Locale
 
 /** SAF-backed directory access; supports arbitrary .wil/.wix files without broad storage access. */
@@ -32,6 +37,15 @@ class SafAssetFileManager(private val context: Context) {
 
     fun listWilAssets(): List<WilAsset> {
         lastScanError = null
+        if (canUseFixedDirectory()) {
+            return runCatching {
+                val entries = fixedDirectoryEntries()
+                directorySnapshot = entries
+                directorySnapshotTree = FIXED_DIRECTORY_KEY
+                WilAssetPairing.pair(entries.map { it.name })
+            }.onFailure { lastScanError = it.message ?: it.javaClass.simpleName }
+                .getOrDefault(emptyList())
+        }
         directorySnapshot = null
         directorySnapshotTree = null
         val tree = savedTree() ?: return emptyList()
@@ -54,6 +68,17 @@ class SafAssetFileManager(private val context: Context) {
     /** Opens the selected document through the persisted SAF grant; caller must close the stream. */
     fun openAssetInputStream(fileName: String): InputStream? {
         lastOpenError = null
+        if (canUseFixedDirectory()) {
+            return try {
+                AssetFileName.requireSupported(fileName)
+                val matches = fixedDirectoryEntries().filter { it.name.equals(fileName, true) }
+                if (matches.size != 1) error("asset missing or ambiguous: $fileName")
+                FileInputStream(File(FIXED_DIRECTORY, matches.single().name))
+            } catch (error: Exception) {
+                lastOpenError = error.message ?: error.javaClass.simpleName
+                null
+            }
+        }
         try {
             AssetFileName.requireSupported(fileName)
         } catch (error: IllegalArgumentException) {
@@ -119,6 +144,26 @@ class SafAssetFileManager(private val context: Context) {
      */
     fun verifyWixIndex(wilFileName: String): WixVerification? {
         lastOpenError = null
+        if (canUseFixedDirectory()) {
+            return try {
+                AssetFileName.requireSupported(wilFileName)
+                require(wilFileName.lowercase(Locale.ROOT).endsWith(".wil")) { "expected a .wil filename: $wilFileName" }
+                val entries = fixedDirectoryEntries()
+                val wilMatches = entries.filter { it.name.equals(wilFileName, true) }
+                val wixName = wilFileName.dropLast(4) + ".wix"
+                val wixMatches = entries.filter { it.name.equals(wixName, true) }
+                if (wilMatches.size != 1 || wixMatches.size != 1) error("WIL/WIX pair missing or ambiguous: $wilFileName")
+                val length = File(FIXED_DIRECTORY, wilMatches.single().name).length()
+                val bytes = File(FIXED_DIRECTORY, wixMatches.single().name).inputStream().use {
+                    readLimited(it, MAX_WIX_BYTES, wixName)
+                }
+                val index = ObservedWixIndexReader.read(bytes, length)
+                WixVerification(index.rawOffsets.size, length, index.rawOffsets.toLongArray())
+            } catch (error: Exception) {
+                lastOpenError = error.message ?: error.javaClass.simpleName
+                null
+            }
+        }
         runCatching { AssetFileName.requireSupported(wilFileName) }
             .onFailure { lastOpenError = it.message ?: "invalid asset file name" }
             .onFailure { return null }
@@ -180,8 +225,20 @@ class SafAssetFileManager(private val context: Context) {
      * Opens a WIL through the persisted tree grant as a seekable descriptor.
      * Native code duplicates the descriptor before this object is closed.
      */
-    fun openWilFileDescriptor(wilFileName: String): android.os.ParcelFileDescriptor? {
+    fun openWilFileDescriptor(wilFileName: String): ParcelFileDescriptor? {
         lastOpenError = null
+        if (canUseFixedDirectory()) {
+            return try {
+                AssetFileName.requireSupported(wilFileName)
+                require(wilFileName.lowercase(Locale.ROOT).endsWith(".wil")) { "expected a .wil filename: $wilFileName" }
+                val matches = fixedDirectoryEntries().filter { it.name.equals(wilFileName, true) }
+                if (matches.size != 1) error("WIL missing or ambiguous: $wilFileName")
+                ParcelFileDescriptor.open(File(FIXED_DIRECTORY, matches.single().name), ParcelFileDescriptor.MODE_READ_ONLY)
+            } catch (error: Exception) {
+                lastOpenError = error.message ?: error.javaClass.simpleName
+                null
+            }
+        }
         return try {
             AssetFileName.requireSupported(wilFileName)
             require(wilFileName.lowercase(Locale.ROOT).endsWith(".wil")) {
@@ -207,6 +264,26 @@ class SafAssetFileManager(private val context: Context) {
             lastOpenError = error.message ?: error.javaClass.simpleName
             null
         }
+    }
+
+    private fun canUseFixedDirectory(): Boolean {
+        val directory = File(FIXED_DIRECTORY)
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            context.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+        return permission && directory.isDirectory && directory.canRead()
+    }
+
+    private fun fixedDirectoryEntries(): List<DirectoryEntry> {
+        val directory = File(FIXED_DIRECTORY)
+        require(directory.isDirectory && directory.canRead()) {
+            "固定素材目录不可读：$FIXED_DIRECTORY；请确认目录存在并已授权"
+        }
+        val files = directory.listFiles() ?: error("无法列出固定素材目录：$FIXED_DIRECTORY")
+        return files.filter { it.isFile }.map { DirectoryEntry(it.name, it.name, it.length()) }
     }
 
     private fun readDirectorySnapshot(tree: Uri): List<DirectoryEntry> {
@@ -263,6 +340,23 @@ class SafAssetFileManager(private val context: Context) {
      */
     fun readAnimGroupCsv(): String? {
         lastOpenError = null
+        if (canUseFixedDirectory()) {
+            return try {
+                val matches = fixedDirectoryEntries().filter { it.name.equals("anim_group.csv", true) }
+                if (matches.isEmpty()) return null
+                if (matches.size != 1) error("anim_group.csv is ambiguous")
+                val bytes = File(FIXED_DIRECTORY, matches.single().name).inputStream().use {
+                    readLimited(it, MAX_CSV_BYTES, "anim_group.csv")
+                }
+                Charsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+            } catch (error: Exception) {
+                lastOpenError = error.message ?: error.javaClass.simpleName
+                null
+            }
+        }
         val tree = savedTree() ?: return null
         if (!hasPersistedReadPermission(tree)) {
             lastOpenError = "素材目录读取授权已失效，请重新选择目录"
@@ -348,6 +442,8 @@ class SafAssetFileManager(private val context: Context) {
     }
 
     companion object {
+        private const val FIXED_DIRECTORY = "/storage/emulated/0/mir2/Data"
+        private const val FIXED_DIRECTORY_KEY = "fixed:/storage/emulated/0/mir2/Data"
         private const val PREFS = "asset_tree"
         private const val KEY_TREE_URI = "tree_uri"
         private const val MAX_WIX_BYTES = 8 * 1024 * 1024
