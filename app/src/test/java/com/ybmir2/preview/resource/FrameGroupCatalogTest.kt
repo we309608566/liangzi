@@ -18,7 +18,7 @@ class FrameGroupCatalogTest {
 
     @Test fun readsLayerOrdinalAndOptionalOneShotMode() {
         val result = FrameGroupCatalog.load(
-            "groupName,wilName,startFrame,frameCount,intervalMs,layerOrdinal,playMode\\ncast,Hum.wil,4,3,80,2,once\\n",
+            "cast,Hum.wil,4,3,80,2,once",
             mapOf("Hum.wil" to 10)
         )
         assertTrue(result.usedExternalCsv)
