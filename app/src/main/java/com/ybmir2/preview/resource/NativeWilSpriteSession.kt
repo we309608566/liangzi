@@ -13,6 +13,7 @@ class NativeWilSpriteSession(
 ) : SpriteSession() {
     private var activeWil: String? = null
     private var activePalette: ByteArray? = null
+    private var activeEntries: List<ObservedWixIndexReader.FrameEntry> = emptyList()
 
     @Synchronized
     override fun decodeFrame(wilKey: String, frameIndex: Int, maxBytes: Long): SpriteFrame? {
@@ -60,10 +61,11 @@ class NativeWilSpriteSession(
                 android.util.Log.i("Mir2Preview", "[PAL_FALLBACK] wil=$wilKey source=embedded-wil-palette")
                 embeddedPalette
             }
+            activeEntries = verification.entries
             activeWil = normalized
         }
         val palette = activePalette ?: return null
-        val mapping = assets.verifyWixIndex(wilKey)?.entries?.getOrNull(frameIndex)
+        val mapping = activeEntries.getOrNull(frameIndex)
         if (mapping == null) {
             android.util.Log.e("Mir2Preview", "[INDEX_MAP_MISS] wil=$wilKey requestedValidIndex=$frameIndex")
             return null
