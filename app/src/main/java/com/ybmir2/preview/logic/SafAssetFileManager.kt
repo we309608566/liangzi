@@ -221,6 +221,55 @@ class SafAssetFileManager(private val context: Context) {
     }
 
     /**
+     * Reads optional user-supplied anim_group.csv through SAF with a strict size limit.
+     * Duplicate case-insensitive names are rejected rather than choosing an arbitrary file.
+     */
+    fun readAnimGroupCsv(): String? {
+        lastOpenError = null
+        val tree = savedTree() ?: return null
+        if (!hasPersistedReadPermission(tree)) {
+            lastOpenError = "素材目录读取授权已失效，请重新选择目录"
+            return null
+        }
+        return try {
+            val treeId = DocumentsContract.getTreeDocumentId(tree)
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
+            val ids = mutableListOf<String>()
+            val cursor = context.contentResolver.query(
+                children,
+                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE),
+                null, null, null
+            ) ?: error("SAF provider returned no directory listing")
+            cursor.use {
+                val idCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                while (it.moveToNext()) {
+                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    if (it.getString(nameCol)?.equals("anim_group.csv", ignoreCase = true) == true) {
+                        it.getString(idCol)?.takeIf(String::isNotBlank)?.let(ids::add)
+                    }
+                }
+            }
+            if (ids.isEmpty()) return null
+            if (ids.size != 1) error("anim_group.csv is ambiguous (case-insensitive duplicate)")
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, ids.single())
+            val input = context.contentResolver.openInputStream(uri)
+                ?: error("SAF provider could not open anim_group.csv")
+            val bytes = input.use { readLimited(it, MAX_CSV_BYTES) }
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        } catch (error: Exception) {
+            lastOpenError = error.message ?: error.javaClass.simpleName
+            null
+        }
+    }
+
+    /**
      * Verifies that SAF can open a WIL stream and read its first byte.
      * This is only an I/O check; it does not validate the WIL binary format.
      */
@@ -259,5 +308,6 @@ class SafAssetFileManager(private val context: Context) {
         private const val PREFS = "asset_tree"
         private const val KEY_TREE_URI = "tree_uri"
         private const val MAX_WIX_BYTES = 8 * 1024 * 1024
+        private const val MAX_CSV_BYTES = 256 * 1024
     }
 }
