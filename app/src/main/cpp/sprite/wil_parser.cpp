@@ -99,7 +99,6 @@ bool WilParser::openFd(int fd, uint64_t wilLength,
         return false;
     }
     const uint64_t firstFrame = kWilHeaderBytes + kPaletteBytes;
-    const uint64_t firstFrame = kWilHeaderBytes + kPaletteBytes;
     if (wixOffsets.front() != firstFrame) {
         ::close(owned);
         setError(error, "first WIX offset does not match header plus embedded palette");
