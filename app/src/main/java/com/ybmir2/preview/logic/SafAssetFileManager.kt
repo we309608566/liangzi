@@ -180,10 +180,15 @@ class SafAssetFileManager(private val context: Context) {
                 }
             }
             if (wilMatches != 1 || wixMatches != 1) error("WIL/WIX pair is missing or ambiguous: $wilName")
-            val length = wilSize?.takeIf { it > 0L }
-                ?: error("SAF provider did not report a valid WIL byte length")
+            val wilDocumentId = wilId ?: error("SAF provider returned an empty WIL document ID")
             val wixDocumentId = wixId ?: error("SAF provider returned an empty WIX document ID")
-            if (wilId.isNullOrBlank()) error("SAF provider returned an empty WIL document ID")
+            val wilUri = DocumentsContract.buildDocumentUriUsingTree(tree, wilDocumentId)
+            val length = wilSize?.takeIf { it > 0L } ?: run {
+                val descriptor = context.contentResolver.openAssetFileDescriptor(wilUri, "r")
+                    ?: error("SAF provider did not expose WIL metadata or a file descriptor")
+                descriptor.use { it.length }.takeIf { it > 0L }
+                    ?: error("SAF provider did not report a valid WIL byte length")
+            }
             val wixUri = DocumentsContract.buildDocumentUriUsingTree(tree, wixDocumentId)
             val wixStream = context.contentResolver.openInputStream(wixUri)
                 ?: error("SAF provider could not open index: $wixName")
