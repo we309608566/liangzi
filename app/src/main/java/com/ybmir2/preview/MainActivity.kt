@@ -12,6 +12,12 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import android.os.SystemClock
+import com.ybmir2.preview.resource.FrameGroupDef
+import com.ybmir2.preview.resource.FramePlayMode
+import com.ybmir2.preview.playback.AnimPlayer
 import androidx.appcompat.app.AppCompatActivity
 import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.SafAssetFileManager
@@ -33,7 +39,13 @@ class MainActivity : AppCompatActivity() {
     private var loopEnabled = true
     private var playing = false
     private val speeds = floatArrayOf(0.5f, 1f, 2f)
-    private var speedIndex = 1
+    private var speedIndex = 2
+    private var activeGroups: List<FrameGroupDef> = emptyList()
+    private var selectedGroupIndex = -1
+    private var activeGroup: FrameGroupDef? = null
+    private var animPlayer: AnimPlayer? = null
+    private var groupLoadGeneration = 0
+    private var frameRequestGeneration = 0
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,6 +132,7 @@ class MainActivity : AppCompatActivity() {
             val location = assets.displayLocation()
             val paired = files.count { it.hasWixIndex }
             val missingIndex = files.size - paired
+            var discoveredGroups: List<FrameGroupDef> = emptyList()
             var decodedPreview: com.ybmir2.preview.resource.RgbaSpriteFrame? = null
             val status = when {
                 savedTree == null && location == "未选择素材目录" -> "固定目录不可用，请授权并确认 /storage/emulated/0/mir2/Data 存在；也可手动选择素材目录。"
@@ -187,6 +200,7 @@ class MainActivity : AppCompatActivity() {
                     val catalog = com.ybmir2.preview.resource.FrameGroupCatalog.load(
                         csvText, frameCountsByWil
                     )
+                    discoveredGroups = catalog.groups
                     val catalogStatus = when {
                         catalog.usedExternalCsv ->
                             "\n分组目录：已加载用户提供的 anim_group.csv，共 ${catalog.groups.size} 组。"
@@ -218,6 +232,7 @@ class MainActivity : AppCompatActivity() {
                         findViewById<TextView>(R.id.frameInfoText).text =
                             "帧：0 / " + (activeFrameCount - 1).coerceAtLeast(0) + "  热点：" + it.hotX + ", " + it.hotY
                     }
+                    installGroups(discoveredGroups)
                 }
             }
         }
@@ -225,35 +240,125 @@ class MainActivity : AppCompatActivity() {
 
     private val playbackTick = object : Runnable {
         override fun run() {
-            if (!playing || activeFrameCount <= 0) return
-            val next = currentFrameIndex + 1
-            if (next >= activeFrameCount) {
-                if (loopEnabled) currentFrameIndex = 0 else {
-                    playing = false
-                    findViewById<Button>(R.id.playButton).text = "播放"
-                    return
+            if (!playing) return
+            val group = activeGroup ?: return
+            val player = animPlayer ?: return
+            player.tick(SystemClock.uptimeMillis(), speeds[speedIndex], forceOnce = !loopEnabled)
+            if (player.isFinished) {
+                playing = false
+                findViewById<Button>(R.id.playButton).text = "播放"
+                return
+            }
+            val offset = player.currentFrameOffset
+            if (offset != currentFrameIndex - group.startFrame) requestFrame(offset)
+            mainHandler.postDelayed(this, (group.intervalMs / speeds[speedIndex]).toLong().coerceAtLeast(16L))
+        }
+    }
+
+    private fun installGroups(groups: List<FrameGroupDef>) {
+        activeGroups = groups
+        val spinner = findViewById<Spinner>(R.id.groupSpinner)
+        val labels = groups.map { g ->
+            "${g.name} · ${g.wilKey} · ${g.startFrame}+${g.totalFrame} · L${g.layer}"
+        }
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (position != selectedGroupIndex) selectGroup(position)
+            }
+        }
+        if (groups.isNotEmpty()) {
+            selectedGroupIndex = -1
+            spinner.setSelection(0)
+            selectGroup(0)
+        } else {
+            activeGroup = null
+            statusText.append("\n没有可播放的帧组。请提供经过核验的 anim_group.csv 或检查有效 WIL/WIX。")
+        }
+    }
+
+    private fun selectGroup(index: Int) {
+        if (index !in activeGroups.indices) return
+        selectedGroupIndex = index
+        val group = activeGroups[index]
+        playing = false
+        mainHandler.removeCallbacks(playbackTick)
+        findViewById<Button>(R.id.playButton).text = "播放"
+        val generation = ++groupLoadGeneration
+        frameRequestGeneration++
+        statusText.append("\n正在打开帧组：${group.name}（${group.wilKey}）")
+        ioExecutor.execute {
+            val loaded = runCatching {
+                val verification = assets.verifyWixIndex(group.wilKey)
+                    ?: error(assets.lastOpenError ?: "WIX 校验失败：${group.wilKey}")
+                val descriptor = assets.openWilFileDescriptor(group.wilKey)
+                    ?: error(assets.lastOpenError ?: "无法打开 WIL：${group.wilKey}")
+                val opened = descriptor.use {
+                    NativeSpriteBridge.nativeOpenWilFd(it.fd, verification.wilLength, verification.rawOffsets)
                 }
-            } else currentFrameIndex = next
-            requestFrame(currentFrameIndex)
-            mainHandler.postDelayed(this, (120L / speeds[speedIndex]).toLong().coerceAtLeast(16L))
+                check(opened) { "Native WIL header/frame validation failed: ${group.wilKey}" }
+                val count = NativeSpriteBridge.nativeFrameCount()
+                check(group.startFrame + group.totalFrame <= count) { "帧组范围超出 WIL 实际帧数" }
+                val palette = NativeSpriteBridge.nativePaletteBgra()
+                    ?: error("WIL 内嵌调色板不可用")
+                val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(group.startFrame)
+                    ?: error("帧组首帧损坏：${group.startFrame}")
+                Triple(count, palette, IndexedFrameConverter.toRgba(raw, palette))
+            }
+            runOnUiThread {
+                if (isActivityDestroyed || generation != groupLoadGeneration) return@runOnUiThread
+                loaded.onSuccess { (count, palette, frame) ->
+                    activeFrameCount = count
+                    activePalette = palette
+                    activeGroup = group
+                    animPlayer = AnimPlayer(group)
+                    currentFrameIndex = group.startFrame
+                    loopEnabled = group.playMode == FramePlayMode.LOOP
+                    findViewById<Button>(R.id.loopButton).text = if (loopEnabled) "循环开" else "循环关"
+                    glView?.showFrame(frame.width, frame.height, frame.rgba)
+                    findViewById<TextView>(R.id.frameInfoText).text =
+                        "${group.name}  组帧：0/${group.totalFrame - 1}  全局帧：${group.startFrame}  热点：${frame.hotX}, ${frame.hotY}  层：${group.layer}"
+                }.onFailure {
+                    activeGroup = null
+                    statusText.append("\n帧组加载失败：${it.message}")
+                    android.util.Log.e("Mir2Preview", "Group load failed: ${group.name}", it)
+                }
+            }
         }
     }
 
     private fun bindPlaybackControls() {
+        findViewById<Button>(R.id.previousGroupButton).setOnClickListener {
+            if (activeGroups.isNotEmpty()) selectGroup((selectedGroupIndex - 1).coerceAtLeast(0))
+        }
+        findViewById<Button>(R.id.nextGroupButton).setOnClickListener {
+            if (activeGroups.isNotEmpty()) selectGroup((selectedGroupIndex + 1).coerceAtMost(activeGroups.lastIndex))
+        }
         findViewById<Button>(R.id.previousFrameButton).setOnClickListener {
-            if (activeFrameCount > 0) requestFrame((currentFrameIndex - 1).coerceAtLeast(0))
+            val group = activeGroup ?: return@setOnClickListener
+            requestFrame((currentFrameIndex - group.startFrame - 1).coerceAtLeast(0))
         }
         findViewById<Button>(R.id.nextFrameButton).setOnClickListener {
-            if (activeFrameCount > 0) {
-                val next = currentFrameIndex + 1
-                requestFrame(if (loopEnabled) next % activeFrameCount else next.coerceAtMost(activeFrameCount - 1))
-            }
+            val group = activeGroup ?: return@setOnClickListener
+            val offset = currentFrameIndex - group.startFrame
+            requestFrame(if (loopEnabled) (offset + 1) % group.totalFrame else (offset + 1).coerceAtMost(group.totalFrame - 1))
         }
         findViewById<Button>(R.id.playButton).setOnClickListener {
+            if (activeGroup == null) return@setOnClickListener
             playing = !playing
             (it as Button).text = if (playing) "暂停" else "播放"
             mainHandler.removeCallbacks(playbackTick)
-            if (playing) mainHandler.post(playbackTick)
+            if (playing) {
+                animPlayer?.reset()
+                // Resume from the currently displayed frame rather than restarting the group.
+                animPlayer?.let { player ->
+                    repeat((currentFrameIndex - (activeGroup?.startFrame ?: 0)).coerceAtLeast(0)) {
+                        player.tick(SystemClock.uptimeMillis() + it.toLong() * 100000L, speeds[speedIndex])
+                    }
+                }
+                mainHandler.post(playbackTick)
+            }
         }
         findViewById<Button>(R.id.loopButton).setOnClickListener {
             loopEnabled = !loopEnabled
@@ -269,10 +374,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun requestFrame(index: Int) {
-        if (activeFrameCount <= 0) return
-        currentFrameIndex = index.coerceIn(0, activeFrameCount - 1)
+    /** index is relative to the selected group; native decoding receives its absolute WIL frame index. */
+    private fun requestFrame(offset: Int) {
+        val group = activeGroup ?: return
+        val boundedOffset = offset.coerceIn(0, group.totalFrame - 1)
+        currentFrameIndex = group.startFrame + boundedOffset
         val requested = currentFrameIndex
+        val groupGeneration = groupLoadGeneration
+        val requestGeneration = ++frameRequestGeneration
         ioExecutor.execute {
             val palette = activePalette ?: return@execute
             val frame = runCatching {
@@ -283,10 +392,11 @@ class MainActivity : AppCompatActivity() {
                 android.util.Log.w("Mir2Preview", "Frame " + requested + " skipped", it)
             }.getOrNull() ?: return@execute
             runOnUiThread {
-                if (!isActivityDestroyed && requested == currentFrameIndex) {
+                if (!isActivityDestroyed && groupGeneration == groupLoadGeneration &&
+                    requestGeneration == frameRequestGeneration && requested == currentFrameIndex) {
                     glView?.showFrame(frame.width, frame.height, frame.rgba)
                     findViewById<TextView>(R.id.frameInfoText).text =
-                        "帧：" + requested + " / " + (activeFrameCount - 1).coerceAtLeast(0) + "  热点：" + frame.hotX + ", " + frame.hotY
+                        "${group.name}  组帧：${boundedOffset}/${group.totalFrame - 1}  全局帧：${requested}  热点：${frame.hotX}, ${frame.hotY}  层：${group.layer}"
                 }
             }
         }
