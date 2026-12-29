@@ -1,6 +1,7 @@
 package com.ybmir2.preview.playback
 
 import com.ybmir2.preview.resource.FrameGroupDef
+import com.ybmir2.preview.resource.FramePlayMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -8,6 +9,18 @@ class AnimPlayerTest {
     private fun player(frameCount: Int = 4, intervalMs: Int = 100) =
         AnimPlayer(FrameGroupDef(0, "idle", "Hum.wil", 20, frameCount, intervalMs, 1))
 
+    @Test fun oneShotStopsAtLastFrameUntilReset() {
+        val player = AnimPlayer(FrameGroupDef(0, "cast", "Magic.wil", 5, 3, 100, 2, FramePlayMode.ONCE))
+        player.tick(0L)
+        player.tick(500L)
+        assertEquals(7, player.getCurrentGlobalFrameIndex())
+        assertEquals(true, player.isFinished)
+        player.tick(900L)
+        assertEquals(7, player.getCurrentGlobalFrameIndex())
+        player.reset()
+        assertEquals(false, player.isFinished)
+        assertEquals(5, player.getCurrentGlobalFrameIndex())
+    }
     @Test fun firstTickOnlyInitializesClock() {
         val player = player()
         player.tick(1_000L)
