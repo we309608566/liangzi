@@ -16,7 +16,8 @@ class AnimPlayer(val group: FrameGroupDef) {
         lastTimeMs = null
     }
 
-    fun tick(nowMs: Long) {
+    fun tick(nowMs: Long, speed: Float = 1f, forceOnce: Boolean? = null) {
+        require(speed.isFinite() && speed > 0f)
         if (group.totalFrame <= 0 || isFinished) return
         val previous = lastTimeMs
         if (previous == null) {
@@ -30,11 +31,11 @@ class AnimPlayer(val group: FrameGroupDef) {
         } catch (_: ArithmeticException) {
             Long.MAX_VALUE
         }
-        val interval = group.intervalMs.toLong()
+        val interval = (group.intervalMs.toDouble() / speed.toDouble()).toLong().coerceAtLeast(1L)
         val steps = delta / interval
         if (steps <= 0L) return
 
-        if (group.playMode == FramePlayMode.ONCE) {
+        if (forceOnce ?: (group.playMode == FramePlayMode.ONCE)) {
             val remaining = group.totalFrame - 1 - currentFrameOffset
             val advance = minOf(steps, remaining.toLong()).toInt()
             currentFrameOffset += advance
