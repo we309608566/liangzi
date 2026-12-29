@@ -1,6 +1,6 @@
 package com.ybmir2.preview.resource
 
-class SpriteFrame(val width: Int, val height: Int, val pixels: ByteArray) {
+class SpriteFrame(\n    val width: Int,\n    val height: Int,\n    val pixels: ByteArray,\n    val hotX: Int = 0,\n    val hotY: Int = 0\n) {
     init {
         require(width > 0 && height > 0) { "SpriteFrame dimensions must be positive" }
         val expected = Math.multiplyExact(Math.multiplyExact(width.toLong(), height.toLong()), 4L)
