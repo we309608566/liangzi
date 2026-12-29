@@ -3,6 +3,8 @@ package com.ybmir2.preview.logic
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.ybmir2.preview.resource.ObservedWixIndexReader
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
 /** SAF-backed directory access; supports arbitrary .wil/.wix files without broad storage access. */
@@ -119,6 +121,94 @@ class SafAssetFileManager(private val context: Context) {
         }
     }
 
+    data class WixVerification(val entryCount: Int, val wilLength: Long)
+
+    /**
+     * Validates the paired WIX index against the provider-reported WIL byte length.
+     * Only the small WIX file is buffered; the potentially huge WIL is never loaded.
+     */
+    fun verifyWixIndex(wilFileName: String): WixVerification? {
+        lastOpenError = null
+        val wilName = runCatching { AssetFileName.requireSupported(wilFileName) }
+            .getOrElse { lastOpenError = it.message; return null }
+        if (!wilName.endsWith(".wil", ignoreCase = true)) {
+            lastOpenError = "expected a .wil filename: $wilName"
+            return null
+        }
+        val wixName = wilName.dropLast(4) + ".wix"
+        val tree = savedTree() ?: run { lastOpenError = "未选择素材目录"; return null }
+        if (!hasPersistedReadPermission(tree)) {
+            lastOpenError = "素材目录读取授权已失效，请重新选择目录"
+            return null
+        }
+        return try {
+            val treeId = DocumentsContract.getTreeDocumentId(tree)
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
+            var wilId: String? = null
+            var wixId: String? = null
+            var wilSize: Long? = null
+            var wilMatches = 0
+            var wixMatches = 0
+            val cursor = context.contentResolver.query(
+                children,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_SIZE
+                ), null, null, null
+            ) ?: error("SAF provider returned no directory listing")
+            cursor.use {
+                val idCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val sizeCol = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
+                while (it.moveToNext()) {
+                    if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    val name = it.getString(nameCol) ?: continue
+                    val id = it.getString(idCol)?.takeIf(String::isNotBlank) ?: continue
+                    when {
+                        name.equals(wilName, ignoreCase = true) -> {
+                            wilMatches++
+                            wilId = id
+                            if (!it.isNull(sizeCol)) wilSize = it.getLong(sizeCol)
+                        }
+                        name.equals(wixName, ignoreCase = true) -> {
+                            wixMatches++
+                            wixId = id
+                        }
+                    }
+                }
+            }
+            if (wilMatches != 1 || wixMatches != 1) error("WIL/WIX pair is missing or ambiguous: $wilName")
+            val length = wilSize?.takeIf { it > 0L }
+                ?: error("SAF provider did not report a valid WIL byte length")
+            val wixUri = DocumentsContract.buildDocumentUriUsingTree(tree, wixId!!)
+            val wixStream = context.contentResolver.openInputStream(wixUri)
+                ?: error("SAF provider could not open index: $wixName")
+            val bytes = wixStream.use { readLimited(it, MAX_WIX_BYTES) }
+            val index = ObservedWixIndexReader.read(bytes, length)
+            WixVerification(index.rawOffsets.size, length)
+        } catch (error: Exception) {
+            lastOpenError = error.message ?: error.javaClass.simpleName
+            null
+        }
+    }
+
+    private fun readLimited(input: InputStream, limit: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (output.size().toLong() + count > limit.toLong()) {
+                error("WIX file exceeds safety limit of $limit bytes")
+            }
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
+    }
+
     /**
      * Verifies that SAF can open a WIL stream and read its first byte.
      * This is only an I/O check; it does not validate the WIL binary format.
@@ -157,5 +247,6 @@ class SafAssetFileManager(private val context: Context) {
     companion object {
         private const val PREFS = "asset_tree"
         private const val KEY_TREE_URI = "tree_uri"
+        private const val MAX_WIX_BYTES = 8 * 1024 * 1024
     }
 }
