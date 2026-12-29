@@ -9,11 +9,16 @@ import androidx.appcompat.app.AppCompatActivity
 import com.ybmir2.preview.jni.NativeSpriteBridge
 import com.ybmir2.preview.logic.SafAssetFileManager
 import com.ybmir2.preview.ui.PreviewGLView
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
     private lateinit var assets: SafAssetFileManager
     private lateinit var statusText: TextView
     private var glView: PreviewGLView? = null
+    private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var refreshGeneration = 0
+    private var isActivityDestroyed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +48,13 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        isActivityDestroyed = true
+        refreshGeneration++
+        ioExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
     @Deprecated("Uses the platform document-tree picker for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -54,30 +66,47 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * SAF providers may perform slow disk/cloud work. Keep directory enumeration and the
+     * readability probe off the UI thread; generation checks discard stale results after
+     * a newer refresh or Activity destruction.
+     */
     private fun refreshStatus() {
         val native = runCatching { NativeSpriteBridge.nativeVersion() }.getOrDefault(-1)
-        val files = assets.listWilAssets()
-        val paired = files.count { it.hasWixIndex }
-        val missingIndex = files.size - paired
-        val status = when {
-            assets.savedTree() == null -> "请先选择包含 WIL/WIX 的素材目录。"
-            assets.lastScanError != null -> "读取素材目录失败：${assets.lastScanError}"
-            files.isEmpty() -> "已授权目录，但未发现 WIL 文件。请确认选择的是素材目录本身。"
-            else -> "发现 ${files.size} 个 WIL 文件，其中 ${paired} 个有同名 WIX 索引，${missingIndex} 个缺少 WIX。帧组映射尚未核验，暂不生成虚假动画组。"
+        val generation = ++refreshGeneration
+        statusText.text = "Native: $native\n正在扫描素材目录……"
+        ioExecutor.execute {
+            val files = assets.listWilAssets()
+            val scanError = assets.lastScanError
+            val savedTree = assets.savedTree()
+            val location = assets.displayLocation()
+            val paired = files.count { it.hasWixIndex }
+            val missingIndex = files.size - paired
+            val status = when {
+                savedTree == null -> "请先选择包含 WIL/WIX 的素材目录。"
+                scanError != null -> "读取素材目录失败：$scanError"
+                files.isEmpty() -> "已授权目录，但未发现 WIL 文件。请确认选择的是素材目录本身。"
+                else -> "发现 ${files.size} 个 WIL 文件，其中 ${paired} 个有同名 WIX 索引，${missingIndex} 个缺少 WIX。帧组映射尚未核验，暂不生成虚假动画组。"
+            }
+            val ioStatus = when {
+                scanError != null || files.isEmpty() -> ""
+                assets.probeAssetReadable(files.first().wilName) ->
+                    "\n文件流检查：${files.first().wilName} 可打开并读取首字节（仅验证 I/O，不代表格式解析成功）。"
+                else -> "\n文件流检查失败：${assets.lastOpenError ?: "未知错误"}"
+            }
+            val sampleList = files.take(8).joinToString("\n") { asset ->
+                "• ${asset.wilName}" + if (asset.hasWixIndex) "" else "（缺少同名 WIX）"
+            }
+            val remainder = (files.size - 8).coerceAtLeast(0)
+            val listing = if (sampleList.isEmpty()) "" else "\n文件示例：\n$sampleList" +
+                if (remainder > 0) "\n……另有 $remainder 个文件" else ""
+            val result = "Native: $native\n目录：$location\n$status$ioStatus$listing\n解析器与渲染器仍为存根，尚未播放真实帧。"
+            runOnUiThread {
+                if (!isActivityDestroyed && generation == refreshGeneration) {
+                    statusText.text = result
+                }
+            }
         }
-        val ioStatus = when {
-            assets.lastScanError != null || files.isEmpty() -> ""
-            assets.probeAssetReadable(files.first().wilName) ->
-                "\n文件流检查：${files.first().wilName} 可打开并读取首字节（仅验证 I/O，不代表格式解析成功）。"
-            else -> "\n文件流检查失败：${assets.lastOpenError ?: "未知错误"}"
-        }
-        val sampleList = files.take(8).joinToString("\n") { asset ->
-            "• ${asset.wilName}" + if (asset.hasWixIndex) "" else "（缺少同名 WIX）"
-        }
-        val remainder = (files.size - 8).coerceAtLeast(0)
-        val listing = if (sampleList.isEmpty()) "" else "\n文件示例：\n$sampleList" +
-            if (remainder > 0) "\n……另有 $remainder 个文件" else ""
-        statusText.text = "Native: $native\n目录：${assets.displayLocation()}\n$status$ioStatus$listing\n解析器与渲染器仍为存根，尚未播放真实帧。"
     }
 
     companion object { private const val REQUEST_PICK_TREE = 4102 }
