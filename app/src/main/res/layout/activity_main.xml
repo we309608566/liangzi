@@ -10,6 +10,17 @@
   app:layout_constraintEnd_toEndOf="parent">
   <Button android:id="@+id/chooseFolderButton" android:layout_width="match_parent"
    android:layout_height="wrap_content" android:text="选择 Mir2 素材目录"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+   android:orientation="horizontal" android:gravity="center" android:weightSum="5">
+   <Button android:id="@+id/previousFrameButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="上一帧" android:textSize="11sp"/>
+   <Button android:id="@+id/nextFrameButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="下一帧" android:textSize="11sp"/>
+   <Button android:id="@+id/playButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="播放" android:textSize="11sp"/>
+   <Button android:id="@+id/loopButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="循环开" android:textSize="11sp"/>
+   <Button android:id="@+id/speedButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="1x" android:textSize="11sp"/>
+  </LinearLayout>
+  <TextView android:id="@+id/frameInfoText" android:layout_width="match_parent"
+   android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="12sp"
+   android:text="帧：—  热点：—"/>
   <TextView android:id="@+id/statusText" android:layout_width="match_parent"
    android:layout_height="wrap_content" android:layout_marginTop="8dp"
    android:textColor="#FFFFFFFF" android:textSize="14sp"/>
