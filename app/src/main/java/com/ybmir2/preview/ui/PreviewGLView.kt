@@ -38,8 +38,11 @@ class PreviewGLView @JvmOverloads constructor(
     }
 
     /** Compatibility entry point: render a single sprite using its own top-left origin. */
-    fun showFrame(width: Int, height: Int, rgba: ByteArray) {
-        showLayers(listOf(SpriteLayerFrame(0, width, height, 0, 0, rgba)))
+    fun showFrame(
+        width: Int, height: Int, rgba: ByteArray,
+        hotX: Int = 0, hotY: Int = 0, layerOrdinal: Int = 0
+    ) {
+        showLayers(listOf(SpriteLayerFrame(layerOrdinal, width, height, hotX, hotY, rgba)))
     }
 
     /** Layers are copied before crossing to the GL thread and composited in ascending ordinal. */
