@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private var activeCompositions: List<com.ybmir2.preview.resource.LayerCompositionCatalog.Composition> = emptyList()
     private var selectedComposition: com.ybmir2.preview.resource.LayerCompositionCatalog.Composition? = null
     private var updatingCompositionSpinner = false
+    private var updatingGroupSpinner = false
     private var selectedGroupIndex = -1
     private var activeGroup: FrameGroupDef? = null
     private var animPlayer: AnimPlayer? = null
@@ -292,7 +293,7 @@ class MainActivity : AppCompatActivity() {
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                if (position != selectedGroupIndex) selectGroup(position)
+                if (!updatingGroupSpinner && position != selectedGroupIndex) selectGroup(position)
             }
         }
         val compositionSpinner = findViewById<Spinner>(R.id.compositionSpinner)
@@ -332,6 +333,9 @@ class MainActivity : AppCompatActivity() {
         if (primaryIndex !in activeGroups.indices) return
         selectedComposition = composition
         selectedGroupIndex = primaryIndex
+        updatingGroupSpinner = true
+        findViewById<Spinner>(R.id.groupSpinner).setSelection(primaryIndex)
+        updatingGroupSpinner = false
         playing = false
         mainHandler.removeCallbacks(playbackTick)
         findViewById<Button>(R.id.playButton).text = "播放"
