@@ -19,6 +19,20 @@ class SpriteLayerGeometryTest {
         assertEquals(SpriteLayerPlacement(2, -5, -8, 15, 22), layout.placements[2])
     }
 
+    @Test fun duplicateLayerOrdinalsKeepEverySpritePlacementInStableOrder() {
+        val layout = SpriteLayerGeometry.layout(
+            listOf(
+                SpriteLayerMetrics(1, 10, 12, 2, 3),
+                SpriteLayerMetrics(1, 20, 24, 4, 6),
+                SpriteLayerMetrics(2, 8, 9, 1, 2)
+            )
+        )
+        assertEquals(listOf(1, 1, 2), layout.placements.map { it.layerOrdinal })
+        assertEquals(SpriteLayerPlacement(1, -2, -3, 8, 9), layout.placements[0])
+        assertEquals(SpriteLayerPlacement(1, -4, -6, 16, 18), layout.placements[1])
+        assertEquals(SpriteLayerPlacement(2, -1, -2, 7, 7), layout.placements[2])
+    }
+
     @Test fun oneLayerUsesItsOwnHotspotAsCanvasOrigin() {
         val layout = SpriteLayerGeometry.layout(
             listOf(SpriteLayerMetrics(7, 40, 24, 11, 9))
