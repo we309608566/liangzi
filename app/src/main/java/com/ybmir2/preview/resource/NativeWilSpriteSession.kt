@@ -19,17 +19,32 @@ class NativeWilSpriteSession(
         require(frameIndex >= 0 && maxBytes >= 0L)
         val normalized = wilKey.lowercase(Locale.ROOT)
         if (activeWil != normalized) {
-            val verification = assets.verifyWixIndex(wilKey) ?: return null
-            val descriptor = assets.openWilFileDescriptor(wilKey) ?: return null
+            val verification = assets.verifyWixIndex(wilKey) ?: run {
+                android.util.Log.e("Mir2Preview", "[PAIR_FAIL] wil=$wilKey reason=${assets.lastOpenError}")
+                return null
+            }
+            val wixName = wilKey.substringBeforeLast('.', wilKey) + ".wix"
+            android.util.Log.i("Mir2Preview", "[WIX_CHECK] name=$wilKey variant=LEGACY totalEntry=${verification.totalEntryCount} validEntry=${verification.rawOffsets.size} rejected=${verification.rejectedEntryIndices.size}")
+            val descriptor = assets.openWilFileDescriptor(wilKey) ?: run {
+                android.util.Log.e("Mir2Preview", "[PAIR_FAIL] wil=$wilKey wix=$wixName reason=${assets.lastOpenError}")
+                return null
+            }
             val opened = descriptor.use {
                 NativeSpriteBridge.nativeOpenWilFd(it.fd, verification.wilLength, verification.rawOffsets)
             }
-            if (!opened) return null
+            if (!opened) {
+                android.util.Log.e("Mir2Preview", "[PAIR_FAIL] wil=$wilKey wix=$wixName nativeOpen=false")
+                return null
+            }
+            android.util.Log.i("Mir2Preview", "[PAIR_OK] wil=$wilKey wix=$wixName length=${verification.wilLength}")
             activePalette = NativeSpriteBridge.nativePaletteBgra() ?: return null
             activeWil = normalized
         }
         val palette = activePalette ?: return null
-        val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(frameIndex) ?: return null
+        val raw = NativeSpriteBridge.nativeDecodeIndexedFrame(frameIndex) ?: run {
+            android.util.Log.e("Mir2Preview", "[FRAME_FAIL] wil=$wilKey index=$frameIndex native frame read failed")
+            return null
+        }
         if (raw.size < 16) return null
         val header = java.nio.ByteBuffer.wrap(raw, 0, 16).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         val width = header.int
@@ -41,7 +56,11 @@ class NativeWilSpriteSession(
             Math.multiplyExact(Math.multiplyExact(width.toLong(), height.toLong()), 4L)
         }.getOrNull() ?: return null
         if (rgbaBytes > maxBytes || rgbaBytes > Int.MAX_VALUE) return null
-        val converted = runCatching { IndexedFrameConverter.toRgba(raw, palette) }.getOrNull() ?: return null
+        val converted = runCatching { IndexedFrameConverter.toRgba(raw, palette) }.getOrElse {
+            android.util.Log.e("Mir2Preview", "[PALETTE_FAIL] wil=$wilKey index=$frameIndex", it)
+            return null
+        }
+        android.util.Log.i("Mir2Preview", "[DECODE_OK] wil=$wilKey index=$frameIndex width=$width height=$height hotX=$hotX hotY=$hotY indexedBytes=${raw.size - 16}")
         return SpriteFrame(converted.width, converted.height, converted.rgba, converted.hotX, converted.hotY)
     }
 
