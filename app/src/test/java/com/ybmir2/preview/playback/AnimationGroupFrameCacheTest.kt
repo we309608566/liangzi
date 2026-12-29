@@ -107,6 +107,21 @@ class AnimationGroupFrameCacheTest {
             cache.acquireFrame("a.wil", 5))
     }
 
+    @Test fun failedRawIndexDoesNotPreventLaterFramesFromPreloading() {
+        val session = FakeSession().apply { failAtFrameIndex = 1 }
+        val warnings = mutableListOf<String>()
+        val cache = AnimationGroupFrameCache(session, warningLogger = { warnings += it })
+        val groups = listOf(FrameGroupDef(0, "g", "a.wil", 0, 3, 100, 0))
+
+        cache.setCenterGroupIndex(groups, 0)
+
+        assertEquals(2, session.decoded)
+        assertEquals(2L * 8L * 8L * 4L, cache.getUsedBytes())
+        assertNotNull("raw frame after the invalid entry should still be preloaded", cache.acquireFrame("a.wil", 2))
+        cache.releaseFrame("a.wil", 2)
+        assertTrue(warnings.any { it.contains("preload skipped unavailable frame") })
+    }
+
     @Test fun repeatedWindowDoesNotDecodeAgain() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session)
@@ -158,7 +173,7 @@ class AnimationGroupFrameCacheTest {
             cache.releaseFrame("a.wil", index)
         }
         assertNull(cache.acquireFrame("a.wil", 5))
-        assertEquals(1, warnings.count { it.contains("remaining frames will be decoded lazily") })
+        assertEquals(0, warnings.count { it.contains("remaining frames will be decoded lazily") })
         assertTrue(warnings.any { it.contains("decode unavailable") })
     }
 
