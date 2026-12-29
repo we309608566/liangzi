@@ -166,16 +166,15 @@ class SafAssetFileManager(private val context: Context) {
                 while (it.moveToNext()) {
                     if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     val name = it.getString(nameCol) ?: continue
-                    val id = it.getString(idCol)?.takeIf { it.isNotBlank() } ?: continue
                     when {
                         name.equals(wilName, ignoreCase = true) -> {
                             wilMatches++
-                            wilId = id
+                            wilId = it.getString(idCol)?.takeIf { id -> id.isNotBlank() }
                             if (!it.isNull(sizeCol)) wilSize = it.getLong(sizeCol)
                         }
                         name.equals(wixName, ignoreCase = true) -> {
                             wixMatches++
-                            wixId = id
+                            wixId = it.getString(idCol)?.takeIf { id -> id.isNotBlank() }
                         }
                     }
                 }
@@ -183,7 +182,9 @@ class SafAssetFileManager(private val context: Context) {
             if (wilMatches != 1 || wixMatches != 1) error("WIL/WIX pair is missing or ambiguous: $wilName")
             val length = wilSize?.takeIf { it > 0L }
                 ?: error("SAF provider did not report a valid WIL byte length")
-            val wixUri = DocumentsContract.buildDocumentUriUsingTree(tree, wixId!!)
+            val wixDocumentId = wixId ?: error("SAF provider returned an empty WIX document ID")
+            if (wilId.isNullOrBlank()) error("SAF provider returned an empty WIL document ID")
+            val wixUri = DocumentsContract.buildDocumentUriUsingTree(tree, wixDocumentId)
             val wixStream = context.contentResolver.openInputStream(wixUri)
                 ?: error("SAF provider could not open index: $wixName")
             val bytes = wixStream.use { readLimited(it, MAX_WIX_BYTES) }
