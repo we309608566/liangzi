@@ -166,7 +166,7 @@ class SafAssetFileManager(private val context: Context) {
                 while (it.moveToNext()) {
                     if (it.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     val name = it.getString(nameCol) ?: continue
-                    val id = it.getString(idCol)?.takeIf(String::isNotBlank) ?: continue
+                    val id = it.getString(idCol)?.takeIf { it.isNotBlank() } ?: continue
                     when {
                         name.equals(wilName, ignoreCase = true) -> {
                             wilMatches++
