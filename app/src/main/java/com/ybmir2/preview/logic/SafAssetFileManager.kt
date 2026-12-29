@@ -26,6 +26,10 @@ class SafAssetFileManager(private val context: Context) {
     fun listWilAssets(): List<WilAsset> {
         lastScanError = null
         val tree = savedTree() ?: return emptyList()
+        if (!hasPersistedReadPermission(tree)) {
+            lastScanError = "素材目录读取授权已失效，请重新选择目录"
+            return emptyList()
+        }
         return runCatching {
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
@@ -66,6 +70,10 @@ class SafAssetFileManager(private val context: Context) {
         }
         val tree = savedTree() ?: run {
             lastOpenError = "未选择素材目录"
+            return null
+        }
+        if (!hasPersistedReadPermission(tree)) {
+            lastOpenError = "素材目录读取授权已失效，请重新选择目录"
             return null
         }
         return try {
@@ -122,6 +130,11 @@ class SafAssetFileManager(private val context: Context) {
             false
         }
     }
+
+    private fun hasPersistedReadPermission(tree: Uri): Boolean =
+        context.contentResolver.persistedUriPermissions.any {
+            it.uri == tree && it.isReadPermission
+        }
 
     fun displayLocation(): String {
         val tree = savedTree() ?: return "未选择素材目录"
