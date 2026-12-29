@@ -51,6 +51,31 @@ class AnimationGroupFrameCacheTest {
         assertTrue(cache.getUsedBytes() <= cache.getBudget())
     }
 
+    @Test fun oversizedWindowLoadsMissingFramesLazilyWithLruEviction() {
+        val session = FakeSession()
+        val frameBytes = 8L * 8L * 4L
+        val cache = AnimationGroupFrameCache(session, frameBytes * 2)
+        val groups = (0..3).map { FrameGroupDef(it, "g$it", "a.wil", it, 1, 100, 0) }
+
+        cache.setCenterGroupIndex(groups, 0)
+        assertEquals(2, session.decoded)
+        assertEquals(frameBytes * 2, cache.getUsedBytes())
+
+        // Touch frame 0 so frame 1 becomes the least-recently-used entry.
+        val current = cache.acquireFrame("a.wil", 0)
+        assertNotNull(current)
+        cache.releaseFrame("a.wil", 0)
+
+        val lazy = cache.acquireFrame("a.wil", 2)
+        assertNotNull("frame outside the eager prefix should decode on demand", lazy)
+        assertEquals(3, session.decoded)
+        assertEquals(frameBytes * 2, cache.getUsedBytes())
+        assertNotNull("recently used frame 0 must survive LRU eviction", cache.acquireFrame("a.wil", 0))
+        cache.releaseFrame("a.wil", 0)
+        cache.releaseFrame("a.wil", 2)
+        assertTrue(cache.getUsedBytes() <= cache.getBudget())
+    }
+
     @Test fun sharedFramesAcrossGroupsAreDecodedAndCountedOnce() {
         val session = FakeSession()
         val cache = AnimationGroupFrameCache(session)
