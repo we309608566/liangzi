@@ -50,6 +50,8 @@ class WilFrameGroupRepository(
             val count = frameCount()
             if (action.frameIndices.any { it !in 0 until count }) return@supplyAsync false
             cache.moveWindowTo(groupIndex)
+            val key = cacheKey(action)
+            if (cache.get(key) != null) return@supplyAsync true
 
             // Decode each unique raw index once; repeated entries share the same bitmap.
             val decodedByIndex = LinkedHashMap<Int, GLSprite>()
@@ -62,7 +64,6 @@ class WilFrameGroupRepository(
                 }
             }
             val orderedFrames = action.frameIndices.map { decodedByIndex[it] ?: return@supplyAsync false }
-            val key = cacheKey(action)
             cache.tryPut(groupIndex, key, orderedFrames)
         }, io)
 
