@@ -34,7 +34,7 @@ bool load(const std::string& path, std::map<std::uint32_t, ProtoResolvedAnim>& t
     while (std::getline(file, line)) {
         if (line.empty()) continue;
         auto c = csv(line);
-        if (c.size() < 8) continue;
+        if (c.size() < 7) continue;
         std::uint32_t id = 0, start = 0, count = 0;
         if (!number(c[0], id) || !number(c[2], start) || !number(c[3], count) || count == 0) continue;
         ProtoResolvedAnim a;
