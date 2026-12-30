@@ -15,7 +15,12 @@ class MdbCatalogReaderTest {
         assertEquals(92, result.magic.size)
         assertEquals(323, result.monsters.size)
         assertFalse(result.magic.any { it.name.isBlank() })
+        assertEquals("Entrapment", result.magic.first().name)
+        assertEquals(47, result.magic.first().magId)
+        assertEquals(47, result.magic.first().effect)
         assertFalse(result.monsters.any { it.name.isBlank() })
+        assertEquals("Zumataurus", result.monsters.first().name)
+        assertEquals(63, result.monsters.first().appr)
     }
 
     @Test
