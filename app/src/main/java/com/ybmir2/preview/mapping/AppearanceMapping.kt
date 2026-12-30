@@ -13,14 +13,6 @@ data class FrameGroupRule(
     val loop: Boolean,
     val delayMs: Int
 ) {
-    fun toProtoResult() = com.ybmir2.preview.index.ProtoAnimResult(
-        wilName = wil,
-        startRawIdx = startFrame,
-        frameCount = frameCount,
-        blendMode = blendMode,
-        loop = loop,
-        frameDelayMs = delayMs
-    )
 }
 
 class AppearanceMapping(
@@ -36,6 +28,12 @@ class AppearanceMapping(
 
     fun lookupMagic(effectId: Int): FrameGroupRule? =
         lookup("effect", effectId, baselineMagic)
+
+    fun resolveMonster(appr: Int): com.ybmir2.preview.index.ProtoAnimResult? =
+        lookupMonster(appr)?.let { MirProtocolJni.feedMonster(appr, it) }
+
+    fun resolveMagic(effectId: Int): com.ybmir2.preview.index.ProtoAnimResult? =
+        lookupMagic(effectId)?.let { MirProtocolJni.feedMagic(effectId, it) }
 
     private fun lookup(section: String, id: Int, baseline: JSONObject): FrameGroupRule? {
         val override = versionManager.getOverrideMappingFile()?.let(::readOverride)
