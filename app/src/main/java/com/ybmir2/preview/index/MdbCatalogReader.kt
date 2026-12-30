@@ -1,6 +1,6 @@
 package com.ybmir2.preview.index
 
-import com.healthmarketscience.jackcess.DatabaseBuilder
+import io.github.spannm.jackcess.DatabaseBuilder
 import java.io.File
 
 /**
