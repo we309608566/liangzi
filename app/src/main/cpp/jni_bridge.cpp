@@ -57,3 +57,28 @@ Java_com_ybmir2_preview_index_AnimIndexLoader_nativeFeedMonster(
         JNIEnv* env, jobject, jint apprId) {
     return feed(env, MirPreviewMessage::MonsterAppearance, apprId);
 }
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_ybmir2_preview_mapping_MirProtocolJni_nativeParseMappedPacket(
+        JNIEnv* env, jobject, jint kind, jint id, jstring wilName,
+        jint startFrame, jint frameCount, jint blendMode, jboolean loop, jint delayMs) {
+    if (id <= 0 || wilName == nullptr || startFrame < 0 || frameCount <= 0) return nullptr;
+    const char* wilChars = env->GetStringUTFChars(wilName, nullptr);
+    if (wilChars == nullptr) return nullptr;
+
+    MirMappedPacket packet{};
+    packet.header.type = kind == 1 ? MirPreviewMessage::MagicEffect
+                                   : MirPreviewMessage::MonsterAppearance;
+    packet.header.id = static_cast<std::uint32_t>(id);
+    packet.appearance.wilName = wilChars;
+    packet.appearance.startRawIdx = static_cast<std::uint32_t>(startFrame);
+    packet.appearance.frameCount = static_cast<std::uint32_t>(frameCount);
+    packet.appearance.blendMode = blendMode;
+    packet.appearance.loop = loop == JNI_TRUE;
+    packet.appearance.frameDelayMs = delayMs;
+    env->ReleaseStringUTFChars(wilName, wilChars);
+
+    ProtoResolvedAnim result;
+    if (!MirProtocolSim::feedMappedPacket(packet, result)) return nullptr;
+    return toJavaString(env, result);
+}
