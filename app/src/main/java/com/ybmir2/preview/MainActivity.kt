@@ -120,7 +120,7 @@ class MainActivity : Activity() {
         }
         button("上一个") { select(selected - 1) }
         button("播放/暂停") { activePlayer?.let { it.playing = !it.playing }; updateStatus() }
-        button("循环") { loop = !loop; resolved?.let(::startResolvedPreview); updateStatus() }
+        button("循环") { loop = !loop; if (catalogItems.getOrNull(selected) is CatalogItem.Magic) resolved?.let(::startResolvedPreview); updateStatus() }
         button("倍速") { speed = if (speed >= 2f) 0.5f else speed + 0.5f; activePlayer?.speed = speed; updateStatus() }
         button("下一个") { select(selected + 1) }
         root.addView(controls)
