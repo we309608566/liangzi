@@ -8,19 +8,21 @@ import java.util.IdentityHashMap
 class GroupCacheKey(
     val wilName: String,
     val startRawIdx: Int,
-    frameIndices: List<Int> = emptyList()
+    frameIndices: List<Int> = emptyList(),
+    val blendMode: Int = 0
 ) {
     /** Defensively copied so callers cannot mutate a key after it enters the LRU map. */
     val frameIndices: List<Int> = Collections.unmodifiableList(frameIndices.toList())
 
     override fun equals(other: Any?): Boolean =
         other is GroupCacheKey && wilName == other.wilName &&
-            startRawIdx == other.startRawIdx && frameIndices == other.frameIndices
+            startRawIdx == other.startRawIdx && frameIndices == other.frameIndices &&
+            blendMode == other.blendMode
 
     override fun hashCode(): Int =
-        31 * (31 * wilName.hashCode() + startRawIdx) + frameIndices.hashCode()
+        31 * (31 * (31 * wilName.hashCode() + startRawIdx) + frameIndices.hashCode()) + blendMode
 
-    override fun toString(): String = "GroupCacheKey($wilName, $startRawIdx, $frameIndices)"
+    override fun toString(): String = "GroupCacheKey($wilName, $startRawIdx, $frameIndices, blendMode=$blendMode)"
 }
 
 class GroupResourceCache(
