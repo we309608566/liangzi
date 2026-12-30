@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var appearanceMapping: AppearanceMapping
     private var versions = emptyList<VersionManager.VersionInfo>()
     private var versionPickerInitialized = false
+    private var ignoreInitialVersionSelection = true
     private lateinit var versionPicker: Spinner
     private val groups = mutableListOf<AnimGroup>()
     private val catalogItems = mutableListOf<CatalogItem>()
@@ -164,9 +165,15 @@ class MainActivity : Activity() {
         versionPicker.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (ignoreInitialVersionSelection) {
+                    ignoreInitialVersionSelection = false
+                    return
+                }
                 if (position == 0) {
+                    val hadVersion = versionManager.selectedVersion != null
                     versionManager.clearSelection()
                     activeDataRoot = defaultDataRoot
+                    if (hadVersion) loadIndex()
                 } else {
                     loadVersion(versions[position - 1])
                 }
