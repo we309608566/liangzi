@@ -26,6 +26,7 @@ int main(int argc,char** argv) {
       : "\"id\":1,\"name\":\"Fireball\"";
   const std::string expectedValue = i==1 ? "\"HP\":2000" : "\"Effect\":1";
   if(json.find("\"format\":\"Paradox 7\"")==std::string::npos ||
+     json.find("\"codePage\":949")==std::string::npos ||
      json.find(expected)==std::string::npos ||
      json.find(expectedValue)==std::string::npos ||
      json.find("\"rows\":[{")==std::string::npos ||
