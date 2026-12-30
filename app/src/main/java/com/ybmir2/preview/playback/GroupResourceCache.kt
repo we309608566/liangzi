@@ -9,7 +9,10 @@ class GroupCacheKey(
     val wilName: String,
     val startRawIdx: Int,
     frameIndices: List<Int> = emptyList(),
-    val blendMode: Int = 0
+    val blendMode: Int = 0,
+    val layer: Int = 0,
+    val hotspotOffsetX: Int = 0,
+    val hotspotOffsetY: Int = 0
 ) {
     /** Defensively copied so callers cannot mutate a key after it enters the LRU map. */
     val frameIndices: List<Int> = Collections.unmodifiableList(frameIndices.toList())
@@ -17,12 +20,14 @@ class GroupCacheKey(
     override fun equals(other: Any?): Boolean =
         other is GroupCacheKey && wilName == other.wilName &&
             startRawIdx == other.startRawIdx && frameIndices == other.frameIndices &&
-            blendMode == other.blendMode
+            blendMode == other.blendMode && layer == other.layer &&
+            hotspotOffsetX == other.hotspotOffsetX && hotspotOffsetY == other.hotspotOffsetY
 
     override fun hashCode(): Int =
-        31 * (31 * (31 * wilName.hashCode() + startRawIdx) + frameIndices.hashCode()) + blendMode
+        31 * (31 * (31 * (31 * (31 * wilName.hashCode() + startRawIdx) + frameIndices.hashCode()) + blendMode) + layer) +
+            31 * hotspotOffsetX + hotspotOffsetY
 
-    override fun toString(): String = "GroupCacheKey($wilName, $startRawIdx, $frameIndices, blendMode=$blendMode)"
+    override fun toString(): String = "GroupCacheKey($wilName, $startRawIdx, $frameIndices, blendMode=$blendMode, layer=$layer, hotspotOffset=($hotspotOffsetX,$hotspotOffsetY))"
 }
 
 class GroupResourceCache(
