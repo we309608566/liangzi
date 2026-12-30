@@ -372,6 +372,7 @@ class MainActivity : Activity() {
         if (item != null) {
             val result = resolved
             status.text = if (result == null) "${item.displayName} · ${if (versionManager.selectedVersion != null) "缺少外观映射" else "映射未命中"} · ${speed}x · ${if (loop) "循环" else "单次"}"
+            else if (item is CatalogItem.Monster) "${item.displayName} · 怪物动作表待核验 · ${speed}x"
             else "${item.displayName} · ${result.frameCount} 帧 · ${speed}x · ${if (loop) "循环" else "单次"}；准备播放"
             return
         }
