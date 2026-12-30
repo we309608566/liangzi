@@ -59,11 +59,36 @@ bool ReadParadox7Header(const std::string& path, Paradox7Header* header) {
   fields.push_back({type,size,width});
  }
  if(sum!=recordSize) return false;
+ // Paradox 7 extends the table-name slot to 261 bytes. After the
+ // descriptors: one table-name pointer, one 4-byte pointer per field,
+ // the table-name area, then NUL-terminated field names.
+ const std::uint64_t namesOffset=0x78ULL+2ULL*fieldCount+4ULL+
+                                4ULL*fieldCount+261ULL;
+ if(namesOffset>=headerSize) return false;
+ in.seekg(static_cast<std::streamoff>(namesOffset),std::ios::beg);
+ std::vector<std::string> fieldNames;
+ fieldNames.reserve(fieldCount);
+ for(std::size_t i=0;i<fieldCount;++i) {
+  std::string name;
+  bool terminated=false;
+  for(std::size_t n=0;n<26;++n) {
+   char ch=0;
+   if(!in.get(ch)) return false;
+   if(ch=='\\0') { terminated=true; break; }
+   const auto byte=static_cast<unsigned char>(ch);
+   if(byte<0x20 || byte>0x7e) return false;
+   name.push_back(ch);
+  }
+  if(!terminated || name.empty() || name.size()>25) return false;
+  for(const auto& prior:fieldNames) if(prior==name) return false;
+  fieldNames.push_back(std::move(name));
+ }
  in.seekg(0,std::ios::end);
  if(in.tellg()<static_cast<std::streamoff>(headerSize)) return false;
  header->recordSize=recordSize; header->headerSize=headerSize;
  header->tableType=tableType; header->blockSizeKiB=blockSize;
  header->recordCount=recordCount; header->fieldCount=fieldCount;
  header->version=version; header->fields=std::move(fields);
+ header->fieldNames=std::move(fieldNames);
  return true;
 }
