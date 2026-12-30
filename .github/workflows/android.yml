@@ -15,13 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: we309608566/mir2-heroes
-          ref: master
-          path: reference
-      - name: Expose reference MDB fixture to unit tests
-        run: echo "MIR2_REFERENCE_MDB=$GITHUB_WORKSPACE/reference/MirServer/Mir200/Envir/Database.mdb" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -38,7 +31,7 @@ jobs:
         run: gradle testDebugUnitTest
       - name: Build installable Debug APK
         run: gradle assembleDebug
-      - name: Verify APK structure, signature, package ID, ABIs and embedded MDB
+      - name: Verify APK structure, signature, package ID, ABIs and absence of MDB/CSV
         shell: bash
         run: |
           set -euo pipefail
@@ -49,7 +42,7 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -F "package: name='com.ybmir2.preview'" /tmp/apk-badging.txt
           unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/libybmir2native.so'
-          test "$(unzip -p "$APK" assets/database/Database.mdb | wc -c)" -eq 2277376
+          if unzip -l "$APK" | grep -Ei "\.(mdb|csv)$"; then echo "Forbidden MDB/CSV asset found"; exit 1; fi
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
