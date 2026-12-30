@@ -562,6 +562,7 @@ void dbf_getmemofilename(const char* file_dbf, char* buf, size_t buf_len)
         switch(name[len])
         {
           case 'F':
+          case 'B':
              name[len] = 'T'; break;
           default:
           case 'f':
