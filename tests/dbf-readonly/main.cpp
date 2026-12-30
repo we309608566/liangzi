@@ -7,7 +7,12 @@ int main(int argc,char** argv) {
  for(int i=1;i<argc;++i) {
   Paradox7Header h{};
   if(!ReadParadox7Header(argv[i],&h)) { std::cerr<<"Paradox 7 header/field directory rejected: "<<argv[i]<<"\n"; return 1; }
-  if(h.fields.size()!=h.fieldCount) return 1;
+  if(h.fields.size()!=h.fieldCount || h.fieldNames.size()!=h.fieldCount) return 1;
+  const std::string requiredA=i==1?"Appr":"Effect";
+  const std::string requiredB=i==1?"Name":"MagName";
+  bool foundA=false,foundB=false;
+  for(const auto& name:h.fieldNames) { foundA|=name==requiredA; foundB|=name==requiredB; }
+  if(!foundA || !foundB) { std::cerr<<"required field names missing in "<<argv[i]<<"\\n"; return 1; }
   std::uint32_t sum=0; for(const auto& f:h.fields) sum+=f.storageSize;
   if(sum!=h.recordSize) return 1;
   const auto kind=i==1?DbcTableKind::Monster:DbcTableKind::Magic;
