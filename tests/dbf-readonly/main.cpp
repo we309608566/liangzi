@@ -1,6 +1,9 @@
 #include "dbc_loader.h"
 #include "paradox_probe.h"
 #include <iostream>
+#include <array>
+#include <filesystem>
+#include <fstream>
 #include <string>
 int main(int argc,char** argv) {
  if(argc!=3) { std::cerr<<"usage: database_format_probe Monster.DB Magic.DB\n"; return 2; }
@@ -51,6 +54,27 @@ int main(int argc,char** argv) {
    }
    std::cout<<"\n";
   }
+ }
+ // Exercise the header-declared CP949 path with a temporary copy. The
+ // repository fixture remains untouched; only the copied first Alpha field
+ // is replaced with the known CP949 bytes for "마법사".
+ const auto cp949Path = std::filesystem::temp_directory_path() / "ybmir2-cp949-probe.db";
+ std::filesystem::copy_file(argv[1], cp949Path,
+     std::filesystem::copy_options::overwrite_existing);
+ {
+  std::fstream file(cp949Path, std::ios::binary | std::ios::in | std::ios::out);
+  if(!file) return 1;
+  file.seekp(2048 + 6);
+  const std::array<unsigned char,7> koreanName{{0xb8,0xb6,0xb9,0xfd,0xbb,0xe7,0x00}};
+  file.write(reinterpret_cast<const char*>(koreanName.data()),
+             static_cast<std::streamsize>(koreanName.size()));
+  if(!file) return 1;
+ }
+ const auto cp949Json = LoadDbcTableJson(cp949Path.string(), DbcTableKind::Monster);
+ std::filesystem::remove(cp949Path);
+ if(cp949Json.find("\"name\":\"마법사\"")==std::string::npos) {
+  std::cerr<<"CP949 Alpha field conversion failed\\n";
+  return 1;
  }
  return 0;
 }
