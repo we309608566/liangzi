@@ -47,9 +47,11 @@ class GroupResourceCache(
     fun tryPut(groupIndex: Int, key: GroupCacheKey, frames: List<GLSprite>): Boolean {
         if (groupIndex !in (centerIndex - radius)..(centerIndex + radius) || frames.isEmpty()) return false
 
-        val projected = uniqueSprites(excluding = key)
-        frames.forEach { projected[it] = true }
-        if (projected.keys.sumOf { it.byteWeight } > budgetBytes) return false
+        // Reject only when the incoming group itself cannot fit. Existing groups are
+        // eviction candidates, so their combined weight must not block this insertion.
+        val incoming = IdentityHashMap<GLSprite, Boolean>()
+        frames.forEach { incoming[it] = true }
+        if (incoming.keys.sumOf { it.byteWeight } > budgetBytes) return false
 
         val before = uniqueSprites()
         entries.remove(key)
