@@ -4,6 +4,8 @@
 #include "mapping/effect_appr_mapping.h"
 #include <string>
 #include <vector>
+#include <algorithm>
+#include <limits>
 
 namespace {
 jstring toJavaString(JNIEnv* env, const ProtoResolvedAnim& anim) {
