@@ -21,9 +21,16 @@ int main(int argc,char** argv) {
   }
   const auto kind=i==1?DbcTableKind::Monster:DbcTableKind::Magic;
   const auto json=LoadDbcTableJson(argv[i],kind);
+  const std::string expected = i==1
+      ? "\"id\":104,\"name\":\"Arch\""
+      : "\"id\":1,\"name\":\"Fireball\"";
   if(json.find("\"format\":\"Paradox 7\"")==std::string::npos ||
-     json.find("\"descriptorCount\":")==std::string::npos ||
-     json.find("record decoding not implemented")==std::string::npos) return 1;
+     json.find(expected)==std::string::npos ||
+     json.find("\"rows\":[{")==std::string::npos ||
+     json.find("\"error\":\"\"")==std::string::npos) {
+   std::cerr<<"decoded first row mismatch in "<<argv[i]<<"\\n";
+   return 1;
+  }
   std::cout<<argv[i]<<": Paradox 7 recordSize="<<h.recordSize
            <<" fields="<<h.fields.size()<<" records="<<h.recordCount<<"\n";
   std::size_t fieldOffset=0;
