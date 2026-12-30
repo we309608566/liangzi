@@ -120,7 +120,7 @@ class MainActivity : Activity() {
         }
         button("上一个") { select(selected - 1) }
         button("播放/暂停") { activePlayer?.let { it.playing = !it.playing }; updateStatus() }
-        button("循环") { loop = !loop; if (catalogItems.getOrNull(selected) is CatalogItem.Magic) resolved?.let(::startResolvedPreview); updateStatus() }
+        button("循环") { loop = !loop; when { catalogItems.getOrNull(selected) is CatalogItem.Magic -> resolved?.let(::startResolvedPreview); groups.getOrNull(selected)?.let { startConfiguredGroupPreview(it, false) } }; updateStatus() }
         button("倍速") { speed = if (speed >= 2f) 0.5f else speed + 0.5f; activePlayer?.speed = speed; updateStatus() }
         button("下一个") { select(selected + 1) }
         root.addView(controls)
@@ -283,20 +283,33 @@ class MainActivity : Activity() {
                 is CatalogItem.Monster -> "Monster Appr=${item.item.appr}"
             }
             val result = resolved
-            status.text = if (result == null) {
-                "${item.displayName}（$detail）：${if (versionManager.selectedVersion != null) "缺少外观映射" else "模拟协议 Effect/Appr 映射未命中"}。"
-            } else {
-                "${item.displayName}（$detail）：协议解析与映射命中；WIL=${result.wilName}, raw=${result.startRawIdx}, frames=${result.frameCount}, blend=${result.blendMode}, delay=${result.frameDelayMs}ms。正在预加载真实帧。"
+            when {
+                result == null -> {
+                    status.text = "${item.displayName}（${detail}）：${if (versionManager.selectedVersion != null) "缺少外观映射" else "模拟协议 Effect/Appr 映射未命中"}。"
+                    stopResolvedPreview()
+                }
+                item is CatalogItem.Monster -> {
+                    status.text = "${item.displayName}（${detail}）：映射命中；WIL=${result.wilName}, raw=${result.startRawIdx}, frames=${result.frameCount}。怪物还缺少已核验的方向/动作表，暂不按单方向假播。"
+                    stopResolvedPreview()
+                }
+                else -> {
+                    loop = result.loop
+                    status.text = "${item.displayName}（${detail}）：映射命中；WIL=${result.wilName}, raw=${result.startRawIdx}, frames=${result.frameCount}, blend=${result.blendMode}, delay=${result.frameDelayMs}ms。正在预加载固定位置技能帧序列。"
+                    startResolvedPreview(result, previewLabel = "固定位置技能")
+                }
             }
-            if (result != null) startResolvedPreview(result) else stopResolvedPreview()
             return
         }
         if (index !in groups.indices) return
         selected = index
-        val group = groups[index]
         resolved = null
-        stopResolvedPreview()
-        updateStatus()
+        val group = groups[index]
+        if (group.frameDelayMs != null && group.skip != null && group.directionCount != null) {
+            startConfiguredGroupPreview(group, true)
+        } else {
+            stopResolvedPreview()
+            updateStatus()
+        }
     }
 
     private fun stopResolvedPreview() {
@@ -307,11 +320,46 @@ class MainActivity : Activity() {
         activeRepository = null
     }
 
-    private fun startResolvedPreview(result: ProtoAnimResult) {
+    private fun startConfiguredGroupPreview(group: AnimGroup, useGroupLoop: Boolean) {
+        val delay = group.frameDelayMs
+        val skip = group.skip
+        val directions = group.directionCount
+        if (delay == null || skip == null || directions == null) {
+            status.text = "${group.name}：缺少明确的帧间隔、skip 或方向数，不猜测播放参数。"
+            stopResolvedPreview()
+            return
+        }
+        val blend = when (group.blendMode.lowercase()) {
+            "normal", "alpha", "0" -> 0
+            "add", "additive", "1" -> 1
+            else -> {
+                status.text = "${group.name}：未知混合模式 ${group.blendMode}，停止播放。"
+                stopResolvedPreview()
+                return
+            }
+        }
+        if (useGroupLoop) loop = group.loop
+        val result = ProtoAnimResult(
+            wilName = group.wilName,
+            startRawIdx = group.startRawIndex,
+            frameCount = group.frameCount,
+            blendMode = blend,
+            loop = loop,
+            frameDelayMs = delay
+        )
+        startResolvedPreview(result, skip, directions, group.name)
+    }
+
+    private fun startResolvedPreview(
+        result: ProtoAnimResult,
+        skip: Int = 0,
+        directionCount: Int = 1,
+        previewLabel: String = "技能"
+    ) {
         stopResolvedPreview()
         val generation = playbackGeneration
         val selectedIndex = selected
-        status.text = "正在读取 ${result.wilName}：检查 WIL/WIX、帧范围并预加载…"
+        status.text = "正在读取 ${result.wilName}：检查 WIL/WIX、动作帧范围并预加载…"
         Thread {
             val loaded = runCatching {
                 val wil = activeDataRoot.listFiles()?.firstOrNull {
@@ -327,9 +375,9 @@ class MainActivity : Activity() {
                 val spec = MirActionSpec(
                     startRawIndex = result.startRawIdx,
                     frameCount = result.frameCount,
-                    skip = 0,
+                    skip = skip,
                     frameDelayMs = result.frameDelayMs,
-                    directionCount = 1,
+                    directionCount = directionCount,
                     loop = loop
                 )
                 val repository = WilFrameGroupRepository(
@@ -343,7 +391,7 @@ class MainActivity : Activity() {
                 }
                 if (!ready) {
                     repository.close()
-                    error("帧组无法载入（超出索引范围、解码失败或超过 32 MiB 缓存上限）")
+                    error("帧组无法载入（索引越界、解码失败或超过 32 MiB 缓存上限）")
                 }
                 Triple(repository, spec, wil.name)
             }
@@ -361,7 +409,7 @@ class MainActivity : Activity() {
                     preview.bindAction(player, 0) { rawIndex ->
                         listOfNotNull(repository.frameForAction(spec, rawIndex))
                     }
-                    status.text = "${wilName} · ${spec.frameCount} 帧 · ${spec.frameDelayMs}ms/帧 · ${speed}x · ${if (loop) "循环" else "单次"} · 已接入真实 WIL/WIX 解码"
+                    status.text = "${previewLabel} · ${wilName} · ${spec.frameCount} 帧/方向 · skip=${spec.skip} · ${spec.directionCount} 方向 · ${spec.frameDelayMs}ms/帧 · ${speed}x · ${if (loop) "循环" else "单次"} · 真实 WIL/WIX 解码"
                 }
             }
         }.start()
@@ -378,7 +426,9 @@ class MainActivity : Activity() {
         }
         val group = groups.getOrNull(selected)
         status.text = if (group == null) "请将 Database.mdb 和映射 CSV 放入 Data 目录" else
-            "${group.name} · ${group.frameCount} 帧配置 · ${speed}x · ${if (loop) "循环" else "单次"} · ${group.blendMode}；该配置未提供帧间隔，暂不猜测播放速度"
+            if (group.frameDelayMs == null || group.skip == null || group.directionCount == null)
+                "${group.name} · ${group.frameCount} 帧 · 缺少明确的 frameDelayMs/skip/directionCount，不猜测播放速度"
+            else "${group.name} · ${group.frameCount} 帧/方向 · skip=${group.skip} · ${group.directionCount} 方向 · ${group.frameDelayMs}ms · ${speed}x"
     }
 
 }
