@@ -30,3 +30,19 @@ Repository reference: https://github.com/we309608566/mir2-heroes (master)
 - [Client effect base tables](https://github.com/we309608566/mir2-heroes/blob/master/MirClient/magiceff.pas)
 
 This research describes the linked mir2-heroes source tree, not proof that the 10th-anniversary client uses identical database schemas, mappings, or protocol values.
+
+
+## Binary verification of the repository MDB
+
+The actual `MirServer/Mir200/Envir/Database.mdb` binary was retrieved from the linked repository through the GitHub contents API and inspected as a Jet database binary.
+
+- File size: 2,277,376 bytes
+- Git blob SHA: `4bdc2f110097182518eea9351463e6a331751123`
+- Jet signature begins with `Standard Jet DB`
+- UTF-16LE catalog strings include table names `Magic` and `Monster`.
+- Magic table catalog strings include `MagID`, `EffectType`, `Effect`, `Spell`, `Power`, `Job`, `Delay`, and `MagName`.
+- Monster table catalog strings include `Name`, `Race`, `RaceImg`, and `Appr`.
+
+This verifies the linked MDB file contains the expected table/field names at the binary catalog-string level. It does **not** yet verify row values, record counts, column types, or the actual skill/monster name-to-ID rows. A Jet/ACE-compatible record reader is still required for that.
+
+The earlier experimental native DBF reader was removed from the branch because it cannot read this Access MDB and must not be mistaken for a working database implementation.
