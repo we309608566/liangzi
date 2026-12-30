@@ -20,6 +20,19 @@ class GroupResourceCacheTest {
         assertEquals(9L, cache.memoryBytes())
     }
 
+    @Test fun differentBlendModesHaveDistinctCacheIdentity() {
+        val cache = GroupResourceCache(budgetBytes = 100)
+        val normal = sprite(4)
+        val additive = sprite(5)
+        val normalKey = GroupCacheKey("Hum.wil", 12, listOf(12, 20), blendMode = 0)
+        val additiveKey = GroupCacheKey("Hum.wil", 12, listOf(12, 20), blendMode = 1)
+        assertTrue(cache.tryPut(0, normalKey, listOf(normal)))
+        assertTrue(cache.tryPut(0, additiveKey, listOf(additive)))
+        assertSame(normal, cache.get(normalKey)?.single())
+        assertSame(additive, cache.get(additiveKey)?.single())
+        assertEquals(9L, cache.memoryBytes())
+    }
+
     @Test fun cacheKeyCopiesFrameIndicesToProtectMapIdentity() {
         val mutableFrames = mutableListOf(12, 20, 25)
         val key = GroupCacheKey("Hum.wil", 12, mutableFrames)
