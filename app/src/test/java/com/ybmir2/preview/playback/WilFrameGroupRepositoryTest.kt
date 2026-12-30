@@ -39,6 +39,20 @@ class WilFrameGroupRepositoryTest {
         }
     }
 
+    @Test fun repeatedPreloadReusesCachedActionWithoutDecodingAgain() {
+        val decoder = FakeDecoder()
+        val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
+        val action = MirActionSpec(listOf(4, 9, 15), frameDelayMs = 80, loop = true)
+        try {
+            assertTrue(repository.preloadActionGroup(1, action).get())
+            assertTrue(repository.preloadActionGroup(1, action).get())
+            assertEquals(listOf(4, 9, 15), decoder.decoded)
+            assertEquals(12L, repository.memoryBytes())
+        } finally {
+            repository.close()
+        }
+    }
+
     @Test fun rejectsOutOfRangeIndexBeforeCallingDecoder() {
         val decoder = FakeDecoder(count = 10)
         val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
