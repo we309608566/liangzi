@@ -1,11 +1,10 @@
 #include "dbc_loader.h"
 
-#include <cstdlib>
 #include <iostream>
 #include <string>
 
 static std::size_t CountRows(const std::string& json) {
-    const std::string token = "{\\\"id\\\":";
+    const std::string token = "{\\"id\\":";
     std::size_t count = 0;
     std::size_t pos = 0;
     while ((pos = json.find(token, pos)) != std::string::npos) {
