@@ -89,23 +89,100 @@ long ParseInteger(const std::string& value) {
     const long parsed = std::strtol(value.c_str(), &end, 10);
     return (errno == 0 && end != value.c_str()) ? parsed : 0;
 }
+
+std::int64_t DecodeParadoxInteger(const std::uint8_t* bytes, std::size_t width) {
+    std::uint64_t value = 0;
+    for (std::size_t i = 0; i < width; ++i) {
+        const std::uint8_t byte = i == 0
+            ? static_cast<std::uint8_t>(bytes[i] ^ 0x80U) : bytes[i];
+        value = (value << 8U) | byte;
+    }
+    const unsigned bits = static_cast<unsigned>(width * 8U);
+    if ((value & (std::uint64_t{1} << (bits - 1U))) != 0) {
+        return static_cast<std::int64_t>(value) -
+               static_cast<std::int64_t>(std::uint64_t{1} << bits);
+    }
+    return static_cast<std::int64_t>(value);
+}
+
+std::string DecodeParadoxAlpha(const std::uint8_t* bytes, std::size_t width) {
+    std::size_t length = 0;
+    while (length < width && bytes[length] != 0) ++length;
+    while (length > 0 && (bytes[length - 1] == 0x20 || bytes[length - 1] == 0))
+        --length;
+    return GbkToUtf8(std::string(reinterpret_cast<const char*>(bytes), length));
+}
+
 }  // namespace
 
 std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
     Paradox7Header paradox{};
     if (ReadParadox7Header(dbPath, &paradox)) {
-        std::ostringstream result;
-        result << "{\"rows\":[],\"format\":\"Paradox 7\",\"header\":{"
-               << "\"recordSize\":" << paradox.recordSize
-               << ",\"headerSize\":" << paradox.headerSize
-               << ",\"tableType\":" << static_cast<unsigned>(paradox.tableType)
-               << ",\"blockSizeKiB\":" << static_cast<unsigned>(paradox.blockSizeKiB)
-               << ",\"recordCount\":" << paradox.recordCount
-               << ",\"fieldCount\":" << static_cast<unsigned>(paradox.fieldCount)
-               << ",\"version\":" << static_cast<unsigned>(paradox.version)
-               << ",\"descriptorCount\":" << paradox.fields.size()
-               << "},\"error\":\"Paradox 7 recognized; record decoding not implemented\"}";
-        return result.str();
+        std::vector<std::vector<std::uint8_t>> records;
+        if (!ReadParadox7Records(dbPath, paradox, &records)) {
+            return "{\\"rows\\":[],\\"format\\":\\"Paradox 7\\",\\"error\\":\\"record block chain invalid\\"}";
+        }
+        const std::string idName = kind == DbcTableKind::Monster ? "Appr" : "Effect";
+        const std::string nameName = kind == DbcTableKind::Monster ? "Name" : "MagName";
+        std::size_t idIndex = paradox.fieldNames.size();
+        std::size_t nameIndex = paradox.fieldNames.size();
+        for (std::size_t i = 0; i < paradox.fieldNames.size(); ++i) {
+            if (paradox.fieldNames[i] == idName) idIndex = i;
+            if (paradox.fieldNames[i] == nameName) nameIndex = i;
+        }
+        if (idIndex == paradox.fieldNames.size() || nameIndex == paradox.fieldNames.size()) {
+            return "{\\"rows\\":[],\\"format\\":\\"Paradox 7\\",\\"error\\":\\"required ID/name field missing\\"}";
+        }
+        std::vector<std::size_t> offsets(paradox.fields.size());
+        std::size_t recordWidth = 0;
+        for (std::size_t i = 0; i < paradox.fields.size(); ++i) {
+            offsets[i] = recordWidth;
+            recordWidth += paradox.fields[i].storageSize;
+        }
+        if (recordWidth != paradox.recordSize) {
+            return "{\\"rows\\":[],\\"format\\":\\"Paradox 7\\",\\"error\\":\\"field offsets exceed record\\"}";
+        }
+        std::ostringstream json;
+        json << "{\\"format\\":\\"Paradox 7\\",\\"rows\\":[";
+        bool firstRow = true;
+        for (const auto& record : records) {
+            if (record.size() != paradox.recordSize) continue;
+            const auto& idField = paradox.fields[idIndex];
+            if (idField.type != 0x03 && idField.type != 0x02 && idField.type != 0x04)
+                continue;
+            const auto id = DecodeParadoxInteger(record.data() + offsets[idIndex],
+                                                  idField.storageSize);
+            if (id <= 0) continue;
+            const auto& nameField = paradox.fields[nameIndex];
+            std::string name;
+            if (nameField.type == 0x01) {
+                name = DecodeParadoxAlpha(record.data() + offsets[nameIndex],
+                                          nameField.storageSize);
+            }
+            if (!firstRow) json << ',';
+            firstRow = false;
+            json << "{\\"id\\":" << id << ",\\"name\\":\\""
+                 << JsonEscape(name) << "\\",\\"fields\\":{";
+            for (std::size_t i = 0; i < paradox.fields.size(); ++i) {
+                if (i != 0) json << ',';
+                const auto& field = paradox.fields[i];
+                json << "\\"" << JsonEscape(paradox.fieldNames[i]) << "\\":";
+                if (field.type == 0x01) {
+                    json << "\\"" << JsonEscape(DecodeParadoxAlpha(
+                        record.data() + offsets[i], field.storageSize)) << "\\"";
+                } else if (field.type == 0x03 || field.type == 0x02 || field.type == 0x04) {
+                    json << DecodeParadoxInteger(record.data() + offsets[i],
+                                                  field.storageSize);
+                } else {
+                    json << "null";
+                }
+            }
+            json << "}}";
+        }
+        json << "],\\"header\\":{\\"recordSize\\":" << paradox.recordSize
+             << ",\\"recordCount\\":" << paradox.recordCount
+             << ",\\"fieldCount\\":" << paradox.fieldCount << "},\\"error\\":\\"\\"}";
+        return json.str();
     }
     DBF_OPEN options{};
     options.api = nullptr;
