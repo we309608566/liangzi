@@ -30,7 +30,7 @@
 #define snprintf snprintf
 #endif
 #ifndef PATH_MAX
-#define PATH_MAX _MAX_PATH
+#define PATH_MAX 4096
 #endif
 #ifndef _countof
 #define _countof(array) (sizeof(array)/sizeof((array)[0]))
