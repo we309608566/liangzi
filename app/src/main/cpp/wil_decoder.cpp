@@ -27,7 +27,7 @@ bool sizeOf(std::ifstream& s, std::uint64_t& n) {
     n = static_cast<std::uint64_t>(p); return true;
 }
 bool headers(const std::string& wp, const std::string& xp, std::ifstream& w,
-             std::ifstream& x, std::uint32_t& count, std::uint32_t& palSize,
+             std::ifstream& x, std::uint32_t& count, std::uint32_t& colorCount, std::uint32_t& palSize,
              std::uint64_t& wSize, std::string& error) {
     w.open(wp, std::ios::binary); if (!w) { error = "Cannot open WIL"; return false; }
     x.open(xp, std::ios::binary); if (!x) { error = "Cannot open WIX"; return false; }
@@ -36,14 +36,15 @@ bool headers(const std::string& wp, const std::string& xp, std::ifstream& w,
     if (!w || std::memcmp(wm, kWilMagic, 36) != 0) { error = "Invalid WIL signature (#ILIB expected)"; return false; }
     if (!x || std::memcmp(xm, kWixMagic, 36) != 0) { error = "Invalid WIX signature (#INDX expected)"; return false; }
     w.seekg(44, std::ios::beg);
-    std::uint32_t colors = 0;
-    if (!u32(w, count) || !u32(w, colors) || !u32(w, palSize)) { error = "Truncated WIL header"; return false; }
+    if (!u32(w, count) || !u32(w, colorCount) || !u32(w, palSize)) { error = "Truncated WIL header"; return false; }
     x.seekg(44, std::ios::beg);
     std::uint32_t ixCount = 0;
     if (!u32(x, ixCount)) { error = "Truncated WIX header"; return false; }
     if (count == 0 || count != ixCount) { error = "WIL/WIX frame count mismatch"; return false; }
-    if (colors != 256 || (palSize != 1024 && palSize != 768)) {
-        error = "Unsupported palette: expected 256 colors and 768/1024 bytes"; return false;
+    const bool indexed8 = colorCount == 256 && (palSize == 1024 || palSize == 768);
+    const bool rgb565 = colorCount == 65536 && palSize == 1024;
+    if (!indexed8 && !rgb565) {
+        error = "Unsupported pixel format: expected indexed 8-bit or RGB565 16-bit"; return false;
     }
     std::uint64_t xSize = 0;
     if (!sizeOf(w, wSize) || !sizeOf(x, xSize)) { error = "Cannot read resource file size"; return false; }
@@ -72,14 +73,14 @@ WilVariant WilDecoder::detectVariant(const std::string& path) {
 
 bool WilDecoder::getFrameCount(const std::string& wp, const std::string& xp,
                                std::uint32_t& count, std::string& error) {
-    std::ifstream w, x; std::uint32_t pal = 0; std::uint64_t ws = 0;
-    return headers(wp, xp, w, x, count, pal, ws, error);
+    std::ifstream w, x; std::uint32_t colors = 0, pal = 0; std::uint64_t ws = 0;
+    return headers(wp, xp, w, x, count, colors, pal, ws, error);
 }
 
 bool WilDecoder::decodeFrame(const std::string& wp, const std::string& xp,
                              std::uint32_t index, WilDecodedFrame& out, std::string& error) {
-    std::ifstream w, x; std::uint32_t count = 0, palSize = 0; std::uint64_t ws = 0;
-    if (!headers(wp, xp, w, x, count, palSize, ws, error)) return false;
+    std::ifstream w, x; std::uint32_t count = 0, colorCount = 0, palSize = 0; std::uint64_t ws = 0;
+    if (!headers(wp, xp, w, x, count, colorCount, palSize, ws, error)) return false;
     if (index >= count) { error = "Frame index out of range"; return false; }
     std::uint32_t offset = 0;
     if (!frameOffset(x, index, offset)) { error = "Cannot read WIX frame offset"; return false; }
@@ -94,26 +95,47 @@ bool WilDecoder::decodeFrame(const std::string& wp, const std::string& xp,
     if (width <= 0 || height <= 0 || std::uint32_t(width) > kMaxDimension ||
         std::uint32_t(height) > kMaxDimension) { error = "Invalid WIL frame dimensions"; return false; }
     const std::uint64_t pixels = std::uint64_t(width) * std::uint64_t(height);
+    const bool indexed8 = colorCount == 256;
+    const std::uint64_t sourceBytes = pixels * (indexed8 ? 1ULL : 2ULL);
     const std::uint64_t dataAt = std::uint64_t(offset) + 8ULL;
-    if (pixels > kMaxRgbaBytes / 4ULL || dataAt + pixels > ws) {
+    if (pixels > kMaxRgbaBytes / 4ULL || dataAt + sourceBytes > ws) {
         error = "WIL pixel data truncated or exceeds decode limit"; return false;
     }
-    std::vector<std::uint8_t> palette(palSize), indices(static_cast<std::size_t>(pixels));
-    w.clear(); w.seekg(static_cast<std::streamoff>(kWilHeader), std::ios::beg);
-    w.read(reinterpret_cast<char*>(palette.data()), static_cast<std::streamsize>(palette.size()));
-    if (!w) { error = "Cannot read WIL palette"; return false; }
+    std::vector<std::uint8_t> source(static_cast<std::size_t>(sourceBytes));
     w.clear(); w.seekg(static_cast<std::streamoff>(dataAt), std::ios::beg);
-    w.read(reinterpret_cast<char*>(indices.data()), static_cast<std::streamsize>(indices.size()));
-    if (!w) { error = "Cannot read WIL indexed pixels"; return false; }
+    w.read(reinterpret_cast<char*>(source.data()), static_cast<std::streamsize>(source.size()));
+    if (!w) { error = "Cannot read WIL pixel data"; return false; }
+    std::vector<std::uint8_t> palette;
+    if (indexed8) {
+        palette.resize(palSize);
+        w.clear(); w.seekg(static_cast<std::streamoff>(kWilHeader), std::ios::beg);
+        w.read(reinterpret_cast<char*>(palette.data()), static_cast<std::streamsize>(palette.size()));
+        if (!w) { error = "Cannot read WIL palette"; return false; }
+    }
     out.width = width; out.height = height; out.hotX = hotX; out.hotY = hotY;
     out.rgba.resize(static_cast<std::size_t>(pixels * 4ULL));
-    const bool quad = palSize == 1024; const std::size_t step = quad ? 4U : 3U;
-    for (std::size_t i = 0; i < indices.size(); ++i) {
-        const std::size_t p = std::size_t(indices[i]) * step, d = i * 4U;
-        out.rgba[d] = palette[p + 2U];
-        out.rgba[d + 1U] = palette[p + 1U];
-        out.rgba[d + 2U] = palette[p];
-        out.rgba[d + 3U] = indices[i] == 0 ? 0U : 255U;
+    if (indexed8) {
+        const bool quad = palSize == 1024; const std::size_t step = quad ? 4U : 3U;
+        for (std::size_t i = 0; i < source.size(); ++i) {
+            const std::size_t p = std::size_t(source[i]) * step, d = i * 4U;
+            out.rgba[d] = palette[p + 2U];
+            out.rgba[d + 1U] = palette[p + 1U];
+            out.rgba[d + 2U] = palette[p];
+            out.rgba[d + 3U] = source[i] == 0 ? 0U : 255U;
+        }
+    } else {
+        for (std::size_t i = 0; i < pixels; ++i) {
+            const std::uint16_t packed = std::uint16_t(source[i * 2U]) |
+                                         (std::uint16_t(source[i * 2U + 1U]) << 8U);
+            const std::uint8_t r5 = static_cast<std::uint8_t>((packed >> 11U) & 0x1fU);
+            const std::uint8_t g6 = static_cast<std::uint8_t>((packed >> 5U) & 0x3fU);
+            const std::uint8_t b5 = static_cast<std::uint8_t>(packed & 0x1fU);
+            const std::size_t d = i * 4U;
+            out.rgba[d] = static_cast<std::uint8_t>((std::uint16_t(r5) * 255U + 15U) / 31U);
+            out.rgba[d + 1U] = static_cast<std::uint8_t>((std::uint16_t(g6) * 255U + 31U) / 63U);
+            out.rgba[d + 2U] = static_cast<std::uint8_t>((std::uint16_t(b5) * 255U + 15U) / 31U);
+            out.rgba[d + 3U] = packed == 0 ? 0U : 255U;
+        }
     }
     return true;
 }
