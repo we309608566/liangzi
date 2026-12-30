@@ -15,6 +15,10 @@ int main(int argc,char** argv) {
   if(!foundA || !foundB) { std::cerr<<"required field names missing in "<<argv[i]<<"\\n"; return 1; }
   std::uint32_t sum=0; for(const auto& f:h.fields) sum+=f.storageSize;
   if(sum!=h.recordSize) return 1;
+  std::vector<std::vector<std::uint8_t>> records;
+  if(!ReadParadox7Records(argv[i],h,&records) || records.size()!=h.recordCount) {
+   std::cerr<<"record block chain rejected: "<<argv[i]<<"\\n"; return 1;
+  }
   const auto kind=i==1?DbcTableKind::Monster:DbcTableKind::Magic;
   const auto json=LoadDbcTableJson(argv[i],kind);
   if(json.find("\"format\":\"Paradox 7\"")==std::string::npos ||
