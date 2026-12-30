@@ -15,10 +15,18 @@ permissions:
 jobs:
   dbf-readonly:
     runs-on: ubuntu-latest
+    env:
+      MIR2_REFERENCE_TOKEN: ${{ secrets.MIR2_REFERENCE_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - name: Checkout reference server database fixtures
-        run: git clone --depth 1 https://github.com/we309608566/mir2.git /tmp/mir2-reference
+      - name: Checkout private reference server database fixtures
+        if: env.MIR2_REFERENCE_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: we309608566/mir2
+          ref: main
+          token: ${{ secrets.MIR2_REFERENCE_TOKEN }}
+          path: /tmp/mir2-reference
       - name: Compile DBF reader on host
         run: |
           set -euxo pipefail
@@ -29,6 +37,7 @@ jobs:
           c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$CPP/dbc_loader.cpp" -o /tmp/dbc_loader.o
           c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" tests/dbf-readonly/main.cpp /tmp/dbc_loader.o /tmp/dbf.o /tmp/ioapi.o -o /tmp/dbf-readonly-test
       - name: Verify real server DB tables are readable and unchanged
+        if: env.MIR2_REFERENCE_TOKEN != ''
         run: |
           set -euxo pipefail
           DB=/tmp/mir2-reference/mirserver/Mud2/DB
@@ -37,3 +46,6 @@ jobs:
           after="$(sha256sum "$DB/Monster.DB" "$DB/Magic.DB")"
           test "$before" = "$after"
           echo "Source DB files unchanged."
+      - name: Report missing private fixture access
+        if: env.MIR2_REFERENCE_TOKEN == ''
+        run: echo "::warning::Set repository secret MIR2_REFERENCE_TOKEN to run real server DB fixture validation; host compilation still runs."
