@@ -14,8 +14,9 @@ class GameScheduler(
     @Synchronized
     fun spawnActor(isPlayer: Boolean, appr: Int, direction: Int = 0): ActorState {
         require(appr >= 0) { "appr must not be negative" }
-        require(direction in 0..7) { "direction must be in 0..7; action metadata validates its range" }
-        val state = ActorState(++nextUid, isPlayer, appr, direction, PreviewAction.IDLE)
+        val state = ActorState(
+            ++nextUid, isPlayer, appr, normalizeDirection(isPlayer, direction), PreviewAction.IDLE
+        )
         actors[state.uid] = state
         emit(state)
         return state
@@ -23,9 +24,10 @@ class GameScheduler(
 
     @Synchronized
     fun changeDirection(uid: Long, direction: Int): ActorState? {
-        require(direction in 0..7) { "direction must be in 0..7" }
         val previous = actors[uid] ?: return null
-        val updated = previous.copy(direction = direction)
+        val updated = previous.copy(
+            direction = normalizeDirection(previous.isPlayer, direction)
+        )
         actors[uid] = updated
         emit(updated)
         return updated
@@ -34,8 +36,9 @@ class GameScheduler(
     @Synchronized
     fun sendAction(uid: Long, action: PreviewAction, direction: Int? = null): ActorState? {
         val previous = actors[uid] ?: return null
-        val nextDirection = direction ?: previous.direction
-        require(nextDirection in 0..7) { "direction must be in 0..7" }
+        val nextDirection = direction?.let {
+            normalizeDirection(previous.isPlayer, it)
+        } ?: previous.direction
         val updated = previous.copy(direction = nextDirection, action = action)
         actors[uid] = updated
         emit(updated)
@@ -50,6 +53,11 @@ class GameScheduler(
 
     @Synchronized
     fun clear() = actors.clear()
+
+    private fun normalizeDirection(isPlayer: Boolean, direction: Int): Int {
+        // 【方位映射待原版样本确认】：仅限制编号范围，不推断编号对应的方位顺序。
+        return if (isPlayer) direction.coerceIn(0, 7) else direction.coerceIn(0, 3)
+    }
 
     private fun emit(state: ActorState) {
         publish(ActorCommand(++nextSequence, state))
