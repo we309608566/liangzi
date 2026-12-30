@@ -27,7 +27,9 @@ object NativeDecoder {
         val b = ByteBuffer.wrap(packed).order(ByteOrder.LITTLE_ENDIAN)
         val width = b.int; val height = b.int; val hotX = b.int; val hotY = b.int
         if (width <= 0 || height <= 0 || width.toLong() * height.toLong() * 4L != packed.size - 16) return null
-        return NativeFrame(width, height, hotX, hotY, ByteArray(packed.size - 16).also(b::get))
+        val rgba = ByteArray(packed.size - 16)
+        b.get(rgba)
+        return NativeFrame(width, height, hotX, hotY, rgba)
     }
 
     enum class Variant { UNKNOWN, LEGACY, WILI }
