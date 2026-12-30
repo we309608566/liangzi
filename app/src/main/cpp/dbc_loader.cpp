@@ -19,8 +19,8 @@ std::string JsonEscape(const std::string& value) {
     out.reserve(value.size() + 8);
     for (unsigned char ch : value) {
         switch (ch) {
-            case '"': out += "\\""; break;
-            case '\\': out += "\\\"; break;
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
             case '\b': out += "\\b"; break;
             case '\f': out += "\\f"; break;
             case '\n': out += "\\n"; break;
