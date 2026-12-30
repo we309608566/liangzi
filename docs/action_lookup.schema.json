@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mir2 verified action lookup table",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "entries"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "entries": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["appr", "actionType", "direction", "wilName", "frameIndices", "tickMs", "loop", "blendMode", "layer", "hotspotOffsetX", "hotspotOffsetY", "evidence"],
+        "properties": {
+          "appr": { "type": "integer", "minimum": 0 },
+          "actionType": { "enum": ["IDLE", "WALK", "ATTACK"] },
+          "direction": { "type": "integer", "minimum": 0 },
+          "wilName": { "type": "string", "pattern": "^[^/\\\\]+\\.wil$" },
+          "frameIndices": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0 } },
+          "tickMs": { "type": "integer", "minimum": 1 },
+          "loop": { "type": "boolean" },
+          "blendMode": { "type": "integer", "enum": [0, 1] },
+          "layer": { "type": "integer" },
+          "hotspotOffsetX": { "type": "integer" },
+          "hotspotOffsetY": { "type": "integer" },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sourcePath", "sha256", "locator", "verified"],
+            "properties": {
+              "sourcePath": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+              "locator": { "type": "string", "minLength": 1 },
+              "verified": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

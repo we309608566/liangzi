@@ -44,7 +44,8 @@ class MainActivity : Activity() {
     private val versionManager = VersionManager()
     // No source-verified original action table has been found in the current client data.
     // Keep this adapter empty until a real parser and evidence-backed table are supplied.
-    private val mirActionResolver = MirActionResolver(MirActionTable { null })
+    private var mirActionResolver = MirActionResolver(MirActionTable { null })
+    private var actionTableStatus = "动作表未加载"
     private lateinit var appearanceMapping: AppearanceMapping
     private var versions = emptyList<VersionManager.VersionInfo>()
     private var versionPickerInitialized = false
@@ -183,6 +184,7 @@ class MainActivity : Activity() {
         // Public client resources are scanned directly. No MDB, CSV, or converted index
         // is consulted; appearance mappings come only from appearance_base.json.
         mappingLoaded = true
+        actionTableStatus = loadActionLookupTable()
         groups.clear()
         groups += indexLoader.loadAllGroups(activeDataRoot)
         catalogItems.clear()
@@ -208,8 +210,28 @@ class MainActivity : Activity() {
         rawLibraries.forEach { (wilName, wixName) ->
             addListRow("原始素材库：$wilName  ·  $wixName  ·  点击浏览真实帧") { openRawLibrary(wilName) }
         }
-        status.text = "客户端素材：WIL ${scanned.size} 个，配套 WIX：${paired} 对；可逐帧浏览原始素材。动作映射仍只接受已核验数据。"
+        status.text = "客户端素材：WIL ${scanned.size} 个，配套 WIX：${paired} 对；可逐帧浏览原始素材。$actionTableStatus"
         if (groups.isNotEmpty()) select(0)
+    }
+
+    /**
+     * Imports only the explicit action_lookup.json beside the selected client Data.
+     * Missing/invalid files leave an empty resolver; there is no inferred fallback.
+     */
+    private fun loadActionLookupTable(): String {
+        val file = File(activeDataRoot, "action_lookup.json")
+        if (!file.isFile) {
+            mirActionResolver = MirActionResolver(MirActionTable { null })
+            return "动作表缺失（${file.path}）；正式动作保持阻塞"
+        }
+        return runCatching {
+            val imported = com.ybmir2.preview.playback.MirActionJsonCodec.parse(file.readText())
+            mirActionResolver = MirActionResolver(imported.table)
+            "已导入动作表 ${imported.entryCount} 条；每条仍须 verified=true 且证据有效"
+        }.getOrElse { error ->
+            mirActionResolver = MirActionResolver(MirActionTable { null })
+            "动作表导入失败：${error.message ?: error.javaClass.simpleName}；正式动作保持阻塞"
+        }
     }
 
     private fun loadVersionOptions() {
@@ -271,6 +293,7 @@ class MainActivity : Activity() {
                         else -> defaultDataRoot
                     }
                     mappingLoaded = true
+                    actionTableStatus = loadActionLookupTable()
                     activeRawWil = null
                     rawFrameCount = 0
                     groups.clear()
@@ -300,7 +323,7 @@ class MainActivity : Activity() {
                     val warning = loaded.warnings.joinToString("；").let {
                         if (it.isBlank()) "" else "；$it"
                     }
-                    status.text = "版本 ${info.name}：只读怪物 ${loaded.monsters.size} 条、技能 ${loaded.magic.size} 条；素材目录 ${activeDataRoot.path}$warning"
+                    status.text = "版本 ${info.name}：只读怪物 ${loaded.monsters.size} 条、技能 ${loaded.magic.size} 条；素材目录 ${activeDataRoot.path}$warning；$actionTableStatus"
                     if (catalogItems.isNotEmpty()) select(0)
                 }
             }
