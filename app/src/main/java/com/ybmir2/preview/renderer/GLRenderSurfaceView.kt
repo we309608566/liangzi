@@ -3,11 +3,12 @@ package com.ybmir2.preview.renderer
 import android.content.Context
 import android.opengl.GLSurfaceView
 import com.ybmir2.preview.playback.AnimationPlayer
+import com.ybmir2.preview.playback.MirActionPlayer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
-    @Volatile private var player: AnimationPlayer? = null
+    @Volatile private var frameTicker: ((Long) -> Int)? = null
     @Volatile private var frameSource: ((Int) -> List<GLSprite>)? = null
     private val layerRenderer = MultiLayerCanvasRenderer()
 
@@ -29,8 +30,7 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
                 val now = System.nanoTime()
                 val deltaMs = if (lastFrameNanos == 0L) 0L else (now - lastFrameNanos) / 1_000_000L
                 lastFrameNanos = now
-                val activePlayer = player
-                val frame = activePlayer?.tick(deltaMs) ?: 0
+                val frame = frameTicker?.invoke(deltaMs) ?: 0
                 layerRenderer.beginFrame()
                 frameSource?.invoke(frame)?.forEach(layerRenderer::drawSprite)
             }
@@ -39,7 +39,20 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
     }
 
     fun bindAnimation(animationPlayer: AnimationPlayer, source: (frameIndex: Int) -> List<GLSprite>) {
-        player = animationPlayer
+        frameTicker = { deltaMs -> animationPlayer.tick(deltaMs) }
+        frameSource = source
+    }
+
+    /** Binds one direction of an action to its raw WIL frame indices. */
+    fun bindAction(
+        actionPlayer: MirActionPlayer,
+        direction: Int,
+        source: (rawFrameIndex: Int) -> List<GLSprite>
+    ) {
+        frameTicker = { deltaMs ->
+            actionPlayer.tick(deltaMs)
+            actionPlayer.rawFrameIndex(direction)
+        }
         frameSource = source
     }
 
@@ -54,7 +67,7 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
     }
 
     fun unbindAnimation() {
-        player = null
+        frameTicker = null
         frameSource = null
     }
 }
