@@ -57,13 +57,20 @@ class VersionManager(
             emptyList()
         }
 
-        val versionPatch = childIgnoreCase(info.versionDir, "client_patch")
-            ?.takeIf { it.isDirectory && it.canRead() }
-        // Patch files override the shared base client as a whole directory source.
-        val clientRoot = versionPatch ?: publicClient
-        val loaded = LoadedVersion(info, monsterResult.rows, magicRows, warnings, clientRoot)
+        val loaded = LoadedVersion(info, monsterResult.rows, magicRows, warnings, publicClient)
         selectedVersion = loaded
         return loaded
+    }
+
+    /** Resolve one resource with patch-first, base-client fallback semantics. */
+    fun resolveClientFile(name: String): File? {
+        val versionDir = selectedVersion?.info?.versionDir
+        val patch = versionDir?.let { childIgnoreCase(it, "client_patch") }
+            ?.takeIf { it.isDirectory && it.canRead() }
+        val patched = patch?.let { childIgnoreCase(it, name) }
+            ?.takeIf { it.isFile && it.canRead() }
+        if (patched != null) return patched
+        return childIgnoreCase(publicClient, name)?.takeIf { it.isFile && it.canRead() }
     }
 
     fun getOverrideMappingFile(): File? {
