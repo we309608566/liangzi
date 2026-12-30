@@ -28,7 +28,7 @@ int main(int argc,char** argv) {
      json.find(expected)==std::string::npos ||
      json.find("\"rows\":[{")==std::string::npos ||
      json.find("\"error\":\"\"")==std::string::npos) {
-   std::cerr<<"decoded first row mismatch in "<<argv[i]<<"\\n";
+   std::cerr<<"decoded first row mismatch in "<<argv[i]<<"\\n"<<json<<"\\n";
    return 1;
   }
   std::cout<<argv[i]<<": Paradox 7 recordSize="<<h.recordSize
