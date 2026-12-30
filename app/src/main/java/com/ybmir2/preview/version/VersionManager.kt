@@ -57,9 +57,10 @@ class VersionManager(
             emptyList()
         }
 
-        val versionClient = childIgnoreCase(info.versionDir, "client")
+        val versionPatch = childIgnoreCase(info.versionDir, "client_patch")
             ?.takeIf { it.isDirectory && it.canRead() }
-        val clientRoot = versionClient ?: publicClient
+        // Patch files override the shared base client as a whole directory source.
+        val clientRoot = versionPatch ?: publicClient
         val loaded = LoadedVersion(info, monsterResult.rows, magicRows, warnings, clientRoot)
         selectedVersion = loaded
         return loaded
