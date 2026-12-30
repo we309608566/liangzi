@@ -125,7 +125,8 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
             if (!dbf_getfield_info(handle, fieldIndex, &info)) continue;
             const DBF_FIELD* field = dbf_getfieldptr(handle, fieldIndex);
             if (!field) continue;
-            std::string fieldName(info.name);
+            const auto fieldNameEnd = std::find(info.name, info.name + sizeof(info.name), '\0');
+            std::string fieldName(info.name, fieldNameEnd);
             std::string fieldValue = GbkToUtf8(ReadField(handle, field));
             if (!firstField) json << ',';
             firstField = false;
