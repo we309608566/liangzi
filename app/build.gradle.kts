@@ -46,6 +46,5 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.0.3")
-    implementation("io.github.spannm:jackcess:5.2.0")
     testImplementation("junit:junit:4.13.2")
 }
