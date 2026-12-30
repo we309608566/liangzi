@@ -1,0 +1,45 @@
+name: Inspect reference Jet MDB tables
+on:
+  push:
+    branches: [ "ybmir2-preview-rebuild" ]
+    paths:
+      - ".github/workflows/database-inspect.yml"
+  workflow_dispatch:
+jobs:
+  export-reference-tables:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout preview project
+        uses: actions/checkout@v4
+      - name: Checkout reference server repository
+        uses: actions/checkout@v4
+        with:
+          repository: we309608566/mir2-heroes
+          ref: master
+          path: reference
+      - name: Install MDB tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mdbtools
+      - name: Export only Magic and Monster tables
+        run: |
+          DB="reference/MirServer/Mir200/Envir/Database.mdb"
+          test -s "$DB"
+          echo "Jet tables:"
+          mdb-tables -1 "$DB"
+          mdb-tables -1 "$DB" | grep -qx "Magic"
+          mdb-tables -1 "$DB" | grep -qx "Monster"
+          mkdir -p exported
+          mdb-export "$DB" Magic > exported/Magic.csv
+          mdb-export "$DB" Monster > exported/Monster.csv
+          test -s exported/Magic.csv
+          test -s exported/Monster.csv
+          echo "Magic rows: $(($(wc -l < exported/Magic.csv) - 1))"
+          echo "Monster rows: $(($(wc -l < exported/Monster.csv) - 1))"
+      - name: Upload limited table exports
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-magic-monster-csv
+          path: exported/*.csv
+          if-no-files-found: error
+          retention-days: 3
