@@ -9,7 +9,7 @@ class MirActionSpec(
     val frameDelayMs: Int,
     val loop: Boolean
 ) {
-    val frameIndices: List<Int> = frameIndices.toList()
+    val frameIndices: List<Int> = java.util.Collections.unmodifiableList(frameIndices.toList())
     val frameCount: Int get() = frameIndices.size
 
     init {
