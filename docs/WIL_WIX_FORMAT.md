@@ -66,3 +66,17 @@ WIL/WIX pair. The bundle includes character, monster, hair, map, UI, effect,
 weapon, and skill-related libraries. This smoke test checks dimensions and RGBA
 byte lengths; it does not by itself prove action-table semantics, frame timing,
 or multi-layer alignment.
+
+## Observed Hum direction-block example
+
+The first 64 raw frames in the pulled `Hum.wil` sample show a repeated pattern:
+four visible frames followed by four 1×1 placeholder frames, repeated for eight
+different facing directions. The visible sprite orientation changes at raw
+indices 0, 8, 16, 24, 32, 40, 48, and 56. This is consistent with a measured
+stride of `frameCount + skip = 4 + 4 = 8` for this particular opening action.
+
+This confirms why a direction block cannot be calculated as simply
+`start + direction * frameCount`. It does **not** establish that every Hum
+action, monster, or skill uses the same frame count, skip, or delay. Those
+values must come from the corresponding action metadata rather than being
+copied to unrelated resources.
