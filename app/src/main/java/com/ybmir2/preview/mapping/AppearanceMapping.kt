@@ -20,14 +20,11 @@ class AppearanceMapping(
     private val versionManager: VersionManager
 ) {
     private val appContext = context.applicationContext
-    private val baselineMonster by lazy { readAsset("mon_appr_map.json") }
-    private val baselineMagic by lazy { readAsset("magic_effect_map.json") }
+    private val baseline by lazy { readAsset("appearance_base.json") }
 
-    fun lookupMonster(appr: Int): FrameGroupRule? =
-        lookup("appr", appr, baselineMonster)
+    fun lookupMonster(appr: Int): FrameGroupRule? = lookup("appr", appr)
 
-    fun lookupMagic(effectId: Int): FrameGroupRule? =
-        lookup("effect", effectId, baselineMagic)
+    fun lookupMagic(effectId: Int): FrameGroupRule? = lookup("effect", effectId)
 
     fun resolveMonster(appr: Int): com.ybmir2.preview.index.ProtoAnimResult? =
         lookupMonster(appr)?.let { MirProtocolJni.feedMonster(appr, it) }
@@ -35,7 +32,7 @@ class AppearanceMapping(
     fun resolveMagic(effectId: Int): com.ybmir2.preview.index.ProtoAnimResult? =
         lookupMagic(effectId)?.let { MirProtocolJni.feedMagic(effectId, it) }
 
-    private fun lookup(section: String, id: Int, baseline: JSONObject): FrameGroupRule? {
+    private fun lookup(section: String, id: Int): FrameGroupRule? {
         val override = versionManager.getOverrideMappingFile()?.let(::readOverride)
         val overrideRule = override?.let { parse(it.optJSONObject(section)?.optJSONObject(id.toString())) }
         if (overrideRule != null) return overrideRule
