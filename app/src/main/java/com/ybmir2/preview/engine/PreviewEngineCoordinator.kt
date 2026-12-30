@@ -45,16 +45,17 @@ class PreviewEngineCoordinator : AutoCloseable {
         actors[uid]?.state
     }
 
-    fun remove(uid: Long): Boolean = synchronized(lock) {
-        scheduler.removeActor(uid)
-        actors.remove(uid) != null
+    fun remove(uid: Long): Boolean {
+        val removedFromScheduler = scheduler.removeActor(uid)
+        val removedFromClient = synchronized(lock) { actors.remove(uid) != null }
+        return removedFromScheduler || removedFromClient
     }
 
     override fun close() {
         subscription.close()
+        scheduler.clear()
         synchronized(lock) {
             actors.clear()
-            scheduler.clear()
         }
     }
 }
