@@ -33,6 +33,29 @@ class GroupResourceCacheTest {
         assertEquals(9L, cache.memoryBytes())
     }
 
+    @Test fun layerAndEachHotspotAxisHaveDistinctCacheIdentity() {
+        val cache = GroupResourceCache(budgetBytes = 100)
+        val baseline = sprite(4)
+        val layerVariant = sprite(5)
+        val xVariant = sprite(6)
+        val yVariant = sprite(7)
+        val frames = listOf(12, 20)
+        val baseKey = GroupCacheKey("Hum.wil", 12, frames, blendMode = 1, layer = 2, hotspotOffsetX = 3, hotspotOffsetY = -4)
+        val layerKey = GroupCacheKey("Hum.wil", 12, frames, blendMode = 1, layer = 9, hotspotOffsetX = 3, hotspotOffsetY = -4)
+        val xKey = GroupCacheKey("Hum.wil", 12, frames, blendMode = 1, layer = 2, hotspotOffsetX = 8, hotspotOffsetY = -4)
+        val yKey = GroupCacheKey("Hum.wil", 12, frames, blendMode = 1, layer = 2, hotspotOffsetX = 3, hotspotOffsetY = 6)
+
+        assertTrue(cache.tryPut(0, baseKey, listOf(baseline)))
+        assertTrue(cache.tryPut(0, layerKey, listOf(layerVariant)))
+        assertTrue(cache.tryPut(0, xKey, listOf(xVariant)))
+        assertTrue(cache.tryPut(0, yKey, listOf(yVariant)))
+        assertSame(baseline, cache.get(baseKey)?.single())
+        assertSame(layerVariant, cache.get(layerKey)?.single())
+        assertSame(xVariant, cache.get(xKey)?.single())
+        assertSame(yVariant, cache.get(yKey)?.single())
+        assertEquals(22L, cache.memoryBytes())
+    }
+
     @Test fun cacheKeyCopiesFrameIndicesToProtectMapIdentity() {
         val mutableFrames = mutableListOf(12, 20, 25)
         val key = GroupCacheKey("Hum.wil", 12, mutableFrames)
