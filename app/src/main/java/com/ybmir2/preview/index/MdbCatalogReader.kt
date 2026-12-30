@@ -2,7 +2,6 @@ package com.ybmir2.preview.index
 
 import com.healthmarketscience.jackcess.DatabaseBuilder
 import java.io.File
-import java.util.Locale
 
 /**
  * Reads the active Access database used by the reference Mir2 server.
@@ -22,7 +21,7 @@ class MdbCatalogReader {
             "未找到可读取的 Access 数据库：${databaseFile.absolutePath}"
         }
 
-        val database = DatabaseBuilder.open(databaseFile)
+        val database = DatabaseBuilder().withFile(databaseFile).withReadOnly(true).open()
         try {
             val magicTable = database.getTable("Magic")
                 ?: error("Database.mdb 缺少 Magic 表")
@@ -30,7 +29,7 @@ class MdbCatalogReader {
                 ?: error("Database.mdb 缺少 Monster 表")
 
             val magic = magicTable.mapNotNull { row ->
-                val name = row.stringValue("MagName", "MagName") ?: return@mapNotNull null
+                val name = row.stringValue("MagName") ?: return@mapNotNull null
                 val id = row.intValue("MagID", "MagId") ?: return@mapNotNull null
                 val effectType = row.intValue("EffectType") ?: 0
                 val effect = row.intValue("Effect") ?: return@mapNotNull null
