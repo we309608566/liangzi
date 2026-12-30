@@ -52,6 +52,9 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var listPanel: LinearLayout
     private var selected = -1
+    private var activeRawWil: String? = null
+    private var rawFrameCount = 0
+    private var rawFrameIndex = 0
     private var speed = 1f
     private var loop = true
     private var mappingLoaded = false
@@ -122,7 +125,7 @@ class MainActivity : Activity() {
                 setOnClickListener { action() }
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        button("上一个") { select(selected - 1) }
+        button("上一个") { if (activeRawWil != null) stepRawFrame(-1) else select(selected - 1) }
         button("播放/暂停") { activePlayer?.let { it.playing = !it.playing }; updateStatus() }
         button("循环") {
             loop = !loop
@@ -134,7 +137,7 @@ class MainActivity : Activity() {
             updateStatus()
         }
         button("倍速") { speed = if (speed >= 2f) 0.5f else speed + 0.5f; activePlayer?.speed = speed; updateStatus() }
-        button("下一个") { select(selected + 1) }
+        button("下一个") { if (activeRawWil != null) stepRawFrame(1) else select(selected + 1) }
         root.addView(controls)
         listPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = android.widget.ScrollView(this).apply { addView(listPanel) }
@@ -156,22 +159,29 @@ class MainActivity : Activity() {
         groups.clear()
         groups += indexLoader.loadAllGroups(activeDataRoot)
         catalogItems.clear()
+        activeRawWil = null
+        rawFrameCount = 0
 
         val scanned = activeDataRoot.listFiles()?.filter {
             it.isFile && it.extension.equals("wil", true)
         }.orEmpty()
-        val paired = scanned.count { wil ->
-            activeDataRoot.listFiles()?.any {
+        val rawLibraries = scanned.mapNotNull { wil ->
+            val wix = activeDataRoot.listFiles()?.firstOrNull {
                 it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, true) &&
                     it.extension.equals("wix", true)
-            } == true
+            }
+            wix?.let { wil.name to it.name }
         }
+        val paired = rawLibraries.size
 
         listPanel.removeAllViews()
         groups.forEachIndexed { index, group ->
             addListRow("${group.name}  [${group.type}]  ${group.comment}") { select(index) }
         }
-        status.text = "客户端素材：WIL ${scanned.size} 个，配套 WIX：${paired} 个；映射表：appearance_base.json；帧组需由已核验映射提供。"
+        rawLibraries.forEach { (wilName, wixName) ->
+            addListRow("原始素材库：$wilName  ·  $wixName  ·  点击浏览真实帧") { openRawLibrary(wilName) }
+        }
+        status.text = "客户端素材：WIL ${scanned.size} 个，配套 WIX：${paired} 对；可逐帧浏览原始素材。动作映射仍只接受已核验数据。"
         if (groups.isNotEmpty()) select(0)
     }
 
@@ -234,6 +244,8 @@ class MainActivity : Activity() {
                         else -> defaultDataRoot
                     }
                     mappingLoaded = true
+                    activeRawWil = null
+                    rawFrameCount = 0
                     groups.clear()
                     groups += indexLoader.loadAllGroups(activeDataRoot)
                     catalogItems.clear()
@@ -266,6 +278,44 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    /** Open a real WIL/WIX pair without inventing action or direction metadata. */
+    private fun openRawLibrary(wilName: String) {
+        status.text = "正在检查原始素材库 $wilName 的 WIL/WIX 索引…"
+        Thread {
+            val result = runCatching {
+                val pair = versionManager.resolveWilWixPair(wilName) ?: run {
+                    val wil = activeDataRoot.listFiles()?.firstOrNull { it.isFile && it.name.equals(wilName, true) } ?: error("找不到 $wilName")
+                    val wix = activeDataRoot.listFiles()?.firstOrNull { it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, true) && it.extension.equals("wix", true) } ?: error("找不到 ${wil.nameWithoutExtension}.WIX")
+                    wil to wix
+                }
+                require(NativeDecoder.detectVariant(pair.first.absolutePath) == NativeDecoder.Variant.LEGACY) {
+                    "只支持标准 #ILIB WIL；WILI 或未知格式不参与浏览"
+                }
+                val count = NativeDecoder.frameCount(pair.first.absolutePath, pair.second.absolutePath)
+                require(count > 0) { "WIX 未提供有效帧索引" }
+                count
+            }
+            runOnUiThread {
+                result.onFailure { error -> status.text = "素材库打开失败：${error.message ?: error.javaClass.simpleName}" }
+                    .onSuccess { count -> activeRawWil = wilName; rawFrameCount = count; rawFrameIndex = 0; renderRawFrame() }
+            }
+        }.start()
+    }
+
+    /** One indexed sprite at a time; this is not a guessed action sequence. */
+    private fun renderRawFrame() {
+        val wilName = activeRawWil ?: return
+        if (rawFrameCount <= 0 || rawFrameIndex !in 0 until rawFrameCount) return
+        val singleFrame = ProtoAnimResult(wilName, rawFrameIndex, 1, 0, false, 1000)
+        startResolvedPreview(singleFrame, skip = 0, directionCount = 1, previewLabel = "原始帧浏览 ${rawFrameIndex + 1}/$rawFrameCount")
+    }
+
+    private fun stepRawFrame(delta: Int) {
+        if (rawFrameCount <= 0) return
+        rawFrameIndex = (rawFrameIndex + delta).coerceIn(0, rawFrameCount - 1)
+        renderRawFrame()
     }
 
     private fun addListRow(label: String, action: () -> Unit) {
