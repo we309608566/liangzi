@@ -7,7 +7,9 @@ data class GroupCacheKey(val wilName: String, val startRawIdx: Int)
 
 class GroupResourceCache(
     private val budgetBytes: Long = DEFAULT_BUDGET_BYTES,
-    private val radius: Int = WINDOW_RADIUS
+    private val radius: Int = WINDOW_RADIUS,
+    /** Must enqueue GPU deletion on the GL thread; never issue GLES calls here. */
+    private val onSpritesEvicted: (List<GLSprite>) -> Unit = {}
 ) {
     private data class Entry(val groupIndex: Int, val frames: List<GLSprite>)
 
@@ -16,6 +18,7 @@ class GroupResourceCache(
 
     @Synchronized
     fun moveWindowTo(groupIndex: Int) {
+        val before = uniqueSprites()
         centerIndex = groupIndex.coerceAtLeast(0)
         val iterator = entries.iterator()
         while (iterator.hasNext()) {
@@ -24,6 +27,7 @@ class GroupResourceCache(
                 iterator.remove()
             }
         }
+        notifyReleased(before)
     }
 
     @Synchronized
@@ -43,16 +47,28 @@ class GroupResourceCache(
     }
 
     @Synchronized
-    fun clear() = entries.clear()
+    fun clear() {
+        val before = uniqueSprites()
+        entries.clear()
+        notifyReleased(before)
+    }
 
     @Synchronized
     fun groupCount(): Int = entries.size
 
     @Synchronized
-    fun memoryBytes(): Long {
+    fun memoryBytes(): Long = uniqueSprites().keys.sumOf { it.byteWeight }
+
+    private fun uniqueSprites(): IdentityHashMap<GLSprite, Boolean> {
         val unique = IdentityHashMap<GLSprite, Boolean>()
         entries.values.forEach { entry -> entry.frames.forEach { unique[it] = true } }
-        return unique.keys.sumOf { it.byteWeight }
+        return unique
+    }
+
+    private fun notifyReleased(before: IdentityHashMap<GLSprite, Boolean>) {
+        val retained = uniqueSprites()
+        val released = before.keys.filterNot { retained.containsKey(it) }
+        if (released.isNotEmpty()) onSpritesEvicted(released)
     }
 
     companion object {
