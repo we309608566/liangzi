@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Environment
 import android.provider.Settings
 import android.view.Gravity
@@ -61,6 +63,15 @@ class MainActivity : Activity() {
     private var activeRawWil: String? = null
     private var rawFrameCount = 0
     private var rawFrameIndex = 0
+    private var rawDiagnosticPlaying = false
+    private val rawPlaybackHandler = Handler(Looper.getMainLooper())
+    private val rawPlaybackRunnable = Runnable {
+        if (rawDiagnosticPlaying && rawFrameCount > 0) {
+            rawFrameIndex = if (rawFrameIndex + 1 < rawFrameCount) rawFrameIndex + 1 else if (loop) 0 else rawFrameCount - 1
+            if (!loop && rawFrameIndex == rawFrameCount - 1) rawDiagnosticPlaying = false
+            renderRawFrame()
+        }
+    }
     private var speed = 1f
     private var loop = true
     private var mappingLoaded = false
@@ -80,11 +91,13 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        stopRawDiagnosticPlayback()
         if (::preview.isInitialized) preview.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
+        stopRawDiagnosticPlayback()
         playbackGeneration++
         preview.unbindAnimation()
         activeRepository?.close()
@@ -132,7 +145,14 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         button("上一个") { if (activeRawWil != null) stepRawFrame(-1) else select(selected - 1) }
-        button("播放/暂停") { activePlayer?.let { it.playing = !it.playing }; updateStatus() }
+        button("播放/暂停") {
+            if (activeRawWil != null) {
+                if (rawDiagnosticPlaying) stopRawDiagnosticPlayback() else startRawDiagnosticPlayback()
+            } else {
+                activePlayer?.let { it.playing = !it.playing }
+                updateStatus()
+            }
+        }
         button("循环") {
             loop = !loop
             if (catalogItems.getOrNull(selected) is CatalogItem.Magic) {
@@ -288,6 +308,7 @@ class MainActivity : Activity() {
 
     /** Open a real WIL/WIX pair without inventing action or direction metadata. */
     private fun openRawLibrary(wilName: String) {
+        stopRawDiagnosticPlayback()
         status.text = "正在检查原始素材库 $wilName 的 WIL/WIX 索引…"
         Thread {
             val result = runCatching {
@@ -341,20 +362,36 @@ class MainActivity : Activity() {
                 if (generation != playbackGeneration || activeRawWil != wilName || rawFrameIndex != requestedIndex) return@runOnUiThread
                 decoded.onFailure { error ->
                     status.text = "原始帧诊断失败：${error.message ?: error.javaClass.simpleName}"
+                    stopRawDiagnosticPlayback()
                 }.onSuccess { frame ->
                     preview.bindStaticSprite(
                         GLSprite(frame.rgba, frame.width, frame.height, frame.hotX, frame.hotY, 0)
                     )
-                    status.text = "原始帧诊断 · $wilName · ${requestedIndex + 1}/$rawFrameCount · ${frame.width}×${frame.height} · hot(${frame.hotX},${frame.hotY}) · 非动作播放"
+                    status.text = "原始素材连续诊断 · $wilName · ${requestedIndex + 1}/$rawFrameCount · ${frame.width}×${frame.height} · hot(${frame.hotX},${frame.hotY}) · 非原版动作"
+                    if (rawDiagnosticPlaying) rawPlaybackHandler.postDelayed(rawPlaybackRunnable, 120L)
                 }
             }
         }.start()
     }
 
     private fun stepRawFrame(delta: Int) {
+        stopRawDiagnosticPlayback()
         if (rawFrameCount <= 0) return
         rawFrameIndex = (rawFrameIndex + delta).coerceIn(0, rawFrameCount - 1)
         renderRawFrame()
+    }
+
+    /** Sequential diagnostic sweep through raw WIL indices; this is not native action playback. */
+    private fun startRawDiagnosticPlayback() {
+        if (activeRawWil == null || rawFrameCount <= 0) return
+        rawPlaybackHandler.removeCallbacks(rawPlaybackRunnable)
+        rawDiagnosticPlaying = true
+        renderRawFrame()
+    }
+
+    private fun stopRawDiagnosticPlayback() {
+        rawDiagnosticPlaying = false
+        rawPlaybackHandler.removeCallbacks(rawPlaybackRunnable)
     }
 
     private fun addListRow(label: String, action: () -> Unit) {
@@ -368,6 +405,8 @@ class MainActivity : Activity() {
     }
 
     private fun select(index: Int) {
+        stopRawDiagnosticPlayback()
+        activeRawWil = null
         if (catalogItems.isNotEmpty()) {
             if (index !in catalogItems.indices) return
             selected = index
