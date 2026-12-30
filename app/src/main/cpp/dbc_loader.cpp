@@ -45,9 +45,8 @@ std::string JsonEscape(const std::string& value) {
 
 std::string CodePage949ToUtf8(const std::string& input) {
 #if defined(__ANDROID__)
-    // Android's bionic iconv only exists from API 28 and does not provide GBK.
-    // Keep the native layer buildable at minSdk 24; GBK decoding must be
-    // performed by the managed Charset decoder when the real DBC reader lands.
+    // Android keeps source code-page bytes intact; JNI converts the final
+    // JSON byte stream using the code page recorded in the Paradox header.
     return input;
 #else
     iconv_t converter = iconv_open("UTF-8", "CP949");
@@ -181,7 +180,8 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
         }
         json << "],\"header\":{\"recordSize\":" << paradox.recordSize
              << ",\"recordCount\":" << paradox.recordCount
-             << ",\"fieldCount\":" << paradox.fieldCount << "},\"error\":\"\"}";
+             << ",\"fieldCount\":" << paradox.fieldCount
+             << ",\"codePage\":" << paradox.dosCodePage << "},\"error\":\"\"}";
         return json.str();
     }
     DBF_OPEN options{};
