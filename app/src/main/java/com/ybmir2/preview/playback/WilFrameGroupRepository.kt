@@ -50,7 +50,7 @@ class WilFrameGroupRepository(
             val count = frameCount()
             if (action.frameIndices.any { it !in 0 until count }) return@supplyAsync false
             cache.moveWindowTo(groupIndex)
-            val key = cacheKey(action)
+            val key = cacheKey(action, blendMode)
             if (cache.get(key) != null) return@supplyAsync true
 
             // Decode each unique raw index once; repeated entries share the same bitmap.
@@ -67,14 +67,14 @@ class WilFrameGroupRepository(
             cache.tryPut(groupIndex, key, orderedFrames)
         }, io)
 
-    fun frameForAction(action: MirActionSpec, rawFrameIndex: Int): GLSprite? {
+    fun frameForAction(action: MirActionSpec, rawFrameIndex: Int, blendMode: Int = 0): GLSprite? {
         val position = action.frameIndices.indexOf(rawFrameIndex)
         if (position < 0) return null
-        return cache.get(cacheKey(action))?.getOrNull(position)
+        return cache.get(cacheKey(action, blendMode))?.getOrNull(position)
     }
 
-    private fun cacheKey(action: MirActionSpec) =
-        GroupCacheKey(wilPath, action.frameIndices.first(), action.frameIndices)
+    private fun cacheKey(action: MirActionSpec, blendMode: Int) =
+        GroupCacheKey(wilPath, action.frameIndices.first(), action.frameIndices, blendMode)
 
     fun moveWindowTo(groupIndex: Int) = cache.moveWindowTo(groupIndex)
     fun memoryBytes(): Long = cache.memoryBytes()
