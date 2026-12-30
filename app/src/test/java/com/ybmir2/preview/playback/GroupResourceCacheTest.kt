@@ -23,8 +23,8 @@ class GroupResourceCacheTest {
     @Test fun evictsLeastRecentlyUsedGroupToStayWithinBudget() {
         val released = mutableListOf<GLSprite>()
         val cache = GroupResourceCache(budgetBytes = 10, radius = 2) { released += it }
-        val first = sprite(6)
-        val second = sprite(4)
+        val first = sprite(4)
+        val second = sprite(6)
         val third = sprite(6)
         assertTrue(cache.tryPut(0, GroupCacheKey("Mon.wil", 0), listOf(first)))
         assertTrue(cache.tryPut(1, GroupCacheKey("Mon.wil", 1), listOf(second)))
