@@ -15,6 +15,9 @@ class WilFrameGroupRepository(
     private val cache = GroupResourceCache(onSpritesEvicted = onSpritesEvicted)
     private val io: ExecutorService = Executors.newFixedThreadPool(2)
 
+    fun matches(candidateWilPath: String, candidateWixPath: String): Boolean =
+        wilPath == candidateWilPath && wixPath == candidateWixPath
+
     fun frameCount(): Int = NativeDecoder.frameCount(wilPath, wixPath)
 
     fun preloadActionGroup(groupIndex: Int, action: MirActionSpec, blendMode: Int = 0): CompletableFuture<Boolean> =
