@@ -41,30 +41,25 @@ class GroupResourceCache(
     /**
      * Inserts a decoded group and evicts least-recently-used groups if required.
      * Shared GLSprite instances are counted once by identity, not by list occurrence.
+     * A rejected replacement leaves the previous entry untouched.
      */
     @Synchronized
     fun tryPut(groupIndex: Int, key: GroupCacheKey, frames: List<GLSprite>): Boolean {
-        if (groupIndex !in (centerIndex - radius)..(centerIndex + radius)) return false
-        if (frames.isEmpty()) return false
-        if (entries.containsKey(key)) {
-            entries[key] = Entry(groupIndex, frames.toList())
-            return true
-        }
+        if (groupIndex !in (centerIndex - radius)..(centerIndex + radius) || frames.isEmpty()) return false
 
-        val incomingUnique = IdentityHashMap<GLSprite, Boolean>()
-        frames.forEach { incomingUnique[it] = true }
-        if (incomingUnique.keys.sumOf { it.byteWeight } > budgetBytes) return false
+        val projected = uniqueSprites(excluding = key)
+        frames.forEach { projected[it] = true }
+        if (projected.keys.sumOf { it.byteWeight } > budgetBytes) return false
 
         val before = uniqueSprites()
+        entries.remove(key)
         entries[key] = Entry(groupIndex, frames.toList())
         while (memoryBytesInternal() > budgetBytes) {
             val eldest = entries.entries.firstOrNull { it.key != key } ?: break
             entries.remove(eldest.key)
         }
-        val accepted = entries.containsKey(key) && memoryBytesInternal() <= budgetBytes
-        if (!accepted) entries.remove(key)
         notifyReleased(before)
-        return accepted
+        return true
     }
 
     @Synchronized
@@ -82,9 +77,11 @@ class GroupResourceCache(
 
     private fun memoryBytesInternal(): Long = uniqueSprites().keys.sumOf { it.byteWeight }
 
-    private fun uniqueSprites(): IdentityHashMap<GLSprite, Boolean> {
+    private fun uniqueSprites(excluding: GroupCacheKey? = null): IdentityHashMap<GLSprite, Boolean> {
         val unique = IdentityHashMap<GLSprite, Boolean>()
-        entries.values.forEach { entry -> entry.frames.forEach { unique[it] = true } }
+        entries.forEach { (key, entry) ->
+            if (key != excluding) entry.frames.forEach { unique[it] = true }
+        }
         return unique
     }
 
