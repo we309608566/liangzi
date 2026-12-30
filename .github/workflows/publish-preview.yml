@@ -1,6 +1,9 @@
 name: Publish verified installable preview APK
 
 on:
+  push:
+    branches: [ybmir2-preview-rebuild]
+    paths: [.github/workflows/publish-preview.yml]
   workflow_dispatch:
     inputs:
       run_id:
