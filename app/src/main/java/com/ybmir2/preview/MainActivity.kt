@@ -329,8 +329,6 @@ class MainActivity : Activity() {
         activePlayer = null
         activeSpec = null
         activeDirection = 0
-        activeRepository?.close()
-        activeRepository = null
     }
 
     private fun startConfiguredGroupPreview(group: AnimGroup, useGroupLoop: Boolean) {
@@ -393,30 +391,38 @@ class MainActivity : Activity() {
                     directionCount = directionCount,
                     loop = loop
                 )
-                val repository = WilFrameGroupRepository(
+                val existing = activeRepository?.takeIf { it.matches(wil.absolutePath, wix.absolutePath) }
+                val repository = existing ?: WilFrameGroupRepository(
                     wil.absolutePath, wix.absolutePath, preview::releaseEvictedSprites
                 )
+                val created = existing == null
                 val ready = try {
                     repository.preloadActionGroup(selectedIndex.coerceAtLeast(0), spec, result.blendMode).get()
                 } catch (error: Throwable) {
-                    repository.close()
+                    if (created) repository.close()
                     throw error
                 }
                 if (!ready) {
-                    repository.close()
+                    if (created) repository.close()
                     error("帧组无法载入（索引越界、解码失败或超过 32 MiB 缓存上限）")
                 }
-                Triple(repository, spec, wil.name)
+                Triple(repository, spec, wil.name to created)
             }
             runOnUiThread {
                 if (generation != playbackGeneration || selected != selectedIndex) {
-                    loaded.getOrNull()?.first?.close()
+                    loaded.getOrNull()?.let { (repository, _, metadata) ->
+                        if (metadata.second) repository.close()
+                    }
                     return@runOnUiThread
                 }
                 loaded.onFailure { error ->
                     status.text = "素材播放失败：${error.message ?: error.javaClass.simpleName}"
-                }.onSuccess { (repository, spec, wilName) ->
-                    activeRepository = repository
+                }.onSuccess { (repository, spec, metadata) ->
+                    val (wilName, created) = metadata
+                    if (created) {
+                        activeRepository?.takeIf { it !== repository }?.close()
+                        activeRepository = repository
+                    }
                     activeSpec = spec
                     activeDirection = 0
                     activePlayer = MirActionPlayer(spec, speed)
