@@ -22,6 +22,7 @@ import java.io.File
 class MainActivity : Activity() {
     private val dataRoot = File("/storage/emulated/0/mir2/Data")
     private val groups = mutableListOf<AnimGroup>()
+    private val indexLoader = AnimIndexLoader()
     private lateinit var preview: PreviewView
     private lateinit var status: TextView
     private lateinit var listPanel: LinearLayout
@@ -96,7 +97,8 @@ class MainActivity : Activity() {
         val paired = scanned.count { File(it.parentFile, it.nameWithoutExtension + ".wix").isFile ||
             File(it.parentFile, it.nameWithoutExtension + ".WIX").isFile }
         groups.clear()
-        groups += AnimIndexLoader().loadAllGroups(dataRoot)
+        val mappingsLoaded = indexLoader.loadMapping(dataRoot.path)
+        groups += indexLoader.loadAllGroups(dataRoot)
         listPanel.removeAllViews()
         groups.forEachIndexed { index, group ->
             listPanel.addView(TextView(this).apply {
@@ -105,7 +107,7 @@ class MainActivity : Activity() {
                 setOnClickListener { select(index) }
             })
         }
-        status.text = "扫描到 ${scanned.size} 个 WIL（其中 ${paired} 个有 WIX 配对）；配置组 ${groups.size} 个。解码器当前仅做 WILI 隔离识别，尚未启用帧解码。"
+        status.text = "扫描到 ${scanned.size} 个 WIL（其中 ${paired} 个有 WIX 配对）；配置组 ${groups.size} 个；Effect/Appr 映射表：${if (mappingsLoaded) "已加载" else "缺失或未完整加载"}。当前尚未启用真实帧解码。"
         if (groups.isNotEmpty()) select(0)
     }
 
