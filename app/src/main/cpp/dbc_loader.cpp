@@ -43,14 +43,14 @@ std::string JsonEscape(const std::string& value) {
     return out;
 }
 
-std::string GbkToUtf8(const std::string& input) {
+std::string CodePage949ToUtf8(const std::string& input) {
 #if defined(__ANDROID__)
     // Android's bionic iconv only exists from API 28 and does not provide GBK.
     // Keep the native layer buildable at minSdk 24; GBK decoding must be
     // performed by the managed Charset decoder when the real DBC reader lands.
     return input;
 #else
-    iconv_t converter = iconv_open("UTF-8", "GBK");
+    iconv_t converter = iconv_open("UTF-8", "CP949");
     if (converter == reinterpret_cast<iconv_t>(-1)) return input;
     std::string output(input.size() * 4 + 8, '\0');
     char* inPtr = const_cast<char*>(input.data());
@@ -110,7 +110,7 @@ std::string DecodeParadoxAlpha(const std::uint8_t* bytes, std::size_t width) {
     while (length < width && bytes[length] != 0) ++length;
     while (length > 0 && (bytes[length - 1] == 0x20 || bytes[length - 1] == 0))
         --length;
-    return GbkToUtf8(std::string(reinterpret_cast<const char*>(bytes), length));
+    return CodePage949ToUtf8(std::string(reinterpret_cast<const char*>(bytes), length));
 }
 
 }  // namespace
@@ -217,7 +217,7 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
 
         const long id = ParseInteger(ReadField(handle, idField));
         if (id <= 0) continue;
-        const std::string name = nameField ? GbkToUtf8(ReadField(handle, nameField)) : std::string();
+        const std::string name = nameField ? CodePage949ToUtf8(ReadField(handle, nameField)) : std::string();
 
         if (!firstRow) json << ',';
         firstRow = false;
@@ -232,7 +232,7 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
             if (!field) continue;
             const auto fieldNameEnd = std::find(info.name, info.name + sizeof(info.name), '\0');
             std::string fieldName(info.name, fieldNameEnd);
-            std::string fieldValue = GbkToUtf8(ReadField(handle, field));
+            std::string fieldValue = CodePage949ToUtf8(ReadField(handle, field));
             if (!firstField) json << ',';
             firstField = false;
             json << "\"" << JsonEscape(fieldName) << "\":\""
