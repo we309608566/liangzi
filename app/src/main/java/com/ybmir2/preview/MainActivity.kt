@@ -25,12 +25,14 @@ import com.ybmir2.preview.index.ProtoAnimResult
 import com.ybmir2.preview.index.MagicItem
 import com.ybmir2.preview.index.MonsterItem
 import com.ybmir2.preview.version.VersionManager
+import com.ybmir2.preview.mapping.AppearanceMapping
 import java.io.File
 
 class MainActivity : Activity() {
     private val defaultDataRoot = File("/storage/emulated/0/mir2/Data")
     private var activeDataRoot = defaultDataRoot
     private val versionManager = VersionManager()
+    private lateinit var appearanceMapping: AppearanceMapping
     private var versions = emptyList<VersionManager.VersionInfo>()
     private var versionPickerInitialized = false
     private lateinit var versionPicker: Spinner
@@ -49,6 +51,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
+        appearanceMapping = AppearanceMapping(this, versionManager)
         checkPermissionAndLoad()
     }
 
@@ -236,9 +239,16 @@ class MainActivity : Activity() {
             if (index !in catalogItems.indices) return
             selected = index
             val item = catalogItems[index]
-            resolved = when (item) {
-                is CatalogItem.Magic -> indexLoader.feedMagic(item.item.effect)
-                is CatalogItem.Monster -> indexLoader.feedMonster(item.item.appr)
+            resolved = if (versionManager.selectedVersion != null) {
+                when (item) {
+                    is CatalogItem.Magic -> appearanceMapping.lookupMagic(item.item.effect)?.toProtoResult()
+                    is CatalogItem.Monster -> appearanceMapping.lookupMonster(item.item.appr)?.toProtoResult()
+                }
+            } else {
+                when (item) {
+                    is CatalogItem.Magic -> indexLoader.feedMagic(item.item.effect)
+                    is CatalogItem.Monster -> indexLoader.feedMonster(item.item.appr)
+                }
             }
             val detail = when (item) {
                 is CatalogItem.Magic -> "Magic MagID=${item.item.magId}, EffectType=${item.item.effectType}, Effect=${item.item.effect}"
