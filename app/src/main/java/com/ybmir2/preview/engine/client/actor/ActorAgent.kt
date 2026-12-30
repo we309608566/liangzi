@@ -12,6 +12,7 @@ class ActorAgent(initial: ActorState) {
     var state: ActorState = initial
         private set
 
+    @Synchronized
     fun apply(command: ActorCommand): Boolean {
         if (command.state.uid != state.uid) return false
         if (command.sequence <= lastSequence) return false
