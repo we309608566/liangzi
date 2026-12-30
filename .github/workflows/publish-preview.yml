@@ -30,7 +30,7 @@ jobs:
 
       - name: Publish GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
         run: |
           gh release create "preview-2026.12.30-ab7c9fc" \
             dist/ybmir2-preview-debug-ab7c9fc.apk \
