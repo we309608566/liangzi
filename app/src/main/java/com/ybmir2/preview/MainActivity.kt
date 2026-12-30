@@ -160,7 +160,7 @@ class MainActivity : Activity() {
         groups += indexLoader.loadAllGroups(activeDataRoot)
         catalogItems.clear()
         try {
-            val database = MdbCatalogReader().load(activeDataRoot)
+            val database = MdbCatalogReader().loadFile(ensureBundledDatabase())
             catalogItems += database.magic.map { CatalogItem.Magic(it) }
             catalogItems += database.monsters.map { CatalogItem.Monster(it) }
         } catch (error: Exception) {
@@ -188,6 +188,34 @@ class MainActivity : Activity() {
         if (catalogItems.isNotEmpty() || groups.isNotEmpty()) select(0)
     }
 
+
+    /**
+     * Materialize the read-only reference database from APK assets into app-private storage.
+     * The original client Data directory is never modified and no external MDB is required.
+     */
+    private fun ensureBundledDatabase(): File {
+        val target = File(filesDir, "reference/Database.mdb")
+        val expectedLength = assets.openFd("database/Database.mdb").use { it.length }
+        if (target.isFile && target.length() == expectedLength) return target
+
+        target.parentFile?.mkdirs()
+        val temporary = File(target.parentFile, "Database.mdb.tmp")
+        assets.open("database/Database.mdb").use { input ->
+            temporary.outputStream().use { output -> input.copyTo(output) }
+        }
+        check(temporary.length() == expectedLength) {
+            "内置 Database.mdb 复制不完整：${temporary.length()}/${expectedLength}"
+        }
+        if (target.exists() && !target.delete()) {
+            temporary.delete()
+            error("无法替换应用私有目录中的 Database.mdb")
+        }
+        check(temporary.renameTo(target)) {
+            temporary.delete()
+            "无法安装内置 Database.mdb"
+        }
+        return target
+    }
 
     private fun loadVersionOptions() {
         if (versionPickerInitialized) return
