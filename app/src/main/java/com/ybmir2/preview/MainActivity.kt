@@ -131,7 +131,6 @@ class MainActivity : Activity() {
             updateStatus()
         }
         button("倍速") { speed = if (speed >= 2f) 0.5f else speed + 0.5f; activePlayer?.speed = speed; updateStatus() }
-        button("方向") { cycleDirection() }
         button("下一个") { select(selected + 1) }
         root.addView(controls)
         listPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -212,7 +211,7 @@ class MainActivity : Activity() {
                         loaded.clientRoot.isDirectory -> loaded.clientRoot
                         else -> defaultDataRoot
                     }
-                    mappingLoaded = indexLoader.loadMapping(activeDataRoot.path)
+                    mappingLoaded = true
                     groups.clear()
                     groups += indexLoader.loadAllGroups(activeDataRoot)
                     catalogItems.clear()
