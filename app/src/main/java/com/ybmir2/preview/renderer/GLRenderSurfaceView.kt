@@ -43,6 +43,16 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
         frameSource = source
     }
 
+    /** Safe callback target for GroupResourceCache eviction notifications. */
+    fun releaseEvictedSprites(sprites: List<GLSprite>) {
+        if (sprites.isEmpty()) return
+        queueEvent { sprites.forEach(layerRenderer::releaseSprite) }
+    }
+
+    fun releaseRendererTextures() {
+        queueEvent { layerRenderer.releaseAllTextures() }
+    }
+
     fun unbindAnimation() {
         player = null
         frameSource = null
