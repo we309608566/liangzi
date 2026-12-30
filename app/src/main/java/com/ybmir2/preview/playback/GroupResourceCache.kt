@@ -1,14 +1,27 @@
 package com.ybmir2.preview.playback
 
 import com.ybmir2.preview.renderer.GLSprite
+import java.util.Collections
 import java.util.IdentityHashMap
 
 /** The complete explicit frame sequence is part of the cache identity. */
-data class GroupCacheKey(
+class GroupCacheKey(
     val wilName: String,
     val startRawIdx: Int,
-    val frameIndices: List<Int> = emptyList()
-)
+    frameIndices: List<Int> = emptyList()
+) {
+    /** Defensively copied so callers cannot mutate a key after it enters the LRU map. */
+    val frameIndices: List<Int> = Collections.unmodifiableList(frameIndices.toList())
+
+    override fun equals(other: Any?): Boolean =
+        other is GroupCacheKey && wilName == other.wilName &&
+            startRawIdx == other.startRawIdx && frameIndices == other.frameIndices
+
+    override fun hashCode(): Int =
+        31 * (31 * wilName.hashCode() + startRawIdx) + frameIndices.hashCode()
+
+    override fun toString(): String = "GroupCacheKey($wilName, $startRawIdx, $frameIndices)"
+}
 
 class GroupResourceCache(
     private val budgetBytes: Long = DEFAULT_BUDGET_BYTES,

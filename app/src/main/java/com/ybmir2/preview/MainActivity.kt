@@ -29,6 +29,7 @@ import com.ybmir2.preview.version.VersionManager
 import com.ybmir2.preview.playback.MirActionPlayer
 import com.ybmir2.preview.playback.MirActionResolver
 import com.ybmir2.preview.playback.MirActionTable
+import com.ybmir2.preview.playback.MirActionTableEntry
 import com.ybmir2.preview.playback.MirActionSpec
 import com.ybmir2.preview.playback.MirActionLookupKey
 import com.ybmir2.preview.engine.scheduler.PreviewAction
@@ -42,10 +43,10 @@ class MainActivity : Activity() {
     private val defaultDataRoot = File("/storage/emulated/0/mir2/Data")
     private var activeDataRoot = defaultDataRoot
     private val versionManager = VersionManager()
-    // No source-verified original action table has been found in the current client data.
-    // Keep this adapter empty until a real parser and evidence-backed table are supplied.
+    // Only the explicit action_lookup.json importer can populate this table; no defaults are inferred.
     private var mirActionResolver = MirActionResolver(MirActionTable { null })
     private var actionTableStatus = "动作表未加载"
+    private var importedActionEntries = emptyList<Pair<MirActionLookupKey, MirActionTableEntry>>()
     private lateinit var appearanceMapping: AppearanceMapping
     private var versions = emptyList<VersionManager.VersionInfo>()
     private var versionPickerInitialized = false
@@ -210,6 +211,7 @@ class MainActivity : Activity() {
         rawLibraries.forEach { (wilName, wixName) ->
             addListRow("原始素材库：$wilName  ·  $wixName  ·  点击浏览真实帧") { openRawLibrary(wilName) }
         }
+        appendImportedActionRows()
         status.text = "客户端素材：WIL ${scanned.size} 个，配套 WIX：${paired} 对；可逐帧浏览原始素材。$actionTableStatus"
         if (groups.isNotEmpty()) select(0)
     }
@@ -222,14 +224,17 @@ class MainActivity : Activity() {
         val file = File(activeDataRoot, "action_lookup.json")
         if (!file.isFile) {
             mirActionResolver = MirActionResolver(MirActionTable { null })
+            importedActionEntries = emptyList()
             return "动作表缺失（${file.path}）；正式动作保持阻塞"
         }
         return runCatching {
             val imported = com.ybmir2.preview.playback.MirActionJsonCodec.parse(file.readText())
             mirActionResolver = MirActionResolver(imported.table)
+            importedActionEntries = imported.entries
             "已导入动作表 ${imported.entryCount} 条；每条仍须 verified=true 且证据有效"
         }.getOrElse { error ->
             mirActionResolver = MirActionResolver(MirActionTable { null })
+            importedActionEntries = emptyList()
             "动作表导入失败：${error.message ?: error.javaClass.simpleName}；正式动作保持阻塞"
         }
     }
@@ -320,6 +325,7 @@ class MainActivity : Activity() {
                         }
                         addListRow("${item.displayName}  [$detail]") { select(index) }
                     }
+                    appendImportedActionRows()
                     val warning = loaded.warnings.joinToString("；").let {
                         if (it.isBlank()) "" else "；$it"
                     }
@@ -529,11 +535,23 @@ class MainActivity : Activity() {
      * adapter is intentionally empty, so this remains visibly blocked rather than
      * treating an appearance mapping or contiguous WIL indices as action metadata.
      */
+    /** Shows only rows that were explicitly imported; no directions are synthesized. */
+    private fun appendImportedActionRows() {
+        importedActionEntries.forEach { (key, _) ->
+            addListRow("已导入动作：Appr ${key.appr} · ${key.actionType} · Dir ${key.direction}") {
+                resolveAndPlayOriginalAction(key.appr, key.actionType, key.direction)
+            }
+        }
+    }
+
     /**
      * Resolves one direction by the exact (appr, semantic action, direction) key.
      * The verified table row supplies the WIL name and explicit frame list.
      */
     private fun resolveAndPlayOriginalAction(appr: Int, actionType: PreviewAction, direction: Int) {
+        stopRawDiagnosticPlayback()
+        activeRawWil = null
+        stopResolvedPreview()
         val key = MirActionLookupKey(appr, actionType, direction)
         val entry = mirActionResolver.findEntry(key)
         if (entry == null) {

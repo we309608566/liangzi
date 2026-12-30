@@ -20,6 +20,16 @@ class GroupResourceCacheTest {
         assertEquals(9L, cache.memoryBytes())
     }
 
+    @Test fun cacheKeyCopiesFrameIndicesToProtectMapIdentity() {
+        val mutableFrames = mutableListOf(12, 20, 25)
+        val key = GroupCacheKey("Hum.wil", 12, mutableFrames)
+        val cache = GroupResourceCache(budgetBytes = 100)
+        val frame = sprite(4)
+        assertTrue(cache.tryPut(0, key, listOf(frame)))
+        mutableFrames[1] = 999
+        assertSame(frame, cache.get(GroupCacheKey("Hum.wil", 12, listOf(12, 20, 25)))?.single())
+    }
+
     @Test fun defaultBudgetIs32MiB() {
         assertEquals(32L * 1024L * 1024L, GroupResourceCache.DEFAULT_BUDGET_BYTES)
     }

@@ -1,6 +1,7 @@
 package com.ybmir2.preview.playback
 
 import com.ybmir2.preview.engine.scheduler.PreviewAction
+import java.util.Collections
 
 /**
  * Strict, dependency-free importer for action_lookup.json.
@@ -80,7 +81,7 @@ object MirActionJsonCodec {
 
             key to MirActionTableEntry(
                 wilName = wilName,
-                frameIndices = frameIndices,
+                frameIndices = Collections.unmodifiableList(frameIndices),
                 tickMs = tickMs,
                 loop = row.required("loop").asBoolean("$where.loop"),
                 blendMode = blendMode,
@@ -90,7 +91,7 @@ object MirActionJsonCodec {
                 evidence = ActionTableEvidence(sourcePath, sha256, locator, verified)
             )
         }
-        return ImportedTable(entries)
+        return ImportedTable(Collections.unmodifiableList(entries))
     }
 
     private data class JsonObject(val values: Map<String, JsonValue>) {
