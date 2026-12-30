@@ -19,7 +19,6 @@ import com.ybmir2.preview.index.AnimGroup
 import com.ybmir2.preview.index.NativeDecoder
 import com.ybmir2.preview.index.AnimIndexLoader
 import com.ybmir2.preview.index.CatalogItem
-import com.ybmir2.preview.index.MdbCatalogReader
 import com.ybmir2.preview.index.ProtoAnimResult
 import com.ybmir2.preview.index.MagicItem
 import com.ybmir2.preview.index.MonsterItem
@@ -32,7 +31,7 @@ import com.ybmir2.preview.mapping.AppearanceMapping
 import java.io.File
 
 class MainActivity : Activity() {
-    private val defaultDataRoot = File("/storage/emulated/0/mir2/Data")
+    private val defaultDataRoot = File("/storage/emulated/0/mir2/client")
     private var activeDataRoot = defaultDataRoot
     private val versionManager = VersionManager()
     private lateinit var appearanceMapping: AppearanceMapping
@@ -144,77 +143,34 @@ class MainActivity : Activity() {
     private fun loadIndex() {
         loadVersionOptions()
         if (!activeDataRoot.isDirectory) {
-            status.text = "未找到素材目录：${activeDataRoot.path}"
+            status.text = "未找到客户端素材目录：${activeDataRoot.path}"
+            listPanel.removeAllViews()
             return
         }
-        val scanned = activeDataRoot.listFiles()?.filter {
-            it.isFile && it.extension.equals("wil", true)
-        }.orEmpty()
-        val paired = scanned.count {
-            File(it.parentFile, it.nameWithoutExtension + ".wix").isFile ||
-                File(it.parentFile, it.nameWithoutExtension + ".WIX").isFile
-        }
 
-        mappingLoaded = indexLoader.loadMapping(activeDataRoot.path)
+        // Public client resources are scanned directly. No MDB, CSV, or converted index
+        // is consulted; appearance mappings come only from appearance_base.json.
+        mappingLoaded = true
         groups.clear()
         groups += indexLoader.loadAllGroups(activeDataRoot)
         catalogItems.clear()
-        try {
-            val database = MdbCatalogReader().loadFile(ensureBundledDatabase())
-            catalogItems += database.magic.map { CatalogItem.Magic(it) }
-            catalogItems += database.monsters.map { CatalogItem.Monster(it) }
-        } catch (error: Exception) {
-            status.text = "MDB读取失败：${error.message ?: error.javaClass.simpleName}；仅显示本地帧组配置。"
+
+        val scanned = activeDataRoot.listFiles()?.filter {
+            it.isFile && it.extension.equals("wil", true)
+        }.orEmpty()
+        val paired = scanned.count { wil ->
+            activeDataRoot.listFiles()?.any {
+                it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, true) &&
+                    it.extension.equals("wix", true)
+            } == true
         }
 
         listPanel.removeAllViews()
-        if (catalogItems.isNotEmpty()) {
-            catalogItems.forEachIndexed { index, item ->
-                val detail = when (item) {
-                    is CatalogItem.Magic -> "技能 · MagID=${item.item.magId} · Effect=${item.item.effect}"
-                    is CatalogItem.Monster -> "怪物 · Appr=${item.item.appr}"
-                }
-                addListRow("${item.displayName}  [$detail]") { select(index) }
-            }
-        } else {
-            groups.forEachIndexed { index, group ->
-                addListRow("${group.name}  [${group.type}]  ${group.comment}") { select(index) }
-            }
+        groups.forEachIndexed { index, group ->
+            addListRow("${group.name}  [${group.type}]  ${group.comment}") { select(index) }
         }
-
-        val source = if (catalogItems.isNotEmpty()) "Database.mdb：技能 ${catalogItems.count { it is CatalogItem.Magic }} 条，怪物 ${catalogItems.count { it is CatalogItem.Monster }} 条"
-            else "数据库不可用，帧组配置 ${groups.size} 组"
-        status.text = "$source；扫描到 ${scanned.size} 个 WIL（配对 WIX：${paired}）；映射表：${if (mappingLoaded) "已加载" else "缺失/未加载"}。真实 WIL/WIX 帧解码尚未接入。"
-        if (catalogItems.isNotEmpty() || groups.isNotEmpty()) select(0)
-    }
-
-
-    /**
-     * Materialize the read-only reference database from APK assets into app-private storage.
-     * The original client Data directory is never modified and no external MDB is required.
-     */
-    private fun ensureBundledDatabase(): File {
-        val target = File(filesDir, "reference/Database.mdb")
-        val expectedLength = 2_277_376L
-        if (target.isFile && target.length() == expectedLength) return target
-
-        target.parentFile?.mkdirs()
-        val temporary = File(target.parentFile, "Database.mdb.tmp")
-        assets.open("database/Database.mdb").use { input ->
-            temporary.outputStream().use { output -> input.copyTo(output) }
-        }
-        check(temporary.length() == expectedLength) {
-            "内置 Database.mdb 复制不完整：${temporary.length()}/${expectedLength}"
-        }
-        if (target.exists() && !target.delete()) {
-            temporary.delete()
-            error("无法替换应用私有目录中的 Database.mdb")
-        }
-        check(temporary.renameTo(target)) {
-            temporary.delete()
-            "无法安装内置 Database.mdb"
-        }
-        return target
+        status.text = "客户端素材：WIL ${scanned.size} 个，配套 WIX：${paired} 个；映射表：appearance_base.json；帧组需由已核验映射提供。"
+        if (groups.isNotEmpty()) select(0)
     }
 
     private fun loadVersionOptions() {
