@@ -441,7 +441,7 @@ class MainActivity : Activity() {
             return
         }
         val group = groups.getOrNull(selected)
-        status.text = if (group == null) "请将 Database.mdb 和映射 CSV 放入 Data 目录" else
+        status.text = if (group == null) "未选择可播放帧组。请检查 /storage/emulated/0/mir2/client 中的 WIL/WIX 素材，以及版本目录中的 DBC/Monster.DB。" else
             if (group.frameDelayMs == null || group.skip == null || group.directionCount == null)
                 "${group.name} · ${group.frameCount} 帧 · 缺少明确的 frameDelayMs/skip/directionCount，不猜测播放速度"
             else "${group.name} · ${group.frameCount} 帧/方向 · skip=${group.skip} · ${group.directionCount} 方向 · ${group.frameDelayMs}ms · ${speed}x"
