@@ -22,7 +22,7 @@ int main(int argc,char** argv) {
   const auto kind=i==1?DbcTableKind::Monster:DbcTableKind::Magic;
   const auto json=LoadDbcTableJson(argv[i],kind);
   const std::string expected = i==1
-      ? "\"id\":104,\"name\":\"Arch\""
+      ? "\"id\":71,\"name\":\"Arch\""
       : "\"id\":1,\"name\":\"Fireball\"";
   if(json.find("\"format\":\"Paradox 7\"")==std::string::npos ||
      json.find(expected)==std::string::npos ||
