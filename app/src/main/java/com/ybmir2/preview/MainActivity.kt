@@ -195,7 +195,7 @@ class MainActivity : Activity() {
      */
     private fun ensureBundledDatabase(): File {
         val target = File(filesDir, "reference/Database.mdb")
-        val expectedLength = assets.openFd("database/Database.mdb").use { it.length }
+        val expectedLength = 2_277_376L
         if (target.isFile && target.length() == expectedLength) return target
 
         target.parentFile?.mkdirs()
