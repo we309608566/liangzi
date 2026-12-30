@@ -62,15 +62,24 @@ class VersionManager(
         return loaded
     }
 
-    /** Resolve one resource with patch-first, base-client fallback semantics. */
-    fun resolveClientFile(name: String): File? {
+    /**
+     * Resolve a WIL/WIX pair from one source directory. Never mix a patched WIL
+     * with a base-client WIX (or vice versa).
+     */
+    fun resolveWilWixPair(wilName: String): Pair<File, File>? {
         val versionDir = selectedVersion?.info?.versionDir
         val patch = versionDir?.let { childIgnoreCase(it, "client_patch") }
             ?.takeIf { it.isDirectory && it.canRead() }
-        val patched = patch?.let { childIgnoreCase(it, name) }
-            ?.takeIf { it.isFile && it.canRead() }
-        if (patched != null) return patched
-        return childIgnoreCase(publicClient, name)?.takeIf { it.isFile && it.canRead() }
+        fun pairIn(directory: File?): Pair<File, File>? {
+            if (directory == null || !directory.isDirectory) return null
+            val wil = childIgnoreCase(directory, wilName)?.takeIf { it.isFile && it.canRead() }
+                ?: return null
+            val wixName = wil.nameWithoutExtension + ".wix"
+            val wix = childIgnoreCase(directory, wixName)?.takeIf { it.isFile && it.canRead() }
+                ?: return null
+            return wil to wix
+        }
+        return pairIn(patch) ?: pairIn(publicClient)
     }
 
     fun getOverrideMappingFile(): File? {
