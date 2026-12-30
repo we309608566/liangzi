@@ -10,6 +10,7 @@ import javax.microedition.khronos.opengles.GL10
 class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
     @Volatile private var frameTicker: ((Long) -> Int)? = null
     @Volatile private var frameSource: ((Int) -> List<GLSprite>)? = null
+    @Volatile private var staticSprite: GLSprite? = null
     private val layerRenderer = MultiLayerCanvasRenderer()
 
     init {
@@ -38,7 +39,21 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
+    /** Binds one decoded diagnostic sprite without entering the semantic action player. */
+    fun bindStaticSprite(sprite: GLSprite) {
+        val previous = staticSprite
+        staticSprite = sprite
+        frameTicker = { 0 }
+        frameSource = { listOfNotNull(staticSprite) }
+        if (previous != null && previous !== sprite) {
+            queueEvent { layerRenderer.releaseSprite(previous) }
+        }
+    }
+
     fun bindAnimation(animationPlayer: AnimationPlayer, source: (frameIndex: Int) -> List<GLSprite>) {
+        val previous = staticSprite
+        staticSprite = null
+        if (previous != null) queueEvent { layerRenderer.releaseSprite(previous) }
         frameTicker = { deltaMs -> animationPlayer.tick(deltaMs) }
         frameSource = source
     }
@@ -49,6 +64,9 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
         direction: Int,
         source: (rawFrameIndex: Int) -> List<GLSprite>
     ) {
+        val previous = staticSprite
+        staticSprite = null
+        if (previous != null) queueEvent { layerRenderer.releaseSprite(previous) }
         frameTicker = { deltaMs ->
             actionPlayer.tick(deltaMs)
             actionPlayer.rawFrameIndex(direction)
@@ -69,5 +87,8 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
     fun unbindAnimation() {
         frameTicker = null
         frameSource = null
+        val previous = staticSprite
+        staticSprite = null
+        if (previous != null) queueEvent { layerRenderer.releaseSprite(previous) }
     }
 }
