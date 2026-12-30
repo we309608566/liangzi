@@ -12,6 +12,9 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ArrayAdapter
+import android.widget.AdapterView
+import android.widget.Spinner
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.ybmir2.preview.index.AnimGroup
@@ -19,10 +22,18 @@ import com.ybmir2.preview.index.AnimIndexLoader
 import com.ybmir2.preview.index.CatalogItem
 import com.ybmir2.preview.index.MdbCatalogReader
 import com.ybmir2.preview.index.ProtoAnimResult
+import com.ybmir2.preview.index.MagicItem
+import com.ybmir2.preview.index.MonsterItem
+import com.ybmir2.preview.version.VersionManager
 import java.io.File
 
 class MainActivity : Activity() {
-    private val dataRoot = File("/storage/emulated/0/mir2/Data")
+    private val defaultDataRoot = File("/storage/emulated/0/mir2/Data")
+    private var activeDataRoot = defaultDataRoot
+    private val versionManager = VersionManager()
+    private var versions = emptyList<VersionManager.VersionInfo>()
+    private var versionPickerInitialized = false
+    private lateinit var versionPicker: Spinner
     private val groups = mutableListOf<AnimGroup>()
     private val catalogItems = mutableListOf<CatalogItem>()
     private val indexLoader = AnimIndexLoader()
@@ -73,6 +84,8 @@ class MainActivity : Activity() {
             setPadding(4, 8, 4, 8)
         }
         root.addView(status)
+        versionPicker = Spinner(this)
+        root.addView(versionPicker, LinearLayout.LayoutParams(-1, -2))
         val controls = LinearLayout(this).apply { gravity = Gravity.CENTER }
         fun button(label: String, action: () -> Unit) {
             controls.addView(Button(this@MainActivity).apply {
@@ -93,11 +106,12 @@ class MainActivity : Activity() {
     }
 
     private fun loadIndex() {
-        if (!dataRoot.isDirectory) {
-            status.text = "未找到素材目录：${dataRoot.path}"
+        loadVersionOptions()
+        if (!activeDataRoot.isDirectory) {
+            status.text = "未找到素材目录：${activeDataRoot.path}"
             return
         }
-        val scanned = dataRoot.listFiles()?.filter {
+        val scanned = activeDataRoot.listFiles()?.filter {
             it.isFile && it.extension.equals("wil", true)
         }.orEmpty()
         val paired = scanned.count {
@@ -105,12 +119,12 @@ class MainActivity : Activity() {
                 File(it.parentFile, it.nameWithoutExtension + ".WIX").isFile
         }
 
-        mappingLoaded = indexLoader.loadMapping(dataRoot.path)
+        mappingLoaded = indexLoader.loadMapping(activeDataRoot.path)
         groups.clear()
-        groups += indexLoader.loadAllGroups(dataRoot)
+        groups += indexLoader.loadAllGroups(activeDataRoot)
         catalogItems.clear()
         try {
-            val database = MdbCatalogReader().load(dataRoot)
+            val database = MdbCatalogReader().load(activeDataRoot)
             catalogItems += database.magic.map { CatalogItem.Magic(it) }
             catalogItems += database.monsters.map { CatalogItem.Monster(it) }
         } catch (error: Exception) {
@@ -136,6 +150,75 @@ class MainActivity : Activity() {
             else "数据库不可用，帧组配置 ${groups.size} 组"
         status.text = "$source；扫描到 ${scanned.size} 个 WIL（配对 WIX：${paired}）；映射表：${if (mappingLoaded) "已加载" else "缺失/未加载"}。真实 WIL/WIX 帧解码尚未接入。"
         if (catalogItems.isNotEmpty() || groups.isNotEmpty()) select(0)
+    }
+
+
+    private fun loadVersionOptions() {
+        if (versionPickerInitialized) return
+        versions = versionManager.scanVersionList()
+        val labels = listOf("公共素材 / 默认版本") + versions.map { it.name }
+        versionPicker.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        versionPicker.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position == 0) {
+                    versionManager.clearSelection()
+                    activeDataRoot = defaultDataRoot
+                } else {
+                    loadVersion(versions[position - 1])
+                }
+            }
+        }
+        versionPickerInitialized = true
+    }
+
+    private fun loadVersion(info: VersionManager.VersionInfo) {
+        status.text = "正在只读加载版本 ${info.name} 的 Monster.DB / Magic.DB…"
+        Thread {
+            val result = runCatching { versionManager.loadVersion(info) }
+            runOnUiThread {
+                result.onFailure { error ->
+                    status.text = "版本 ${info.name} 加载失败：${error.message ?: error.javaClass.simpleName}"
+                }.onSuccess { loaded ->
+                    val versionData = File(loaded.clientRoot, "Data")
+                    activeDataRoot = when {
+                        versionData.isDirectory -> versionData
+                        loaded.clientRoot.isDirectory -> loaded.clientRoot
+                        else -> defaultDataRoot
+                    }
+                    mappingLoaded = indexLoader.loadMapping(activeDataRoot.path)
+                    groups.clear()
+                    groups += indexLoader.loadAllGroups(activeDataRoot)
+                    catalogItems.clear()
+                    catalogItems += loaded.magic.map { row ->
+                        CatalogItem.Magic(
+                            MagicItem(
+                                magId = row.intField("MagID", "MagId") ?: row.id,
+                                name = row.name,
+                                effectType = row.intField("EffectType") ?: 0,
+                                effect = row.id
+                            )
+                        )
+                    }
+                    catalogItems += loaded.monsters.map { row ->
+                        CatalogItem.Monster(MonsterItem(row.name, row.id))
+                    }
+                    listPanel.removeAllViews()
+                    catalogItems.forEachIndexed { index, item ->
+                        val detail = when (item) {
+                            is CatalogItem.Magic -> "技能 · MagID=${item.item.magId} · Effect=${item.item.effect}"
+                            is CatalogItem.Monster -> "怪物 · Appr=${item.item.appr}"
+                        }
+                        addListRow("${item.displayName}  [$detail]") { select(index) }
+                    }
+                    val warning = loaded.warnings.joinToString("；").let {
+                        if (it.isBlank()) "" else "；$it"
+                    }
+                    status.text = "版本 ${info.name}：只读怪物 ${loaded.monsters.size} 条、技能 ${loaded.magic.size} 条；素材目录 ${activeDataRoot.path}$warning"
+                    if (catalogItems.isNotEmpty()) select(0)
+                }
+            }
+        }.start()
     }
 
     private fun addListRow(label: String, action: () -> Unit) {
