@@ -1,41 +1,30 @@
 package com.ybmir2.preview.playback
 
 /**
- * Describes one legacy Mir2 action block in a WIL image library.
- *
- * Each direction owns a stride of (frameCount + skip) raw images. Only the
- * first frameCount images in that stride are played; skip is padding between
- * direction blocks, not extra animation frames.
+ * One direction of one verified action. Frame order is supplied by the action
+ * lookup table; this type never derives indices from a stride or direction.
  */
-data class MirActionSpec(
-    val startRawIndex: Int,
-    val frameCount: Int,
-    val skip: Int,
+class MirActionSpec(
+    frameIndices: List<Int>,
     val frameDelayMs: Int,
-    val directionCount: Int,
-    val loop: Boolean = true
+    val loop: Boolean
 ) {
+    val frameIndices: List<Int> = frameIndices.toList()
+    val frameCount: Int get() = frameIndices.size
+
     init {
-        require(startRawIndex >= 0) { "startRawIndex must not be negative" }
-        require(frameCount > 0) { "frameCount must be positive" }
-        require(skip >= 0) { "skip must not be negative" }
+        require(this.frameIndices.isNotEmpty()) { "frameIndices must not be empty" }
+        require(this.frameIndices.all { it >= 0 }) { "frame indices must not be negative" }
         require(frameDelayMs > 0) { "frameDelayMs must be positive" }
-        require(directionCount > 0) { "directionCount must be positive" }
-        require(startRawIndex.toLong() + directionCount.toLong() * (frameCount + skip) <= Int.MAX_VALUE) {
-            "action frame range overflows Int"
-        }
     }
 
-    val directionStride: Int get() = frameCount + skip
-
-    fun rawFrameIndex(direction: Int, animationFrame: Int): Int {
-        require(direction in 0 until directionCount) { "direction is outside this action's direction range" }
-        require(animationFrame in 0 until frameCount) { "animationFrame is outside this action's frame range" }
-        return startRawIndex + direction * directionStride + animationFrame
+    fun rawFrameIndex(animationFrame: Int): Int {
+        require(animationFrame in frameIndices.indices) { "animationFrame is outside this action's frame range" }
+        return frameIndices[animationFrame]
     }
 }
 
-/** Time-based action player. All layers can share one instance to stay frame-synchronised. */
+/** Time-based player over the exact raw frame list supplied by the verified table. */
 class MirActionPlayer(
     val action: MirActionSpec,
     initialSpeed: Float = 1f
@@ -50,23 +39,18 @@ class MirActionPlayer(
         private set
     private var elapsedMs = 0.0
 
-    init {
-        speed = initialSpeed
-    }
+    init { speed = initialSpeed }
 
     fun tick(deltaMs: Long): Int {
         if (!playing || action.frameCount <= 1 || deltaMs <= 0) return currentFrame
         elapsedMs += deltaMs.coerceAtMost(1000L) * speed
-        val duration = action.frameDelayMs.toDouble()
-        val steps = (elapsedMs / duration).toLong()
+        val steps = (elapsedMs / action.frameDelayMs.toDouble()).toLong()
         if (steps <= 0L) return currentFrame
-        elapsedMs -= steps * duration
+        elapsedMs -= steps * action.frameDelayMs.toDouble()
         val next = currentFrame.toLong() + steps
-        if (next < action.frameCount) {
-            currentFrame = next.toInt()
-        } else if (action.loop) {
-            currentFrame = (next % action.frameCount).toInt()
-        } else {
+        if (next < action.frameCount) currentFrame = next.toInt()
+        else if (action.loop) currentFrame = (next % action.frameCount).toInt()
+        else {
             currentFrame = action.frameCount - 1
             playing = false
             elapsedMs = 0.0
@@ -74,7 +58,7 @@ class MirActionPlayer(
         return currentFrame
     }
 
-    fun rawFrameIndex(direction: Int): Int = action.rawFrameIndex(direction, currentFrame)
+    fun rawFrameIndex(): Int = action.rawFrameIndex(currentFrame)
 
     fun reset() {
         currentFrame = 0

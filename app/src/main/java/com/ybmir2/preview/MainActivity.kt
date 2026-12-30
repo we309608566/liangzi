@@ -30,6 +30,8 @@ import com.ybmir2.preview.playback.MirActionPlayer
 import com.ybmir2.preview.playback.MirActionResolver
 import com.ybmir2.preview.playback.MirActionTable
 import com.ybmir2.preview.playback.MirActionSpec
+import com.ybmir2.preview.playback.MirActionLookupKey
+import com.ybmir2.preview.engine.scheduler.PreviewAction
 import com.ybmir2.preview.playback.WilFrameGroupRepository
 import com.ybmir2.preview.renderer.GLRenderSurfaceView
 import com.ybmir2.preview.renderer.GLSprite
@@ -55,7 +57,6 @@ class MainActivity : Activity() {
     @Volatile private var activeRepository: WilFrameGroupRepository? = null
     private var activePlayer: MirActionPlayer? = null
     private var activeSpec: MirActionSpec? = null
-    private var activeDirection = 0
     private var playbackGeneration = 0
     private lateinit var status: TextView
     private lateinit var listPanel: LinearLayout
@@ -341,7 +342,6 @@ class MainActivity : Activity() {
         preview.unbindAnimation()
         activePlayer = null
         activeSpec = null
-        activeDirection = 0
         status.text = "原始帧诊断：正在解码 $wilName · ${requestedIndex + 1}/$rawFrameCount"
         Thread {
             val decoded = runCatching {
@@ -454,7 +454,6 @@ class MainActivity : Activity() {
         preview.unbindAnimation()
         activePlayer = null
         activeSpec = null
-        activeDirection = 0
     }
 
     private fun startConfiguredGroupPreview(group: AnimGroup, useGroupLoop: Boolean) {
@@ -507,17 +506,23 @@ class MainActivity : Activity() {
      * adapter is intentionally empty, so this remains visibly blocked rather than
      * treating an appearance mapping or contiguous WIL indices as action metadata.
      */
-    private fun resolveAndPlayOriginalAction(actionKey: String, wilName: String) {
-        if (actionKey.isBlank() || wilName.isBlank()) {
-            status.text = "正式动作阻塞：动作键或 WIL 名称为空。"
+    /**
+     * Resolves one direction by the exact (appr, semantic action, direction) key.
+     * The verified table row supplies the WIL name and explicit frame list.
+     */
+    private fun resolveAndPlayOriginalAction(appr: Int, actionType: PreviewAction, direction: Int) {
+        val key = MirActionLookupKey(appr, actionType, direction)
+        val entry = mirActionResolver.findEntry(key)
+        if (entry == null) {
+            status.text = "正式动作阻塞：动作表缺少 appr=$appr / $actionType / dir=$direction 条目。"
             return
         }
         Thread {
             val result = runCatching {
-                val pair = versionManager.resolveWilWixPair(wilName) ?: run {
+                val pair = versionManager.resolveWilWixPair(entry.wilName) ?: run {
                     val wil = activeDataRoot.listFiles()?.firstOrNull {
-                        it.isFile && it.name.equals(wilName, ignoreCase = true)
-                    } ?: error("找不到素材库 $wilName")
+                        it.isFile && it.name.equals(entry.wilName, ignoreCase = true)
+                    } ?: error("找不到素材库 ${entry.wilName}")
                     val wix = activeDataRoot.listFiles()?.firstOrNull {
                         it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, ignoreCase = true) &&
                             it.extension.equals("wix", ignoreCase = true)
@@ -525,7 +530,7 @@ class MainActivity : Activity() {
                     wil to wix
                 }
                 val frameCount = NativeDecoder.frameCount(pair.first.absolutePath, pair.second.absolutePath)
-                mirActionResolver.resolve(actionKey, frameCount)
+                mirActionResolver.resolve(key, frameCount)
             }
             runOnUiThread {
                 result.onFailure { error ->
@@ -533,9 +538,8 @@ class MainActivity : Activity() {
                 }.onSuccess { resolution ->
                     when (resolution) {
                         is MirActionResolver.Resolution.Blocked ->
-                            status.text = "正式动作阻塞：${resolution.reason}。原版动作表资料尚未核验，不使用猜测参数。"
-                        is MirActionResolver.Resolution.Resolved ->
-                            startResolvedPreview(resolution.action)
+                            status.text = "正式动作阻塞：${resolution.reason}。不使用猜测参数。"
+                        is MirActionResolver.Resolution.Resolved -> startResolvedPreview(resolution.action)
                     }
                 }
             }
@@ -548,7 +552,7 @@ class MainActivity : Activity() {
         val generation = playbackGeneration
         val selectedIndex = selected
         val spec = action.spec
-        status.text = "正在解析已核验动作 ${action.actionKey}…"
+        status.text = "正在解析已核验动作 ${action.key}…"
         Thread {
             val loaded = runCatching {
                 val resourcePair = versionManager.resolveWilWixPair(action.wilName)
@@ -597,10 +601,9 @@ class MainActivity : Activity() {
                         activeRepository = repository
                     }
                     activeSpec = spec
-                    activeDirection = 0
                     activePlayer = MirActionPlayer(spec, speed)
                     bindActiveAction()
-                    status.text = "正式动作 · ${action.actionKey} · $wilName · ${spec.frameCount} 帧/方向 · skip=${spec.skip} · ${spec.directionCount} 方向 · ${spec.frameDelayMs}ms · ${action.evidence.sourcePath}#${action.evidence.locator}"
+                    status.text = "正式动作 · ${action.key} · $wilName · ${spec.frameCount} 帧 · ${spec.frameDelayMs}ms · ${action.evidence.sourcePath}#${action.evidence.locator}"
                 }
             }
         }.start()
@@ -609,16 +612,9 @@ class MainActivity : Activity() {
         val player = activePlayer ?: return
         val spec = activeSpec ?: return
         val repository = activeRepository ?: return
-        preview.bindAction(player, activeDirection) { rawIndex ->
+        preview.bindAction(player) { rawIndex ->
             listOfNotNull(repository.frameForAction(spec, rawIndex))
         }
-    }
-
-    private fun cycleDirection() {
-        val spec = activeSpec ?: return
-        activeDirection = (activeDirection + 1) % spec.directionCount
-        bindActiveAction()
-        status.text = "方向 ${activeDirection + 1}/${spec.directionCount} · ${spec.frameCount} 帧 · ${spec.frameDelayMs}ms/帧"
     }
 
     private fun updateStatus() {

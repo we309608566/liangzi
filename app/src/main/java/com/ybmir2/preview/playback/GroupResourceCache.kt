@@ -3,7 +3,12 @@ package com.ybmir2.preview.playback
 import com.ybmir2.preview.renderer.GLSprite
 import java.util.IdentityHashMap
 
-data class GroupCacheKey(val wilName: String, val startRawIdx: Int)
+/** The complete explicit frame sequence is part of the cache identity. */
+data class GroupCacheKey(
+    val wilName: String,
+    val startRawIdx: Int,
+    val frameIndices: List<Int> = emptyList()
+)
 
 class GroupResourceCache(
     private val budgetBytes: Long = DEFAULT_BUDGET_BYTES,
@@ -12,8 +17,6 @@ class GroupResourceCache(
     private val onSpritesEvicted: (List<GLSprite>) -> Unit = {}
 ) {
     private data class Entry(val groupIndex: Int, val frames: List<GLSprite>)
-
-    // Access order makes the least recently used group the first eviction candidate.
     private val entries = LinkedHashMap<GroupCacheKey, Entry>(16, 0.75f, true)
     private var centerIndex: Int = 0
 
@@ -22,33 +25,20 @@ class GroupResourceCache(
         require(radius >= 0) { "radius must not be negative" }
     }
 
-    @Synchronized
-    fun moveWindowTo(groupIndex: Int) {
+    @Synchronized fun moveWindowTo(groupIndex: Int) {
         val before = uniqueSprites()
         centerIndex = groupIndex.coerceAtLeast(0)
         val iterator = entries.iterator()
         while (iterator.hasNext()) {
-            if (iterator.next().value.groupIndex !in (centerIndex - radius)..(centerIndex + radius)) {
-                iterator.remove()
-            }
+            if (iterator.next().value.groupIndex !in (centerIndex - radius)..(centerIndex + radius)) iterator.remove()
         }
         notifyReleased(before)
     }
 
-    @Synchronized
-    fun get(key: GroupCacheKey): List<GLSprite>? = entries[key]?.frames
+    @Synchronized fun get(key: GroupCacheKey): List<GLSprite>? = entries[key]?.frames
 
-    /**
-     * Inserts a decoded group and evicts least-recently-used groups if required.
-     * Shared GLSprite instances are counted once by identity, not by list occurrence.
-     * A rejected replacement leaves the previous entry untouched.
-     */
-    @Synchronized
-    fun tryPut(groupIndex: Int, key: GroupCacheKey, frames: List<GLSprite>): Boolean {
+    @Synchronized fun tryPut(groupIndex: Int, key: GroupCacheKey, frames: List<GLSprite>): Boolean {
         if (groupIndex !in (centerIndex - radius)..(centerIndex + radius) || frames.isEmpty()) return false
-
-        // Reject only when the incoming group itself cannot fit. Existing groups are
-        // eviction candidates, so their combined weight must not block this insertion.
         val incoming = IdentityHashMap<GLSprite, Boolean>()
         frames.forEach { incoming[it] = true }
         if (incoming.keys.sumOf { it.byteWeight } > budgetBytes) return false
@@ -64,26 +54,20 @@ class GroupResourceCache(
         return true
     }
 
-    @Synchronized
-    fun clear() {
+    @Synchronized fun clear() {
         val before = uniqueSprites()
         entries.clear()
         notifyReleased(before)
     }
 
-    @Synchronized
-    fun groupCount(): Int = entries.size
-
-    @Synchronized
-    fun memoryBytes(): Long = memoryBytesInternal()
+    @Synchronized fun groupCount(): Int = entries.size
+    @Synchronized fun memoryBytes(): Long = memoryBytesInternal()
 
     private fun memoryBytesInternal(): Long = uniqueSprites().keys.sumOf { it.byteWeight }
 
-    private fun uniqueSprites(excluding: GroupCacheKey? = null): IdentityHashMap<GLSprite, Boolean> {
+    private fun uniqueSprites(): IdentityHashMap<GLSprite, Boolean> {
         val unique = IdentityHashMap<GLSprite, Boolean>()
-        entries.forEach { (key, entry) ->
-            if (key != excluding) entry.frames.forEach { unique[it] = true }
-        }
+        entries.values.forEach { entry -> entry.frames.forEach { unique[it] = true } }
         return unique
     }
 

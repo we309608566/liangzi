@@ -7,6 +7,19 @@ import org.junit.Test
 class GroupResourceCacheTest {
     private fun sprite(bytes: Int) = GLSprite(ByteArray(bytes), 1, 1, 0, 0, 0)
 
+    @Test fun distinctExplicitFrameListsDoNotAliasEvenWithSameFirstFrame() {
+        val cache = GroupResourceCache(budgetBytes = 100)
+        val first = sprite(4)
+        val second = sprite(5)
+        val keyA = GroupCacheKey("Hum.wil", 12, listOf(12, 20, 25))
+        val keyB = GroupCacheKey("Hum.wil", 12, listOf(12, 31, 44))
+        assertTrue(cache.tryPut(0, keyA, listOf(first)))
+        assertTrue(cache.tryPut(1, keyB, listOf(second)))
+        assertSame(first, cache.get(keyA)?.single())
+        assertSame(second, cache.get(keyB)?.single())
+        assertEquals(9L, cache.memoryBytes())
+    }
+
     @Test fun defaultBudgetIs32MiB() {
         assertEquals(32L * 1024L * 1024L, GroupResourceCache.DEFAULT_BUDGET_BYTES)
     }

@@ -6,7 +6,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/** Background WIL decoder; GL rendering reads cached sprites and never performs file I/O. */
+/** Decodes exactly the table-listed frames; no contiguous range or stride is inferred. */
 class WilFrameGroupRepository(
     private val wilPath: String,
     private val wixPath: String,
@@ -22,31 +22,34 @@ class WilFrameGroupRepository(
 
     fun preloadActionGroup(groupIndex: Int, action: MirActionSpec, blendMode: Int = 0): CompletableFuture<Boolean> =
         CompletableFuture.supplyAsync({
-            if (groupIndex < 0) return@supplyAsync false
-            val total = action.directionCount.toLong() * action.directionStride.toLong()
-            val endExclusive = action.startRawIndex.toLong() + total
-            if (endExclusive > frameCount().toLong() || total <= 0L || total > Int.MAX_VALUE.toLong()) {
-                return@supplyAsync false
-            }
+            if (groupIndex < 0 || action.frameIndices.isEmpty()) return@supplyAsync false
+            val count = frameCount()
+            if (action.frameIndices.any { it !in 0 until count }) return@supplyAsync false
             cache.moveWindowTo(groupIndex)
-            val sprites = ArrayList<GLSprite>(total.toInt())
-            var bytes = 0L
-            for (rawIndex in action.startRawIndex until endExclusive.toInt()) {
+
+            // Decode each unique raw index once; repeated entries share the same bitmap.
+            val decodedByIndex = LinkedHashMap<Int, GLSprite>()
+            for (rawIndex in action.frameIndices.distinct()) {
                 val decoded = NativeDecoder.decodeFrame(wilPath, wixPath, rawIndex) ?: return@supplyAsync false
                 val sprite = GLSprite(decoded.rgba, decoded.width, decoded.height, decoded.hotX, decoded.hotY, blendMode)
-                bytes += sprite.byteWeight
-                if (bytes > GroupResourceCache.DEFAULT_BUDGET_BYTES) return@supplyAsync false
-                sprites += sprite
+                decodedByIndex[rawIndex] = sprite
+                if (decodedByIndex.values.sumOf { it.byteWeight } > GroupResourceCache.DEFAULT_BUDGET_BYTES) {
+                    return@supplyAsync false
+                }
             }
-            cache.tryPut(groupIndex, GroupCacheKey(wilPath, action.startRawIndex), sprites)
+            val orderedFrames = action.frameIndices.map { decodedByIndex[it] ?: return@supplyAsync false }
+            val key = cacheKey(action)
+            cache.tryPut(groupIndex, key, orderedFrames)
         }, io)
 
     fun frameForAction(action: MirActionSpec, rawFrameIndex: Int): GLSprite? {
-        if (rawFrameIndex < action.startRawIndex) return null
-        val offset = rawFrameIndex - action.startRawIndex
-        val group = cache.get(GroupCacheKey(wilPath, action.startRawIndex)) ?: return null
-        return group.getOrNull(offset)
+        val position = action.frameIndices.indexOf(rawFrameIndex)
+        if (position < 0) return null
+        return cache.get(cacheKey(action))?.getOrNull(position)
     }
+
+    private fun cacheKey(action: MirActionSpec) =
+        GroupCacheKey(wilPath, action.frameIndices.first(), action.frameIndices)
 
     fun moveWindowTo(groupIndex: Int) = cache.moveWindowTo(groupIndex)
     fun memoryBytes(): Long = cache.memoryBytes()

@@ -17,16 +17,13 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
         setEGLContextClientVersion(2)
         setRenderer(object : Renderer {
             private var lastFrameNanos = 0L
-
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
                 layerRenderer.onSurfaceCreated()
                 lastFrameNanos = System.nanoTime()
             }
-
             override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
                 layerRenderer.onSurfaceChanged(width, height)
             }
-
             override fun onDrawFrame(gl: GL10?) {
                 val now = System.nanoTime()
                 val deltaMs = if (lastFrameNanos == 0L) 0L else (now - lastFrameNanos) / 1_000_000L
@@ -39,15 +36,12 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
-    /** Binds one decoded diagnostic sprite without entering the semantic action player. */
     fun bindStaticSprite(sprite: GLSprite) {
         val previous = staticSprite
         staticSprite = sprite
         frameTicker = { 0 }
         frameSource = { listOfNotNull(staticSprite) }
-        if (previous != null && previous !== sprite) {
-            queueEvent { layerRenderer.releaseSprite(previous) }
-        }
+        if (previous != null && previous !== sprite) queueEvent { layerRenderer.releaseSprite(previous) }
     }
 
     fun bindAnimation(animationPlayer: AnimationPlayer, source: (frameIndex: Int) -> List<GLSprite>) {
@@ -58,31 +52,24 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
         frameSource = source
     }
 
-    /** Binds one direction of an action to its raw WIL frame indices. */
-    fun bindAction(
-        actionPlayer: MirActionPlayer,
-        direction: Int,
-        source: (rawFrameIndex: Int) -> List<GLSprite>
-    ) {
+    /** The player returns the exact raw WIL index stored in the verified lookup row. */
+    fun bindAction(actionPlayer: MirActionPlayer, source: (rawFrameIndex: Int) -> List<GLSprite>) {
         val previous = staticSprite
         staticSprite = null
         if (previous != null) queueEvent { layerRenderer.releaseSprite(previous) }
         frameTicker = { deltaMs ->
             actionPlayer.tick(deltaMs)
-            actionPlayer.rawFrameIndex(direction)
+            actionPlayer.rawFrameIndex()
         }
         frameSource = source
     }
 
-    /** Safe callback target for GroupResourceCache eviction notifications. */
     fun releaseEvictedSprites(sprites: List<GLSprite>) {
         if (sprites.isEmpty()) return
         queueEvent { sprites.forEach(layerRenderer::releaseSprite) }
     }
 
-    fun releaseRendererTextures() {
-        queueEvent { layerRenderer.releaseAllTextures() }
-    }
+    fun releaseRendererTextures() { queueEvent { layerRenderer.releaseAllTextures() } }
 
     fun unbindAnimation() {
         frameTicker = null

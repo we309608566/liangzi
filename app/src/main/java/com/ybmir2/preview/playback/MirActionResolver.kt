@@ -1,70 +1,33 @@
 package com.ybmir2.preview.playback
 
-/**
- * Resolves semantic Mir2 actions from an explicitly verified action table.
- *
- * This class deliberately has no built-in frame ranges, direction counts, timing,
- * blend modes, layers, or hotspot offsets. Missing source data is a blocked result.
- */
-class MirActionResolver(
-    private val table: MirActionTable
-) {
-    fun resolve(actionKey: String, wilFrameCount: Int): Resolution {
-        if (actionKey.isBlank()) return Resolution.Blocked("动作键为空")
+import com.ybmir2.preview.engine.scheduler.PreviewAction
+
+/** Resolves one (appearance, semantic action, direction) row without deriving frame ranges. */
+class MirActionResolver(private val table: MirActionTable) {
+    fun findEntry(key: MirActionLookupKey): MirActionTableEntry? = table.find(key)
+
+    fun resolve(key: MirActionLookupKey, wilFrameCount: Int): Resolution {
+        if (key.appr < 0 || key.direction < 0) return Resolution.Blocked("动作查表键非法")
         if (wilFrameCount <= 0) return Resolution.Blocked("WIL 帧总数无效")
-
-        val entry = table.find(actionKey)
-            ?: return Resolution.Blocked("动作表未提供条目：$actionKey")
-        if (!entry.evidence.verified) {
-            return Resolution.Blocked("动作表证据尚未核验：$actionKey")
+        val entry = table.find(key) ?: return Resolution.Blocked("动作表未提供条目：$key")
+        if (!entry.evidence.verified) return Resolution.Blocked("动作表证据尚未核验：$key")
+        if (entry.evidence.sourcePath.isBlank() || entry.evidence.locator.isBlank() ||
+            !SHA256.matches(entry.evidence.sha256)) {
+            return Resolution.Blocked("动作表证据引用不完整：$key")
         }
-        if (entry.evidence.sourcePath.isBlank() ||
-            entry.evidence.locator.isBlank() ||
-            !SHA256.matches(entry.evidence.sha256)
-        ) {
-            return Resolution.Blocked("动作表证据引用不完整：$actionKey")
+        if (entry.wilName.isBlank()) return Resolution.Blocked("动作条目未指定 WIL：$key")
+        if (entry.frameIndices.isEmpty() || entry.frameIndices.any { it !in 0 until wilFrameCount }) {
+            return Resolution.Blocked("动作帧索引为空或越界：$key，WIL 共 $wilFrameCount 帧")
         }
-        if (entry.wilName.isBlank()) return Resolution.Blocked("动作条目未指定 WIL：$actionKey")
-        if (entry.startRawIndex < 0 || entry.frameCount <= 0 ||
-            entry.skip < 0 || entry.directionCount <= 0 ||
-            entry.frameDelayMs <= 0 || entry.blendMode !in 0..1
-        ) {
-            return Resolution.Blocked("动作条目参数非法：$actionKey")
+        if (entry.tickMs <= 0 || entry.blendMode !in 0..1) {
+            return Resolution.Blocked("动作条目参数非法：$key")
         }
-
-        val stride = entry.frameCount.toLong() + entry.skip.toLong()
-        val endExclusive = entry.startRawIndex.toLong() +
-            entry.directionCount.toLong() * stride
-        if (stride <= 0L || endExclusive > wilFrameCount.toLong()) {
-            return Resolution.Blocked(
-                "动作帧范围越界：$actionKey，要求 [${entry.startRawIndex}, $endExclusive)，WIL 共 $wilFrameCount 帧"
-            )
-        }
-
         val spec = runCatching {
-            MirActionSpec(
-                startRawIndex = entry.startRawIndex,
-                frameCount = entry.frameCount,
-                skip = entry.skip,
-                frameDelayMs = entry.frameDelayMs,
-                directionCount = entry.directionCount,
-                loop = entry.loop
-            )
-        }.getOrElse {
-            return Resolution.Blocked("动作规格构造失败：$actionKey：${it.message}")
-        }
-
+            MirActionSpec(entry.frameIndices, entry.tickMs, entry.loop)
+        }.getOrElse { return Resolution.Blocked("动作规格构造失败：$key：${it.message}") }
         return Resolution.Resolved(
-            ResolvedMirAction(
-                actionKey = actionKey,
-                wilName = entry.wilName,
-                spec = spec,
-                blendMode = entry.blendMode,
-                layer = entry.layer,
-                hotspotOffsetX = entry.hotspotOffsetX,
-                hotspotOffsetY = entry.hotspotOffsetY,
-                evidence = entry.evidence
-            )
+            ResolvedMirAction(key, entry.wilName, spec, entry.blendMode, entry.layer,
+                entry.hotspotOffsetX, entry.hotspotOffsetY, entry.evidence)
         )
     }
 
@@ -73,23 +36,17 @@ class MirActionResolver(
         data class Blocked(val reason: String) : Resolution
     }
 
-    companion object {
-        private val SHA256 = Regex("^[a-fA-F0-9]{64}$")
-    }
+    companion object { private val SHA256 = Regex("^[a-fA-F0-9]{64}$") }
 }
 
-/** Adapter implemented by a parser for a real, source-verified original action table. */
-fun interface MirActionTable {
-    fun find(actionKey: String): MirActionTableEntry?
-}
+data class MirActionLookupKey(val appr: Int, val actionType: PreviewAction, val direction: Int)
+
+fun interface MirActionTable { fun find(key: MirActionLookupKey): MirActionTableEntry? }
 
 data class MirActionTableEntry(
     val wilName: String,
-    val startRawIndex: Int,
-    val frameCount: Int,
-    val skip: Int,
-    val directionCount: Int,
-    val frameDelayMs: Int,
+    val frameIndices: List<Int>,
+    val tickMs: Int,
     val loop: Boolean,
     val blendMode: Int,
     val layer: Int,
@@ -106,7 +63,7 @@ data class ActionTableEvidence(
 )
 
 data class ResolvedMirAction(
-    val actionKey: String,
+    val key: MirActionLookupKey,
     val wilName: String,
     val spec: MirActionSpec,
     val blendMode: Int,
