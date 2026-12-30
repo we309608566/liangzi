@@ -33,4 +33,29 @@ class GroupResourceCacheTest {
         assertNotNull(cache.get(GroupCacheKey("Mon.wil", 2)))
         assertEquals(3, cache.groupCount())
     }
+    @Test fun sharedSpriteIsReleasedOnlyAfterLastGroupEvictsIt() {
+        val released = mutableListOf<GLSprite>()
+        val cache = GroupResourceCache(budgetBytes = 100, radius = 0) { released += it }
+        val shared = sprite(8)
+        assertTrue(cache.tryPut(0, GroupCacheKey("Hum.wil", 0), listOf(shared)))
+        cache.moveWindowTo(1)
+        assertTrue(released.isEmpty())
+        assertTrue(cache.tryPut(1, GroupCacheKey("Hum.wil", 1), listOf(shared)))
+        cache.moveWindowTo(2)
+        assertEquals(listOf(shared), released)
+    }
+
+    @Test fun clearNotifiesForEveryUniqueSpriteOnlyOnce() {
+        val released = mutableListOf<GLSprite>()
+        val cache = GroupResourceCache(budgetBytes = 100, radius = 2) { released += it }
+        val shared = sprite(8)
+        val other = sprite(4)
+        assertTrue(cache.tryPut(0, GroupCacheKey("Hum.wil", 0), listOf(shared, other)))
+        assertTrue(cache.tryPut(1, GroupCacheKey("Hum.wil", 1), listOf(shared)))
+        cache.clear()
+        assertEquals(2, released.size)
+        assertTrue(released.contains(shared))
+        assertTrue(released.contains(other))
+    }
+
 }
