@@ -38,6 +38,13 @@ jobs:
           DB=reference/MirServer/Mud2/DB
           test -s "$DB/Monster.DB"
           test -s "$DB/Magic.DB"
+          file "$DB/Monster.DB" "$DB/Magic.DB"
+          for f in "$DB/Monster.DB" "$DB/Magic.DB"; do
+            echo "Header bytes: $f"
+            od -An -tx1 -N96 "$f"
+            echo "ASCII header: $f"
+            od -An -tc -N96 "$f"
+          done
           before="$(sha256sum "$DB/Monster.DB" "$DB/Magic.DB")"
           /tmp/dbf-readonly-test "$DB/Monster.DB" "$DB/Magic.DB"
           after="$(sha256sum "$DB/Monster.DB" "$DB/Magic.DB")"
