@@ -1,7 +1,6 @@
 #include <jni.h>
 #include "wil_decoder.h"
 #include "protocol/mir_proto.h"
-#include "mapping/effect_appr_mapping.h"
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -78,19 +77,6 @@ Java_com_ybmir2_preview_index_NativeDecoder_nativeDecodeFrame(
     return out;
 }
 
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_ybmir2_preview_index_AnimIndexLoader_nativeLoadMapping(JNIEnv* env, jobject, jstring baseDir) {
-    if (!baseDir) return JNI_FALSE;
-    return EffectApprMapping::loadMapping(javaString(env, baseDir)) ? JNI_TRUE : JNI_FALSE;
-}
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_ybmir2_preview_index_AnimIndexLoader_nativeFeedMagic(JNIEnv* env, jobject, jint effectId) {
-    return feed(env, MirPreviewMessage::MagicEffect, effectId);
-}
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_ybmir2_preview_index_AnimIndexLoader_nativeFeedMonster(JNIEnv* env, jobject, jint apprId) {
-    return feed(env, MirPreviewMessage::MonsterAppearance, apprId);
-}
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_ybmir2_preview_mapping_MirProtocolJni_nativeParseMappedPacket(
         JNIEnv* env, jobject, jint kind, jint id, jstring wilName,
