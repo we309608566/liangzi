@@ -2,6 +2,7 @@
 #define _XOPEN_SOURCE 700
 #endif
 #include "dbc_loader.h"
+#include "paradox_probe.h"
 
 #include "thirdparty/dbf-c/dbf.h"
 
@@ -91,6 +92,20 @@ long ParseInteger(const std::string& value) {
 }  // namespace
 
 std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
+    Paradox7Header paradox{};
+    if (ReadParadox7Header(dbPath, &paradox)) {
+        std::ostringstream result;
+        result << "{\\\"rows\\\":[],\\\"format\\\":\\\"Paradox 7\\\",\\\"header\\\":{"
+               << "\\\"recordSize\\\":" << paradox.recordSize
+               << ",\\\"headerSize\\\":" << paradox.headerSize
+               << ",\\\"tableType\\\":" << static_cast<unsigned>(paradox.tableType)
+               << ",\\\"blockSizeKiB\\\":" << static_cast<unsigned>(paradox.blockSizeKiB)
+               << ",\\\"recordCount\\\":" << paradox.recordCount
+               << ",\\\"fieldCount\\\":" << static_cast<unsigned>(paradox.fieldCount)
+               << ",\\\"version\\\":" << static_cast<unsigned>(paradox.version)
+               << "},\\\"error\\\":\\\"Paradox 7 recognized; record decoding not implemented\\\"}";
+        return result.str();
+    }
     DBF_OPEN options{};
     options.api = nullptr;
     options.charconv = dbf_charconv_off;
