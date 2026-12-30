@@ -24,8 +24,10 @@ int main(int argc,char** argv) {
   const std::string expected = i==1
       ? "\"id\":71,\"name\":\"Arch\""
       : "\"id\":1,\"name\":\"Fireball\"";
+  const std::string expectedValue = i==1 ? "\"HP\":0" : "\"Effect\":1";
   if(json.find("\"format\":\"Paradox 7\"")==std::string::npos ||
      json.find(expected)==std::string::npos ||
+     json.find(expectedValue)==std::string::npos ||
      json.find("\"rows\":[{")==std::string::npos ||
      json.find("\"error\":\"\"")==std::string::npos) {
    std::cerr<<"decoded first row mismatch in "<<argv[i]<<"\\n"<<json<<"\\n";
