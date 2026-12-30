@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdlib>
+#if !defined(__ANDROID__)
 #include <iconv.h>
+#endif
 #include <sstream>
 #include <string>
 #include <vector>
@@ -41,6 +43,12 @@ std::string JsonEscape(const std::string& value) {
 }
 
 std::string GbkToUtf8(const std::string& input) {
+#if defined(__ANDROID__)
+    // Android's bionic iconv only exists from API 28 and does not provide GBK.
+    // Keep the native layer buildable at minSdk 24; GBK decoding must be
+    // performed by the managed Charset decoder when the real DBC reader lands.
+    return input;
+#else
     iconv_t converter = iconv_open("UTF-8", "GBK");
     if (converter == reinterpret_cast<iconv_t>(-1)) return input;
     std::string output(input.size() * 4 + 8, '\0');
@@ -53,6 +61,7 @@ std::string GbkToUtf8(const std::string& input) {
     if (result == static_cast<size_t>(-1) || inLeft != 0) return input;
     output.resize(static_cast<size_t>(outPtr - output.data()));
     return output;
+#endif
 }
 
 std::string ReadField(DBF_HANDLE handle, const DBF_FIELD* field) {
