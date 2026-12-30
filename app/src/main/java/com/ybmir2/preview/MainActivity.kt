@@ -349,21 +349,22 @@ class MainActivity : Activity() {
         status.text = "正在读取 ${result.wilName}：检查 WIL/WIX、动作帧范围并预加载…"
         Thread {
             val loaded = runCatching {
-                val wil = versionManager.resolveClientFile(result.wilName)
-                    ?: activeDataRoot.listFiles()?.firstOrNull {
-                        it.isFile && it.name.equals(result.wilName, ignoreCase = true)
+                val resourcePair = versionManager.resolveWilWixPair(result.wilName)
+                    ?: run {
+                        val wil = activeDataRoot.listFiles()?.firstOrNull {
+                            it.isFile && it.name.equals(result.wilName, ignoreCase = true)
+                        } ?: error("找不到素材库 ${result.wilName}")
+                        val wix = activeDataRoot.listFiles()?.firstOrNull {
+                            it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, ignoreCase = true) &&
+                                it.extension.equals("wix", ignoreCase = true)
+                        } ?: error("找不到 ${wil.nameWithoutExtension}.WIX 配套索引")
+                        wil to wix
                     }
-                    ?: error("找不到素材库 ${result.wilName}（已检查 client_patch 与 client）")
+                val wil = resourcePair.first
+                val wix = resourcePair.second
                 require(NativeDecoder.detectVariant(wil.absolutePath) == NativeDecoder.Variant.LEGACY) {
                     "只支持标准 #ILIB WIL，WILI 已拒绝"
                 }
-                val wixName = wil.nameWithoutExtension + ".wix"
-                val wix = versionManager.resolveClientFile(wixName)
-                    ?: activeDataRoot.listFiles()?.firstOrNull {
-                        it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, ignoreCase = true) &&
-                            it.extension.equals("wix", ignoreCase = true)
-                    }
-                    ?: error("找不到 ${wil.nameWithoutExtension}.WIX 配套索引（已检查 client_patch 与 client）")
                 val spec = MirActionSpec(
                     startRawIndex = result.startRawIdx,
                     frameCount = result.frameCount,
