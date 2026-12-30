@@ -11,6 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: we309608566/mir2-heroes
+          ref: master
+          path: reference
+      - name: Expose reference MDB fixture to unit tests
+        run: echo "MIR2_REFERENCE_MDB=$GITHUB_WORKSPACE/reference/MirServer/Mir200/Envir/Database.mdb" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
