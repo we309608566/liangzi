@@ -1,6 +1,7 @@
 name: Publish verified preview APK
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - ybmir2-preview-rebuild
