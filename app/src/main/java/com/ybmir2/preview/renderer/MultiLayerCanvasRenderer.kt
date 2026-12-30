@@ -91,6 +91,21 @@ class MultiLayerCanvasRenderer {
         GLES20.glDisableVertexAttribArray(texCoordHandle)
     }
 
+    /** Call only on the GL thread, after the sprite is no longer referenced by frame caches. */
+    fun releaseSprite(sprite: GLSprite) {
+        val texture = textures.remove(sprite) ?: return
+        GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
+    }
+
+    /** Call on the GL thread when abandoning this renderer/context. */
+    fun releaseAllTextures() {
+        if (textures.isNotEmpty()) {
+            val ids = textures.values.toIntArray()
+            GLES20.glDeleteTextures(ids.size, ids, 0)
+            textures.clear()
+        }
+    }
+
     private fun upload(sprite: GLSprite): Int {
         val ids = IntArray(1)
         GLES20.glGenTextures(1, ids, 0)
