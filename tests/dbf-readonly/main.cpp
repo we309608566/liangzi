@@ -26,6 +26,21 @@ int main(int argc,char** argv) {
      json.find("record decoding not implemented")==std::string::npos) return 1;
   std::cout<<argv[i]<<": Paradox 7 recordSize="<<h.recordSize
            <<" fields="<<h.fields.size()<<" records="<<h.recordCount<<"\n";
+  std::size_t fieldOffset=0;
+  for(std::size_t f=0;f<h.fields.size();++f) {
+   std::cout<<"FIELD "<<h.fieldNames[f]<<" type="<<static_cast<unsigned>(h.fields[f].type)
+            <<" size="<<h.fields[f].storageSize<<" offset="<<fieldOffset<<"\n";
+   fieldOffset+=h.fields[f].storageSize;
+  }
+  if(!records.empty()) {
+   std::cout<<"FIRST_ROW_HEX";
+   for(std::size_t b=0;b<records.front().size();++b) {
+    static const char hex[]="0123456789abcdef";
+    const auto value=records.front()[b];
+    std::cout<<hex[value>>4]<<hex[value&15];
+   }
+   std::cout<<"\n";
+  }
  }
  return 0;
 }
