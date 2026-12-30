@@ -15,8 +15,9 @@ class MdbCatalogReader {
         val source: File
     )
 
-    fun load(dataRoot: File): Result {
-        val databaseFile = File(dataRoot, "Database.mdb")
+    fun load(dataRoot: File): Result = loadFile(File(dataRoot, "Database.mdb"))
+
+    fun loadFile(databaseFile: File): Result {
         require(databaseFile.isFile && databaseFile.canRead()) {
             "未找到可读取的 Access 数据库：${databaseFile.absolutePath}"
         }
