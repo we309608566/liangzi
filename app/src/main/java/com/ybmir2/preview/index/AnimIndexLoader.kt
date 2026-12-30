@@ -4,16 +4,33 @@ import java.io.File
 
 class AnimIndexLoader {
     companion object {
-        init { System.loadLibrary("ybmir2native") }
+        @Volatile private var nativeLoaded = false
+        @Synchronized private fun ensureNativeLoaded() {
+            if (!nativeLoaded) {
+                System.loadLibrary("ybmir2native")
+                nativeLoaded = true
+            }
+        }
     }
 
     private external fun nativeLoadMapping(baseDir: String): Boolean
     private external fun nativeFeedMagic(effectId: Int): String?
     private external fun nativeFeedMonster(apprId: Int): String?
 
-    fun loadMapping(baseDir: String): Boolean = nativeLoadMapping(baseDir)
-    fun feedMagic(effectId: Int): ProtoAnimResult? = ProtoAnimResult.parseNative(nativeFeedMagic(effectId))
-    fun feedMonster(apprId: Int): ProtoAnimResult? = ProtoAnimResult.parseNative(nativeFeedMonster(apprId))
+    fun loadMapping(baseDir: String): Boolean {
+        ensureNativeLoaded()
+        return nativeLoadMapping(baseDir)
+    }
+
+    fun feedMagic(effectId: Int): ProtoAnimResult? {
+        ensureNativeLoaded()
+        return ProtoAnimResult.parseNative(nativeFeedMagic(effectId))
+    }
+
+    fun feedMonster(apprId: Int): ProtoAnimResult? {
+        ensureNativeLoaded()
+        return ProtoAnimResult.parseNative(nativeFeedMonster(apprId))
+    }
 
     fun loadAllGroups(baseDir: File): List<AnimGroup> {
         val config = File(baseDir, "preview_config/anim_group.csv")
