@@ -1,0 +1,41 @@
+name: Publish verified preview APK
+
+on:
+  push:
+    branches:
+      - ybmir2-preview-rebuild
+    paths:
+      - .github/workflows/publish-preview.yml
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52773873123 \
+            --repo "${GITHUB_REPOSITORY}" \
+            --name "ybmir2-preview-apks" \
+            --dir release-files
+          test -s release-files/debug/app-debug.apk
+          mkdir -p dist
+          cp release-files/debug/app-debug.apk dist/ybmir2-preview-debug-451b957.apk
+          sha256sum dist/ybmir2-preview-debug-451b957.apk > dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "preview-2026.12.30-451b957" \
+            dist/ybmir2-preview-debug-451b957.apk \
+            dist/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "451b957e932aaccae60de844f7d896cba77fd87e" \
+            --title "ybmir2-preview Debug 451b957" \
+            --notes "Verified Debug APK built by GitHub Actions run 52773873123 from commit 451b957. This is a debug/test build, not a signed production release. The APK does not include the later unverified GPU eviction changes or completed real WIL/WIX decoding."
