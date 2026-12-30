@@ -46,6 +46,8 @@ class MainActivity : Activity() {
     private lateinit var preview: GLRenderSurfaceView
     private var activeRepository: WilFrameGroupRepository? = null
     private var activePlayer: MirActionPlayer? = null
+    private var activeSpec: MirActionSpec? = null
+    private var activeDirection = 0
     private var playbackGeneration = 0
     private lateinit var status: TextView
     private lateinit var listPanel: LinearLayout
@@ -122,6 +124,7 @@ class MainActivity : Activity() {
         button("播放/暂停") { activePlayer?.let { it.playing = !it.playing }; updateStatus() }
         button("循环") { loop = !loop; when { catalogItems.getOrNull(selected) is CatalogItem.Magic -> resolved?.let(::startResolvedPreview); groups.getOrNull(selected)?.let { startConfiguredGroupPreview(it, false) } }; updateStatus() }
         button("倍速") { speed = if (speed >= 2f) 0.5f else speed + 0.5f; activePlayer?.speed = speed; updateStatus() }
+        button("方向") { cycleDirection() }
         button("下一个") { select(selected + 1) }
         root.addView(controls)
         listPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -316,6 +319,8 @@ class MainActivity : Activity() {
         playbackGeneration++
         preview.unbindAnimation()
         activePlayer = null
+        activeSpec = null
+        activeDirection = 0
         activeRepository?.close()
         activeRepository = null
     }
@@ -404,15 +409,30 @@ class MainActivity : Activity() {
                     status.text = "素材播放失败：${error.message ?: error.javaClass.simpleName}"
                 }.onSuccess { (repository, spec, wilName) ->
                     activeRepository = repository
-                    val player = MirActionPlayer(spec, speed)
-                    activePlayer = player
-                    preview.bindAction(player, 0) { rawIndex ->
-                        listOfNotNull(repository.frameForAction(spec, rawIndex))
-                    }
-                    status.text = "${previewLabel} · ${wilName} · ${spec.frameCount} 帧/方向 · skip=${spec.skip} · ${spec.directionCount} 方向 · ${spec.frameDelayMs}ms/帧 · ${speed}x · ${if (loop) "循环" else "单次"} · 真实 WIL/WIX 解码"
+                    activeSpec = spec
+                    activeDirection = 0
+                    activePlayer = MirActionPlayer(spec, speed)
+                    bindActiveAction()
+                    status.text = "${previewLabel} · ${wilName} · ${spec.frameCount} 帧/方向 · skip=${spec.skip} · 方向 1/${spec.directionCount} · ${spec.frameDelayMs}ms/帧 · ${speed}x · ${if (loop) "循环" else "单次"} · 真实 WIL/WIX 解码"
                 }
             }
         }.start()
+    }
+
+    private fun bindActiveAction() {
+        val player = activePlayer ?: return
+        val spec = activeSpec ?: return
+        val repository = activeRepository ?: return
+        preview.bindAction(player, activeDirection) { rawIndex ->
+            listOfNotNull(repository.frameForAction(spec, rawIndex))
+        }
+    }
+
+    private fun cycleDirection() {
+        val spec = activeSpec ?: return
+        activeDirection = (activeDirection + 1) % spec.directionCount
+        bindActiveAction()
+        status.text = "方向 ${activeDirection + 1}/${spec.directionCount} · ${spec.frameCount} 帧 · ${spec.frameDelayMs}ms/帧"
     }
 
     private fun updateStatus() {
