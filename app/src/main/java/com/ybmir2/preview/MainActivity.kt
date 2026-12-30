@@ -261,16 +261,9 @@ class MainActivity : Activity() {
             if (index !in catalogItems.indices) return
             selected = index
             val item = catalogItems[index]
-            resolved = if (versionManager.selectedVersion != null) {
-                when (item) {
-                    is CatalogItem.Magic -> appearanceMapping.resolveMagic(item.item.effect)
-                    is CatalogItem.Monster -> appearanceMapping.resolveMonster(item.item.appr)
-                }
-            } else {
-                when (item) {
-                    is CatalogItem.Magic -> indexLoader.feedMagic(item.item.effect)
-                    is CatalogItem.Monster -> indexLoader.feedMonster(item.item.appr)
-                }
+            resolved = when (item) {
+                is CatalogItem.Magic -> appearanceMapping.resolveMagic(item.item.effect)
+                is CatalogItem.Monster -> appearanceMapping.resolveMonster(item.item.appr)
             }
             val detail = when (item) {
                 is CatalogItem.Magic -> "Magic MagID=${item.item.magId}, EffectType=${item.item.effectType}, Effect=${item.item.effect}"
