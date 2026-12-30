@@ -556,19 +556,30 @@ void dbf_getmemofilename(const char* file_dbf, char* buf, size_t buf_len)
     char name[PATH_MAX];
     size_t len;
 
-    strncpy(name, file_dbf, sizeof(name));
-    len = strlen(name) - 1;
-    if (len)
-        switch(name[len])
-        {
-          case 'F':
-          case 'B':
-             name[len] = 'T'; break;
-          default:
-          case 'f':
-             name[len] = 't'; break;
+    if (buf_len == 0)
+        return;
+    strncpy(name, file_dbf, sizeof(name) - 1);
+    name[sizeof(name) - 1] = 0;
+    len = strlen(name);
+
+    /* Mir2 server tables are commonly named .DB with a matching .DBT memo.
+       Standard dBase files use .DBF/.DBT. Preserve the original case. */
+    if (len >= 3 && name[len - 3] == '.' &&
+        (name[len - 2] == 'D' || name[len - 2] == 'd') &&
+        (name[len - 1] == 'B' || name[len - 1] == 'b')) {
+        if (len + 1 < sizeof(name)) {
+            name[len] = (name[len - 1] == 'b') ? 't' : 'T';
+            name[len + 1] = 0;
         }
-    strncpy(buf, name, buf_len);
+    } else if (len >= 4 && name[len - 4] == '.' &&
+               (name[len - 3] == 'D' || name[len - 3] == 'd') &&
+               (name[len - 2] == 'B' || name[len - 2] == 'b') &&
+               (name[len - 1] == 'F' || name[len - 1] == 'f')) {
+        name[len - 1] = (name[len - 1] == 'f') ? 't' : 'T';
+    }
+
+    strncpy(buf, name, buf_len - 1);
+    buf[buf_len - 1] = 0;
 }
 
 DBF_HANDLE dbf_open(const char* file, enum dbf_editmode editmode, const DBF_OPEN* parm)
