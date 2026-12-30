@@ -65,6 +65,11 @@ class VersionManager(
         return loaded
     }
 
+    fun getOverrideMappingFile(): File? {
+        val versionDir = selectedVersion?.info?.versionDir ?: return null
+        return File(versionDir, "override_appearance.json").takeIf { it.isFile && it.canRead() }
+    }
+
     fun clearSelection() { selectedVersion = null }
 
     private fun childIgnoreCase(parent: File, childName: String): File? {
