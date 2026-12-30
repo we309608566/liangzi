@@ -8,6 +8,10 @@ import java.util.IdentityHashMap
 
 class MultiLayerCanvasRenderer {
     private val textures = IdentityHashMap<GLSprite, Int>()
+    // Reused on the GL thread: avoid per-sprite direct-buffer and vertex-array allocations.
+    private val vertexData = FloatArray(16)
+    private val vertexBuffer: FloatBuffer = ByteBuffer.allocateDirect(16 * 4)
+        .order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var program = 0
     private var viewWidth = 1
     private var viewHeight = 1
@@ -65,24 +69,22 @@ class MultiLayerCanvasRenderer {
         val top = centerY - sprite.hotY
         val right = left + sprite.width
         val bottom = top + sprite.height
-        val vertices = floatArrayOf(
-            // WIL decoded pixel rows are supplied in source order. The current
-            // preview orientation is inverted relative to the client canvas, so
-            // rotate the texture 180 degrees without modifying source RGBA bytes.
-            clipX(left), clipY(bottom), 1f, 0f,
-            clipX(right), clipY(bottom), 0f, 0f,
-            clipX(left), clipY(top), 1f, 1f,
-            clipX(right), clipY(top), 0f, 1f
-        )
-        val buffer = ByteBuffer.allocateDirect(vertices.size * 4).order(ByteOrder.nativeOrder())
-            .asFloatBuffer().put(vertices).apply { position(0) }
-        buffer.position(0)
+        // WIL decoded pixel rows are supplied in source order. The current
+        // preview orientation is inverted relative to the client canvas, so
+        // rotate the texture 180 degrees without modifying source RGBA bytes.
+        val vertices = vertexData
+        vertices[0] = clipX(left);  vertices[1] = clipY(bottom); vertices[2] = 1f; vertices[3] = 0f
+        vertices[4] = clipX(right); vertices[5] = clipY(bottom); vertices[6] = 0f; vertices[7] = 0f
+        vertices[8] = clipX(left);  vertices[9] = clipY(top);    vertices[10] = 1f; vertices[11] = 1f
+        vertices[12] = clipX(right); vertices[13] = clipY(top);  vertices[14] = 0f; vertices[15] = 1f
+        vertexBuffer.clear()
+        vertexBuffer.put(vertices)
+        vertexBuffer.position(0)
         val stride = 4 * 4
-        buffer.position(0)
-        GLES20.glVertexAttribPointer(positionHandle, 2, GLES20.GL_FLOAT, false, stride, buffer)
+        GLES20.glVertexAttribPointer(positionHandle, 2, GLES20.GL_FLOAT, false, stride, vertexBuffer)
         GLES20.glEnableVertexAttribArray(positionHandle)
-        buffer.position(2)
-        GLES20.glVertexAttribPointer(texCoordHandle, 2, GLES20.GL_FLOAT, false, stride, buffer)
+        vertexBuffer.position(2)
+        GLES20.glVertexAttribPointer(texCoordHandle, 2, GLES20.GL_FLOAT, false, stride, vertexBuffer)
         GLES20.glEnableVertexAttribArray(texCoordHandle)
         if (sprite.blendMode == 1) GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE)
         else GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
