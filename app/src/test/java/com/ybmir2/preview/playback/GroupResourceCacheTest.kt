@@ -7,13 +7,33 @@ import org.junit.Test
 class GroupResourceCacheTest {
     private fun sprite(bytes: Int) = GLSprite(ByteArray(bytes), 1, 1, 0, 0, 0)
 
-    @Test fun enforces64MiBBudgetAndKeepsExistingFrameOnReject() {
+    @Test fun defaultBudgetIs32MiB() {
+        assertEquals(32L * 1024L * 1024L, GroupResourceCache.DEFAULT_BUDGET_BYTES)
+    }
+
+    @Test fun enforcesBudgetAndKeepsExistingFrameOnOversizedReject() {
         val cache = GroupResourceCache(budgetBytes = 10)
         val first = sprite(7)
         assertTrue(cache.tryPut(0, GroupCacheKey("Mon.wil", 0), listOf(first)))
-        assertFalse(cache.tryPut(1, GroupCacheKey("Mon.wil", 1), listOf(sprite(4))))
+        assertFalse(cache.tryPut(1, GroupCacheKey("Mon.wil", 1), listOf(sprite(11))))
         assertSame(first, cache.get(GroupCacheKey("Mon.wil", 0))?.first())
         assertEquals(7L, cache.memoryBytes())
+    }
+
+    @Test fun evictsLeastRecentlyUsedGroupToStayWithinBudget() {
+        val released = mutableListOf<GLSprite>()
+        val cache = GroupResourceCache(budgetBytes = 10, radius = 2) { released += it }
+        val first = sprite(6)
+        val second = sprite(4)
+        val third = sprite(6)
+        assertTrue(cache.tryPut(0, GroupCacheKey("Mon.wil", 0), listOf(first)))
+        assertTrue(cache.tryPut(1, GroupCacheKey("Mon.wil", 1), listOf(second)))
+        assertNotNull(cache.get(GroupCacheKey("Mon.wil", 0))) // refresh group 0
+        assertTrue(cache.tryPut(2, GroupCacheKey("Mon.wil", 2), listOf(third)))
+        assertNull(cache.get(GroupCacheKey("Mon.wil", 1)))
+        assertNotNull(cache.get(GroupCacheKey("Mon.wil", 0)))
+        assertEquals(10L, cache.memoryBytes())
+        assertTrue(released.contains(second))
     }
 
     @Test fun countsSharedSpritesOnlyOnce() {
@@ -33,6 +53,7 @@ class GroupResourceCacheTest {
         assertNotNull(cache.get(GroupCacheKey("Mon.wil", 2)))
         assertEquals(3, cache.groupCount())
     }
+
     @Test fun sharedSpriteIsReleasedOnlyAfterLastGroupEvictsIt() {
         val released = mutableListOf<GLSprite>()
         val cache = GroupResourceCache(budgetBytes = 100, radius = 1) { released += it }
@@ -57,5 +78,4 @@ class GroupResourceCacheTest {
         assertTrue(released.contains(shared))
         assertTrue(released.contains(other))
     }
-
 }
