@@ -28,6 +28,7 @@ import com.ybmir2.preview.playback.MirActionPlayer
 import com.ybmir2.preview.playback.MirActionSpec
 import com.ybmir2.preview.playback.WilFrameGroupRepository
 import com.ybmir2.preview.renderer.GLRenderSurfaceView
+import com.ybmir2.preview.renderer.GLSprite
 import com.ybmir2.preview.mapping.AppearanceMapping
 import java.io.File
 
@@ -304,12 +305,45 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    /** One indexed sprite at a time; this is not a guessed action sequence. */
+    /** Diagnostic-only single-frame decode. It never constructs MirActionSpec or starts MirActionPlayer. */
     private fun renderRawFrame() {
         val wilName = activeRawWil ?: return
         if (rawFrameCount <= 0 || rawFrameIndex !in 0 until rawFrameCount) return
-        val singleFrame = ProtoAnimResult(wilName, rawFrameIndex, 1, 0, false, 1000)
-        startResolvedPreview(singleFrame, skip = 0, directionCount = 1, previewLabel = "原始帧浏览 ${rawFrameIndex + 1}/$rawFrameCount")
+        val requestedIndex = rawFrameIndex
+        playbackGeneration++
+        val generation = playbackGeneration
+        preview.unbindAnimation()
+        activePlayer = null
+        activeSpec = null
+        activeDirection = 0
+        status.text = "原始帧诊断：正在解码 $wilName · ${requestedIndex + 1}/$rawFrameCount"
+        Thread {
+            val decoded = runCatching {
+                val pair = versionManager.resolveWilWixPair(wilName) ?: run {
+                    val wil = activeDataRoot.listFiles()?.firstOrNull {
+                        it.isFile && it.name.equals(wilName, true)
+                    } ?: error("找不到 $wilName")
+                    val wix = activeDataRoot.listFiles()?.firstOrNull {
+                        it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, true) &&
+                            it.extension.equals("wix", true)
+                    } ?: error("找不到配套 WIX")
+                    wil to wix
+                }
+                NativeDecoder.decodeFrame(pair.first.absolutePath, pair.second.absolutePath, requestedIndex)
+                    ?: error("原始帧解码失败：$requestedIndex")
+            }
+            runOnUiThread {
+                if (generation != playbackGeneration || activeRawWil != wilName || rawFrameIndex != requestedIndex) return@runOnUiThread
+                decoded.onFailure { error ->
+                    status.text = "原始帧诊断失败：${error.message ?: error.javaClass.simpleName}"
+                }.onSuccess { frame ->
+                    preview.bindStaticSprite(
+                        GLSprite(frame.rgba, frame.width, frame.height, frame.hotX, frame.hotY, 0)
+                    )
+                    status.text = "原始帧诊断 · $wilName · ${requestedIndex + 1}/$rawFrameCount · ${frame.width}×${frame.height} · hot(${frame.hotX},${frame.hotY}) · 非动作播放"
+                }
+            }
+        }.start()
     }
 
     private fun stepRawFrame(delta: Int) {
