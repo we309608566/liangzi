@@ -2,6 +2,9 @@
 
 #include "thirdparty/dbf-c/dbf.h"
 
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
 #include <algorithm>
 #include <cerrno>
 #include <cstdlib>
