@@ -12,7 +12,7 @@ data class MirActionSpec(
     val frameCount: Int,
     val skip: Int,
     val frameDelayMs: Int,
-    val directionCount: Int = 8,
+    val directionCount: Int,
     val loop: Boolean = true
 ) {
     init {
