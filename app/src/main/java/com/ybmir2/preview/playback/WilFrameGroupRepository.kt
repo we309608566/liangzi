@@ -13,7 +13,7 @@ class WilFrameGroupRepository(
     private val onSpritesEvicted: (List<GLSprite>) -> Unit = {}
 ) : AutoCloseable {
     private val cache = GroupResourceCache(onSpritesEvicted = onSpritesEvicted)
-    private val io: ExecutorService = Executors.newFixedThreadPool(2)
+    private val io: ExecutorService = Executors.newSingleThreadExecutor()
 
     fun matches(candidateWilPath: String, candidateWixPath: String): Boolean =
         wilPath == candidateWilPath && wixPath == candidateWixPath
