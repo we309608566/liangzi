@@ -5,7 +5,7 @@
 struct Paradox7Field { std::uint8_t type=0; std::uint8_t declaredSize=0; std::uint16_t storageSize=0; };
 struct Paradox7Header {
  std::uint16_t recordSize=0, headerSize=0, physicalBlockCount=0;
- std::uint16_t firstBlock=0, lastBlock=0;
+ std::uint16_t firstBlock=0, lastBlock=0, dosCodePage=0;
  std::uint8_t tableType=0, blockSizeKiB=0;
  std::uint32_t recordCount=0;
  std::uint16_t fieldCount=0;
