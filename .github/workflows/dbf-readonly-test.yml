@@ -4,6 +4,7 @@ on:
     branches: [ybmir2-preview-rebuild]
     paths:
       - 'app/src/main/cpp/dbc_loader.*'
+      - 'app/src/main/cpp/paradox_probe.*'
       - 'app/src/main/cpp/thirdparty/dbf-c/**'
       - 'tests/dbf-readonly/**'
       - '.github/workflows/dbf-readonly-test.yml'
@@ -23,28 +24,24 @@ jobs:
           repository: we309608566/mir2-heroes
           ref: master
           path: reference
-      - name: Compile legacy DBF reader
+      - name: Compile native database readers
         run: |
           set -euxo pipefail
           CPP=app/src/main/cpp
           THIRD_PARTY="$CPP/thirdparty/dbf-c"
           cc -std=c99 -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$THIRD_PARTY/dbf.c" -o /tmp/dbf.o
           cc -std=c99 -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$THIRD_PARTY/ioapi/ioapi.c" -o /tmp/ioapi.o
+          c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$CPP/paradox_probe.cpp" -o /tmp/paradox_probe.o
           c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$CPP/dbc_loader.cpp" -o /tmp/dbc_loader.o
-          c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" tests/dbf-readonly/main.cpp /tmp/dbc_loader.o /tmp/dbf.o /tmp/ioapi.o -o /tmp/dbf-readonly-test
-      - name: Verify unsupported real tables fail closed and remain unchanged
+          c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" tests/dbf-readonly/main.cpp /tmp/dbc_loader.o /tmp/paradox_probe.o /tmp/dbf.o /tmp/ioapi.o -o /tmp/database-format-probe
+      - name: Identify real Paradox tables and verify source files unchanged
         run: |
           set -euxo pipefail
           DB=reference/MirServer/Mud2/DB
           test -s "$DB/Monster.DB"
           test -s "$DB/Magic.DB"
-          file "$DB/Monster.DB" "$DB/Magic.DB"
-          for f in "$DB/Monster.DB" "$DB/Magic.DB"; do
-            echo "Header bytes: $f"
-            od -An -tx1 -N96 "$f"
-          done
           before="$(sha256sum "$DB/Monster.DB" "$DB/Magic.DB")"
-          /tmp/dbf-readonly-test "$DB/Monster.DB" "$DB/Magic.DB"
+          /tmp/database-format-probe "$DB/Monster.DB" "$DB/Magic.DB"
           after="$(sha256sum "$DB/Monster.DB" "$DB/Magic.DB")"
           test "$before" = "$after"
-          echo "Unsupported source tables were rejected safely; files unchanged."
+          echo "Paradox 7 headers identified; source DB files unchanged."
