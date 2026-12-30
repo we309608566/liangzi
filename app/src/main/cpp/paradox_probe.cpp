@@ -90,6 +90,7 @@ bool ReadParadox7Header(const std::string& path, Paradox7Header* header) {
  header->recordCount=recordCount; header->fieldCount=fieldCount;
  header->physicalBlockCount=Le16(b.data()+0x0C);
  header->firstBlock=Le16(b.data()+0x0E); header->lastBlock=Le16(b.data()+0x10);
+ header->dosCodePage=Le16(b.data()+0x6A);
  header->version=version; header->fields=std::move(fields);
  header->fieldNames=std::move(fieldNames);
  return true;
