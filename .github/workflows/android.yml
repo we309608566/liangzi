@@ -38,7 +38,7 @@ jobs:
         run: gradle testDebugUnitTest
       - name: Build installable Debug APK
         run: gradle assembleDebug
-      - name: Verify APK structure, signature, package ID and ABIs
+      - name: Verify APK structure, signature, package ID, ABIs and embedded MDB
         shell: bash
         run: |
           set -euo pipefail
@@ -49,17 +49,7 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -F "package: name='com.ybmir2.preview'" /tmp/apk-badging.txt
           unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/libybmir2native.so'
-          unzip -l "$APK" | grep -E ' 2277376 .*assets/database/Database.mdb          sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ybmir2-preview-installable-apk
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/debug/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 30
-
+          test "$(unzip -p "$APK" assets/database/Database.mdb | wc -c)" -eq 2277376
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
