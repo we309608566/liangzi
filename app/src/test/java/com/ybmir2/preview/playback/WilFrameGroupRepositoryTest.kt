@@ -53,6 +53,26 @@ class WilFrameGroupRepositoryTest {
         }
     }
 
+    @Test fun sameFramesWithDifferentBlendModesDecodeAndReturnDistinctSprites() {
+        val decoder = FakeDecoder()
+        val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
+        val action = MirActionSpec(listOf(4, 9), frameDelayMs = 80, loop = true)
+        try {
+            assertTrue(repository.preloadActionGroup(1, action, blendMode = 0).get())
+            assertTrue(repository.preloadActionGroup(1, action, blendMode = 1).get())
+            val normal = repository.frameForAction(action, 4, blendMode = 0)
+            val additive = repository.frameForAction(action, 4, blendMode = 1)
+            assertNotNull(normal)
+            assertNotNull(additive)
+            assertNotSame(normal, additive)
+            assertEquals(0, normal!!.blendMode)
+            assertEquals(1, additive!!.blendMode)
+            assertEquals(listOf(4, 9, 4, 9), decoder.decoded)
+        } finally {
+            repository.close()
+        }
+    }
+
     @Test fun rejectsOutOfRangeIndexBeforeCallingDecoder() {
         val decoder = FakeDecoder(count = 10)
         val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
