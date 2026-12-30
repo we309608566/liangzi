@@ -24,6 +24,29 @@ class GameSchedulerTest {
     }
 
     @Test
+    fun monsterDirectionIsClampedToFourIndicesWithoutMappingOrderAssumption() {
+        val scheduler = GameScheduler {}
+        val spawned = scheduler.spawnActor(isPlayer = false, appr = 35, direction = 7)
+        assertEquals(3, spawned.direction)
+
+        val turned = scheduler.changeDirection(spawned.uid, 6)
+        assertNotNull(turned)
+        assertEquals(3, turned!!.direction)
+
+        val attacking = scheduler.sendAction(spawned.uid, PreviewAction.ATTACK, direction = 5)
+        assertNotNull(attacking)
+        assertEquals(3, attacking!!.direction)
+    }
+
+    @Test
+    fun playerDirectionRetainsEightIndexRange() {
+        val scheduler = GameScheduler {}
+        val spawned = scheduler.spawnActor(isPlayer = true, appr = 0, direction = 7)
+        assertEquals(7, spawned.direction)
+        assertEquals(7, scheduler.changeDirection(spawned.uid, 9)!!.direction)
+    }
+
+    @Test
     fun actionUpdatePreservesAppearanceAndDirection() {
         val scheduler = GameScheduler {}
         val spawned = scheduler.spawnActor(isPlayer = true, appr = 0, direction = 6)
