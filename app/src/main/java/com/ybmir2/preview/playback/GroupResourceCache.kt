@@ -13,8 +13,14 @@ class GroupResourceCache(
 ) {
     private data class Entry(val groupIndex: Int, val frames: List<GLSprite>)
 
-    private val entries = LinkedHashMap<GroupCacheKey, Entry>()
+    // Access order makes the least recently used group the first eviction candidate.
+    private val entries = LinkedHashMap<GroupCacheKey, Entry>(16, 0.75f, true)
     private var centerIndex: Int = 0
+
+    init {
+        require(budgetBytes > 0) { "budgetBytes must be positive" }
+        require(radius >= 0) { "radius must not be negative" }
+    }
 
     @Synchronized
     fun moveWindowTo(groupIndex: Int) {
@@ -22,8 +28,7 @@ class GroupResourceCache(
         centerIndex = groupIndex.coerceAtLeast(0)
         val iterator = entries.iterator()
         while (iterator.hasNext()) {
-            val entry = iterator.next().value
-            if (entry.groupIndex !in (centerIndex - radius)..(centerIndex + radius)) {
+            if (iterator.next().value.groupIndex !in (centerIndex - radius)..(centerIndex + radius)) {
                 iterator.remove()
             }
         }
@@ -33,17 +38,33 @@ class GroupResourceCache(
     @Synchronized
     fun get(key: GroupCacheKey): List<GLSprite>? = entries[key]?.frames
 
+    /**
+     * Inserts a decoded group and evicts least-recently-used groups if required.
+     * Shared GLSprite instances are counted once by identity, not by list occurrence.
+     */
     @Synchronized
     fun tryPut(groupIndex: Int, key: GroupCacheKey, frames: List<GLSprite>): Boolean {
         if (groupIndex !in (centerIndex - radius)..(centerIndex + radius)) return false
-        if (entries.containsKey(key)) return true
-        val candidate = IdentityHashMap<GLSprite, Boolean>()
-        entries.values.forEach { entry -> entry.frames.forEach { candidate[it] = true } }
-        frames.forEach { candidate[it] = true }
-        val total = candidate.keys.sumOf { it.byteWeight }
-        if (total > budgetBytes) return false
+        if (frames.isEmpty()) return false
+        if (entries.containsKey(key)) {
+            entries[key] = Entry(groupIndex, frames.toList())
+            return true
+        }
+
+        val incomingUnique = IdentityHashMap<GLSprite, Boolean>()
+        frames.forEach { incomingUnique[it] = true }
+        if (incomingUnique.keys.sumOf { it.byteWeight } > budgetBytes) return false
+
+        val before = uniqueSprites()
         entries[key] = Entry(groupIndex, frames.toList())
-        return true
+        while (memoryBytesInternal() > budgetBytes) {
+            val eldest = entries.entries.firstOrNull { it.key != key } ?: break
+            entries.remove(eldest.key)
+        }
+        val accepted = entries.containsKey(key) && memoryBytesInternal() <= budgetBytes
+        if (!accepted) entries.remove(key)
+        notifyReleased(before)
+        return accepted
     }
 
     @Synchronized
@@ -57,7 +78,9 @@ class GroupResourceCache(
     fun groupCount(): Int = entries.size
 
     @Synchronized
-    fun memoryBytes(): Long = uniqueSprites().keys.sumOf { it.byteWeight }
+    fun memoryBytes(): Long = memoryBytesInternal()
+
+    private fun memoryBytesInternal(): Long = uniqueSprites().keys.sumOf { it.byteWeight }
 
     private fun uniqueSprites(): IdentityHashMap<GLSprite, Boolean> {
         val unique = IdentityHashMap<GLSprite, Boolean>()
@@ -72,7 +95,7 @@ class GroupResourceCache(
     }
 
     companion object {
-        const val DEFAULT_BUDGET_BYTES: Long = 64L * 1024L * 1024L
+        const val DEFAULT_BUDGET_BYTES: Long = 32L * 1024L * 1024L
         const val WINDOW_RADIUS: Int = 2
     }
 }
