@@ -46,7 +46,15 @@ class AnimIndexLoader {
         if (c.size < 8) return null
         val start = c[3].toIntOrNull() ?: return null
         val count = c[4].toIntOrNull() ?: return null
+        val delay = c.getOrNull(8)?.takeIf { it.isNotBlank() }?.toIntOrNull()
+        val skip = c.getOrNull(9)?.takeIf { it.isNotBlank() }?.toIntOrNull()
+        val directions = c.getOrNull(10)?.takeIf { it.isNotBlank() }?.toIntOrNull()
         if (c[0].isBlank() || c[2].isBlank() || start < 0 || count <= 0) return null
+        if (delay != null && delay !in 1..10000) return null
+        if (skip != null && skip < 0) return null
+        if (directions != null && directions !in 1..16) return null
+        if (listOf(delay, skip, directions).any { it != null } &&
+            listOf(delay, skip, directions).any { it == null }) return null
         return AnimGroup(
             name = c[0].trim(),
             type = c[1].trim(),
@@ -55,7 +63,10 @@ class AnimIndexLoader {
             frameCount = count,
             loop = c[5].trim().equals("true", ignoreCase = true),
             blendMode = c[6].trim().lowercase(),
-            comment = c.drop(7).joinToString(",").trim()
+            comment = c[7].trim(),
+            frameDelayMs = delay,
+            skip = skip,
+            directionCount = directions
         )
     }
 
