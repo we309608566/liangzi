@@ -74,7 +74,7 @@ bool ReadParadox7Header(const std::string& path, Paradox7Header* header) {
   for(std::size_t n=0;n<26;++n) {
    char ch=0;
    if(!in.get(ch)) return false;
-   if(ch=='\\0') { terminated=true; break; }
+   if(ch=='\0') { terminated=true; break; }
    const auto byte=static_cast<unsigned char>(ch);
    if(byte<0x20 || byte>0x7e) return false;
    name.push_back(ch);
