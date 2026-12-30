@@ -38,6 +38,17 @@ class MirActionPlayerTest {
         assertEquals(412, player.rawFrameIndex())
     }
 
+    @Test fun frameSequenceIsDefensivelyCopiedAndUnmodifiable() {
+        val source = mutableListOf(10, 30, 20)
+        val action = MirActionSpec(source, frameDelayMs = 100, loop = true)
+        source[0] = 999
+        assertEquals(listOf(10, 30, 20), action.frameIndices)
+        @Suppress("UNCHECKED_CAST")
+        val exposed = action.frameIndices as MutableList<Int>
+        assertThrows(UnsupportedOperationException::class.java) { exposed[0] = 7 }
+        assertEquals(10, action.rawFrameIndex(0))
+    }
+
     @Test fun rejectsInvalidSequences() {
         assertThrows(IllegalArgumentException::class.java) { MirActionSpec(emptyList(), 100, true) }
         assertThrows(IllegalArgumentException::class.java) { MirActionSpec(listOf(-1, 2), 100, true) }
