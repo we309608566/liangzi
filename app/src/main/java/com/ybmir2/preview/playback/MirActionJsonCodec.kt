@@ -13,6 +13,7 @@ object MirActionJsonCodec {
     private const val MAX_DOCUMENT_CHARS = 4 * 1024 * 1024
     private const val MAX_ENTRIES = 100_000
     private const val MAX_FRAMES_PER_ENTRY = 4_096
+    private const val MAX_NESTING_DEPTH = 64
     private val sha256Pattern = Regex("^[a-fA-F0-9]{64}$")
 
     data class ImportedTable(val entries: List<Pair<MirActionLookupKey, MirActionTableEntry>>) {
@@ -139,12 +140,13 @@ object MirActionJsonCodec {
             return value
         }
 
-        private fun readValue(): JsonValue {
+        private fun readValue(depth: Int = 0): JsonValue {
+            require(depth <= MAX_NESTING_DEPTH) { "JSON 嵌套层级超过 $MAX_NESTING_DEPTH" }
             skipWhitespace()
             require(cursor < source.length) { "JSON 意外结束" }
             return when (source[cursor]) {
-                '{' -> readObject()
-                '[' -> readArray()
+                '{' -> readObject(depth + 1)
+                '[' -> readArray(depth + 1)
                 '"' -> JsonValue.Str(readString())
                 't' -> { expectLiteral("true"); JsonValue.Bool(true) }
                 'f' -> { expectLiteral("false"); JsonValue.Bool(false) }
@@ -154,7 +156,7 @@ object MirActionJsonCodec {
             }
         }
 
-        private fun readObject(): JsonValue.Obj {
+        private fun readObject(depth: Int): JsonValue.Obj {
             cursor++
             skipWhitespace()
             val map = LinkedHashMap<String, JsonValue>()
@@ -174,7 +176,7 @@ object MirActionJsonCodec {
             return JsonValue.Obj(JsonObject(map))
         }
 
-        private fun readArray(): JsonValue.Arr {
+        private fun readArray(depth: Int): JsonValue.Arr {
             cursor++
             skipWhitespace()
             val values = ArrayList<JsonValue>()
