@@ -256,7 +256,7 @@ class MainActivity : Activity() {
             }
             val result = resolved
             status.text = if (result == null) {
-                "${item.displayName}（$detail）：模拟协议已下发，但 Effect/Appr 映射未命中。"
+                "${item.displayName}（$detail）：${if (versionManager.selectedVersion != null) "缺少外观映射" else "模拟协议 Effect/Appr 映射未命中"}。"
             } else {
                 "${item.displayName}（$detail）：协议解析与映射命中；WIL=${result.wilName}, raw=${result.startRawIdx}, frames=${result.frameCount}, blend=${result.blendMode}, delay=${result.frameDelayMs}ms。解码器尚未接通，暂不播放。"
             }
@@ -277,7 +277,7 @@ class MainActivity : Activity() {
         val item = catalogItems.getOrNull(selected)
         if (item != null) {
             val result = resolved
-            status.text = if (result == null) "${item.displayName} · 映射未命中 · ${speed}x · ${if (loop) "循环" else "单次"}"
+            status.text = if (result == null) "${item.displayName} · ${if (versionManager.selectedVersion != null) "缺少外观映射" else "映射未命中"} · ${speed}x · ${if (loop) "循环" else "单次"}"
             else "${item.displayName} · ${result.frameCount} 帧 · ${speed}x · ${if (loop) "循环" else "单次"}；等待 WIL/WIX 解码"
             return
         }
