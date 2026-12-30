@@ -1,10 +1,10 @@
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
 #include "dbc_loader.h"
 
 #include "thirdparty/dbf-c/dbf.h"
 
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700
-#endif
 #include <algorithm>
 #include <cerrno>
 #include <cstdlib>
@@ -89,7 +89,7 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
     options.memo = TRUE;
 
     DBF_HANDLE handle = dbf_open(dbPath.c_str(), dbf_editmode_readonly, &options);
-    if (!handle) return "{\"rows\":[],\"error\":\"DBF open failed (read-only)\"}";
+    if (!handle) return "{\\"rows\\":[],\\"error\\":\\"DBF open failed (read-only)\\"}";
 
     const std::vector<std::string> idAliases = kind == DbcTableKind::Monster
         ? std::vector<std::string>{"Appr", "Appearance"}
@@ -102,11 +102,11 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
     const DBF_FIELD* nameField = FindField(handle, nameAliases);
     if (!idField) {
         dbf_close(&handle);
-        return "{\"rows\":[],\"error\":\"required Appr/Effect field not found\"}";
+        return "{\\"rows\\":[],\\"error\\":\\"required Appr/Effect field not found\\"}";
     }
 
     std::ostringstream json;
-    json << "{\"rows\":[";
+    json << "{\\"rows\\":[";
     bool firstRow = true;
     const dbf_uint recordCount = dbf_getrecordcount(handle);
     const dbf_uint fieldCount = dbf_getfieldcount(handle);
@@ -119,8 +119,8 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
 
         if (!firstRow) json << ',';
         firstRow = false;
-        json << "{\"id\":" << id << ",\"name\":\"" << JsonEscape(name)
-             << "\",\"fields\":{";
+        json << "{\\"id\\":" << id << ",\\"name\\":\\"" << JsonEscape(name)
+             << "\\",\\"fields\\":{";
 
         bool firstField = true;
         for (dbf_uint fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex) {
@@ -133,12 +133,12 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
             std::string fieldValue = GbkToUtf8(ReadField(handle, field));
             if (!firstField) json << ',';
             firstField = false;
-            json << "\"" << JsonEscape(fieldName) << "\":\""
-                 << JsonEscape(fieldValue) << "\"";
+            json << "\\"" << JsonEscape(fieldName) << "\\":\\""
+                 << JsonEscape(fieldValue) << "\\"";
         }
         json << "}}";
     }
-    json << "],\"error\":\"\"}";
+    json << "],\\"error\\":\\"\\"}";
     dbf_close(&handle);
     return json.str();
 }
