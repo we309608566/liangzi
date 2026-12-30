@@ -17,7 +17,7 @@ class WilFrameGroupRepository(
 
     fun frameCount(): Int = NativeDecoder.frameCount(wilPath, wixPath)
 
-    fun preloadActionGroup(groupIndex: Int, action: MirActionSpec): CompletableFuture<Boolean> =
+    fun preloadActionGroup(groupIndex: Int, action: MirActionSpec, blendMode: Int = 0): CompletableFuture<Boolean> =
         CompletableFuture.supplyAsync({
             if (groupIndex < 0) return@supplyAsync false
             val total = action.directionCount.toLong() * action.directionStride.toLong()
@@ -30,7 +30,7 @@ class WilFrameGroupRepository(
             var bytes = 0L
             for (rawIndex in action.startRawIndex until endExclusive.toInt()) {
                 val decoded = NativeDecoder.decodeFrame(wilPath, wixPath, rawIndex) ?: return@supplyAsync false
-                val sprite = GLSprite(decoded.rgba, decoded.width, decoded.height, decoded.hotX, decoded.hotY, 0)
+                val sprite = GLSprite(decoded.rgba, decoded.width, decoded.height, decoded.hotX, decoded.hotY, blendMode)
                 bytes += sprite.byteWeight
                 if (bytes > GroupResourceCache.DEFAULT_BUDGET_BYTES) return@supplyAsync false
                 sprites += sprite
