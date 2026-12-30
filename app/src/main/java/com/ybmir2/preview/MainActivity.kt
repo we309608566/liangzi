@@ -248,8 +248,8 @@ class MainActivity : Activity() {
             val item = catalogItems[index]
             resolved = if (versionManager.selectedVersion != null) {
                 when (item) {
-                    is CatalogItem.Magic -> appearanceMapping.lookupMagic(item.item.effect)?.toProtoResult()
-                    is CatalogItem.Monster -> appearanceMapping.lookupMonster(item.item.appr)?.toProtoResult()
+                    is CatalogItem.Magic -> appearanceMapping.resolveMagic(item.item.effect)
+                    is CatalogItem.Monster -> appearanceMapping.resolveMonster(item.item.appr)
                 }
             } else {
                 when (item) {
