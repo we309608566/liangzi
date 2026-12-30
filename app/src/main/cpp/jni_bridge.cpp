@@ -16,13 +16,6 @@ jstring toJavaString(JNIEnv* env, const ProtoResolvedAnim& anim) {
         std::to_string(anim.frameDelayMs);
     return env->NewStringUTF(value.c_str());
 }
-jstring feed(JNIEnv* env, MirPreviewMessage type, jint id) {
-    if (id < 0) return nullptr;
-    const MirSimPacket packet{type, static_cast<std::uint32_t>(id)};
-    ProtoResolvedAnim result;
-    if (!MirProtocolSim::feedPacket(packet, result)) return nullptr;
-    return toJavaString(env, result);
-}
 std::string javaString(JNIEnv* env, jstring value) {
     if (!value) return {};
     const char* chars = env->GetStringUTFChars(value, nullptr);
