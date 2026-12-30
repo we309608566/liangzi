@@ -26,9 +26,9 @@ bool number(const std::string& s, std::uint32_t& out) {
     catch (...) { return false; }
 }
 bool load(const std::string& path, std::map<std::uint32_t, ProtoResolvedAnim>& target) {
+    target.clear();
     std::ifstream file(path);
     if (!file) return false;
-    target.clear();
     std::string line;
     if (!std::getline(file, line)) return false;
     while (std::getline(file, line)) {
@@ -53,7 +53,7 @@ bool load(const std::string& path, std::map<std::uint32_t, ProtoResolvedAnim>& t
 bool EffectApprMapping::loadMapping(const std::string& baseDir) {
     const bool effects = load(baseDir + "/preview_config/effect_mapping.csv", effectMap);
     const bool apprs = load(baseDir + "/preview_config/appr_mapping.csv", apprMap);
-    return effects || apprs;
+    return effects && apprs;
 }
 bool EffectApprMapping::lookupEffect(std::uint32_t id, ProtoResolvedAnim& out) {
     const auto it = effectMap.find(id); if (it == effectMap.end()) return false; out = it->second; return true;
