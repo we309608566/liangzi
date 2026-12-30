@@ -11,7 +11,7 @@ android {
         applicationId = "com.ybmir2.preview"
         minSdk = 24
         targetSdk = 34
-        ndkVersion = "27.0.12077973"
+        ndkVersion = "26.1.10909125"
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
