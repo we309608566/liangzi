@@ -60,6 +60,9 @@ class MainActivity : Activity() {
     private var activePlayer: MirActionPlayer? = null
     private var activeSpec: MirActionSpec? = null
     private var activeBlendMode: Int = 0
+    private var activeLayer: Int = 0
+    private var activeHotspotOffsetX: Int = 0
+    private var activeHotspotOffsetY: Int = 0
     private var playbackGeneration = 0
     private lateinit var status: TextView
     private lateinit var listPanel: LinearLayout
@@ -373,6 +376,9 @@ class MainActivity : Activity() {
         activePlayer = null
         activeSpec = null
         activeBlendMode = 0
+        activeLayer = 0
+        activeHotspotOffsetX = 0
+        activeHotspotOffsetY = 0
         status.text = "原始帧诊断：正在解码 $wilName · ${requestedIndex + 1}/$rawFrameCount"
         Thread {
             val decoded = runCatching {
@@ -485,6 +491,10 @@ class MainActivity : Activity() {
         preview.unbindAnimation()
         activePlayer = null
         activeSpec = null
+        activeBlendMode = 0
+        activeLayer = 0
+        activeHotspotOffsetX = 0
+        activeHotspotOffsetY = 0
     }
 
     private fun startConfiguredGroupPreview(group: AnimGroup, useGroupLoop: Boolean) {
@@ -620,7 +630,10 @@ class MainActivity : Activity() {
                 )
                 val created = existing == null
                 val ready = try {
-                    repository.preloadActionGroup(selectedIndex.coerceAtLeast(0), spec, action.blendMode).get()
+                    repository.preloadActionGroup(
+                        selectedIndex.coerceAtLeast(0), spec, action.blendMode,
+                        action.layer, action.hotspotOffsetX, action.hotspotOffsetY
+                    ).get()
                 } catch (error: Throwable) {
                     if (created) repository.close()
                     throw error
@@ -645,9 +658,12 @@ class MainActivity : Activity() {
                     }
                     activeSpec = spec
                     activeBlendMode = action.blendMode
+                    activeLayer = action.layer
+                    activeHotspotOffsetX = action.hotspotOffsetX
+                    activeHotspotOffsetY = action.hotspotOffsetY
                     activePlayer = MirActionPlayer(spec, speed)
                     bindActiveAction()
-                    status.text = "正式动作 · ${action.key} · $wilName · ${spec.frameCount} 帧 · ${spec.frameDelayMs}ms · ${action.evidence.sourcePath}#${action.evidence.locator}"
+                    status.text = "正式动作 · ${action.key} · $wilName · ${spec.frameCount} 帧 · ${spec.frameDelayMs}ms · layer=${action.layer} · hotspotOffset=(${action.hotspotOffsetX},${action.hotspotOffsetY})（仅保留元数据，坐标约定待原版证据） · ${action.evidence.sourcePath}#${action.evidence.locator}"
                 }
             }
         }.start()
@@ -657,7 +673,10 @@ class MainActivity : Activity() {
         val spec = activeSpec ?: return
         val repository = activeRepository ?: return
         preview.bindAction(player) { rawIndex ->
-            listOfNotNull(repository.frameForAction(spec, rawIndex, activeBlendMode))
+            listOfNotNull(repository.frameForAction(
+                spec, rawIndex, activeBlendMode,
+                activeLayer, activeHotspotOffsetX, activeHotspotOffsetY
+            ))
         }
     }
 
