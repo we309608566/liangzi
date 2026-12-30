@@ -25,6 +25,8 @@ import com.ybmir2.preview.index.MagicItem
 import com.ybmir2.preview.index.MonsterItem
 import com.ybmir2.preview.version.VersionManager
 import com.ybmir2.preview.playback.MirActionPlayer
+import com.ybmir2.preview.playback.MirActionResolver
+import com.ybmir2.preview.playback.MirActionTable
 import com.ybmir2.preview.playback.MirActionSpec
 import com.ybmir2.preview.playback.WilFrameGroupRepository
 import com.ybmir2.preview.renderer.GLRenderSurfaceView
@@ -36,6 +38,9 @@ class MainActivity : Activity() {
     private val defaultDataRoot = File("/storage/emulated/0/mir2/Data")
     private var activeDataRoot = defaultDataRoot
     private val versionManager = VersionManager()
+    // No source-verified original action table has been found in the current client data.
+    // Keep this adapter empty until a real parser and evidence-backed table are supplied.
+    private val mirActionResolver = MirActionResolver(MirActionTable { null })
     private lateinit var appearanceMapping: AppearanceMapping
     private var versions = emptyList<VersionManager.VersionInfo>()
     private var versionPickerInitialized = false
@@ -456,6 +461,46 @@ class MainActivity : Activity() {
     ) {
         stopResolvedPreview()
         status.text = "$previewLabel：资料缺失，ProtoAnimResult 不能直接构造正式动作。需要经过 MirActionResolver 的已核验动作表解析。"
+    }
+
+    /**
+     * Formal action requests must pass through MirActionResolver. The current table
+     * adapter is intentionally empty, so this remains visibly blocked rather than
+     * treating an appearance mapping or contiguous WIL indices as action metadata.
+     */
+    private fun resolveAndPlayOriginalAction(actionKey: String, wilName: String) {
+        if (actionKey.isBlank() || wilName.isBlank()) {
+            status.text = "正式动作阻塞：动作键或 WIL 名称为空。"
+            return
+        }
+        Thread {
+            val result = runCatching {
+                val pair = versionManager.resolveWilWixPair(wilName) ?: run {
+                    val wil = activeDataRoot.listFiles()?.firstOrNull {
+                        it.isFile && it.name.equals(wilName, ignoreCase = true)
+                    } ?: error("找不到素材库 $wilName")
+                    val wix = activeDataRoot.listFiles()?.firstOrNull {
+                        it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, ignoreCase = true) &&
+                            it.extension.equals("wix", ignoreCase = true)
+                    } ?: error("找不到配套 WIX")
+                    wil to wix
+                }
+                val frameCount = NativeDecoder.frameCount(pair.first.absolutePath, pair.second.absolutePath)
+                mirActionResolver.resolve(actionKey, frameCount)
+            }
+            runOnUiThread {
+                result.onFailure { error ->
+                    status.text = "正式动作解析失败：${error.message ?: error.javaClass.simpleName}"
+                }.onSuccess { resolution ->
+                    when (resolution) {
+                        is MirActionResolver.Resolution.Blocked ->
+                            status.text = "正式动作阻塞：${resolution.reason}。原版动作表资料尚未核验，不使用猜测参数。"
+                        is MirActionResolver.Resolution.Resolved ->
+                            startResolvedPreview(resolution.action)
+                    }
+                }
+            }
+        }.start()
     }
 
     /** The only entry point allowed to construct and start the formal action player. */
