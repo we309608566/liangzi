@@ -120,7 +120,7 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
     if (ReadParadox7Header(dbPath, &paradox)) {
         std::vector<std::vector<std::uint8_t>> records;
         if (!ReadParadox7Records(dbPath, paradox, &records)) {
-            return "{\\"rows\\":[],\\"format\\":\\"Paradox 7\\",\\"error\\":\\"record block chain invalid\\"}";
+            return "{\"rows\":[],\"format\":\"Paradox 7\",\"error\":\"record block chain invalid\"}";
         }
         const std::string idName = kind == DbcTableKind::Monster ? "Appr" : "Effect";
         const std::string nameName = kind == DbcTableKind::Monster ? "Name" : "MagName";
@@ -131,7 +131,7 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
             if (paradox.fieldNames[i] == nameName) nameIndex = i;
         }
         if (idIndex == paradox.fieldNames.size() || nameIndex == paradox.fieldNames.size()) {
-            return "{\\"rows\\":[],\\"format\\":\\"Paradox 7\\",\\"error\\":\\"required ID/name field missing\\"}";
+            return "{\"rows\":[],\"format\":\"Paradox 7\",\"error\":\"required ID/name field missing\"}";
         }
         std::vector<std::size_t> offsets(paradox.fields.size());
         std::size_t recordWidth = 0;
@@ -140,10 +140,10 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
             recordWidth += paradox.fields[i].storageSize;
         }
         if (recordWidth != paradox.recordSize) {
-            return "{\\"rows\\":[],\\"format\\":\\"Paradox 7\\",\\"error\\":\\"field offsets exceed record\\"}";
+            return "{\"rows\":[],\"format\":\"Paradox 7\",\"error\":\"field offsets exceed record\"}";
         }
         std::ostringstream json;
-        json << "{\\"format\\":\\"Paradox 7\\",\\"rows\\":[";
+        json << "{\"format\":\"Paradox 7\",\"rows\":[";
         bool firstRow = true;
         for (const auto& record : records) {
             if (record.size() != paradox.recordSize) continue;
@@ -161,15 +161,15 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
             }
             if (!firstRow) json << ',';
             firstRow = false;
-            json << "{\\"id\\":" << id << ",\\"name\\":\\""
-                 << JsonEscape(name) << "\\",\\"fields\\":{";
+            json << "{\"id\":" << id << ",\"name\":\""
+                 << JsonEscape(name) << "\",\"fields\":{";
             for (std::size_t i = 0; i < paradox.fields.size(); ++i) {
                 if (i != 0) json << ',';
                 const auto& field = paradox.fields[i];
-                json << "\\"" << JsonEscape(paradox.fieldNames[i]) << "\\":";
+                json << "\"" << JsonEscape(paradox.fieldNames[i]) << "\":";
                 if (field.type == 0x01) {
-                    json << "\\"" << JsonEscape(DecodeParadoxAlpha(
-                        record.data() + offsets[i], field.storageSize)) << "\\"";
+                    json << "\"" << JsonEscape(DecodeParadoxAlpha(
+                        record.data() + offsets[i], field.storageSize)) << "\"";
                 } else if (field.type == 0x03 || field.type == 0x02 || field.type == 0x04) {
                     json << DecodeParadoxInteger(record.data() + offsets[i],
                                                   field.storageSize);
@@ -179,9 +179,9 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
             }
             json << "}}";
         }
-        json << "],\\"header\\":{\\"recordSize\\":" << paradox.recordSize
-             << ",\\"recordCount\\":" << paradox.recordCount
-             << ",\\"fieldCount\\":" << paradox.fieldCount << "},\\"error\\":\\"\\"}";
+        json << "],\"header\":{\"recordSize\":" << paradox.recordSize
+             << ",\"recordCount\":" << paradox.recordCount
+             << ",\"fieldCount\":" << paradox.fieldCount << "},\"error\":\"\"}";
         return json.str();
     }
     DBF_OPEN options{};
