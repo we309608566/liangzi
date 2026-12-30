@@ -73,6 +73,23 @@ class WilFrameGroupRepositoryTest {
         }
     }
 
+    @Test fun actionRenderMetadataIsPreservedAndPartOfCacheIdentity() {
+        val decoder = FakeDecoder()
+        val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
+        val action = MirActionSpec(listOf(4, 9), frameDelayMs = 80, loop = true)
+        try {
+            assertTrue(repository.preloadActionGroup(1, action, blendMode = 0, layer = 3, hotspotOffsetX = 12, hotspotOffsetY = -7).get())
+            val sprite = repository.frameForAction(action, 4, blendMode = 0, layer = 3, hotspotOffsetX = 12, hotspotOffsetY = -7)
+            assertNotNull(sprite)
+            assertEquals(3, sprite!!.layer)
+            assertEquals(12, sprite.hotspotOffsetX)
+            assertEquals(-7, sprite.hotspotOffsetY)
+            assertNull(repository.frameForAction(action, 4, blendMode = 0, layer = 3, hotspotOffsetX = 0, hotspotOffsetY = 0))
+        } finally {
+            repository.close()
+        }
+    }
+
     @Test fun rejectsOutOfRangeIndexBeforeCallingDecoder() {
         val decoder = FakeDecoder(count = 10)
         val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
