@@ -286,7 +286,7 @@ class MainActivity : Activity() {
             status.text = if (result == null) {
                 "${item.displayName}（$detail）：${if (versionManager.selectedVersion != null) "缺少外观映射" else "模拟协议 Effect/Appr 映射未命中"}。"
             } else {
-                "${item.displayName}（$detail）：协议解析与映射命中；WIL=${result.wilName}, raw=${result.startRawIdx}, frames=${result.frameCount}, blend=${result.blendMode}, delay=${result.frameDelayMs}ms。解码器尚未接通，暂不播放。"
+                "${item.displayName}（$detail）：协议解析与映射命中；WIL=${result.wilName}, raw=${result.startRawIdx}, frames=${result.frameCount}, blend=${result.blendMode}, delay=${result.frameDelayMs}ms。正在预加载真实帧。"
             }
             if (result != null) startResolvedPreview(result) else stopResolvedPreview()
             return
@@ -335,8 +335,16 @@ class MainActivity : Activity() {
                 val repository = WilFrameGroupRepository(
                     wil.absolutePath, wix.absolutePath, preview::releaseEvictedSprites
                 )
-                val ready = repository.preloadActionGroup(selectedIndex.coerceAtLeast(0), spec, result.blendMode).get()
-                require(ready) { "帧组无法载入（超出索引范围、解码失败或超过 32 MiB 缓存上限）" }
+                val ready = try {
+                    repository.preloadActionGroup(selectedIndex.coerceAtLeast(0), spec, result.blendMode).get()
+                } catch (error: Throwable) {
+                    repository.close()
+                    throw error
+                }
+                if (!ready) {
+                    repository.close()
+                    error("帧组无法载入（超出索引范围、解码失败或超过 32 MiB 缓存上限）")
+                }
                 Triple(repository, spec, wil.name)
             }
             runOnUiThread {
