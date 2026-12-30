@@ -9,7 +9,6 @@ add_library(ybmir2native SHARED
     paradox_probe.cpp
     jni_dbc.cpp
     protocol/mir_proto.cpp
-    mapping/effect_appr_mapping.cpp
     jni_bridge.cpp
 )
 find_library(log-lib log)
