@@ -1,0 +1,102 @@
+package com.ybmir2.preview.playback
+
+import com.ybmir2.preview.index.NativeFrame
+import org.junit.Assert.*
+import org.junit.Test
+
+class WilFrameGroupRepositoryTest {
+    private class FakeDecoder(
+        private val count: Int = 100,
+        private val failAt: Int? = null,
+        private val bytesPerFrame: Int = 4
+    ) : WilFrameDecoder {
+        val decoded = mutableListOf<Int>()
+
+        override fun frameCount(wilPath: String, wixPath: String): Int = count
+
+        override fun decodeFrame(wilPath: String, wixPath: String, rawIndex: Int): NativeFrame? {
+            decoded += rawIndex
+            if (rawIndex == failAt) return null
+            return NativeFrame(1, 1, rawIndex, -rawIndex, ByteArray(bytesPerFrame) { rawIndex.toByte() })
+        }
+    }
+
+    @Test fun decodesOnlyExplicitNonContiguousIndicesAndDeduplicatesRepeatedRawIndex() {
+        val decoder = FakeDecoder()
+        val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
+        val action = MirActionSpec(listOf(7, 2, 7, 19), frameDelayMs = 80, loop = true)
+        try {
+            assertTrue(repository.preloadActionGroup(0, action).get())
+            assertEquals(listOf(7, 2, 19), decoder.decoded)
+            val first = repository.frameForAction(action, 7)
+            assertNotNull(first)
+            assertSame(first, repository.frameForAction(action, 7))
+            assertNotNull(repository.frameForAction(action, 2))
+            assertNotNull(repository.frameForAction(action, 19))
+            assertNull(repository.frameForAction(action, 8))
+        } finally {
+            repository.close()
+        }
+    }
+
+    @Test fun rejectsOutOfRangeIndexBeforeCallingDecoder() {
+        val decoder = FakeDecoder(count = 10)
+        val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
+        try {
+            val action = MirActionSpec(listOf(2, 10), frameDelayMs = 80, loop = true)
+            assertFalse(repository.preloadActionGroup(0, action).get())
+            assertTrue(decoder.decoded.isEmpty())
+            assertNull(repository.frameForAction(action, 2))
+        } finally {
+            repository.close()
+        }
+    }
+
+    @Test fun decodeFailureDoesNotPublishPartialActionGroup() {
+        val decoder = FakeDecoder(failAt = 3)
+        val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
+        try {
+            val action = MirActionSpec(listOf(1, 3, 5), frameDelayMs = 80, loop = true)
+            assertFalse(repository.preloadActionGroup(0, action).get())
+            assertNull(repository.frameForAction(action, 1))
+            assertNull(repository.frameForAction(action, 3))
+        } finally {
+            repository.close()
+        }
+    }
+
+    @Test fun repeatedFrameReferencesAreCountedOnceAgainstMemoryBudget() {
+        val decoder = FakeDecoder(bytesPerFrame = 4)
+        val repository = WilFrameGroupRepository(
+            "Hum.wil", "Hum.wix",
+            cacheBudgetBytes = 4,
+            decoder = decoder
+        )
+        try {
+            val action = MirActionSpec(listOf(6, 6, 6), frameDelayMs = 80, loop = true)
+            assertTrue(repository.preloadActionGroup(0, action).get())
+            assertEquals(listOf(6), decoder.decoded)
+            assertEquals(4L, repository.memoryBytes())
+        } finally {
+            repository.close()
+        }
+    }
+
+    @Test fun rejectsUniqueFramesThatExceedConfiguredBudget() {
+        val decoder = FakeDecoder(bytesPerFrame = 4)
+        val repository = WilFrameGroupRepository(
+            "Hum.wil", "Hum.wix",
+            cacheBudgetBytes = 7,
+            decoder = decoder
+        )
+        try {
+            val action = MirActionSpec(listOf(6, 8), frameDelayMs = 80, loop = true)
+            assertFalse(repository.preloadActionGroup(0, action).get())
+            assertEquals(listOf(6, 8), decoder.decoded)
+            assertEquals(0L, repository.memoryBytes())
+            assertNull(repository.frameForAction(action, 6))
+        } finally {
+            repository.close()
+        }
+    }
+}
