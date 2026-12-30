@@ -41,16 +41,11 @@ bool headers(const std::string& wp, const std::string& xp, std::ifstream& w,
     std::uint32_t ixCount = 0;
     if (!u32(x, ixCount)) { error = "Truncated WIX header"; return false; }
     if (count == 0 || count != ixCount) { error = "WIL/WIX frame count mismatch"; return false; }
-    // In WEMADE WIL headers this field is the bytes per palette entry,
-    // not the total palette byte count. Hum.wil stores 256 BGRA entries:
-    // colorCount=256, bytesPerColor=4, so the palette occupies 1024 bytes.
-    const std::uint32_t bytesPerColor = palSize;
-    const bool indexed8 = colorCount == 256 && (bytesPerColor == 3 || bytesPerColor == 4);
-    const bool rgb565 = colorCount == 65536 && bytesPerColor == 1024;
+    const bool indexed8 = colorCount == 256 && (palSize == 1024 || palSize == 768);
+    const bool rgb565 = colorCount == 65536 && palSize == 1024;
     if (!indexed8 && !rgb565) {
-        error = "Unsupported pixel format: expected indexed 8-bit (RGB/BGRA palette) or RGB565 16-bit"; return false;
+        error = "Unsupported pixel format: expected indexed 8-bit or RGB565 16-bit"; return false;
     }
-    palSize = indexed8 ? colorCount * bytesPerColor : bytesPerColor;
     std::uint64_t xSize = 0;
     if (!sizeOf(w, wSize) || !sizeOf(x, xSize)) { error = "Cannot read resource file size"; return false; }
     if (wSize < kWilHeader + palSize || xSize < kWixHeader + std::uint64_t(count) * 4ULL) {
@@ -120,7 +115,7 @@ bool WilDecoder::decodeFrame(const std::string& wp, const std::string& xp,
     out.width = width; out.height = height; out.hotX = hotX; out.hotY = hotY;
     out.rgba.resize(static_cast<std::size_t>(pixels * 4ULL));
     if (indexed8) {
-        const std::size_t step = static_cast<std::size_t>(palSize / colorCount);
+        const bool quad = palSize == 1024; const std::size_t step = quad ? 4U : 3U;
         for (std::size_t i = 0; i < source.size(); ++i) {
             const std::size_t p = std::size_t(source[i]) * step, d = i * 4U;
             out.rgba[d] = palette[p + 2U];
