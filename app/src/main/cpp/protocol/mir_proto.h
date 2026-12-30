@@ -23,7 +23,13 @@ struct ProtoResolvedAnim {
     int offsetY = 0;
 };
 
+struct MirMappedPacket {
+    MirSimPacket header;
+    ProtoResolvedAnim appearance;
+};
+
 class MirProtocolSim {
 public:
     static bool feedPacket(const MirSimPacket& packet, ProtoResolvedAnim& out);
+    static bool feedMappedPacket(const MirMappedPacket& packet, ProtoResolvedAnim& out);
 };
