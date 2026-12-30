@@ -1,24 +1,48 @@
 package com.ybmir2.preview.playback
 
 import com.ybmir2.preview.index.NativeDecoder
+import com.ybmir2.preview.index.NativeFrame
 import com.ybmir2.preview.renderer.GLSprite
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
+/** Small seam around JNI so frame-order and cache behavior can be tested without Android native assets. */
+interface WilFrameDecoder {
+    fun frameCount(wilPath: String, wixPath: String): Int
+    fun decodeFrame(wilPath: String, wixPath: String, rawIndex: Int): NativeFrame?
+}
+
+private object NativeWilFrameDecoder : WilFrameDecoder {
+    override fun frameCount(wilPath: String, wixPath: String): Int =
+        NativeDecoder.frameCount(wilPath, wixPath)
+
+    override fun decodeFrame(wilPath: String, wixPath: String, rawIndex: Int): NativeFrame? =
+        NativeDecoder.decodeFrame(wilPath, wixPath, rawIndex)
+}
+
 /** Decodes exactly the table-listed frames; no contiguous range or stride is inferred. */
 class WilFrameGroupRepository(
     private val wilPath: String,
     private val wixPath: String,
-    private val onSpritesEvicted: (List<GLSprite>) -> Unit = {}
+    private val onSpritesEvicted: (List<GLSprite>) -> Unit = {},
+    private val cacheBudgetBytes: Long = GroupResourceCache.DEFAULT_BUDGET_BYTES,
+    private val decoder: WilFrameDecoder = NativeWilFrameDecoder
 ) : AutoCloseable {
-    private val cache = GroupResourceCache(onSpritesEvicted = onSpritesEvicted)
+    private val cache = GroupResourceCache(
+        budgetBytes = cacheBudgetBytes,
+        onSpritesEvicted = onSpritesEvicted
+    )
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
+
+    init {
+        require(cacheBudgetBytes > 0) { "cacheBudgetBytes must be positive" }
+    }
 
     fun matches(candidateWilPath: String, candidateWixPath: String): Boolean =
         wilPath == candidateWilPath && wixPath == candidateWixPath
 
-    fun frameCount(): Int = NativeDecoder.frameCount(wilPath, wixPath)
+    fun frameCount(): Int = decoder.frameCount(wilPath, wixPath)
 
     fun preloadActionGroup(groupIndex: Int, action: MirActionSpec, blendMode: Int = 0): CompletableFuture<Boolean> =
         CompletableFuture.supplyAsync({
@@ -30,10 +54,10 @@ class WilFrameGroupRepository(
             // Decode each unique raw index once; repeated entries share the same bitmap.
             val decodedByIndex = LinkedHashMap<Int, GLSprite>()
             for (rawIndex in action.frameIndices.distinct()) {
-                val decoded = NativeDecoder.decodeFrame(wilPath, wixPath, rawIndex) ?: return@supplyAsync false
+                val decoded = decoder.decodeFrame(wilPath, wixPath, rawIndex) ?: return@supplyAsync false
                 val sprite = GLSprite(decoded.rgba, decoded.width, decoded.height, decoded.hotX, decoded.hotY, blendMode)
                 decodedByIndex[rawIndex] = sprite
-                if (decodedByIndex.values.sumOf { it.byteWeight } > GroupResourceCache.DEFAULT_BUDGET_BYTES) {
+                if (decodedByIndex.values.sumOf { it.byteWeight } > cacheBudgetBytes) {
                     return@supplyAsync false
                 }
             }
