@@ -44,5 +44,6 @@ android {
 }
 
 dependencies {
+    implementation("io.github.spannm:jackcess:5.2.0")
     testImplementation("junit:junit:4.13.2")
 }
