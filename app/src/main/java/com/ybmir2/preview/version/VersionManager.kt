@@ -6,7 +6,7 @@ import java.io.File
 
 class VersionManager(
     private val root: File = File("/storage/emulated/0/mir2/server"),
-    private val publicClient: File = File("/storage/emulated/0/mir2/client")
+    private val publicClient: File = File("/storage/emulated/0/mir2/Data")
 ) {
     data class VersionInfo(
         val versionDir: File,
