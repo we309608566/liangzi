@@ -88,7 +88,70 @@ bool ReadParadox7Header(const std::string& path, Paradox7Header* header) {
  header->recordSize=recordSize; header->headerSize=headerSize;
  header->tableType=tableType; header->blockSizeKiB=blockSize;
  header->recordCount=recordCount; header->fieldCount=fieldCount;
+ header->physicalBlockCount=Le16(b.data()+0x0C);
+ header->firstBlock=Le16(b.data()+0x0E); header->lastBlock=Le16(b.data()+0x10);
  header->version=version; header->fields=std::move(fields);
  header->fieldNames=std::move(fieldNames);
+ return true;
+}
+
+bool ReadParadox7Records(const std::string& path, const Paradox7Header& header,
+                         std::vector<std::vector<std::uint8_t>>* records) {
+ if(!records || header.recordSize==0 || header.blockSizeKiB==0 ||
+    header.physicalBlockCount==0 || header.firstBlock==0 ||
+    header.lastBlock==0) return false;
+ std::ifstream in(path,std::ios::binary);
+ if(!in) return false;
+ in.seekg(0,std::ios::end);
+ const auto fileEnd=in.tellg();
+ if(fileEnd<static_cast<std::streamoff>(header.headerSize)) return false;
+ const std::uint64_t blockBytes=static_cast<std::uint64_t>(header.blockSizeKiB)*1024ULL;
+ const std::uint64_t dataBytes=static_cast<std::uint64_t>(fileEnd)-header.headerSize;
+ if(blockBytes<6 || dataBytes%blockBytes!=0 ||
+    dataBytes/blockBytes!=header.physicalBlockCount) return false;
+ const auto blockCount=header.physicalBlockCount;
+ if(header.firstBlock>blockCount || header.lastBlock>blockCount) return false;
+ std::vector<std::vector<std::uint8_t>> decoded;
+ decoded.reserve(header.recordCount);
+ std::vector<bool> visited(static_cast<std::size_t>(blockCount)+1,false);
+ std::uint16_t current=header.firstBlock, expectedPrev=0;
+ std::uint64_t total=0;
+ bool reachedLast=false;
+ while(current!=0) {
+  if(current>blockCount || visited[current]) return false;
+  visited[current]=true;
+  const std::uint64_t offset=static_cast<std::uint64_t>(header.headerSize)+
+                             static_cast<std::uint64_t>(current-1)*blockBytes;
+  in.seekg(static_cast<std::streamoff>(offset),std::ios::beg);
+  std::array<std::uint8_t,6> blockHeader{};
+  in.read(reinterpret_cast<char*>(blockHeader.data()),6);
+  if(in.gcount()!=6) return false;
+  const auto next=Le16(blockHeader.data());
+  const auto prev=Le16(blockHeader.data()+2);
+  const auto addRaw=Le16(blockHeader.data()+4);
+  const auto addDataSize=static_cast<std::int16_t>(addRaw);
+  if(prev!=expectedPrev || (next>blockCount)) return false;
+  std::uint32_t count=0;
+  if(addDataSize==-static_cast<std::int32_t>(header.recordSize)) count=0;
+  else {
+   if(addDataSize<0 || addDataSize%header.recordSize!=0) return false;
+   count=static_cast<std::uint32_t>(addDataSize/header.recordSize)+1;
+  }
+  const std::uint64_t payloadBytes=static_cast<std::uint64_t>(count)*header.recordSize;
+  if(payloadBytes>blockBytes-6 || total+count>header.recordCount) return false;
+  for(std::uint32_t i=0;i<count;++i) {
+   std::vector<std::uint8_t> record(header.recordSize);
+   in.read(reinterpret_cast<char*>(record.data()),header.recordSize);
+   if(in.gcount()!=static_cast<std::streamsize>(header.recordSize)) return false;
+   decoded.push_back(std::move(record));
+  }
+  total+=count;
+  if(current==header.lastBlock) reachedLast=true;
+  expectedPrev=current;
+  current=next;
+  if(current==0 && !reachedLast) return false;
+ }
+ if(!reachedLast || total!=header.recordCount) return false;
+ records->swap(decoded);
  return true;
 }
