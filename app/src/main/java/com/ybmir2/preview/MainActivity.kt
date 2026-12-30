@@ -443,6 +443,11 @@ class MainActivity : Activity() {
         startResolvedPreview(result, skip, directions, group.name)
     }
 
+    /**
+     * Legacy mapping rows are not an original action table. They lack verified
+     * direction stride, action segmentation, layer and hotspot mapping, so they
+     * are deliberately blocked from the formal player.
+     */
     private fun startResolvedPreview(
         result: ProtoAnimResult,
         skip: Int = 0,
@@ -450,63 +455,59 @@ class MainActivity : Activity() {
         previewLabel: String = "技能"
     ) {
         stopResolvedPreview()
+        status.text = "$previewLabel：资料缺失，ProtoAnimResult 不能直接构造正式动作。需要经过 MirActionResolver 的已核验动作表解析。"
+    }
+
+    /** The only entry point allowed to construct and start the formal action player. */
+    private fun startResolvedPreview(action: com.ybmir2.preview.playback.ResolvedMirAction) {
+        stopResolvedPreview()
         val generation = playbackGeneration
         val selectedIndex = selected
-        status.text = "正在读取 ${result.wilName}：检查 WIL/WIX、动作帧范围并预加载…"
+        val spec = action.spec
+        status.text = "正在解析已核验动作 ${action.actionKey}…"
         Thread {
             val loaded = runCatching {
-                val resourcePair = versionManager.resolveWilWixPair(result.wilName)
+                val resourcePair = versionManager.resolveWilWixPair(action.wilName)
                     ?: run {
                         val wil = activeDataRoot.listFiles()?.firstOrNull {
-                            it.isFile && it.name.equals(result.wilName, ignoreCase = true)
-                        } ?: error("找不到素材库 ${result.wilName}")
+                            it.isFile && it.name.equals(action.wilName, ignoreCase = true)
+                        } ?: error("找不到素材库 ${action.wilName}")
                         val wix = activeDataRoot.listFiles()?.firstOrNull {
                             it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, ignoreCase = true) &&
                                 it.extension.equals("wix", ignoreCase = true)
-                        } ?: error("找不到 ${wil.nameWithoutExtension}.WIX 配套索引")
+                        } ?: error("找不到配套 WIX")
                         wil to wix
                     }
-                val wil = resourcePair.first
-                val wix = resourcePair.second
-                require(NativeDecoder.detectVariant(wil.absolutePath) == NativeDecoder.Variant.LEGACY) {
+                require(NativeDecoder.detectVariant(resourcePair.first.absolutePath) == NativeDecoder.Variant.LEGACY) {
                     "只支持标准 #ILIB WIL，WILI 已拒绝"
                 }
-                val spec = MirActionSpec(
-                    startRawIndex = result.startRawIdx,
-                    frameCount = result.frameCount,
-                    skip = skip,
-                    frameDelayMs = result.frameDelayMs,
-                    directionCount = directionCount,
-                    loop = loop
-                )
-                val existing = activeRepository?.takeIf { it.matches(wil.absolutePath, wix.absolutePath) }
+                val existing = activeRepository?.takeIf {
+                    it.matches(resourcePair.first.absolutePath, resourcePair.second.absolutePath)
+                }
                 val repository = existing ?: WilFrameGroupRepository(
-                    wil.absolutePath, wix.absolutePath, preview::releaseEvictedSprites
+                    resourcePair.first.absolutePath, resourcePair.second.absolutePath, preview::releaseEvictedSprites
                 )
                 val created = existing == null
                 val ready = try {
-                    repository.preloadActionGroup(selectedIndex.coerceAtLeast(0), spec, result.blendMode).get()
+                    repository.preloadActionGroup(selectedIndex.coerceAtLeast(0), spec, action.blendMode).get()
                 } catch (error: Throwable) {
                     if (created) repository.close()
                     throw error
                 }
                 if (!ready) {
                     if (created) repository.close()
-                    error("帧组无法载入（索引越界、解码失败或超过 32 MiB 缓存上限）")
+                    error("已核验动作帧组载入失败或超过 32 MiB 缓存上限")
                 }
-                Triple(repository, spec, wil.name to created)
+                Triple(repository, resourcePair.first.name, created)
             }
             runOnUiThread {
                 if (generation != playbackGeneration || selected != selectedIndex) {
-                    loaded.getOrNull()?.let { (repository, _, metadata) ->
-                        if (metadata.second) repository.close()
-                    }
+                    loaded.getOrNull()?.let { (repository, _, created) -> if (created) repository.close() }
                     return@runOnUiThread
                 }
                 loaded.onFailure { error ->
-                    status.text = "素材播放失败：${error.message ?: error.javaClass.simpleName}"
-                }.onSuccess { (repository, spec, metadata) ->
-                    val (wilName, created) = metadata
+                    status.text = "正式动作播放失败：${error.message ?: error.javaClass.simpleName}"
+                }.onSuccess { (repository, wilName, created) ->
                     if (created) {
                         activeRepository?.takeIf { it !== repository }?.close()
                         activeRepository = repository
@@ -515,12 +516,11 @@ class MainActivity : Activity() {
                     activeDirection = 0
                     activePlayer = MirActionPlayer(spec, speed)
                     bindActiveAction()
-                    status.text = "${previewLabel} · ${wilName} · ${spec.frameCount} 帧/方向 · skip=${spec.skip} · 方向 1/${spec.directionCount} · ${spec.frameDelayMs}ms/帧 · ${speed}x · ${if (loop) "循环" else "单次"} · 真实 WIL/WIX 解码"
+                    status.text = "正式动作 · ${action.actionKey} · $wilName · ${spec.frameCount} 帧/方向 · skip=${spec.skip} · ${spec.directionCount} 方向 · ${spec.frameDelayMs}ms · ${action.evidence.sourcePath}#${action.evidence.locator}"
                 }
             }
         }.start()
     }
-
     private fun bindActiveAction() {
         val player = activePlayer ?: return
         val spec = activeSpec ?: return
