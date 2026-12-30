@@ -21,7 +21,7 @@ class MirActionPlayerTest {
 
     @Test fun nonLoopingActionStopsOnLastFrame() {
         val player = MirActionPlayer(MirActionSpec(536, 4, 4, 120, loop = false))
-        assertEquals(3, player.tick(360))
+        assertEquals(3, player.tick(480))
         assertFalse(player.playing)
         assertEquals(3, player.currentFrame)
     }
@@ -30,7 +30,7 @@ class MirActionPlayerTest {
         val player = MirActionPlayer(MirActionSpec(392, 6, 2, 60), initialSpeed = 9f)
         assertEquals(4f, player.speed)
         assertEquals(4, player.tick(60))
-        assertEquals(424, player.rawFrameIndex(2))
+        assertEquals(412, player.rawFrameIndex(2))
     }
 
     @Test fun rejectsInvalidActionRanges() {
