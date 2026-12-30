@@ -72,12 +72,19 @@ class VersionManager(
             ?.takeIf { it.isDirectory && it.canRead() }
         fun pairIn(directory: File?): Pair<File, File>? {
             if (directory == null || !directory.isDirectory) return null
-            val wil = childIgnoreCase(directory, wilName)?.takeIf { it.isFile && it.canRead() }
-                ?: return null
-            val wixName = wil.nameWithoutExtension + ".wix"
-            val wix = childIgnoreCase(directory, wixName)?.takeIf { it.isFile && it.canRead() }
-                ?: return null
-            return wil to wix
+            val candidates = listOf(directory, childIgnoreCase(directory, "Data"))
+                .filterNotNull()
+                .distinctBy { it.absolutePath }
+            for (candidate in candidates) {
+                if (!candidate.isDirectory || !candidate.canRead()) continue
+                val wil = childIgnoreCase(candidate, wilName)?.takeIf { it.isFile && it.canRead() }
+                    ?: continue
+                val wixName = wil.nameWithoutExtension + ".wix"
+                val wix = childIgnoreCase(candidate, wixName)?.takeIf { it.isFile && it.canRead() }
+                    ?: continue
+                return wil to wix
+            }
+            return null
         }
         return pairIn(patch) ?: pairIn(publicClient)
     }
