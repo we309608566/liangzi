@@ -103,6 +103,7 @@ std::string LoadDbcTableJson(const std::string& dbPath, DbcTableKind kind) {
                << ",\"recordCount\":" << paradox.recordCount
                << ",\"fieldCount\":" << static_cast<unsigned>(paradox.fieldCount)
                << ",\"version\":" << static_cast<unsigned>(paradox.version)
+               << ",\"descriptorCount\":" << paradox.fields.size()
                << "},\"error\":\"Paradox 7 recognized; record decoding not implemented\"}";
         return result.str();
     }
