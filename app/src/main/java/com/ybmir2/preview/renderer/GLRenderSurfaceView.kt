@@ -43,7 +43,7 @@ class GLRenderSurfaceView(context: Context) : GLSurfaceView(context) {
         frameSource = source
     }
 
-    fun clearAnimation() {
+    fun unbindAnimation() {
         player = null
         frameSource = null
     }
