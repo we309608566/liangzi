@@ -44,7 +44,7 @@ class MainActivity : Activity() {
     private val catalogItems = mutableListOf<CatalogItem>()
     private val indexLoader = AnimIndexLoader()
     private lateinit var preview: GLRenderSurfaceView
-    private var activeRepository: WilFrameGroupRepository? = null
+    @Volatile private var activeRepository: WilFrameGroupRepository? = null
     private var activePlayer: MirActionPlayer? = null
     private var activeSpec: MirActionSpec? = null
     private var activeDirection = 0
