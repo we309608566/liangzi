@@ -6,6 +6,7 @@ add_subdirectory(thirdparty/dbf-c)
 add_library(ybmir2native SHARED
     wil_decoder.cpp
     dbc_loader.cpp
+    paradox_probe.cpp
     jni_dbc.cpp
     protocol/mir_proto.cpp
     mapping/effect_appr_mapping.cpp
