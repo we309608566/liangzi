@@ -66,10 +66,13 @@ class MultiLayerCanvasRenderer {
         val right = left + sprite.width
         val bottom = top + sprite.height
         val vertices = floatArrayOf(
-            clipX(left), clipY(bottom), 0f, 1f,
-            clipX(right), clipY(bottom), 1f, 1f,
-            clipX(left), clipY(top), 0f, 0f,
-            clipX(right), clipY(top), 1f, 0f
+            // WIL decoded pixel rows are supplied in source order. The current
+            // preview orientation is inverted relative to the client canvas, so
+            // rotate the texture 180 degrees without modifying source RGBA bytes.
+            clipX(left), clipY(bottom), 1f, 0f,
+            clipX(right), clipY(bottom), 0f, 0f,
+            clipX(left), clipY(top), 1f, 1f,
+            clipX(right), clipY(top), 0f, 1f
         )
         val buffer = ByteBuffer.allocateDirect(vertices.size * 4).order(ByteOrder.nativeOrder())
             .asFloatBuffer().put(vertices).apply { position(0) }
