@@ -60,6 +60,14 @@ class MirActionJsonCodecTest {
         }
     }
 
+    @Test fun rejectsExcessiveJsonNestingDepth() {
+        val nested = "[".repeat(70) + "0" + "]".repeat(70)
+        val json = """{"schemaVersion":1,"entries":$nested}"""
+        assertThrows(IllegalArgumentException::class.java) {
+            MirActionJsonCodec.parse(json)
+        }
+    }
+
     @Test fun unverifiedEvidenceRemainsBlockedByResolver() {
         val json = validJson().replace("\"verified\":true", "\"verified\":false")
         val imported = MirActionJsonCodec.parse(json)
