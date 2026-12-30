@@ -3,6 +3,7 @@ package com.ybmir2.preview
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -31,7 +32,7 @@ import com.ybmir2.preview.mapping.AppearanceMapping
 import java.io.File
 
 class MainActivity : Activity() {
-    private val defaultDataRoot = File("/storage/emulated/0/mir2/client")
+    private val defaultDataRoot = File("/storage/emulated/0/mir2/Data")
     private var activeDataRoot = defaultDataRoot
     private val versionManager = VersionManager()
     private lateinit var appearanceMapping: AppearanceMapping
@@ -110,7 +111,9 @@ class MainActivity : Activity() {
             setPadding(4, 8, 4, 8)
         }
         root.addView(status)
-        versionPicker = Spinner(this)
+        versionPicker = Spinner(this).apply {
+            setPopupBackgroundDrawable(ColorDrawable(Color.rgb(34, 37, 44)))
+        }
         root.addView(versionPicker, LinearLayout.LayoutParams(-1, -2))
         val controls = LinearLayout(this).apply { gravity = Gravity.CENTER }
         fun button(label: String, action: () -> Unit) {
@@ -176,7 +179,26 @@ class MainActivity : Activity() {
         if (versionPickerInitialized) return
         versions = versionManager.scanVersionList()
         val labels = listOf("公共素材 / 默认版本") + versions.map { it.name }
-        versionPicker.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        versionPicker.adapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            labels
+        ) {
+            private fun whiteTextView(convertView: View?): TextView {
+                val textView = (convertView as? TextView) ?: TextView(this@MainActivity)
+                textView.setTextColor(Color.WHITE)
+                textView.textSize = 15f
+                textView.setPadding(12, 12, 12, 12)
+                textView.setBackgroundColor(Color.rgb(34, 37, 44))
+                return textView
+            }
+
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                whiteTextView(convertView).apply { text = getItem(position) }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                whiteTextView(convertView).apply { text = getItem(position) }
+        }
         versionPicker.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -441,7 +463,7 @@ class MainActivity : Activity() {
             return
         }
         val group = groups.getOrNull(selected)
-        status.text = if (group == null) "未选择可播放帧组。请检查 /storage/emulated/0/mir2/client 中的 WIL/WIX 素材，以及版本目录中的 DBC/Monster.DB。" else
+        status.text = if (group == null) "未选择可播放帧组。请检查 /storage/emulated/0/mir2/Data 中的 WIL/WIX 素材，以及版本目录中的 DBC/Monster.DB。" else
             if (group.frameDelayMs == null || group.skip == null || group.directionCount == null)
                 "${group.name} · ${group.frameCount} 帧 · 缺少明确的 frameDelayMs/skip/directionCount，不猜测播放速度"
             else "${group.name} · ${group.frameCount} 帧/方向 · skip=${group.skip} · ${group.directionCount} 方向 · ${group.frameDelayMs}ms · ${speed}x"
