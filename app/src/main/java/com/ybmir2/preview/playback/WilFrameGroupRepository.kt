@@ -63,15 +63,25 @@ class WilFrameGroupRepository(
             // Decode each unique raw index once; repeated entries share the same bitmap.
             val decodedByIndex = LinkedHashMap<Int, GLSprite>()
             for (rawIndex in action.frameIndices.distinct()) {
-                val decoded = decoder.decodeFrame(wilPath, wixPath, rawIndex) ?: return@supplyAsync false
+                val decoded = decoder.decodeFrame(wilPath, wixPath, rawIndex)
+                if (decoded == null) {
+                    releaseUncached(decodedByIndex.values)
+                    return@supplyAsync false
+                }
                 val sprite = GLSprite(decoded.rgba, decoded.width, decoded.height, decoded.hotX, decoded.hotY, blendMode, layer, hotspotOffsetX, hotspotOffsetY)
                 decodedByIndex[rawIndex] = sprite
                 if (decodedByIndex.values.sumOf { it.byteWeight } > cacheBudgetBytes) {
+                    releaseUncached(decodedByIndex.values)
                     return@supplyAsync false
                 }
             }
-            val orderedFrames = action.frameIndices.map { decodedByIndex[it] ?: return@supplyAsync false }
-            cache.tryPut(groupIndex, key, orderedFrames)
+            val orderedFrames = action.frameIndices.map { decodedByIndex[it] ?: run {
+                releaseUncached(decodedByIndex.values)
+                return@supplyAsync false
+            } }
+            val cached = cache.tryPut(groupIndex, key, orderedFrames)
+            if (!cached) releaseUncached(decodedByIndex.values)
+            cached
         }, io)
 
     fun frameForAction(
