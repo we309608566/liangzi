@@ -78,6 +78,11 @@ class MainDualPreviewActivity : Activity() {
         refreshDataAccessAndDb()
     }
 
+    override fun onDestroy() {
+        if (::scene.isInitialized) scene.release()
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         if (::status.isInitialized) refreshDataAccessAndDb()
