@@ -8,7 +8,7 @@ Android local Mir2 preview-engine prototype. This branch currently validates the
 - Kotlin 1.9.0 / JDK 17
 - compileSdk 34 / minSdk 24 / targetSdk 34
 - NDK 26.1.10909125
-- Application ID / namespace: `com.ybmir2`
+- Application ID / namespace: `com.ybmir2.preview`
 - Portrait activity; Android 11+ requests MANAGE_EXTERNAL_STORAGE at runtime.
 
 ## Runtime data locations
