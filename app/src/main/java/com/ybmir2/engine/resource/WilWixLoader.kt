@@ -4,8 +4,12 @@ import java.io.File
 import java.io.RandomAccessFile
 
 /**
- * Reader for the WEMADE indexed WIL/WIX library layout verified against the
- * repository's real Data/Hum.wil + Data/Hum.WIX sample (14,400 frames).
+ * Provisional random-access reader for the WEMADE indexed WIL/WIX layout.
+ *
+ * The real Data/Hum.WIX index header and offsets have been inspected, but its
+ * paired WIL is stored in Git LFS and its object bytes have not yet been read.
+ * Frame-record and palette offsets therefore remain provisional until checked
+ * against the actual WIL object. Unit tests use synthetic files only.
  *
  * Pixel bytes are palette indices. Palette entries are returned as the original
  * 4-byte RGBQUAD data; color/alpha interpretation is intentionally left to the
