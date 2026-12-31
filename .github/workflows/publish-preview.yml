@@ -1,14 +1,11 @@
 name: Publish verified installable preview APK
 
 on:
-  push:
-    branches: [ybmir2-preview-rebuild]
-    paths: [.github/workflows/publish-preview.yml]
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Successful Android build run ID (blank = latest successful run on this branch)"
-        required: false
+        description: "Exact successful Android build run ID to publish"
+        required: true
         type: string
   workflow_run:
     workflows: ["Android build"]
@@ -21,22 +18,20 @@ permissions:
 
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Select successful build and download APK
+      - name: Select the exact successful build and download APK
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
           INPUT_RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
           RUN_ID="${EVENT_RUN_ID:-${INPUT_RUN_ID}}"
-          if [ -z "$RUN_ID" ]; then
-            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow android.yml --branch ybmir2-preview-rebuild --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          fi
           test -n "$RUN_ID"
-          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch --jq 'select(.conclusion == "success" and .headBranch == "ybmir2-preview-rebuild")' > build.json
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch,workflowName,event > build.json
+          jq -e '.conclusion == "success" and .headBranch == "ybmir2-preview-rebuild" and .workflowName == "Android build" and .event == "push"' build.json >/dev/null
           SHA="$(jq -r .headSha build.json)"
           SHORT="${SHA:0:7}"
           TAG="preview-2026.12.31-$SHORT"
@@ -45,15 +40,17 @@ jobs:
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ybmir2-preview-installable-apk --dir release-files
           test -s release-files/app-debug.apk
+          test -s release-files/SHA256SUMS.txt
           mkdir -p dist
           cp release-files/app-debug.apk "dist/ybmir2-preview-debug-$SHORT.apk"
           cp release-files/SHA256SUMS.txt dist/SHA256SUMS.txt
 
       - name: Publish GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
+          test -n "$GH_TOKEN"
           gh release create "$RELEASE_TAG" \
             "dist/ybmir2-preview-debug-${BUILD_SHA:0:7}.apk" \
             dist/SHA256SUMS.txt \
