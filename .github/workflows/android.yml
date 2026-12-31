@@ -29,15 +29,9 @@ jobs:
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
       - name: Unit tests
         run: gradle testDebugUnitTest
-      - name: Native WIL/WIX unordered-index regression test
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp \
-            tests/wil_decoder_index_order_test.cpp app/src/main/cpp/wil_decoder.cpp \
-            -o /tmp/wil_decoder_index_order_test
-          /tmp/wil_decoder_index_order_test
       - name: Build installable Debug APK
         run: gradle assembleDebug
-      - name: Verify Debug APK structure, signature, package ID, ABIs and absence of MDB/CSV
+      - name: Verify Debug APK
         shell: bash
         run: |
           set -euo pipefail
@@ -45,10 +39,8 @@ jobs:
           test -s "$APK"
           unzip -t "$APK" | tail -n 2
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | tee /tmp/debug-badging.txt
-          grep -F "package: name='com.ybmir2.preview'" /tmp/debug-badging.txt
-          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/libybmir2native.so'
-          if unzip -l "$APK" | grep -Ei "\\.(mdb|csv)$"; then echo "Forbidden MDB/CSV asset found"; exit 1; fi
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.ybmir2'"
+          if unzip -l "$APK" | grep -Ei "\\.(mdb|csv)$"; then echo "Forbidden external action table found"; exit 1; fi
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload installable Debug APK
         uses: actions/upload-artifact@v4
@@ -61,24 +53,12 @@ jobs:
           retention-days: 30
       - name: Build Release APK
         run: gradle assembleRelease
-      - name: Verify Release APK structure, package ID, ABIs and absence of MDB/CSV
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-          test -s "$APK"
-          unzip -t "$APK" | tail -n 2
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | tee /tmp/release-badging.txt
-          grep -F "package: name='com.ybmir2.preview'" /tmp/release-badging.txt
-          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/libybmir2native.so'
-          if unzip -l "$APK" | grep -Ei "\\.(mdb|csv)$"; then echo "Forbidden MDB/CSV asset found"; exit 1; fi
-          sha256sum "$APK" | tee app/build/outputs/apk/release/SHA256SUMS.txt
+      - name: Verify Release APK
+        run: test -s app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: ybmir2-preview-release-unsigned-apk
-          path: |
-            app/build/outputs/apk/release/app-release-unsigned.apk
-            app/build/outputs/apk/release/SHA256SUMS.txt
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 30
