@@ -43,8 +43,18 @@ class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callba
                 if (canvas != null) drawScene(canvas)
             } catch (_: IllegalArgumentException) {
                 // Surface may be detached while the render thread is stopping.
+            } catch (_: IllegalStateException) {
+                // The holder can become invalid between surface callbacks and lockCanvas().
             } finally {
-                if (canvas != null) holder.unlockCanvasAndPost(canvas)
+                if (canvas != null) {
+                    try {
+                        holder.unlockCanvasAndPost(canvas)
+                    } catch (_: IllegalArgumentException) {
+                        // Surface was detached before the frame could be posted.
+                    } catch (_: IllegalStateException) {
+                        // Holder is no longer in a state that accepts posted frames.
+                    }
+                }
             }
             try { Thread.sleep(16) } catch (_: InterruptedException) { break }
         }
