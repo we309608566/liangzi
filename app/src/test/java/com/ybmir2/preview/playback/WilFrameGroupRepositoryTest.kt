@@ -105,12 +105,19 @@ class WilFrameGroupRepositoryTest {
 
     @Test fun decodeFailureDoesNotPublishPartialActionGroup() {
         val decoder = FakeDecoder(failAt = 3)
-        val repository = WilFrameGroupRepository("Hum.wil", "Hum.wix", decoder = decoder)
+        val released = mutableListOf<com.ybmir2.preview.renderer.GLSprite>()
+        val repository = WilFrameGroupRepository(
+            "Hum.wil", "Hum.wix",
+            onSpritesEvicted = { released += it },
+            decoder = decoder
+        )
         try {
             val action = MirActionSpec(listOf(1, 3, 5), frameDelayMs = 80, loop = true)
             assertFalse(repository.preloadActionGroup(0, action).get())
             assertNull(repository.frameForAction(action, 1))
             assertNull(repository.frameForAction(action, 3))
+            assertEquals(1, released.size)
+            assertEquals(4L, released.single().byteWeight)
         } finally {
             repository.close()
         }
@@ -135,8 +142,10 @@ class WilFrameGroupRepositoryTest {
 
     @Test fun rejectsUniqueFramesThatExceedConfiguredBudget() {
         val decoder = FakeDecoder(bytesPerFrame = 4)
+        val released = mutableListOf<com.ybmir2.preview.renderer.GLSprite>()
         val repository = WilFrameGroupRepository(
             "Hum.wil", "Hum.wix",
+            onSpritesEvicted = { released += it },
             cacheBudgetBytes = 7,
             decoder = decoder
         )
@@ -146,6 +155,8 @@ class WilFrameGroupRepositoryTest {
             assertEquals(listOf(6, 8), decoder.decoded)
             assertEquals(0L, repository.memoryBytes())
             assertNull(repository.frameForAction(action, 6))
+            assertEquals(2, released.size)
+            assertEquals(8L, released.sumOf { it.byteWeight })
         } finally {
             repository.close()
         }
