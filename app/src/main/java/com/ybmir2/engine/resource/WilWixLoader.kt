@@ -92,7 +92,7 @@ class WilWixLoader(private val dataRoot: File = File("/storage/emulated/0/mir2/D
                 val indices = ByteArray(pixelCount.toInt())
                 wil.seek(frameOffset + recordHeaderBytes)
                 wil.readFully(indices)
-                val palette = ByteArray(PALETTE_BYTES)
+                val palette = ByteArray(PALETTE_BYTES.toInt())
                 wil.seek(PALETTE_OFFSET)
                 wil.readFully(palette)
                 return IndexedWilFrame(width, height, hotX, hotY, indices, palette)
