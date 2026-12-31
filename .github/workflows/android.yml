@@ -39,7 +39,7 @@ jobs:
           test -s "$APK"
           unzip -t "$APK" | tail -n 2
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.ybmir2'"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.ybmir2.preview'"
           if unzip -l "$APK" | grep -Ei "\\.(mdb|csv)$"; then echo "Forbidden external action table found"; exit 1; fi
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload installable Debug APK
