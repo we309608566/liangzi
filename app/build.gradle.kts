@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.ybmir2"
+    namespace = "com.ybmir2.preview"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.ybmir2"
+        applicationId = "com.ybmir2.preview"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
