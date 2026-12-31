@@ -24,6 +24,17 @@ class DbcLoader {
             return false
         }
         return try {
+            val header = RandomAccessFile(file, "r").use { raf ->
+                val prefix = ByteArray(0x22)
+                raf.readFully(prefix)
+                parseParadoxTableHeader(prefix, raf.length())
+            }
+            if (header != null) {
+                lastError = "Paradox DB detected: ${header.recordCount} records, ${header.fieldCount} fields, " +
+                    "${header.recordSize} bytes/record, ${header.blockSizeKb} KiB blocks. " +
+                    "NAME/APPR field directory is not yet validated; refusing to guess columns."
+                return false
+            }
             monsterList = readDbf(file)
             true
         } catch (e: Exception) {
@@ -92,4 +103,33 @@ class DbcLoader {
 
     private fun readU32(raf: RandomAccessFile): Int =
         readU16(raf) or (readU16(raf) shl 16)
+}
+
+
+/** Header facts used only to identify Paradox tables; this is not a record decoder. */
+internal data class ParadoxTableHeader(
+    val recordSize: Int,
+    val headerSize: Int,
+    val tableType: Int,
+    val blockSizeKb: Int,
+    val recordCount: Long,
+    val fieldCount: Int
+)
+
+internal fun parseParadoxTableHeader(bytes: ByteArray, fileLength: Long): ParadoxTableHeader? {
+    if (bytes.size < 0x22) return null
+    fun u16(offset: Int) = (bytes[offset].toInt() and 0xff) or
+        ((bytes[offset + 1].toInt() and 0xff) shl 8)
+    fun u32(offset: Int): Long = u16(offset).toLong() or (u16(offset + 2).toLong() shl 16)
+    val recordSize = u16(0)
+    val headerSize = u16(2)
+    val tableType = bytes[4].toInt() and 0xff
+    val blockSizeKb = bytes[5].toInt() and 0xff
+    val recordCount = u32(6)
+    val fieldCount = bytes[0x21].toInt() and 0xff
+    if (recordSize <= 0 || headerSize < 1024 || headerSize % 1024 != 0 ||
+        headerSize.toLong() > fileLength || tableType !in setOf(0, 2) ||
+        blockSizeKb !in 1..32 || recordCount > 1_000_000L ||
+        fieldCount !in 1..255) return null
+    return ParadoxTableHeader(recordSize, headerSize, tableType, blockSizeKb, recordCount, fieldCount)
 }
