@@ -34,7 +34,7 @@ jobs:
           set -euo pipefail
           RUN_ID="${EVENT_RUN_ID:-${INPUT_RUN_ID}}"
           if [ -z "$RUN_ID" ]; then
-            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Android build" --branch ybmir2-preview-rebuild --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow 468068420 --branch ybmir2-preview-rebuild --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
           fi
           test -n "$GH_TOKEN"
           test -n "$RUN_ID"
