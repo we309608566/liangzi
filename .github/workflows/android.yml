@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      CLIENT_REPO_TOKEN: ${{ env.CLIENT_REPO_TOKEN }}
+      CLIENT_REPO_TOKEN: ${{ secrets.CLIENT_REPO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Checkout real client LFS sample
@@ -23,7 +23,7 @@ jobs:
         with:
           repository: we309608566/mir2
           ref: main
-          token: ${{ secrets.CLIENT_REPO_TOKEN }}
+          token: ${{ env.CLIENT_REPO_TOKEN }}
           path: client-sample
           lfs: true
           sparse-checkout: |
