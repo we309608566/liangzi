@@ -63,6 +63,12 @@ class MultiLayerCanvasRenderer {
         GLES20.glEnable(GLES20.GL_BLEND)
     }
 
+    /**
+     * Draws one sprite at its decoded WIL hotspot. Action-table hotspot offsets and
+     * layer values remain attached to GLSprite, but are deliberately not interpreted
+     * here: their sign/anchor convention and layer ordering require verified client
+     * evidence. Callers' list order is therefore preserved by GLRenderSurfaceView.
+     */
     fun drawSprite(sprite: GLSprite, centerX: Float = viewWidth / 2f, centerY: Float = viewHeight / 2f) {
         val texture = textures[sprite] ?: upload(sprite).also { textures[sprite] = it }
         val left = centerX - sprite.hotX
