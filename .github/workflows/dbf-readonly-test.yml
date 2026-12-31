@@ -1,13 +1,5 @@
-name: Database format probe (read-only)
+name: Database format probe (manual only)
 on:
-  push:
-    branches: [ybmir2-preview-rebuild]
-    paths:
-      - 'app/src/main/cpp/dbc_loader.*'
-      - 'app/src/main/cpp/paradox_probe.*'
-      - 'app/src/main/cpp/thirdparty/dbf-c/**'
-      - 'tests/dbf-readonly/**'
-      - '.github/workflows/dbf-readonly-test.yml'
   workflow_dispatch:
 
 permissions:
@@ -17,31 +9,8 @@ jobs:
   database-format-probe:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Checkout public reference server database fixtures
-        uses: actions/checkout@v4
-        with:
-          repository: we309608566/mir2-heroes
-          ref: master
-          path: reference
-      - name: Compile native database readers
+      - name: Explain current validation boundary
         run: |
-          set -euxo pipefail
-          CPP=app/src/main/cpp
-          THIRD_PARTY="$CPP/thirdparty/dbf-c"
-          cc -std=c99 -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$THIRD_PARTY/dbf.c" -o /tmp/dbf.o
-          cc -std=c99 -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$THIRD_PARTY/ioapi/ioapi.c" -o /tmp/ioapi.o
-          c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$CPP/paradox_probe.cpp" -o /tmp/paradox_probe.o
-          c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" -I"$THIRD_PARTY" -I"$THIRD_PARTY/ioapi" -c "$CPP/dbc_loader.cpp" -o /tmp/dbc_loader.o
-          c++ -std=c++17 -Wall -Wextra -Werror -I"$CPP" tests/dbf-readonly/main.cpp /tmp/dbc_loader.o /tmp/paradox_probe.o /tmp/dbf.o /tmp/ioapi.o -o /tmp/database-format-probe
-      - name: Identify real Paradox tables and verify source files unchanged
-        run: |
-          set -euxo pipefail
-          DB=reference/MirServer/Mud2/DB
-          test -s "$DB/Monster.DB"
-          test -s "$DB/Magic.DB"
-          before="$(sha256sum "$DB/Monster.DB" "$DB/Magic.DB")"
-          /tmp/database-format-probe "$DB/Monster.DB" "$DB/Magic.DB"
-          after="$(sha256sum "$DB/Monster.DB" "$DB/Magic.DB")"
-          test "$before" = "$after"
-          echo "Paradox 7 headers identified; source DB files unchanged."
+          echo "The dual-end preview rebuild currently uses a Kotlin-side provisional DBC reader."
+          echo "The previous native DBF/Paradox probe references deleted C++ sources."
+          echo "Re-enable a real database probe only after a target Monster.DB fixture and matching parser are checked in."
