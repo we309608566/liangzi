@@ -4,10 +4,10 @@ import com.ybmir2.engine.client.action.ActionDefine
 import com.ybmir2.engine.client.action.MirActionResolver
 import com.ybmir2.engine.playback.ActionPlayer
 
-class ActorAgent(val uid: Long, val isPlayer: Boolean, var appr: Int, var x: Float = 0f, var y: Float = 0f) {
+class ActorAgent(val uid: Long, val isPlayer: Boolean, var appr: Int,  @Volatile var x: Float = 0f, @Volatile var y: Float = 0f) {
     var dir: Int = 0
         private set
-    var currentFrame: Int? = null
+    @Volatile var currentFrame: Int? = null
         private set
     private var player: ActionPlayer? = null
     private var activeAction: ActionDefine = ActionDefine.IDLE
