@@ -46,6 +46,8 @@ class WilWixLoader(private val dataRoot: File = File("/storage/emulated/0/mir2/D
                 require(wil.length() >= PALETTE_OFFSET + PALETTE_BYTES) { "WIL palette/header is truncated" }
                 require(wix.length() >= INDEX_TABLE_OFFSET) { "WIX header is truncated" }
 
+                val versionFlag = readIntLE(wil, VERSION_FLAG_OFFSET)
+                val recordHeaderBytes = if (versionFlag == 0) LEGACY_FRAME_HEADER_BYTES else FRAME_HEADER_BYTES
                 val wilCount = readIntLE(wil, FRAME_COUNT_OFFSET)
                 val wixCount = readIntLE(wix, FRAME_COUNT_OFFSET)
                 require(wilCount > 0 && wilCount == wixCount) {
@@ -72,7 +74,7 @@ class WilWixLoader(private val dataRoot: File = File("/storage/emulated/0/mir2/D
                 require(frameOffset >= payloadStart && frameOffset < frameLimit && frameLimit <= wil.length()) {
                     "Invalid WIX frame boundary: index=$index offset=$frameOffset limit=$frameLimit"
                 }
-                require(frameLimit - frameOffset >= FRAME_HEADER_BYTES) { "Frame $index header is truncated" }
+                require(frameLimit - frameOffset >= recordHeaderBytes) { "Frame $index header is truncated" }
 
                 wil.seek(frameOffset)
                 val width = readShortLE(wil).toInt()
@@ -83,11 +85,12 @@ class WilWixLoader(private val dataRoot: File = File("/storage/emulated/0/mir2/D
                     "Invalid frame dimensions at $index: ${width}x$height"
                 }
                 val pixelCount = width.toLong() * height.toLong()
-                require(pixelCount <= MAX_FRAME_PIXELS && FRAME_HEADER_BYTES + pixelCount <= frameLimit - frameOffset) {
+                require(pixelCount <= MAX_FRAME_PIXELS && recordHeaderBytes + pixelCount <= frameLimit - frameOffset) {
                     "Frame $index pixel payload exceeds its WIX boundary"
                 }
 
                 val indices = ByteArray(pixelCount.toInt())
+                wil.seek(frameOffset + recordHeaderBytes)
                 wil.readFully(indices)
                 val palette = ByteArray(PALETTE_BYTES)
                 wil.seek(PALETTE_OFFSET)
@@ -121,6 +124,7 @@ class WilWixLoader(private val dataRoot: File = File("/storage/emulated/0/mir2/D
     private companion object {
         const val WIL_SIGNATURE = "#ILIB v1.0-WEMADE Entertainment inc."
         const val WIX_SIGNATURE = "#INDX v1.0-WEMADE Entertainment inc."
+        const val VERSION_FLAG_OFFSET = 40L
         const val FRAME_COUNT_OFFSET = 44L
         const val COLOR_COUNT_OFFSET = 48L
         const val PALETTE_SIZE_OFFSET = 52L
@@ -129,6 +133,7 @@ class WilWixLoader(private val dataRoot: File = File("/storage/emulated/0/mir2/D
         const val PALETTE_BYTES = 1024L
         const val INDEX_TABLE_OFFSET = 48L
         const val FRAME_HEADER_BYTES = 8L
+        const val LEGACY_FRAME_HEADER_BYTES = 12L
         const val MAX_DIMENSION = 8192
         const val MAX_FRAME_PIXELS = 16L * 1024L * 1024L
     }
