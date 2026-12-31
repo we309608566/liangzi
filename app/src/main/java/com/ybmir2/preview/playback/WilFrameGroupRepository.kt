@@ -86,7 +86,7 @@ class WilFrameGroupRepository(
 
     /** Releases decoded sprites that never became cache-owned resources. */
     private fun releaseUncached(sprites: Collection<GLSprite>) {
-        if (sprites.isNotEmpty()) onSpritesEvicted(sprites.distinctBy { System.identityHashCode(it) })
+        if (sprites.isNotEmpty()) onSpritesEvicted(sprites.toList())
     }
 
     fun frameForAction(
