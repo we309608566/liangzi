@@ -87,18 +87,9 @@ bool WilDecoder::decodeFrame(const std::string& wp, const std::string& xp,
     if (offset < kWilHeader + palSize || std::uint64_t(offset) + 8ULL > ws) {
         error = "WIX offset outside WIL data"; return false;
     }
-    // A frame must fit before the next WIX offset, not merely before EOF.
-    // Otherwise a corrupt frame length could consume bytes belonging to
-    // the following sprite while still appearing to be inside the WIL file.
-    std::uint64_t frameLimit = ws;
-    if (index + 1U < count) {
-        std::uint32_t nextOffset = 0;
-        if (!frameOffset(x, index + 1U, nextOffset) ||
-            nextOffset <= offset || std::uint64_t(nextOffset) > ws) {
-            error = "Invalid next WIX frame offset"; return false;
-        }
-        frameLimit = nextOffset;
-    }
+    // WIX entries are not guaranteed to be sorted (observed in ui1.wix).
+    // Validate this record from its own dimensions and pixel format against
+    // the WIL file boundary; never use the next table entry as its end offset.
     w.clear(); w.seekg(static_cast<std::streamoff>(offset), std::ios::beg);
     std::int16_t width = 0, height = 0, hotX = 0, hotY = 0;
     if (!i16(w,width) || !i16(w,height) || !i16(w,hotX) || !i16(w,hotY)) {
@@ -110,7 +101,7 @@ bool WilDecoder::decodeFrame(const std::string& wp, const std::string& xp,
     const bool indexed8 = colorCount == 256;
     const std::uint64_t sourceBytes = pixels * (indexed8 ? 1ULL : 2ULL);
     const std::uint64_t dataAt = std::uint64_t(offset) + 8ULL;
-    if (pixels > kMaxRgbaBytes / 4ULL || dataAt + sourceBytes > frameLimit) {
+    if (pixels > kMaxRgbaBytes / 4ULL || dataAt > ws || sourceBytes > ws - dataAt) {
         error = "WIL pixel data truncated, overlaps next frame, or exceeds decode limit"; return false;
     }
     std::vector<std::uint8_t> source(static_cast<std::size_t>(sourceBytes));
