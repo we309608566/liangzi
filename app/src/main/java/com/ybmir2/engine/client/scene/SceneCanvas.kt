@@ -12,6 +12,7 @@ import com.ybmir2.engine.server.proto.ActionId
 import com.ybmir2.engine.server.proto.MirPacket
 
 class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
+    private val actorLock = Any()
     private val actors = linkedMapOf<Long, ActorAgent>()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     @Volatile private var running = false
@@ -20,15 +21,17 @@ class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callba
     init { holder.addCallback(this) }
 
     fun handlePacket(packet: MirPacket) {
-        when (packet) {
-            is MirPacket.SpawnActor -> {
-                val actor = ActorAgent(packet.uid, packet.isPlayer, packet.appr, width / 2f, height / 2f)
-                actor.applyAction(packet.action.toClientAction(), packet.dir)
-                actors[packet.uid] = actor
+        synchronized(actorLock) {
+            when (packet) {
+                is MirPacket.SpawnActor -> {
+                    val actor = ActorAgent(packet.uid, packet.isPlayer, packet.appr, width / 2f, height / 2f)
+                    actor.applyAction(packet.action.toClientAction(), packet.dir)
+                    actors[packet.uid] = actor
+                }
+                is MirPacket.ActorMoveDir -> actors[packet.uid]?.setDirection(packet.dir)
+                is MirPacket.ActorSetAction -> actors[packet.uid]?.applyAction(packet.action.toClientAction(), packet.dir)
+                is MirPacket.ClientReady -> Unit
             }
-            is MirPacket.ActorMoveDir -> actors[packet.uid]?.setDirection(packet.dir)
-            is MirPacket.ActorSetAction -> actors[packet.uid]?.applyAction(packet.action.toClientAction(), packet.dir)
-            is MirPacket.ClientReady -> Unit
         }
     }
 
@@ -38,6 +41,8 @@ class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callba
             try {
                 canvas = holder.lockCanvas()
                 if (canvas != null) drawScene(canvas)
+            } catch (_: IllegalArgumentException) {
+                // Surface may be detached while the render thread is stopping.
             } finally {
                 if (canvas != null) holder.unlockCanvasAndPost(canvas)
             }
@@ -47,13 +52,13 @@ class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callba
 
     private fun drawScene(canvas: Canvas) {
         canvas.drawColor(Color.rgb(22, 26, 30))
-        val snapshot = actors.values.sortedBy { it.y }
-        snapshot.forEachIndexed { index, actor ->
+        val snapshot = synchronized(actorLock) { actors.values.sortedBy { it.y }.toList() }
+        snapshot.forEach { actor ->
             paint.color = if (actor.isPlayer) Color.CYAN else Color.LTGRAY
             canvas.drawCircle(actor.x, actor.y, 20f, paint)
             paint.color = Color.WHITE
             paint.textSize = 22f
-            canvas.drawText("Appr ${actor.appr}  frame ${actor.currentFrame ?: "?"}", actor.x + 28f, actor.y + index * 0f, paint)
+            canvas.drawText("Appr ${actor.appr}  frame ${actor.currentFrame ?: "?"}", actor.x + 28f, actor.y, paint)
         }
     }
 
