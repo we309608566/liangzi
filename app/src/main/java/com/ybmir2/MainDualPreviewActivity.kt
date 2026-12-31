@@ -71,8 +71,8 @@ class MainDualPreviewActivity : Activity() {
         }
         root.addView(joystick, LinearLayout.LayoutParams(144, 144).apply { gravity = Gravity.CENTER })
 
-        bus.onClientPacket = { packet -> runOnUiThread { status.text = "Client -> Server: $packet" } }
-        bus.onServerPacket = { packet -> runOnUiThread { scene.handlePacket(packet) } }
+        bus.onServerPacket = { packet -> runOnUiThread { status.text = "Client -> Server: $packet" } }
+        bus.onClientPacket = { packet -> runOnUiThread { scene.handlePacket(packet) } }
         bus.sendToServer(MirPacket.ClientReady(1))
         setContentView(root)
         refreshDataAccessAndDb()
