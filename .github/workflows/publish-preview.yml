@@ -1,11 +1,15 @@
 name: Publish verified installable preview APK
 
 on:
+  push:
+    branches: [ybmir2-preview-rebuild]
+    paths:
+      - ".github/workflows/publish-preview.yml"
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Exact successful Android build run ID to publish"
-        required: true
+        description: "Exact successful Android build run ID (optional; latest successful run is used when blank)"
+        required: false
         type: string
   workflow_run:
     workflows: ["Android build"]
@@ -18,7 +22,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Select the exact successful build and download APK
@@ -29,32 +33,42 @@ jobs:
         run: |
           set -euo pipefail
           RUN_ID="${EVENT_RUN_ID:-${INPUT_RUN_ID}}"
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/468068420/runs?branch=ybmir2-preview-rebuild&event=push&per_page=30" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "ybmir2-preview-rebuild" and .event == "push")] | sort_by(.created_at) | last | .id // empty')"
+          fi
           test -n "$GH_TOKEN"
           test -n "$RUN_ID"
-          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch,workflowName,event > build.json
-          jq -e '.conclusion == "success" and .headBranch == "ybmir2-preview-rebuild" and .workflowName == "Android build" and .event == "push"' build.json >/dev/null
-          SHA="$(jq -r .headSha build.json)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > build.json
+          jq -e '.conclusion == "success" and .head_branch == "ybmir2-preview-rebuild" and .name == "Android build" and .event == "push" and .workflow_id == 468068420' build.json >/dev/null
+          SHA="$(jq -r .head_sha build.json)"
           SHORT="${SHA:0:7}"
           TAG="preview-2026.12.31-$SHORT"
-          echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          echo "Selected Android build run: $RUN_ID ($SHA)"
           echo "BUILD_SHA=$SHA" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ybmir2-preview-installable-apk --dir release-files
           test -s release-files/app-debug.apk
+          test -s release-files/SHA256SUMS.txt
           mkdir -p dist
           cp release-files/app-debug.apk "dist/ybmir2-preview-debug-$SHORT.apk"
+          EXPECTED_SHA="$(awk 'NR==1 {print $1}' release-files/SHA256SUMS.txt)"
+          ACTUAL_SHA="$(sha256sum release-files/app-debug.apk | awk '{print $1}')"
+          test -n "$EXPECTED_SHA"
+          test "$EXPECTED_SHA" = "$ACTUAL_SHA"
           (cd dist && sha256sum "ybmir2-preview-debug-$SHORT.apk" > SHA256SUMS.txt)
-          (cd dist && sha256sum --check SHA256SUMS.txt)
 
-      - name: Publish GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create "$RELEASE_TAG" \
-            "dist/ybmir2-preview-debug-${BUILD_SHA:0:7}.apk" \
-            dist/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$BUILD_SHA" \
-            --title "ybmir2-preview Installable Debug ${BUILD_SHA:0:7}" \
-            --notes "Installable debug APK. CI verified unit tests, APK signature and package ID com.ybmir2.preview. Debug signing key; intended for test installation. Real WIL sprite playback remains unverified."
+          APK="dist/ybmir2-preview-debug-${BUILD_SHA:0:7}.apk"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK" dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$APK" dist/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$BUILD_SHA" \
+              --title "ybmir2-preview Installable Debug ${BUILD_SHA:0:7}" \
+              --notes "Installable debug APK. CI verified unit tests, APK signature and package ID com.ybmir2.preview. Debug signing key; intended for test installation. Real WIL sprite playback remains unverified."
+          fi
