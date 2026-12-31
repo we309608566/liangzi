@@ -55,7 +55,7 @@ class WilWixLoader(private val dataRoot: File = File("/storage/emulated/0/mir2/D
 
                 val colorCount = readIntLE(wil, COLOR_COUNT_OFFSET)
                 val paletteSize = readIntLE(wil, PALETTE_SIZE_OFFSET)
-                require(colorCount == PALETTE_COLORS && paletteSize == PALETTE_BYTES) {
+                require(colorCount == PALETTE_COLORS && paletteSize == PALETTE_BYTES.toInt()) {
                     "Unsupported WIL palette: colors=$colorCount bytes=$paletteSize"
                 }
                 require(wix.length() >= INDEX_TABLE_OFFSET + wilCount.toLong() * 4L) {
