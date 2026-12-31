@@ -29,6 +29,12 @@ jobs:
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
       - name: Unit tests
         run: gradle testDebugUnitTest
+      - name: Native WIL/WIX unordered-index regression test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp \
+            tests/wil_decoder_index_order_test.cpp app/src/main/cpp/wil_decoder.cpp \
+            -o /tmp/wil_decoder_index_order_test
+          /tmp/wil_decoder_index_order_test
       - name: Build installable Debug APK
         run: gradle assembleDebug
       - name: Verify Debug APK structure, signature, package ID, ABIs and absence of MDB/CSV
