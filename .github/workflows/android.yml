@@ -15,6 +15,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout real client LFS sample
+        uses: actions/checkout@v4
+        with:
+          repository: we309608566/mir2
+          ref: main
+          path: client-sample
+          lfs: true
+          sparse-checkout: |
+            Data/Hum.wil
+            Data/Hum.WIX
+          sparse-checkout-cone-mode: false
+      - name: Probe real Hum WIL/WIX sample
+        run: python3 tools/inspect_hum_wil_wix.py client-sample/Data/Hum.wil client-sample/Data/Hum.WIX
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
