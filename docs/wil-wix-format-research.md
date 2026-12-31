@@ -8,6 +8,8 @@ Status: research only. This document deliberately does not claim that the user's
 - A Mir2 client header declaration in `WHWilImage.h` defines a packed legacy WIL header as 40 title bytes plus a 32-bit image count. Its legacy image record contains 16-bit width, height, PX, PY, then a 32-bit image length (12 bytes under pack(1)).
 - The same header declares a distinct newer layout: compression field, 20-byte title, version, image count; its image record additionally contains shadow flag and shadow offsets. This is not interchangeable with the legacy record.
   Source: https://github.com/legend176/LegendOfMir2_VC/blob/master/LegendOfMir2_Client/WindHorn/WHWilImage.h
+- The corresponding `WHWilImage.cpp` shows a significant mode distinction: when its `bComp` flag is true, image bytes begin after the full 12-byte `WILIMAGEINFO`; when false, image bytes begin after the first 8 bytes (the DWORD image-length field is not part of the uncompressed pixel payload). This is reference-client behavior, not proof of the target client's selected mode.
+  Source: https://github.com/legend176/LegendOfMir2_VC/blob/master/LegendOfMir2_Client/WindHorn/WHWilImage.cpp
 - Published Mir2 format notes also describe a 44-byte WIX header/count/offset array and palette-bearing WIL files, but discuss multiple historical variants. They are secondary references, not proof of the target client variant: https://www.cnblogs.com/D7mir/p/17156183.html
 
 ## Consequences for this project
@@ -18,12 +20,14 @@ Status: research only. This document deliberately does not claim that the user's
 4. Do not infer that imageLength equals width × height for every asset. Validate the payload size and compression mode before decoding.
 5. Palette placement/encoding remains unverified for the target set. The project requirement remains embedded palette first; external .pal is fallback only for the explicitly accepted 768-byte RGB or 1024-byte RGBQUAD forms.
 6. WILI remains rejected. No parser should silently treat a WILI signature as legacy WIL.
-7. Until target sample files are available for byte-level validation, keep `WilDecoder` as a detector/stub and report the unsupported variant rather than rendering guessed pixels.
+7. Until target sample files are available for byte-level validation, keep unsupported layouts blocked and report the unsupported variant rather than rendering guessed pixels.
 
-## Current code boundary
+## Current code boundary and known gap
 
-`app/src/main/cpp/wil_decoder.cpp` currently parses the sampled legacy header, validates paired WIL/WIX counts and file bounds, reads indexed-8/RGB565 frame payloads, and converts them to RGBA. It rejects the `WILI` marker. These supported layouts are empirical observations from the bundled legacy samples, not a universal format claim and not proof that every 10th-anniversary asset uses the same variant.
+`app/src/main/cpp/wil_decoder.cpp` currently reads an 8-byte frame prefix (width, height, hotX, hotY) and treats bytes immediately after it as uncompressed indexed-8 or RGB565 pixel data. It does not parse or decode the compressed 12-byte legacy record, the newer shadow-bearing record, or a compression stream. Its synthetic native fixture also uses only the 8-byte/uncompressed layout.
 
-WIX offsets must be treated as an index table, not as a sorted physical record list. The decoder validates each frame using that frame's own dimensions and pixel format against the WIL file size. It must not use the next WIX table entry as a record boundary: the sampled `ui1.wix` has out-of-order offsets. A host-native regression fixture deliberately reverses two WIX entries and verifies both decoded RGBA frames; this test runs in Android CI before APK assembly.
+This is narrower than the independent reference-client implementation above, which distinguishes compressed and uncompressed payload offsets. Therefore the current decoder must be described as an uncompressed-layout candidate only; it must not claim general legacy WIL support. Before widening support, obtain a real target WIL/WIX sample and verify its header, record prefix, payload length, palette, and decoded pixels against a known-good viewer/client.
 
-The Android app must continue to report unsupported variants or failed validations explicitly. Passing the synthetic index-order regression does not establish compatibility with unprovided 10th-anniversary resources, compressed variants, action timing, or animation-table semantics.
+WIX offsets must be treated as an index table, not as a sorted physical record list. The sampled `ui1.wix` has out-of-order offsets. The decoder currently scans all WIX entries to find the next physical offset for bounds checking. A host-native regression fixture deliberately reverses two WIX entries and verifies both decoded RGBA frames; this test runs in Android CI before APK assembly.
+
+Passing the synthetic index-order regression does not establish compatibility with unprovided 10th-anniversary resources, compressed variants, action timing, or animation-table semantics.
