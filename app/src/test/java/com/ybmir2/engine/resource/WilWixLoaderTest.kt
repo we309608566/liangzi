@@ -28,6 +28,17 @@ class WilWixLoaderTest {
     }
 
     @Test
+    fun readsTightlyPackedOnePixelFrameWithoutCrossingItsWixBoundary() {
+        val root = temporaryFolder.newFolder()
+        val library = writeSyntheticLibrary(root)
+        val frame = WilWixLoader(root).decodeFrame(library, 1)
+
+        assertEquals(1, frame.width)
+        assertEquals(1, frame.height)
+        assertArrayEquals(byteArrayOf(255.toByte()), frame.indices)
+    }
+
+    @Test
     fun resolvesUppercaseExtensionsAndRejectsOutOfRangeFrame() {
         val root = temporaryFolder.newFolder()
         val library = writeSyntheticLibrary(root)
