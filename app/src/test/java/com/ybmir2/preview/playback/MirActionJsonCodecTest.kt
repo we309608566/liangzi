@@ -60,11 +60,19 @@ class MirActionJsonCodecTest {
         }
     }
 
-    @Test fun rejectsExcessiveJsonNestingDepth() {
-        val nested = "[".repeat(70) + "0" + "]".repeat(70)
-        val json = """{"schemaVersion":1,"entries":$nested}"""
-        assertThrows(IllegalArgumentException::class.java) {
-            MirActionJsonCodec.parse(json)
+    @Test fun rejectsExcessiveJsonNestingDepthInsideKnownEntry() {
+        val nestedArrays = "[".repeat(70) + "0" + "]".repeat(70)
+        val nestedObjects = """{"a":""".repeat(70) + "0" + "}".repeat(70)
+        for (nested in listOf(nestedArrays, nestedObjects)) {
+            val entry = validEntry().replace(
+                "\"verified\":true}",
+                "\"verified\":true,\"extra\":$nested}"
+            )
+            val json = """{"schemaVersion":1,"entries":[$entry]}"""
+            val error = assertThrows(IllegalArgumentException::class.java) {
+                MirActionJsonCodec.parse(json)
+            }
+            assertTrue(error.message.orEmpty().contains("嵌套层级"))
         }
     }
 
