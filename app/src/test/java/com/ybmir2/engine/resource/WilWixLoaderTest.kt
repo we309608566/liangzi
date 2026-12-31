@@ -60,7 +60,8 @@ class WilWixLoaderTest {
         RandomAccessFile(wilFile, "rw").use { wil ->
             wil.setLength(0)
             wil.write("#ILIB v1.0-WEMADE Entertainment inc.".toByteArray(Charsets.US_ASCII))
-            wil.seek(44)
+            wil.seek(40)
+            writeIntLE(wil, 1)
             writeIntLE(wil, 2)
             writeIntLE(wil, 256)
             writeIntLE(wil, 1024)
