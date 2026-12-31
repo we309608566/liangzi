@@ -168,7 +168,7 @@ object MirActionJsonCodec {
                 require(!map.containsKey(key)) { "JSON 对象存在重复字段：$key" }
                 skipWhitespace()
                 expect(':')
-                map[key] = readValue()
+                map[key] = readValue(depth)
                 skipWhitespace()
                 if (consume('}')) break
                 expect(',')
@@ -182,7 +182,7 @@ object MirActionJsonCodec {
             val values = ArrayList<JsonValue>()
             if (consume(']')) return JsonValue.Arr(values)
             while (true) {
-                values += readValue()
+                values += readValue(depth)
                 skipWhitespace()
                 if (consume(']')) break
                 expect(',')
