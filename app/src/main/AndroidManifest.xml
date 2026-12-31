@@ -4,11 +4,11 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <application
         android:allowBackup="false"
-        android:label="Mir2 Dual Preview"
+        android:label="Mir2FramePreview"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
-            android:name=".MainDualPreviewActivity"
+            android:name="com.ybmir2.MainDualPreviewActivity"
             android:screenOrientation="portrait"
             android:exported="true">
             <intent-filter>
