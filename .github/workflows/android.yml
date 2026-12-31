@@ -62,8 +62,13 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.ybmir2.preview'"
           if unzip -l "$APK" | grep -Ei "\\.(mdb|csv)$|action_lookup\\.json$"; then echo "Forbidden external action table found"; exit 1; fi
-          unzip -l "$APK" | grep -q "lib/arm64-v8a/"
-          unzip -l "$APK" | grep -q "lib/armeabi-v7a/"
+          # This build currently has no JNI/native targets; do not require empty ABI folders.
+          # If native libraries are added later, validate their ABIs when present.
+          NATIVE_LIBS="$(unzip -Z1 "$APK" | grep -E "^lib/[^/]+/[^/]+\\.so$" || true)"
+          if [ -n "$NATIVE_LIBS" ]; then
+            printf "%s\\n" "$NATIVE_LIBS" | grep -q "^lib/arm64-v8a/"
+            printf "%s\\n" "$NATIVE_LIBS" | grep -q "^lib/armeabi-v7a/"
+          fi
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload installable Debug APK
         uses: actions/upload-artifact@v4
