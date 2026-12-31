@@ -22,4 +22,8 @@ Status: research only. This document deliberately does not claim that the user's
 
 ## Current code boundary
 
-`app/src/main/cpp/wil_decoder.cpp` currently only detects the four-byte WILI marker and labels other readable files as the legacy candidate. It does not parse WIX offsets, WIL headers, palettes, image records, compressed payloads, or RGBA pixels. This status must remain visible in the app until those stages are implemented and tested against real target files.
+`app/src/main/cpp/wil_decoder.cpp` currently parses the sampled legacy header, validates paired WIL/WIX counts and file bounds, reads indexed-8/RGB565 frame payloads, and converts them to RGBA. It rejects the `WILI` marker. These supported layouts are empirical observations from the bundled legacy samples, not a universal format claim and not proof that every 10th-anniversary asset uses the same variant.
+
+WIX offsets must be treated as an index table, not as a sorted physical record list. The decoder validates each frame using that frame's own dimensions and pixel format against the WIL file size. It must not use the next WIX table entry as a record boundary: the sampled `ui1.wix` has out-of-order offsets. A host-native regression fixture deliberately reverses two WIX entries and verifies both decoded RGBA frames; this test runs in Android CI before APK assembly.
+
+The Android app must continue to report unsupported variants or failed validations explicitly. Passing the synthetic index-order regression does not establish compatibility with unprovided 10th-anniversary resources, compressed variants, action timing, or animation-table semantics.
