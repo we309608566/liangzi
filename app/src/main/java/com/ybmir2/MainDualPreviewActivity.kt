@@ -111,7 +111,7 @@ class MainDualPreviewActivity : Activity() {
         val loaded = dbc.load(dataRoot)
         entityAdapter.clear()
         entityAdapter.addAll(dbc.monsterList.map { "${it.name}  (Appr=${it.appr})" })
-        status.text = if (loaded) "Monster.DB 已读取：${dbc.monsterList.size} 条（字段格式仍待真实样本核验）"
+        status.text = if (loaded) "Monster.DB 已读取：${dbc.monsterList.size} 条\n来源：${dbc.loadedFrom}"
             else "Monster.DB 未读取：${dbc.lastError}"
     }
 }
