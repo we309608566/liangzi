@@ -1,6 +1,6 @@
 # ybmir2-preview
 
-Android local Mir2 preview-engine prototype. This branch currently validates the **in-process server/client packet boundary** and Monster.DB catalog loading; it is not yet a real WIL/WIX animation player.
+Android local Mir2 preview-engine prototype. The current branch implements the in-process server/client business-packet boundary, Monster.DB catalog loading, and a bounded indexed-frame extraction path. It is **not yet an original-sprite animation player**.
 
 ## Locked build baseline
 
@@ -22,16 +22,19 @@ Android local Mir2 preview-engine prototype. This branch currently validates the
 - Paradox 7 Monster.DB reader with synthetic-format unit tests and a conservative DBF fallback.
 - `LocalNetBus` keeps client-to-server and server-to-client callbacks separate.
 - `GameServer` sends typed business packets (entity ID, player/monster flag, Appr, direction and action); packets do not carry frame indices or frame arrays.
-- Client-side `MirActionResolver` currently contains **unverified placeholder numbers**. It is not an authoritative 10th-anniversary action table.
+- `MirActionResolver` deliberately returns no action spec/frame sequence until original action constants are verified; no synthetic frame ranges are generated.
 - Eight-way joystick input is wired to direction packets. Monster direction values outside 0..3 are clamped to 0; the mapping/order of those four values remains unverified.
+- `WilWixLoader` contains a random-access indexed-frame extraction implementation and synthetic unit tests for signed hot offsets, frame boundaries and index bounds. It returns indexed pixels plus raw RGBQUAD palette bytes; it does not yet produce a rendered bitmap.
+- The client repository's real `Data/Hum.WIX` was inspected: 57,648 bytes, WEMADE INDX signature, 14,400 frames, offset table at byte 48, first offsets 1080 / 5348 / 9616 / 13884 / 18152, final frame offset 52,464,844.
+- The paired `Data/Hum.wil` is a Git LFS object (52,464,856 bytes; SHA-256 `d66f7b4cf1d69d713a8e12f66b5c90e7fa7634be0f6fedb1145a9deae3f24604`). The current GitHub file reader exposes only its 133-byte LFS pointer, not the object bytes. Therefore the WIL header, palette and frame records have **not** yet been byte-verified against that real sample. The parser's WIL layout assumptions remain provisional.
 - CI runs JVM unit tests and builds/verifies Debug and Release APK artifacts.
 
 ## Explicitly incomplete — do not treat as delivered
 
-- `WilWixLoader.decodeFrame` is deliberately disabled. Real WIL/WIX index parsing, pixel decoding, palette handling and frame rendering are not implemented in this branch.
-- The scene currently draws diagnostic circles and frame numbers, not original sprites.
+- The indexed-frame decoder is not yet connected to `SceneCanvas`; the scene still draws diagnostic circles and labels, not original sprites.
+- Real WIL frame-record offsets, record header variant, palette interpretation/alpha and frame pixels still need validation against the actual LFS object. Synthetic tests validate implementation behavior only, not compatibility with the target client files.
 - Direction packets currently change facing only; there is no verified world movement, coordinate unit, movement speed, collision or pathing model.
-- Action start-frame ranges, direction layout, timing, layer composition and hotX/hotY rules are not verified against the target client. Placeholder frame sequences must not be represented as original behavior.
+- Action start-frame ranges, direction layout, timing, layer composition and hotX/hotY rendering rules are not verified against the target client.
 - The scene does not yet implement verified multi-layer rendering, original Y-sort semantics, or a decoded-frame cache with a 32 MiB byte-accurate budget.
 - Device-side permission, real Monster.DB loading and real WIL/WIX playback have not been verified merely by CI.
 
