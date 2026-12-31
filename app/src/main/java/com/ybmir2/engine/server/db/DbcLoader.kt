@@ -13,16 +13,25 @@ class DbcLoader {
         private set
     var lastError: String? = null
         private set
+    var loadedFrom: String? = null
+        private set
 
     fun load(dataRoot: String): Boolean {
         monsterList = emptyList()
         lastError = null
-        val file = File(dataRoot, "Monster.DB")
-        if (!file.isFile) {
-            lastError = "Monster.DB not found: ${file.absolutePath}"
+        loadedFrom = null
+        val root = File(dataRoot)
+        val candidates = listOf(
+            File(root, "Monster.DB"),
+            File(root.parentFile, "mirserver/Mud2/DB/Monster.DB")
+        ).distinctBy { it.absolutePath }
+        val file = candidates.firstOrNull { it.isFile }
+        if (file == null) {
+            lastError = "Monster.DB not found. Checked: ${candidates.joinToString { it.absolutePath }}"
             return false
         }
         return try {
+            loadedFrom = file.absolutePath
             val bytes = file.readBytes()
             val paradox = parseParadoxTableHeader(bytes, bytes.size.toLong())
             monsterList = if (paradox != null) {
