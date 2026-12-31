@@ -1,16 +1,30 @@
 package com.ybmir2.engine.client.action
 
-import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MirActionResolverTest {
-    @Test fun monsterDirectionRangeIsExplicit() {
-        assertArrayEquals(intArrayOf(0, 1, 2, 3), MirActionResolver.resolve(false, ActionDefine.IDLE, 0))
+    @Test fun monsterDirectionRangeIsExplicitButFrameLayoutRemainsUnverified() {
+        assertTrue(MirActionResolver.isDirectionValid(false, 0))
+        assertTrue(MirActionResolver.isDirectionValid(false, 3))
+        assertFalse(MirActionResolver.isDirectionValid(false, 4))
+        assertNull(MirActionResolver.resolve(false, ActionDefine.IDLE, 0))
         assertNull(MirActionResolver.resolve(false, ActionDefine.IDLE, 4))
     }
 
-    @Test fun playerDirectionRangeIsEightWay() {
-        assertArrayEquals(intArrayOf(28, 29, 30, 31), MirActionResolver.resolve(true, ActionDefine.IDLE, 7))
+    @Test fun playerDirectionRangeIsEightWayButFrameLayoutRemainsUnverified() {
+        assertTrue(MirActionResolver.isDirectionValid(true, 0))
+        assertTrue(MirActionResolver.isDirectionValid(true, 7))
+        assertFalse(MirActionResolver.isDirectionValid(true, 8))
+        assertNull(MirActionResolver.resolve(true, ActionDefine.IDLE, 7))
+    }
+
+    @Test fun noUnverifiedActionSpecIsExposed() {
+        ActionDefine.values().forEach { action ->
+            assertNull(MirActionResolver.spec(true, action))
+            assertNull(MirActionResolver.spec(false, action))
+        }
     }
 }
