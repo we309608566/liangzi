@@ -13,7 +13,7 @@ import com.ybmir2.engine.client.scene.SceneCanvas
 import com.ybmir2.engine.server.GameServer
 import com.ybmir2.engine.server.db.DbcLoader
 import com.ybmir2.engine.server.proto.ActionId
-import java.io.File
+import com.ybmir2.ui.JoystickView
 
 class MainDualPreviewActivity : Activity() {
     private val dataRoot = "/storage/emulated/0/mir2/Data"
@@ -49,8 +49,15 @@ class MainDualPreviewActivity : Activity() {
         button("行走") { activeUid?.let { server.setActorAction(it, false, direction, ActionId.WALK) } }
         button("攻击") { activeUid?.let { server.setActorAction(it, false, direction, ActionId.ATTACK) } }
         root.addView(controls)
+
+        val joystick = JoystickView(this) { newDirection ->
+            direction = newDirection
+            activeUid?.let { server.changeActorDir(it, false, newDirection) }
+        }
+        root.addView(joystick, LinearLayout.LayoutParams(144, 144).apply { gravity = Gravity.CENTER })
+
         bus.onClientPacket = { packet -> runOnUiThread { scene.handlePacket(packet) } }
-        bus.onServerPacket = { packet -> status.text = "Client -> Server: $packet" }
+        bus.onServerPacket = { packet -> runOnUiThread { status.text = "Client -> Server: $packet" } }
         bus.sendToServer(com.ybmir2.engine.server.proto.MirPacket.ClientReady(1))
         setContentView(root)
     }
