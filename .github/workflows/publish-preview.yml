@@ -34,15 +34,16 @@ jobs:
           set -euo pipefail
           RUN_ID="${EVENT_RUN_ID:-${INPUT_RUN_ID}}"
           if [ -z "$RUN_ID" ]; then
-            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow 468068420 --branch ybmir2-preview-rebuild --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/468068420/runs?branch=ybmir2-preview-rebuild&event=push&per_page=30" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "ybmir2-preview-rebuild" and .event == "push")] | sort_by(.created_at) | last | .id // empty')"
           fi
           test -n "$GH_TOKEN"
           test -n "$RUN_ID"
-          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch,workflowName,event > build.json
-          jq -e '.conclusion == "success" and .headBranch == "ybmir2-preview-rebuild" and .workflowName == "Android build" and .event == "push"' build.json >/dev/null
-          SHA="$(jq -r .headSha build.json)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > build.json
+          jq -e '.conclusion == "success" and .head_branch == "ybmir2-preview-rebuild" and .name == "Android build" and .event == "push" and .workflow_id == 468068420' build.json >/dev/null
+          SHA="$(jq -r .head_sha build.json)"
           SHORT="${SHA:0:7}"
           TAG="preview-2026.12.31-$SHORT"
+          echo "Selected Android build run: $RUN_ID ($SHA)"
           echo "BUILD_SHA=$SHA" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ybmir2-preview-installable-apk --dir release-files
@@ -50,7 +51,6 @@ jobs:
           test -s release-files/SHA256SUMS.txt
           mkdir -p dist
           cp release-files/app-debug.apk "dist/ybmir2-preview-debug-$SHORT.apk"
-          cp release-files/SHA256SUMS.txt dist/SHA256SUMS.txt
           EXPECTED_SHA="$(awk 'NR==1 {print $1}' release-files/SHA256SUMS.txt)"
           ACTUAL_SHA="$(sha256sum release-files/app-debug.apk | awk '{print $1}')"
           test -n "$EXPECTED_SHA"
