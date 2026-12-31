@@ -16,14 +16,18 @@ class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callba
     private val actors = linkedMapOf<Long, ActorAgent>()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     @Volatile private var running = false
+    @Volatile private var released = false
     private var renderThread: Thread? = null
 
     init { holder.addCallback(this) }
 
     fun handlePacket(packet: MirPacket) {
+        if (released) return
         synchronized(actorLock) {
+            if (released) return
             when (packet) {
                 is MirPacket.SpawnActor -> {
+                    actors.remove(packet.uid)?.stop()
                     val actor = ActorAgent(packet.uid, packet.isPlayer, packet.appr, width / 2f, height / 2f)
                     actor.applyAction(packet.action.toClientAction(), packet.dir)
                     actors[packet.uid] = actor
@@ -35,8 +39,33 @@ class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callba
         }
     }
 
+    /** Stops animation callbacks and releases actor state when the owning Activity is destroyed. */
+    fun release() {
+        if (released) return
+        released = true
+        stopRenderThread()
+        synchronized(actorLock) {
+            actors.values.forEach { it.stop() }
+            actors.clear()
+        }
+    }
+
+    private fun stopRenderThread() {
+        running = false
+        val thread = renderThread
+        thread?.interrupt()
+        if (thread != null && thread !== Thread.currentThread()) {
+            try {
+                thread.join(1000)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+        renderThread = null
+    }
+
     private fun renderLoop() {
-        while (running) {
+        while (running && !released) {
             var canvas: Canvas? = null
             try {
                 canvas = holder.lockCanvas()
@@ -73,16 +102,12 @@ class SceneCanvas(context: Context) : SurfaceView(context), SurfaceHolder.Callba
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
+        if (released || running) return
         running = true
         renderThread = Thread(::renderLoop, "Mir2-SceneRender").also { it.start() }
     }
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
-    override fun surfaceDestroyed(holder: SurfaceHolder) {
-        running = false
-        renderThread?.interrupt()
-        renderThread?.join(1000)
-        renderThread = null
-    }
+    override fun surfaceDestroyed(holder: SurfaceHolder) { stopRenderThread() }
 
     private fun ActionId.toClientAction() = when (this) {
         ActionId.IDLE -> ActionDefine.IDLE
