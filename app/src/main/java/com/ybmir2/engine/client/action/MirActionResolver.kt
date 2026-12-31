@@ -7,7 +7,7 @@ package com.ybmir2.engine.client.action
  */
 object MirActionResolver {
     fun isDirectionValid(isPlayer: Boolean, dir: Int): Boolean =
-        dir in 0..if (isPlayer) 7 else 3
+        dir >= 0 && dir <= (if (isPlayer) 7 else 3)
 
     /** Returns null while no authoritative action layout has been validated. */
     fun spec(isPlayer: Boolean, action: ActionDefine): ActionSpec? = null
