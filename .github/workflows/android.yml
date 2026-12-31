@@ -16,10 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Checkout real client LFS sample
+        if: ${{ secrets.CLIENT_REPO_TOKEN != '' }}
         uses: actions/checkout@v4
         with:
           repository: we309608566/mir2
           ref: main
+          token: ${{ secrets.CLIENT_REPO_TOKEN }}
           path: client-sample
           lfs: true
           sparse-checkout: |
@@ -27,7 +29,11 @@ jobs:
             Data/Hum.WIX
           sparse-checkout-cone-mode: false
       - name: Probe real Hum WIL/WIX sample
+        if: ${{ secrets.CLIENT_REPO_TOKEN != '' }}
         run: python3 tools/inspect_hum_wil_wix.py client-sample/Data/Hum.wil client-sample/Data/Hum.WIX
+      - name: Report missing client repository credential
+        if: ${{ secrets.CLIENT_REPO_TOKEN == '' }}
+        run: echo "::warning::Set CLIENT_REPO_TOKEN with read access to we309608566/mir2 to enable real WIL/LFS sample verification."
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
