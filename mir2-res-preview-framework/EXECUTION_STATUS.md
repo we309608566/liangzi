@@ -41,16 +41,16 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53156338466`，最终结论 success；job `164606696792`。
-- Build commit：`a0b73d5a0241e655c4cdfce7c43829186238aaaf`。
+- 最近 CI run：`53156870548`，最终结论 success；job `164608361292`。
+- Build commit：`207bfd2359e2cd353e088210347717a842f91a6f`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1；JDK 17、Android SDK 34、NDK 26.1.10909125、CMake 3.22.1 初始化成功。
-- Debug unit tests：全部通过；覆盖 WIL/WIX 格式/记录边界/调色板、缓存 LRU/32MiB 上限/原版空闲过期扫描、Hum/Monster/Magic 动作时序、Monster GetRaceByPM 与 GetOffset、SM_DEATH/SM_NOWDEATH/SM_SKELETON 三种死亡状态及零时长静态骨架帧、未分发 ActCritical 禁止播放、DB 发现与解析、资源路径安全等。
+- Debug unit tests：81 项全部通过；覆盖 WIL/WIX 格式/记录边界/调色板、实际 WilLibrary 同名 PAL fallback（768/1024）与非法长度拒绝、缓存 LRU/32MiB 上限/原版空闲过期扫描、Hum/Monster/Magic 动作时序、Monster GetRaceByPM 与 GetOffset、SM_DEATH/SM_NOWDEATH/SM_SKELETON 三种死亡状态及零时长静态骨架帧、未分发 ActCritical 禁止播放、DB 发现与解析、资源路径安全等。
 - Debug APK：`assembleDebug` 成功；arm64-v8a 与 armeabi-v7a 两个 ABI 的 CMake native build 均通过。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK v2 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- APK 大小：6,103,012 bytes；Release asset SHA-256：`3352309aac61d5ab403bc1d6d4ea51e46ec59b1525d2ad96eb9de9fd7bbabd0f`。
-- Release tag：`preview-a0b73d5a0241e655c4cdfce7c43829186238aaaf`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-a0b73d5a0241e655c4cdfce7c43829186238aaaf/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53156338466
+- APK 大小：6,103,012 bytes；Release asset SHA-256：`987dc5a1ba8eeddfa4d88e4321b89a0cc7a6077f29cc2b99c4c7c0422e978766`。
+- Release tag：`preview-207bfd2359e2cd353e088210347717a842f91a6f`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-207bfd2359e2cd353e088210347717a842f91a6f/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53156870548
 
 ## 尚未完成 / 不得冒充完成
 
@@ -58,7 +58,7 @@
 - 武器原版分支已核验；当前真实 Data/Weapon 对完整特征 0..75 开放。`Graphics/Weapon/{FileIdx}.wil/.wix` 是原版 `ClMain.pas` 明示的动态路径，但当前设备数据是否包含这些高特征配对仍未核验，未发现前保持禁用。Weapon2/Weapon3 只作为独立资源浏览，不冒充原版 `GetWWeaponImg` 映射。原版 WORDER 两行 1,200 值已逐项比对。Hum 24 个衣装槽按 `600 × dress` 选择；Hair 按原版 `600 × (hairStyle×2 + sex)` 独立索引。
 - Magic/技能效果帧序列：目前仅实现真实样本核验的 Magic2 固定位置两组效果；Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令：当前已接通实体选择、人物/怪物动作、怪物方向与固定 Magic 效果语义命令；移动、目标攻击及更多技能协议字段仍需十周年高优先级源码/样本确认，未编造命令结构。
-- PAL fallback 验证；当前所有已验证样本均有内嵌 1024-byte RGBQUAD palette。
+- PAL fallback 已有实际 WilLibrary 构造路径的集成单测：无内嵌 palette 时接受同名 768-byte RGB 与 1024-byte RGBQUAD，拒绝 769-byte；当前仍未找到真实客户端 .pal 样本，因此不宣称真机 PAL 文件已核验。
 - 真机安装、横竖屏适配、GPU/内存 soak 与长时间播放验收。
 
 所有未核验项继续保持显式阻塞，不使用虚构动作、帧号或映射填充。
