@@ -41,7 +41,7 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53159235016`，最终结论 success；job `164616...`（以 Actions 页面 job 记录为准）。
+- 最近 CI run：`53159235016`，最终结论 success；job `164615773804`。
 - Build commit：`9f9562151dec4a756600400ba440e906880aa4ed`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1；JDK 17、Android SDK 34、NDK 26.1.10909125、CMake 3.22.1 初始化成功。
 - Gradle Debug 单元测试通过；覆盖 WIL/WIX 格式/记录边界/调色板、实际 WilLibrary 同名 PAL fallback（768/1024）与非法长度拒绝、缓存 LRU/32MiB 上限/原版空闲过期扫描、Hum/Monster/Magic 动作时序、Monster GetRaceByPM 与 GetOffset、SM_DEATH/SM_NOWDEATH/SM_SKELETON 三种死亡状态、DB 发现与解析、资源路径安全，以及重复/缺失 WIL/WIX 配对拒绝。Python WIL/WIX 校验器测试也通过，并使用十周年真实 Weapon3 RGB565 样本验证记录边界与行距。
