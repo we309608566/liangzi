@@ -20,11 +20,65 @@ class SchedulerAndActionResolverTest {
     }
 
     @Test
-    fun humActionFramesAreResolvedOnClientFromVerifiedConstants() {
-        assertEquals(ActionFrameSpec(0, 4, 200L, 4), MirActionResolver.resolve(HumAction.STAND))
-        assertEquals(ActionFrameSpec(64, 6, 120L, 2), MirActionResolver.resolve(HumAction.WALK))
-        assertEquals(ActionFrameSpec(64, 6, 72L, 2), MirActionResolver.resolve(HumAction.RUN))
+    fun schedulerSendsSemanticPlayActionWithoutFrameIndices() {
+        val commands = mutableListOf<GameCommand>()
+        val scheduler = GameScheduler { commands.add(it) }
+        val client = PreviewClientState()
+
+        scheduler.playAction(HumAction.HEAVY_HIT)
+        assertEquals(GameCommand.PlayAction(HumAction.HEAVY_HIT), commands.single())
+        client.receive(commands.single())
+        assertEquals(HumAction.HEAVY_HIT, client.selectedAction)
+    }
+
+    @Test
+    fun anniversaryPortActionsTakePrecedenceOverOriginalBaselineDifferences() {
+        val stand = MirActionResolver.resolve(HumAction.STAND)!!
+        val walk = MirActionResolver.resolve(HumAction.WALK)!!
+        val run = MirActionResolver.resolve(HumAction.RUN)!!
+
+        assertEquals(0, stand.startOffset)
+        assertEquals(4, stand.frameCount)
+        assertEquals(200L, stand.frameTimeMs)
+        assertEquals(4, stand.skip)
+        assertEquals(ActionSource.ANNIVERSARY_ANDROID_PORT, stand.source)
+
+        assertEquals(64, walk.startOffset)
+        assertEquals(6, walk.frameCount)
+        assertEquals(120L, walk.frameTimeMs)
+        assertEquals(2, walk.skip)
+        assertEquals(ActionSource.ANNIVERSARY_ANDROID_PORT, walk.source)
+
+        assertEquals(64, run.startOffset)
+        assertEquals(6, run.frameCount)
+        assertEquals(72L, run.frameTimeMs)
+        assertEquals(2, run.skip)
+        assertEquals(ActionSource.ANNIVERSARY_ANDROID_PORT, run.source)
         assertEquals(1200 + 64 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.WALK, 7, 5))
         assertNull(MirActionResolver.humFrameIndex(HumAction.WALK, 8, 0))
+    }
+
+    @Test
+    fun originalBaselineFillsActionsNotDefinedByAnniversaryAndroidPort() {
+        val hit = MirActionResolver.resolve(HumAction.HIT)!!
+        val spell = MirActionResolver.resolve(HumAction.SPELL)!!
+        val death = MirActionResolver.resolve(HumAction.DIE)!!
+
+        assertEquals(200, hit.startOffset)
+        assertEquals(6, hit.frameCount)
+        assertEquals(85L, hit.frameTimeMs)
+        assertEquals(2, hit.skip)
+        assertEquals(ActionSource.ORIGINAL_DELPHI_BASELINE, hit.source)
+
+        assertEquals(392, spell.startOffset)
+        assertEquals(6, spell.frameCount)
+        assertEquals(60L, spell.frameTimeMs)
+        assertEquals(2, spell.skip)
+
+        assertEquals(536, death.startOffset)
+        assertEquals(4, death.frameCount)
+        assertEquals(120L, death.frameTimeMs)
+        assertEquals(4, death.skip)
+        assertEquals(1200 + 200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
     }
 }
