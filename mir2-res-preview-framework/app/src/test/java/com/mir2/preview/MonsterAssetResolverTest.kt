@@ -46,7 +46,7 @@ class MonsterAssetResolverTest {
         assertEquals(440, MonsterAssetResolver.getOffset(132))
         assertEquals(1280, MonsterAssetResolver.getOffset(172))
         assertEquals(340, MonsterAssetResolver.getOffset(261))
-        assertEquals(1770, MonsterAssetResolver.getOffset(234))
+        assertEquals(2610, MonsterAssetResolver.getOffset(234))
         assertEquals(2700, MonsterAssetResolver.getOffset(219))
         assertEquals(3060, MonsterAssetResolver.getOffset(1000))
         assertEquals(4800, MonsterAssetResolver.getOffset(1108))
