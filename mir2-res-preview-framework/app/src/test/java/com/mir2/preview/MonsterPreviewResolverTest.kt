@@ -35,5 +35,10 @@ class MonsterPreviewResolverTest {
         assertEquals(294, standardMon2.frameStart) // original GetOffset(11)=230 + MA walk start 64
         assertNull(MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, 8))
         assertNull(MonsterPreviewResolver.resolve(10, 30, MonsterAction.CRITICAL, 0))
+
+        val deathPose = MonsterPreviewResolver.resolve(13, 0, MonsterAction.DIE_FINAL, 3)!!
+        assertEquals(299, deathPose.frameStart)
+        assertEquals(1, deathPose.frameCount)
+        assertEquals(120L, deathPose.frameTimeMs)
     }
 }
