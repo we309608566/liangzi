@@ -72,7 +72,7 @@ class SchedulerAndActionResolverTest {
     }
 
     @Test
-    fun additionalHumActionsRemainOriginalClientFallbacks() {
+    fun additionalHumActionsUseOriginalClientHaTable() {
         val hit = MirActionResolver.resolve(HumAction.HIT)!!
         val spell = MirActionResolver.resolve(HumAction.SPELL)!!
         val death = MirActionResolver.resolve(HumAction.DIE)!!
@@ -81,15 +81,40 @@ class SchedulerAndActionResolverTest {
         assertEquals(6, hit.frameCount)
         assertEquals(85L, hit.frameTimeMs)
         assertEquals(2, hit.skip)
-        assertEquals(ActionSource.AUXILIARY_REFERENCE_SOURCE, hit.source)
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, hit.source)
+        val rushLeft = MirActionResolver.resolve(HumAction.RUSH_LEFT)!!
+        val rushRight = MirActionResolver.resolve(HumAction.RUSH_RIGHT)!!
+        val warMode = MirActionResolver.resolve(HumAction.WAR_MODE)!!
+        val heavyHit = MirActionResolver.resolve(HumAction.HEAVY_HIT)!!
+        val bigHit = MirActionResolver.resolve(HumAction.BIG_HIT)!!
+        val sit = MirActionResolver.resolve(HumAction.SITDOWN)!!
+        val struck = MirActionResolver.resolve(HumAction.STRUCK)!!
 
-        assertEquals(ActionSource.AUXILIARY_REFERENCE_SOURCE, spell.source)
+        assertEquals(128, rushLeft.startOffset)
+        assertEquals(3, rushLeft.frameCount)
+        assertEquals(5, rushLeft.skip)
+        assertEquals(120L, rushLeft.frameTimeMs)
+        assertEquals(3, rushLeft.useTick)
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, rushLeft.source)
+        assertEquals(131, rushRight.startOffset)
+        assertEquals(1, warMode.frameCount)
+        assertEquals(192, warMode.startOffset)
+        assertEquals(264, heavyHit.startOffset)
+        assertEquals(90L, heavyHit.frameTimeMs)
+        assertEquals(328, bigHit.startOffset)
+        assertEquals(8, bigHit.frameCount)
+        assertEquals(456, sit.startOffset)
+        assertEquals(2, sit.frameCount)
+        assertEquals(472, struck.startOffset)
+        assertEquals(3, struck.frameCount)
+
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, spell.source)
         assertEquals(392, spell.startOffset)
         assertEquals(6, spell.frameCount)
         assertEquals(60L, spell.frameTimeMs)
         assertEquals(2, spell.skip)
 
-        assertEquals(ActionSource.AUXILIARY_REFERENCE_SOURCE, death.source)
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, death.source)
         assertEquals(536, death.startOffset)
         assertEquals(4, death.frameCount)
         assertEquals(120L, death.frameTimeMs)
