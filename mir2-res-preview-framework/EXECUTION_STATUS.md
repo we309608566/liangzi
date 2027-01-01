@@ -62,3 +62,8 @@
 - 真机安装、横竖屏适配、GPU/内存 soak 与长时间播放验收。
 
 所有未核验项继续保持显式阻塞，不使用虚构动作、帧号或映射填充。
+
+
+## Optional DB discovery
+
+Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` directory and recursively checks versioned `Server/` trees (bounded depth). Missing files are non-fatal. A Data-root Monster.DB takes precedence; if only one server Monster.DB exists it is selected; if multiple server-version copies exist and no Data-root copy exists, no table is auto-selected. This avoids silently mixing server versions. Tests cover Data + Server discovery, ambiguous multiple-version selection, and the no-file case.
