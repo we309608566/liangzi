@@ -2,26 +2,29 @@
 
 ## Source priority
 
-1. **Highest priority:** `we309608566/mir2-applem2`, branch `master`, pinned source commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`.
-   - `GameOfMir/MirClient/Actor.pas`: Hum/monster action records, `GetRaceByPM`, `GetOffset`, `WORDER`, actor frame indexing and draw layers.
+1. **Highest priority:** the 10th-anniversary Android client port, `we309608566/mir2`, branch `main`.
+   - `android/app/src/main/java/com/mir2/android/MirMapRenderer.kt`: Hum idle/walk frame index and elapsed-time animation.
+   - `android/app/src/main/java/com/mir2/android/VirtualJoystick.kt`: eight-direction input mapping and authoritative walk/run animation intervals.
+   - `android/app/src/main/java/com/mir2/android/WilLibrary.kt`: client WIL/WIX header, palette and pixel-format implementation (binary sample checks in `WIL_FORMAT_VALIDATION.md` resolve its row-stride mismatch).
+2. **Second priority:** original client repository `we309608566/mir2-applem2`, branch `master`, pinned source commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`.
+   - `GameOfMir/MirClient/Actor.pas`: fallback Hum/monster action records, `GetRaceByPM`, `GetOffset`, `WORDER`, actor frame indexing and draw layers.
    - `GameOfMir/MirClient/MShare.pas`: `GetMonImg`, `GetWHumImg`, `GetWWeaponImg`.
    - `GameOfMir/MirClient/AxeMon.pas`: monster action state transitions and direction-slot use.
    - `GameOfMir/MirClient/magiceff.pas`: `GetEffectBase` and effect timing.
-   - `GameOfMir/WIL/wmM2Def.pas`, `wmM2Zip.pas`: WIL/WIX parsing and image decode behavior.
-2. Original client repository: `we309608566/mir2`.
+   - `GameOfMir/WIL/wmM2Def.pas`, `wmM2Zip.pas`: original WIL/WIX parsing and image decode references.
 3. Auxiliary comparison repositories: `we309608566/mir2-heroes`, `pyq0109/mirgo`, and `lzxsz/MIR2`.
 
-When repositories disagree, the higher-priority source wins. The previous `lzxsz/MIR2` references are no longer the source of truth for monster MA tables, Appr library dispatch, offsets, or WORDER. The Android implementation preserves source provenance and leaves filenames or protocol mappings unresolved when the primary source does not prove them.
+When repositories disagree, the Android port wins. Original-client values are fallback only for behavior the Android port does not implement. Filenames, mappings and protocol conversions remain unresolved unless the higher-priority source or verified client data proves them.
 
-## Primary-source Hum action records
+## Hum action records with source precedence
 
-`MirActionResolver.kt` now follows the highest-priority `mir2-applem2` Actor.pas HA table. The lower-priority Android sample values in `we309608566/mir2` no longer override this source.
+`MirActionResolver.kt` uses the Android port for its implemented Hum idle/walk/run subset. It uses the original client only for additional action states absent from the Android port.
 
-| Action | start | frame | skip | ftime ms | useTick |
-|---|---:|---:|---:|---:|---:|
-| Stand | 0 | 4 | 4 | 200 | 0 |
-| Walk | 64 | 6 | 2 | 90 | 2 |
-| Run | 128 | 6 | 2 | 120 | 3 |
+| Action | start | frame | skip | ftime ms | useTick | source |
+|---|---:|---:|---:|---:|---:|---|
+| Stand | 0 | 4 | 4 | 200 | — | Android port |
+| Walk | 64 | 6 | 2 | 120 | — | Android port |
+| Run | 64 | 6 | 2 | 72 | — | Android port |
 | RushLeft | 128 | 3 | 5 | 120 | 3 |
 | RushRight | 131 | 3 | 5 | 120 | 3 |
 | WarMode | 192 | 1 | 0 | 200 | 0 |
