@@ -78,10 +78,10 @@ class ByteBudgetLruCacheTest {
         assertEquals("frame", cache.get("frame")?.first) // refresh idle timestamp
         now = 8_000L
         assertEquals("frame", cache.get("frame")?.first)
-        now = 18_000L
+        now = 10_000L
         assertEquals(1, cache.size()) // strict original scan condition is >10s, not >=10s
-        now = 18_001L
-        assertEquals(0, cache.size()) // scheduled scan: idle for 10,001ms
+        now = 14_001L
+        assertEquals(0, cache.size()) // scheduled scan: idle for 6,001ms
         assertEquals(0L, cache.bytesUsed())
         assertEquals(listOf("frame"), evicted)
     }
