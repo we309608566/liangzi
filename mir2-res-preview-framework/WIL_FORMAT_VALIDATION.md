@@ -94,3 +94,10 @@ The same anniversary client artifact contains seven `colorCount=65536` libraries
 | ui1 | 67,335,116 | `89f201fe93edb3f7ea524bb3ecadf5558f62ce734411cf83d0f8bde47a91d21b` | `593c6f02a602618d825fbb7d5676351b9422a6d44730237c8160500ab48c6308` | 1,690 | 800×600 | 1,053 |
 
 The decoder now selects 1 byte/pixel for 256-color indexed libraries and 2 bytes/pixel for 65,536-color libraries. Indexed rows remain tightly packed (confirmed by 8-bit samples where DWORD padding would cross the next record); 16-bit RGB565 rows use the source-port DWORD stride. RGB565 expands 5/6/5 channels to ARGB8888 and treats a zero word as transparent. No other 16-bit encoding is inferred.
+## Full Data inventory pass and physical WIX boundaries
+
+A complete pass over all 42 WIL/WIX pairs in the same source artifact found zero signature, image-count, dimension, frame-header, or pixel-payload boundary errors using the format-specific row stride above. All 42 use `#ILIB/#INDX`; color counts are exactly 256 or 65,536.
+
+Important: WIX logical frame order is not always physical file-offset order. The WIX offsets are descending at 128 entries in HumEffect2, 6 in Weapon3, 7 in stateitem and 11 in ui1. Treating the next WIX array element as the next record boundary would reject these real libraries. `WilLibrary` now builds a sorted, de-duplicated physical-offset index and uses binary search to find the next greater file offset, while preserving the original logical WIX index for frame lookup. `WilFormatTest` covers unsorted offsets and empty slots.
+
+The full inventory includes ChrSel, Effect, Hair, Hum, HumEffect, HumEffect2, Magic/Magic2, magic3–magic7, Magic8, Mon1/2/3/10, npc/npc2, Objects/Objects2–Objects10/Objects13/Objects14, Prguse/Prguse2/Prguse3, SmTiles, stateitem, Tiles, ui1, Weapon/Weapon2/Weapon3.
