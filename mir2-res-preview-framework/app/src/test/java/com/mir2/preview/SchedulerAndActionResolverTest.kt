@@ -44,7 +44,7 @@ class SchedulerAndActionResolverTest {
     }
 
     @Test
-    fun anniversaryPortActionsTakePrecedenceOverOriginalBaselineDifferences() {
+    fun primaryAnniversaryClientActionsDefineHumTimingAndFrameIndices() {
         val stand = MirActionResolver.resolve(HumAction.STAND)!!
         val walk = MirActionResolver.resolve(HumAction.WALK)!!
         val run = MirActionResolver.resolve(HumAction.RUN)!!
@@ -53,25 +53,25 @@ class SchedulerAndActionResolverTest {
         assertEquals(4, stand.frameCount)
         assertEquals(200L, stand.frameTimeMs)
         assertEquals(4, stand.skip)
-        assertEquals(ActionSource.ANNIVERSARY_ANDROID_PORT, stand.source)
+        assertEquals(ActionSource.ANNIVERSARY_CLIENT_SOURCE, stand.source)
 
         assertEquals(64, walk.startOffset)
         assertEquals(6, walk.frameCount)
-        assertEquals(120L, walk.frameTimeMs)
+        assertEquals(90L, walk.frameTimeMs)
         assertEquals(2, walk.skip)
-        assertEquals(ActionSource.ANNIVERSARY_ANDROID_PORT, walk.source)
+        assertEquals(ActionSource.ANNIVERSARY_CLIENT_SOURCE, walk.source)
 
-        assertEquals(64, run.startOffset)
+        assertEquals(128, run.startOffset)
         assertEquals(6, run.frameCount)
-        assertEquals(72L, run.frameTimeMs)
+        assertEquals(120L, run.frameTimeMs)
         assertEquals(2, run.skip)
-        assertEquals(ActionSource.ANNIVERSARY_ANDROID_PORT, run.source)
-        assertEquals(1200 + 64 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.WALK, 7, 5))
+        assertEquals(ActionSource.ANNIVERSARY_CLIENT_SOURCE, run.source)
+        assertEquals(64 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.WALK, 7, 5))
         assertNull(MirActionResolver.humFrameIndex(HumAction.WALK, 8, 0))
     }
 
     @Test
-    fun originalBaselineFillsActionsNotDefinedByAnniversaryAndroidPort() {
+    fun allExposedHumActionsComeFromThePrimaryClientSource() {
         val hit = MirActionResolver.resolve(HumAction.HIT)!!
         val spell = MirActionResolver.resolve(HumAction.SPELL)!!
         val death = MirActionResolver.resolve(HumAction.DIE)!!
@@ -80,7 +80,7 @@ class SchedulerAndActionResolverTest {
         assertEquals(6, hit.frameCount)
         assertEquals(85L, hit.frameTimeMs)
         assertEquals(2, hit.skip)
-        assertEquals(ActionSource.ORIGINAL_DELPHI_BASELINE, hit.source)
+        assertEquals(ActionSource.ANNIVERSARY_CLIENT_SOURCE, hit.source)
 
         assertEquals(392, spell.startOffset)
         assertEquals(6, spell.frameCount)
@@ -91,7 +91,7 @@ class SchedulerAndActionResolverTest {
         assertEquals(4, death.frameCount)
         assertEquals(120L, death.frameTimeMs)
         assertEquals(4, death.skip)
-        assertEquals(1200 + 200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
+        assertEquals(200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
     }
     @Test
     fun schedulerClampsMonsterDirectionToZeroThroughThreeWithoutMappingIt() {
