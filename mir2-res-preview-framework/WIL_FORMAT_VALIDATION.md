@@ -69,9 +69,12 @@ Source: the 10th-anniversary client repository `we309608566/mir2`, Resource Insp
 | Mon10 | 12,306,440 | `830c9f76436204820a947747c2570b01c208f2450190e7e625973becfbed54cc` | `4a3955a892753829f4075cd78c308e32a9ae02f451147d5b0887338dddd3ee1f` | 1,440 | 200×222 | 196 |
 | Hair | 564,512 | `ae377f1529913d97f0ff9ba25c94352fc348490a99d291adc2e821fbb3180927` | `4efb8372a1338d673941c224a926440106662d18db381e8cd078ab0598d4fed0` | 3,600 | 32×36 | 0 |
 | Effect | 10,543,352 | `f8f196d72c5cc28e5d897547e797077be78cd952860a9065dfa5efff8ad268f3` | `061d460520bae0705e7ea71151f3a7ebfc233ce258baa12b02d48965e1beec7b` | 923 | 348×281 | 412 |
+| Weapon | 39,315,292 | `44b604dac6bf3dd5739bcb37cdce55d72879f09d7576d091c7ac717e63bc0e1e` | `40c9a5384a53ce10aaaeae11e56c78168f64e616a0378c0385cd2df7ab6ff6dd` | 45,600 | 104×101 | 0 |
 
-All six pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an 8-byte frame header and 8-bit indexed pixels. Every packed frame payload fits inside its next WIX record boundary. These real samples independently confirm that four-byte row alignment is incorrect for Mon1, Mon2, Mon3, Mon10 and Effect; packed rows are required.
+All seven pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an 8-byte frame header and 8-bit indexed pixels. Every packed frame payload fits inside its next WIX record boundary. These real samples independently confirm that four-byte row alignment is incorrect for Mon1, Mon2, Mon3, Mon10 and Effect; packed rows are required.
 
 Hair.WIX declares 3,600 entries. The original hair count formula `ImageCount / 600 / 2` therefore yields exactly three hair styles. The preview now derives this count from Hair.WIX and computes hair frames using the original sex/style offset `600 × (hairStyle × 2 + sex) + humFrame`; style 0 means no hair. Body and hair retain their independent WIL px/py anchors in the GL renderer.
+
+Weapon.wil has exactly 45,600 entries, i.e. 76 × 600 frames. This matches the original `GetWWeaponImg` base-set index formula `600 × Weapon + currentHumFrame`; `Share.pas` identifies the base filename as `Data\\Weapon.wil`. The preview now renders this base set and applies the original per-sex WORDER table to place the weapon behind the body or in front of the hair. Dynamic weapon file indices (FileIdx ≥ 100) remain unresolved because the original `WeaponImageDir` mapping has not been established.
 
 These samples still do not establish any 16-bit pixel format. No RGB565 or other 16-bit decoder is enabled.
