@@ -2,13 +2,13 @@
 
 ## Source priority (locked)
 
-1. **Highest priority — ten-anniversary Android migration:** `we309608566/mir2-debug`, Android168 baseline commit `a74dd05f0030015932fe78caea9d68f1c4ac635a`. Its Android engine and read-only `references/mir2-client` source tree are the first authority for ported behavior.
+1. **Highest priority — ten-anniversary client migration:** `we309608566/mir2`, branch `android-client-rebuild`, pinned commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`. Its Android migration implementation and real client Data/LFS assets take precedence.
 2. **Second priority — original client source:** `lzxsz/MIR2`, pinned commit `98711dad31567d9a7e272956f6c5a2487000848`. Use only where the migration repository does not implement the relevant behavior; it cannot override conflicting migration behavior.
 3. **Lowest priority — later auxiliary repositories:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`. Cross-check only; never override either of the first two sources.
 
-`we309608566/mir2` has previously supplied real Data/LFS sample bytes for format/index validation only. Those samples do not make its implementation a higher-priority behavior authority.
+`we309608566/mir2-debug` commit `a74dd05f0030015932fe78caea9d68f1c4ac635a` is the separate Android168 C++/JNI/Kotlin architecture baseline. It is useful for porting architecture and cross-checking source code, but it does not replace the locked behavior-source priority above.
 
-When sources disagree, the Android migration repository wins, then the original client source. The two auxiliary repositories never override either.
+When sources disagree, the ten-anniversary migration repository wins, then the original client source. The two auxiliary repositories never override either.
 
 
 ## Actor-specific monster death overlays (active original source branches)
@@ -22,16 +22,16 @@ The second-priority original client `lzxsz/MIR2`, pinned commit `98711dad31567d9
 - `MonsterDeathEffectAssetIndexTest` embeds the original primary-repository `Mon14.WIX` and `Mon12.WIX` index bytes and verifies that Mon14 indices 730–739 and Mon12 indices 1420–1439 are populated in the real 780-entry / 3,610-entry indexes. This validates index-slot availability only; pixel payload/header validation still uses the user's actual WIL files at runtime.
 - These are the only two actor-specific death overlays enabled so far. Other legacy `LoadSurface` implementations in `AxeMon.pas` are commented out in this pinned source and are not ported as active behavior.
 
-## Monster direction protocol (highest-priority Android port)
+## Original-client monster direction protocol (migration-source gap)
 
-Pinned highest-priority source: `we309608566/mir2-debug`, commit `a74dd05f0030015932fe78caea9d68f1c4ac635a`.
+Pinned second-priority original source: `lzxsz/MIR2`, commit `98711dad31567d9a7e272956f6c5a2487000848`. The migration repository does not implement the ordinary monster direction message path, so this original-source detail fills that gap. The Android168 baseline `we309608566/mir2-debug@a74dd05f` contains the same client Actor/Grobal2 reference and serves as a cross-check only.
 
-- `references/mir2-client/GameOfMir/MirClient/Grobal2.pas:17-24` defines `DR_UP=0`, `DR_UPRIGHT=1`, `DR_RIGHT=2`, `DR_DOWNRIGHT=3`, `DR_DOWN=4`, `DR_DOWNLEFT=5`, `DR_LEFT=6`, `DR_UPLEFT=7`.
+- `GameOfMir/MirClient/Grobal2.pas:17-24` defines `DR_UP=0`, `DR_UPRIGHT=1`, `DR_RIGHT=2`, `DR_DOWNRIGHT=3`, `DR_DOWN=4`, `DR_DOWNLEFT=5`, `DR_LEFT=6`, `DR_UPLEFT=7`.
 - `ClFunc.pas:GetNextDirection` returns these eight direction constants.
 - `ClMain.pas` passes the low byte of the server's `msg.Series` through `PlayScene.SendMsg`; `PlayScn.pas:SendMsg` forwards that value to `TActor.SendMsg`; `Actor.pas:ReadyAction` assigns `msg.dir` directly to `m_btDir`.
 - `Actor.pas:CalcActorFrame` selects the action block with `start + m_btDir * (frame + skip)`. No 0..3 remapping or clamping appears in this client path.
 
-Therefore the simulator's monster direction input is the original 0..7 domain, not 0..3. `GameScheduler.setMonsterDirection` now clamps only to 0..7; the UI exposes all eight named directions; the client passes the same value to the sprite direction slot. Earlier 0..3 behavior was an incomplete simulation restriction and has been superseded by this higher-priority source evidence.
+Therefore the simulator's monster direction input is the original 0..7 domain, not 0..3. `GameScheduler.setMonsterDirection` now clamps only to 0..7; the UI exposes all eight named directions; the client passes the same value to the sprite direction slot. Earlier 0..3 behavior was an incomplete simulation restriction and has been superseded because the migration source does not implement this message path and the second-priority original source explicitly defines it.
 
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
