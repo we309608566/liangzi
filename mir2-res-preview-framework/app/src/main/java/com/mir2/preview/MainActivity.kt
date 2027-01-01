@@ -580,12 +580,32 @@ class MainActivity : Activity() {
             } catch (_: Exception) {
                 0
             }
+            // ClMain.pas defines WeaponImageDir = '.\\Graphics\\Weapon\\'.
+            val dynamicDirectory = File(dataDirectory.parentFile, "Graphics/Weapon")
+            val dynamicFiles = dynamicDirectory.listFiles()?.filter { it.isFile }.orEmpty()
+            val dynamicWixByBase = dynamicFiles.filter { it.extension.equals("wix", true) }
+                .associateBy { it.nameWithoutExtension.lowercase(Locale.ROOT) }
+            val dynamicPairs = dynamicFiles.asSequence()
+                .filter { it.extension.equals("wil", true) }
+                .mapNotNull { wil ->
+                    val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@mapNotNull null
+                    if (fileIndex < 100) return@mapNotNull null
+                    val wix = dynamicWixByBase[wil.nameWithoutExtension.lowercase(Locale.ROOT)] ?: return@mapNotNull null
+                    fileIndex to LibraryPair(fileIndex.toString(), wil, wix)
+                }.toMap()
+            val dynamicCounts = dynamicPairs.mapNotNull { (fileIndex, pair) ->
+                val count = try {
+                    WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
+                } catch (_: Exception) {
+                    0
+                }
+                if (count > 0) fileIndex to count else null
+            }.toMap()
             runOnUiThread {
                 if (sequence != weaponInspectSequence) return@runOnUiThread
                 weaponFeatureCount = baseCount / 600
-                // Dynamic WeaponImageDir is not source-verified; do not scan a guessed directory.
-                dynamicWeaponPairs = emptyMap()
-                dynamicWeaponFrameCounts = emptyMap()
+                dynamicWeaponPairs = dynamicPairs.filterKeys { it in dynamicCounts.keys }
+                dynamicWeaponFrameCounts = dynamicCounts
                 updateWeaponFeatureOptions()
                 updateWeaponControls()
                 if (isHumSelected()) renderHumFrame(humFrameIndex)
@@ -593,10 +613,13 @@ class MainActivity : Activity() {
         }, "weapon-index-inspection").start()
     }
 
-    private fun updateWeaponFeatureOptions() {
+private fun updateWeaponFeatureOptions() {
         val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
         val baseFeatures = (2 until weaponFeatureCount).filter { it % 2 == sex }
-        weaponFeatureOptions = baseFeatures.distinct().sorted()
+        val dynamicFeatures = dynamicWeaponFrameCounts
+            .filterValues { it >= 600 * (sex + 1) }
+            .keys.map { fileIndex -> fileIndex * 2 + sex }
+        weaponFeatureOptions = (baseFeatures + dynamicFeatures).distinct().sorted()
         val selectedFeature = weaponFeatureSelector.selectedItemPosition
             .takeIf { it > 0 }?.let { weaponFeatureOptions.getOrNull(it - 1) }
         suppressWeaponSelection = true
@@ -1049,7 +1072,7 @@ class MainActivity : Activity() {
         val weaponPair = when {
             weaponRequest == null -> null
             weaponRequest.usesBaseWeaponLibrary -> libraries.firstOrNull { it.name.equals("Weapon", true) }
-            else -> null // Dynamic WeaponImageDir is unresolved; never substitute a guessed path.
+            else -> dynamicWeaponPairs[weaponRequest.fileIndex]
         }
         val weaponLayer = if (weaponPair != null && weaponRequest != null) WeaponLayerOrder.layer(sex, frameInHumSet) else null
         Thread({
