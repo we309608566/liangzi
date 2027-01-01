@@ -628,7 +628,7 @@ class MainActivity : Activity() {
                 hairStyleSelector.adapter = whiteSpinnerAdapter(
                     (0 until hairStyleCount).map { if (it == 0) "无头发" else "发型 $it" }.ifEmpty { listOf("无头发") }
                 )
-                hairStyleSelector.setSelection(0)
+                hairStyleSelector.setSelection(if (hairStyleCount > 1) 1 else 0)
                 suppressAppearanceSelection = false
                 updateAppearanceControls()
                 if (isHumSelected()) renderHumFrame(humFrameIndex)
@@ -910,11 +910,9 @@ class MainActivity : Activity() {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         val isHum = pair.name.equals("Hum", true)
         humBodyInspectSequence++
-        if (isHum) {
-            dressFeatureOptions = emptyList()
-            humBodyLibraryPairs = emptyMap()
-            humBodyCompleteFrameGroups = emptyMap()
-        }
+        dressFeatureOptions = emptyList()
+        humBodyLibraryPairs = emptyMap()
+        humBodyCompleteFrameGroups = emptyMap()
         actionControls.visibility = if (isHum) View.VISIBLE else View.GONE
         updateAppearanceControls()
         updateMagicEffectControls()
