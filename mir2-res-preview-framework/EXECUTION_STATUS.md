@@ -1,23 +1,56 @@
 # mir2-res-preview-framework 执行状态
-目标分支：we309608566/liangzi:ybmir2-preview-rebuild
 
-## 证据优先级
-1. 十周年客户端移植仓库
+目标仓库：`we309608566/liangzi`  
+目标分支：`ybmir2-preview-rebuild`  
+工程目录：`mir2-res-preview-framework/`
+
+## 证据优先级与边界
+
+1. 十周年客户端移植仓库（最高优先级）
 2. 原版仓库
-3. 两篇辅助分析仓库（仅辅助，不得覆盖前两者）
+3. 辅助分析仓库（只用于交叉检查，不覆盖前两者）
 
-## 强制边界
-- 根目录：/storage/emulated/0/mir2/
-- Monster.DB、Magic.DB 是可选服务端配置；存在则读取，不存在则跳过。
-- 未有高优先级源码证据的逻辑只留占位并上报。
-- Swappy 只负责 frame pacing；动画序号由原版动作时钟推进，禁止按屏幕刷新次数递增。
-- AGP 8.2.2、Kotlin 1.9.0、JDK 17、NDK 26.1.10909125、CMake 3.22.1、compileSdk/targetSdk 34、minSdk 24。
+不确定的原版行为不得补默认值。服务端只下发业务指令；客户端动作解析器负责帧索引与时序。Swappy 只负责 EGL frame pacing，不决定动画帧号。
 
-## 开发顺序
-权限扫描 → 可选DBF列表 → WIL读取/缓存 → 动作时序 → OpenGL分层绘制 → Swappy pacing → 测试。
+根目录固定为 `/storage/emulated/0/mir2/`。素材从 `Data/` 读取；`Monster.DB`、`Magic.DB` 是可选文件，不作为启动依赖。源资源文件只读，不转换、不覆盖。
 
-## 当前提交范围
-仅建立 Android 工程入口、权限检查和可选 DB 文件存在性检查。WIL/DBF/动作/渲染均未宣称完成，必须依据十周年优先级证据实现。
+## 已实现
 
-## CI诊断记录
-2027-01-01：首轮CI失败原因为Runner未将sdkmanager加入PATH（exit 127）。工作流已改为通过 android-actions/setup-android@v3 指定命令行工具及固定SDK/NDK/CMake包；等待该配置的重新触发构建验证。
+- Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。
+- 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
+- WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与现有 RGB565 路径、帧偏移和 WIX 记录边界检查；显式拒绝 WILI/WIXI。
+- Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表，帧号由客户端动作时钟计算。
+- Hum 身体与 Hair 双层预览；单层/双层解码预算限制，逐行解码。
+- OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
+- 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
+- 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
+- 实体选择经本地模拟 `GameScheduler → SELECT_ENTITY → PreviewClientState` 传递；指令只含表记录游标，不携带 WIL/帧号/动画时序。当前没有依据实体记录自动猜测怪物素材映射。
+- 第三方许可证已放入 APK assets。
+
+## WIL 实样本核验
+
+使用十周年仓库 LFS 样本（workflow run `52845517524`）：
+- Hum.wil SHA-256：`d66f7b4cf1d69d713a8e12f66b5c90e7fa7634be0f6fedb1145a9deae3f24604`
+- Hum.WIX SHA-256：`384f3f1a85b1c1e5c1a68006a5a837a80a742918143d5bfd3bb4ea413099492a`
+- 14,400 帧全部通过 WIX 边界核验；每帧的 `offset + header + width × height` 正好到达下一个 WIX offset。
+- 4-byte BMP/DIB 行对齐会使 552 帧越过下一条 WIX 边界；因此 Android 端已改为 WIL 紧密行距，并对每帧检查下一 WIX offset。
+- 可复核脚本：`tools/verify_wil_wix.py`；完整记录见 `WIL_FORMAT_VALIDATION.md`。
+- 16-bit RGB565 路径仍待独立真实 16-bit 样本核验，不扩大格式声明。
+
+## 最近构建与交付
+
+- CI run：`53069992375`，Debug unit tests、Debug APK build、Release upload 均成功。
+- Release tag：`preview-2ed9890e5edacb191c22a9648dadc6c65560cc45`
+- APK SHA-256：`cd33f6fecdc3eff74979762fecabb489f9b5bb07688302a61e201d46e23a17c6`
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-2ed9890e5edacb191c22a9648dadc6c65560cc45/app-debug.apk
+
+## 尚未完成 / 不得冒充完成
+
+- 完整怪物动作表及种族/素材映射：等待十周年高优先级源码或实样本证据。
+- 武器、衣服、头发前后层及完整角色合成：目前只做身体与 Hair。
+- Magic/技能效果帧序列：Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
+- 完整双端调度与移动/攻击/技能业务命令；当前只接通本地 SELECT_ENTITY 命令路径。
+- 16-bit WIL 真实样本验证、PAL fallback 验证。
+- 真机安装、横竖屏适配、GPU/内存 soak 与长时间播放验收。
+
+所有未核验项继续保持显式阻塞，不使用虚构动作、帧号或映射填充。
