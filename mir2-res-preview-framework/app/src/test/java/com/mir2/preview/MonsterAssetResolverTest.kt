@@ -6,53 +6,62 @@ import org.junit.Test
 
 class MonsterAssetResolverTest {
     @Test
-    fun resolvesActiveGetMonImgLibraryBranches() {
+    fun resolvesExactGetMonImgComponentBranches() {
         val mon1 = MonsterAssetResolver.resolve(0)!!
-        assertEquals(0, mon1.unitIndex)
+        assertEquals(1, mon1.unitIndex)
         assertEquals("Mon1", mon1.libraryName)
         assertEquals("Data/Mon1.wil", mon1.relativeWilPath)
 
         val mon2 = MonsterAssetResolver.resolve(11)!!
-        assertEquals(1, mon2.unitIndex)
+        assertEquals(2, mon2.unitIndex)
         assertEquals("Mon2", mon2.libraryName)
         assertEquals(230, mon2.frameOffset)
 
-        val mon19 = MonsterAssetResolver.resolve(180)!!
-        assertEquals("Mon19", mon19.libraryName)
-        assertEquals("Data/Mon19.wil", mon19.relativeWilPath)
-
-        val dragon = MonsterAssetResolver.resolve(803)!!
+        val dragon = MonsterAssetResolver.resolve(800)!!
         assertEquals("Dragon", dragon.libraryName)
         assertEquals("Data/Dragon.wil", dragon.relativeWilPath)
-        assertEquals(301, dragon.frameOffset)
 
-        val effect = MonsterAssetResolver.resolve(903)!!
+        val npc0 = MonsterAssetResolver.resolve(803)!!
+        assertEquals("@g_WNpcs[0]", npc0.libraryName)
+        val npc1 = MonsterAssetResolver.resolve(808)!!
+        assertEquals("@g_WNpcs[1]", npc1.libraryName)
+
+        val kuLou = MonsterAssetResolver.resolve(810)!!
+        assertEquals("@g_WKuLouImages", kuLou.libraryName)
+
+        val effect = MonsterAssetResolver.resolve(900)!!
         assertEquals("Effect", effect.libraryName)
-        assertEquals(200, effect.frameOffset)
+        assertEquals(80, effect.frameOffset)
+
+        val mon34 = MonsterAssetResolver.resolve(904)!!
+        assertEquals("Mon34", mon34.libraryName)
+
+        val ride = MonsterAssetResolver.resolve(1100)!!
+        assertEquals("@g_WRideImages", ride.libraryName)
     }
 
     @Test
-    fun preservesOriginalGetOffsetAppearanceRanges() {
+    fun preservesExactPrimaryGetOffsetValues() {
         assertEquals(600, MonsterAssetResolver.getOffset(41))
         assertEquals(440, MonsterAssetResolver.getOffset(132))
-        assertEquals(920, MonsterAssetResolver.getOffset(172))
-        assertEquals(370, MonsterAssetResolver.getOffset(261))
-        assertEquals(0, MonsterAssetResolver.getOffset(1000))
+        assertEquals(1280, MonsterAssetResolver.getOffset(172))
+        assertEquals(340, MonsterAssetResolver.getOffset(261))
+        assertEquals(1770, MonsterAssetResolver.getOffset(234))
+        assertEquals(2700, MonsterAssetResolver.getOffset(219))
+        assertEquals(3060, MonsterAssetResolver.getOffset(1000))
+        assertEquals(4800, MonsterAssetResolver.getOffset(1108))
         assertEquals(0, MonsterAssetResolver.getOffset(-1))
     }
 
     @Test
-    fun resolvesCustomMonsterFilesAndOriginalArrayBounds() {
-        val custom = MonsterAssetResolver.resolve(1000)!!
-        assertEquals(1000, custom.unitIndex)
-        assertNull(custom.libraryName)
-        assertEquals("Graphics/Monster/1000.wil", custom.relativeWilPath)
-        assertEquals(0, custom.frameOffset)
+    fun unresolvedSourceComponentsAreNotGuessedAsDataOrDynamicFiles() {
+        val ride = MonsterAssetResolver.resolve(1100)!!
+        assertEquals("@g_WRideImages", ride.libraryName)
+        assertEquals("g_WRideImages (source component; filename unresolved)", ride.relativeWilPath)
 
-        val outOfRange = MonsterAssetResolver.resolve(100000)!!
-        assertEquals(0, outOfRange.unitIndex)
-        assertEquals("Mon1", outOfRange.libraryName)
-        assertEquals("Data/Mon1.wil", outOfRange.relativeWilPath)
+        val unresolvedMon = MonsterAssetResolver.resolve(1000)!!
+        assertEquals("@g_WMons[101]", unresolvedMon.libraryName)
+        assertEquals("g_WMons[101] (source component; filename unresolved)", unresolvedMon.relativeWilPath)
         assertNull(MonsterAssetResolver.resolve(-1))
     }
 }
