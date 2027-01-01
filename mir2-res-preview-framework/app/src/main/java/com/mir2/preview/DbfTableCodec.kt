@@ -63,7 +63,8 @@ object DbfTableCodec {
             require(values.size == columnCount) { "DBF row $rowIndex has ${values.size} values, expected $columnCount" }
             val row = LinkedHashMap<String, String?>(columnCount)
             columns.forEachIndexed { columnIndex, column ->
-                val bytes = DbfBase64.decode(values[columnIndex])
+                val encoded = values[columnIndex]
+                val bytes = if (encoded == "-") ByteArray(0) else DbfBase64.decode(encoded)
                 val value = if (bytes.isEmpty()) "" else decode(bytes, charset)
                 row[column.name] = value.trim { it == '\u0000' || it.isWhitespace() }.ifEmpty { null }
             }
