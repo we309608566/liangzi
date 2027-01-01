@@ -4,7 +4,7 @@ import java.io.*;
 import java.nio.*;
 import java.nio.charset.*;
 
-import com.google.common.io.*;
+import com.mir2.preview.paradox.LittleEndianDataInputStream;
 
 /**
  * @author tom
