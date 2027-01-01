@@ -183,6 +183,14 @@ class WilLibrary(
 
     private fun rowBytes(width: Int, bytesPerPixel: Int): Int = WilFormat.rowBytes(width, bytesPerPixel)
 
+    /** Validates record header, dimensions, physical boundary and complete pixel payload without allocating a Bitmap. */
+    fun hasValidFrame(index: Int): Boolean = try {
+        frameInfo(index)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
     fun frameInfo(index: Int): FrameInfo {
         require(index in offsets.indices) { "Image index out of range: $index" }
         val offset = offsets[index]
