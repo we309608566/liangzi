@@ -1,0 +1,26 @@
+name: Android build
+on:
+ push:
+  paths: ["mir2-res-preview-framework/**"]
+ workflow_dispatch:
+jobs:
+ build:
+  runs-on: ubuntu-latest
+  defaults:
+   run:
+    working-directory: mir2-res-preview-framework
+  steps:
+   - uses: actions/checkout@v4
+   - uses: actions/setup-java@v4
+     with: { distribution: temurin, java-version: "17" }
+   - uses: android-actions/setup-android@v3
+   - uses: gradle/actions/setup-gradle@v4
+     with: { gradle-version: "8.2.1" }
+   - name: Install Android toolchain
+     run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+   - name: Build debug APK
+     run: gradle assembleDebug
+   - uses: actions/upload-artifact@v4
+     with:
+      name: mir2-res-preview-framework-debug
+      path: app/build/outputs/apk/debug/*.apk
