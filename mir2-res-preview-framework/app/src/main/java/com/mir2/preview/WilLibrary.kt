@@ -166,21 +166,20 @@ class WilLibrary(
         val stride = rowBytes(info.width, bytesPerPixel)
         val headerBytes = if (btVersion == 0) 12L else 8L
         file.seek(info.offset + headerBytes)
-        val raw = ByteArray(stride * info.height)
-        file.readFully(raw)
+        val rawRow = ByteArray(stride)
 
-        // Convert one scanline at a time, preserving the anniversary reader's bottom-up row order.
+        // Stream one source row at a time; no full-image raw or IntArray allocation.
         val rowColors = IntArray(info.width)
         val bitmap = Bitmap.createBitmap(info.width, info.height, Bitmap.Config.ARGB_8888)
         try {
             for (y in 0 until info.height) {
-                val row = y * stride
+                file.readFully(rawRow)
                 for (x in 0 until info.width) {
                     rowColors[x] = if (bytesPerPixel == 1) {
-                        palette[raw[row + x].toInt() and 255]
+                        palette[rawRow[x].toInt() and 255]
                     } else {
-                        val lo = raw[row + x * 2].toInt() and 255
-                        val hi = raw[row + x * 2 + 1].toInt() and 255
+                        val lo = rawRow[x * 2].toInt() and 255
+                        val hi = rawRow[x * 2 + 1].toInt() and 255
                         val value = lo or (hi shl 8)
                         if (value == 0) Color.TRANSPARENT else {
                             val r5 = (value ushr 11) and 0x1f
