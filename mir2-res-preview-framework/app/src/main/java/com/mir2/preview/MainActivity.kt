@@ -970,7 +970,7 @@ class MainActivity : Activity() {
             val assetState = if (resolveMonsterLibraryPair(asset) != null) "已找到" else "缺失"
             "${asset.relativeWilPath} ($assetState) + offset=${asset.frameOffset}"
         } ?: "Appr 缺失/无效"
-        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；原版普通怪物客户端将消息 dir 原值用作 m_btDir 和动作方向槽，不做 0..7 重映射"
+        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；本地模拟服务端 dir 0..3 原值直通方向槽，不猜测方位顺序"
         updateMonsterActionControls(item)
     }
 
