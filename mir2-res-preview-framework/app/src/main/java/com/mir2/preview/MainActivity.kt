@@ -168,7 +168,7 @@ class MainActivity : Activity() {
             }
             if (!humPlaying) return
             val mode = humModes[humModeIndex]
-            if (mode.spec.source == ActionSource.ANNIVERSARY_ANDROID_PORT) {
+            if (mode.spec.source == ActionSource.ANDROID_PORT_SOURCE) {
                 // Match MirMapRenderer.drawPlayer(): retain the previous tick and
                 // advance every complete interval, including missed render callbacks.
                 val steps = PortFrameClock.stepsDue(now, humFrameStartedAt, mode.frameTimeMs)
