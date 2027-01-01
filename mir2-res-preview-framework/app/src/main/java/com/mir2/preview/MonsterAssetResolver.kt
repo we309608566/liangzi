@@ -17,7 +17,8 @@ data class MonsterAssetRequest(
 object MonsterAssetResolver {
     fun resolve(appearance: Int): MonsterAssetRequest? {
         if (appearance < 0) return null
-        val unitIndex = if (appearance < 1000) appearance / 10 else appearance
+        var unitIndex = if (appearance < 1000) appearance / 10 else appearance
+        if (unitIndex !in 0..9999) unitIndex = 0
         // Active TActor.LoadSurface calls MShare.GetMonImg, not the unused
         // aGetMonImg helper. Preserve GetMonImg's Dragon/Effect/custom branches.
         val libraryName = when {
