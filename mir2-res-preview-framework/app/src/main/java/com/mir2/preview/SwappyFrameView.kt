@@ -323,12 +323,12 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         if (weapon != null && weaponLayer == WeaponDrawLayer.BEHIND_BODY) {
             drawTexture(buffer, weapon, originX, originY, minX, minY, scale, width, height)
         }
-        drawTexture(program, buffer, body, originX, originY, minX, minY, scale, width, height)
+        drawTexture(buffer, body, originX, originY, minX, minY, scale, width, height)
         if (hair != null) {
-            drawTexture(program, buffer, hair, originX, originY, minX, minY, scale, width, height)
+            drawTexture(buffer, hair, originX, originY, minX, minY, scale, width, height)
         }
         if (weapon != null && weaponLayer == WeaponDrawLayer.FRONT_OF_HAIR) {
-            drawTexture(program, buffer, weapon, originX, originY, minX, minY, scale, width, height)
+            drawTexture(buffer, weapon, originX, originY, minX, minY, scale, width, height)
         }
     }
 
