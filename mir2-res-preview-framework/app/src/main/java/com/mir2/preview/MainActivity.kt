@@ -210,6 +210,13 @@ class MainActivity : Activity() {
         buildUi()
     }
 
+    override fun onPause() {
+        stopHumPlayback()
+        stopMagicPlayback()
+        stopMonsterPlayback()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
         if (hasRequiredStorageAccess()) {
