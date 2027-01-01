@@ -41,16 +41,19 @@
 
 ## 最近构建与交付
 
-- 最新 CI run：`53160204839`，最终结论 `success`；job `164618837235`。
-- Build commit：`650730ada0a75b6306995c49230a7effe74723e4`。
-- CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
-- APK：`com.ybmir2.preview` / `Mir2FramePreview`；Release asset `app-debug.apk`，6,103,220 bytes；SHA-256 `5a0198474878b83e7afc553235844a661e1e168b338fcd4d48a96a0948eddc0f`。
-- APK 包含 `arm64-v8a` 和 `armeabi-v7a` 两个 ABI 的 `libmir2preview.so`；zipalign 与 APK v2 签名验证均通过。
-- Release tag：`preview-650730ada0a75b6306995c49230a7effe74723e4`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-650730ada0a75b6306995c49230a7effe74723e4/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53160204839
-- 本次提交新增/修正怪物原版素材路径：`MShare.pas:GetMonImg` 明确 Appr<1000 取 `Appr div 10`，常规路径 `Data/Mon{unit+1}.wil`；unit 80/90 分别为 `Data/Dragon.wil` / `Data/Effect.wil`；Appr>=1000 走 `Graphics/Monster/{Appr}.wil`；数组索引越界回退 0。WIL/WIX 必须成对存在才加载。
-- 本次 Release 已发布，Release asset 元数据已复核，未仅凭 CI success 推断发布成功。
+- 最新 CI run：`53163049606`，最终结论 `success`；job `164627762435`。
+- Build commit：`dfaa28c024e0ad7d3270c785202e348fafaf5eeb`。
+- CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、固定 Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/versionCode/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
+- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，versionCode=`504`，versionName=`0.1.504`；APK 6,103,228 bytes；SHA-256 `5ccc332648b6838417373057036a6208b342d2fe1bf03829b4cf350c4321cb78`。
+- APK 签名使用稳定的 preview-only JKS key（alias `mir2preview`）；以后同一分支的 APK 可原位升级。此前由临时 runner debug key 签署的旧 APK 需要卸载一次再安装本版本。此 key 仅用于预览测试，不可用于正式发布。
+- APK v2 签名校验、zipalign 校验通过；APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
+- Release tag：`preview-dfaa28c024e0ad7d3270c785202e348fafaf5eeb`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-dfaa28c024e0ad7d3270c785202e348fafaf5eeb/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53163049606
+- Artifact：`mir2-res-preview-framework-debug`，ID `18411745175`，7 天保留。
+- Monster action dispatch 使用原版 `GetRaceByPM`；Monster asset 使用原版 `GetMonImg` Data/Graphics 路径模板。原版 `ClMain.dfm` 的二进制 `FileName` 属性进一步确认 WMon12Img→Data/Mon12.wil 与 WMon14Img→Data/Mon14.wil，故固定地刺类型 0/1 与 WMon12 死亡特效不再因库文件名未核验而禁用；运行时仍要求本机有真实配对 WIL/WIX 和完整帧范围。
+- 怪物素材路径测试现覆盖 WMon1..WMon18 全部 18 个 DFM 绑定，另覆盖 Dragon、Effect、Graphics/Monster 动态路径与越界回退。
+- Kotlin 编译警告已清理；当前 CI 仅有 Android SDK XML schema 版本提示（SDK tooling 环境提示），不影响构建/测试。
 
 ## 尚未完成 / 不得冒充完成
 
