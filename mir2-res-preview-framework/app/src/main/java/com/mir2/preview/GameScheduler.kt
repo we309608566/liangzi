@@ -5,6 +5,7 @@ sealed interface GameCommand {
     data class SelectEntity(val tableRowIndex: Int) : GameCommand
     data class PlayAction(val action: HumAction) : GameCommand
     data class SetMonsterDirection(val direction: Int) : GameCommand
+    data class SpawnFixedMagicEffect(val effectType: Int, val mapX: Int, val mapY: Int) : GameCommand
 }
 
 /** Local simulated server scheduler. It emits business intent only. */
@@ -23,6 +24,12 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
     fun setMonsterDirection(direction: Int) {
         dispatchToClient(GameCommand.SetMonsterDirection(direction.coerceIn(0, 3)))
     }
+
+    /** Send effect intent and map position only; the client resolves its local effect sequence. */
+    fun spawnFixedMagicEffect(effectType: Int, mapX: Int, mapY: Int) {
+        require(effectType >= 0) { "effectType must be non-negative" }
+        dispatchToClient(GameCommand.SpawnFixedMagicEffect(effectType, mapX, mapY))
+    }
 }
 
 /** Local client-side command receiver; asset/action resolution remains client-owned. */
@@ -33,12 +40,19 @@ class PreviewClientState {
         private set
     var monsterDirection: Int = 0
         private set
+    private val magicEntities = mutableListOf<MagicEntity>()
+    val activeMagicEntities: List<MagicEntity>
+        get() = magicEntities.toList()
 
-    fun receive(command: GameCommand) {
+    fun receive(command: GameCommand, nowMs: Long = 0L) {
         when (command) {
             is GameCommand.SelectEntity -> selectedEntityRowIndex = command.tableRowIndex
             is GameCommand.PlayAction -> selectedAction = command.action
             is GameCommand.SetMonsterDirection -> monsterDirection = command.direction
+            is GameCommand.SpawnFixedMagicEffect -> {
+                val spec = FixedMagicEffectResolver.resolveClMainType(command.effectType)
+                if (spec != null) magicEntities.add(MagicEntity(spec, command.mapX, command.mapY, nowMs))
+            }
         }
     }
 }
