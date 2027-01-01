@@ -24,7 +24,7 @@
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。预览速度控件覆盖 0.25×..4.00×，同步缩放 Hum、怪物与固定 Magic 的播放间隔，但不修改原版 `start/frame/skip/ftime` 常量；Magic 使用独立速度比例计算有效间隔。Activity 进入后台时停止播放，避免后台继续消耗动画/渲染资源。帧解码统一使用单线程、容量 1 的有界队列；新帧到达时丢弃尚未执行的旧帧任务，执行中的旧任务在解码阶段检查序列并回收结果，防止高频播放产生无界线程/任务堆积。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 测试样本已更正为用户指定的服务端部署仓库 `we309608566/mir2-heroes/MirServer/Mud2/DB`（Monster 28,672 bytes，Magic 12,288 bytes；固定 Git blob SHA 写入 `ParadoxDbReaderTest`）。单元测试验证 Paradox 声明记录数与解析行数一致；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留；Magic.DB 仅作可选属性表读取，不作为客户端动作表。`OptionalDbDiscovery` 扫描 Data 与版本化 Server 目录；唯一 Server Monster.DB 优先于 Data 副本；多 Server 版本同时存在时拒绝猜测；Data 缺失也不会阻止可选 DB 扫描。
-- 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、人物 `SET_HUM_DIRECTION(0..7)`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..7)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
+- 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、人物 `SET_HUM_DIRECTION(0..7)`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
 - 怪物预览的 Race→MA dispatch 与 Appr→WIL component/offset 已改按第二优先级原版仓库 `lzxsz/MIR2` 的 `Actor.pas`/`ClMain.dfm` 核验：GetRaceByPM 的 36 个实际分发表项启用；38 个 Kotlin MA 表定义已与第二优先级原版 `Actor.pas` 逐字段核对：7 个动作字段共 266 条记录全部一致（包含 MA19 的零帧 ActCritical）；GetRaceByPM 实际分发 36 个唯一表 ID；仅 Race 50 有 Appr 特殊分支。MShare.pas:GetMonImg 与 Share.pas 的文件模板已确认完整分支：Appr<1000 使用 Data/Mon{unit+1}.wil；unit 80→Data/Dragon.wil；unit 90→Data/Effect.wil；Appr>=1000 使用 Graphics/Monster/{unit}.wil；unit 超出 0..9999 回退到 unit 0。此为原版源码明示路径，不代表本机文件存在；缺少配对 WIL/WIX 时不绘制。路径解析支持 Android 文件系统大小写差异，并拒绝路径穿越、缺失配对与大小写冲突的歧义文件；新增 `WilWixLibraryScanner`，Data 目录配对遇到缺失或重复 WIL/WIX 时明确跳过并显示，不再用 associateBy 任意挑选；Hum/Weapon/Monster 动态 Graphics 路径统一使用精确原版相对路径解析器。GetOffset 仅采用原版仓库明示的 0..27、80、90 分支，GetOffset 在 Appr>=1000 返回零，但 GetMonImg 仍按原版动态文件模板加载 Graphics/Monster/{Appr}.wil。SM_NOWDEATH 播放完整 ActDie 序列；SM_DEATH 单独显示 ActDie 最后一帧（DIE_FINAL）；SM_SKELETON 使用 ActDeath.start+direction+frameInAction 的原版特殊帧公式，不套用普通 frame+skip 方向步长。MA9/10/11/12 中 ActDeath.frame=1、ftime=0 的原版静态骨架帧按一次性绘制处理，不虚构播放间隔；异步解码完成后保留最终帧。ActCritical 保留原始表数据但因 Actor.pas 无实际分发分支而从可播放列表排除。Race 50 按 NPC 路径排除；RaceImg 保留但不替代 Appr。方向链路在十周年移植仓库未实现该普通怪物消息路径的前提下，按第二优先级原版仓库 `lzxsz/MIR2` 固定提交 `98711dad31567d9a7e272956f6c5a2487000848` 核验；Android168 `mir2-debug@a74dd05f` 仅交叉确认：`PlayScn.pas` 2411/2442 将 `Lobyte(cdir)` 传给 actor；`Actor.pas` 1564/1581 普通 TActor 直接 `m_btDir := msg.dir`；`TActor.CalcActorFrame` 1378/1387/1412/1422/1430 使用 `m_btDir × (frame + skip)`。只有 `TNpcActor.CalcActorFrame` 2900 对方向做 `mod 3`，Race 50 已从怪物预览排除。普通怪物不存在客户端 0..3→0..7 换算。本地模拟服务端按既定需求保留 0..3 输入值域，并将值原样传入客户端方向槽；不猜测 0..3 的方位顺序，也不把它扩展或映射成 0..7。UI 仅提供数字方向值 0..3。
 - 怪物专属死亡叠加层已按原版 `PlayScn.NewActor` Race 36/37 类映射与 `AxeMon.pas` 实际执行分支接入 OpenGL：Race36 爆炸蜘蛛在身体 ActDie 播放期间叠加 `WMon14Img` frame 730 起、帧数/间隔与身体 ActDie 同步；Race37 月魔蜘蛛在 `SM_NOWDEATH` 期间生成 `WMon12Img` frame1420 起、20帧的独立固定位置特效，按原版瓦片中心偏移(-24,-16)绘制，并允许身体死亡动画结束后特效继续完成。特效 WIL/WIX 与全帧槽先预检，缺失/无效则只播放身体并显示明确原因，不构造假素材。新增 `MonsterDeathEffectResolverTest` 覆盖 Race36/37、帧范围、同步间隔、偏移与未知Race/零时长拒绝；`MonsterDeathEffectAssetIndexTest` 使用最高优先级仓库真实 Mon12/Mon14 WIX 二进制索引，验证 Mon14 410–415、730–739 与 Mon12 1420–1439 全部为非空槽位（只验证 WIX 索引，不冒充 WIL 像素数据解码）。
 - 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；真实 `Magic2.WIX` 样本的 670–679、690–699 索引槽已由 `Magic2WixIndexTest` 核验为非空。该样本未提供配对 `Magic2.WIL`，因此此项只证明索引槽存在，不冒充像素 payload 已解码；运行时仍要求设备本地有配对 WIL/WIX 和完整帧范围才可播放。第二优先级原版 `lzxsz/MIR2` 的 `ClMain.pas` 已确认 Magic type 0/1 都调用 `WMon14Img` frame 410/6帧/120ms，type 2/3 调用 Magic2 frame 670/690、各10帧/150ms；`AxeMon.pas` 确认 `WMon12Img` 死亡效果 frame1420/20帧/Actor提供时长/混合绘制。原版 `ClMain.dfm` 的二进制组件流已解码并核验 WMon12Img→`Data/Mon12.wil`、WMon14Img→`Data/Mon14.wil`；Magic type 0/1 与 AxeMon 死亡特效现在按这两个真实组件绑定启用，但只有本机存在配对 WIL/WIX 且帧范围预检通过时才可播放。
@@ -42,16 +42,16 @@
 
 ## 最近构建与交付
 
-- 最新已完成 CI run：`53173638641`，最终结论 `success`；job `164661162927`；Build commit `6d363d0f06acf5fbb29d15b0c077d315c35537e1`；run number `564`。
+- 最新已完成 CI run：`53175887275`，最终结论 `success`；job `164668301458`；Build commit `b84fad46570434aa40333c250e92cc8d98548db6`；run number `572`。
 - CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、固定 Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/minSdk/targetSdk/全文件权限/versionCode/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
-- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，minSdk=`24`，targetSdk=`34`，versionCode=`564`，versionName=`0.1.564`；APK 6,204,708 bytes；SHA-256 `7619362c98810f6afd4ccd2e2245c5b134f76f589290340e57d33d8a3b2b869c`。
+- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，minSdk=`24`，targetSdk=`34`，versionCode=`572`，versionName=`0.1.572`；APK 6,204,740 bytes；SHA-256 `32f9a08ad4c0749ccad6cfc991f85abbb1c87a51bf91d6c5ec9381e81e1a36ff`。
 - APK 签名使用稳定的 preview-only JKS key（alias `mir2preview`）；此前由临时 runner debug key 签署的旧 APK 需要卸载一次再安装本版本。此 key 仅用于预览测试，不可用于正式发布。
 - APK v2 签名校验、zipalign 校验通过；APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`；Manifest 全文件访问权限已由 AAPT 实际验证。
-- Release tag：`preview-6d363d0f06acf5fbb29d15b0c077d315c35537e1`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-6d363d0f06acf5fbb29d15b0c077d315c35537e1/app-debug.apk
-- SHA-256 文件：https://github.com/we309608566/liangzi/releases/download/preview-6d363d0f06acf5fbb29d15b0c077d315c35537e1/SHA256SUMS.txt
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53173638641
-- Artifact：`mir2-res-preview-framework-debug`，ID `18414009371`，7 天保留。
+- Release tag：`preview-b84fad46570434aa40333c250e92cc8d98548db6`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-b84fad46570434aa40333c250e92cc8d98548db6/app-debug.apk
+- SHA-256 文件：https://github.com/we309608566/liangzi/releases/download/preview-b84fad46570434aa40333c250e92cc8d98548db6/SHA256SUMS.txt
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53175887275
+- Artifact：`mir2-res-preview-framework-debug`，run `53175887275` 上传成功，7 天保留。
 - Monster action dispatch 使用原版 `GetRaceByPM`；Monster asset 使用原版 `GetMonImg` Data/Graphics 路径模板。原版 `ClMain.dfm` 的二进制 `FileName` 属性进一步确认 WMon12Img→Data/Mon12.wil 与 WMon14Img→Data/Mon14.wil，故固定地刺类型 0/1 与 WMon12 死亡特效不再因库文件名未核验而禁用；运行时仍要求本机有真实配对 WIL/WIX 和完整帧范围。
 - 怪物素材路径测试覆盖原版 `GetMonImg` 的 Data/Mon{unit+1}、unit 80 Dragon、unit 90 Effect、Graphics/Monster 动态路径、0..9999 数组边界和负 Appr 的 Delphi div/mod 行为；WMon12/WMon14 固定效果组件另由原版 DFM 绑定验证。
 - MonsterDeathEffectAssetIndexTest 使用第一优先级仓库固定版本的真实 Mon12.WIX/Mon14.WIX 索引，验证 Mon12 1420–1439、Mon14 730–739 和 WMon14 固定效果 410–415 均为有效非空索引槽；像素 payload 仍由运行时用户本地 WIL 预检。
@@ -65,12 +65,12 @@
 
 ## 尚未完成 / 不得冒充完成
 
-- 怪物方向：普通 `TActor` 的 `msg.dir` 原值直通 `m_btDir` 和帧方向槽；仅 `TNpcActor` 使用 `mod 3`。第二优先级原版客户端定义完整 0..7 八方向并由客户端原值直通；十周年移植端未实现普通怪物方向消息路径，因此本地模拟服务端按原版补齐为完整 0..7 值域。
+- 怪物方向：第二优先级原版普通 `TActor` 的 `msg.dir` 原值直通 `m_btDir` 和帧方向槽；仅 `TNpcActor` 使用 `mod 3`。十周年 Android 移植端没有实现普通怪物方向消息路径。本地模拟服务端按用户锁定契约限制为 0..3，并原值传入方向槽；原版真实服务器消息是否仅发送 0..3，以及四个槽位对应的方位顺序，尚未由最高优先级源码/真实消息样本证明。
 - 武器原版分支已核验；当前真实 Data/Weapon 对完整特征 0..75 开放。`Graphics/Weapon/{FileIdx}.wil/.wix` 是原版 `ClMain.pas` 明示的动态路径，但当前设备数据是否包含这些高特征配对仍未核验，未发现前保持禁用。Weapon2/Weapon3 只作为独立资源浏览，不冒充原版 `GetWWeaponImg` 映射。原版 WORDER 两行 1,200 值已逐项比对。Hum 24 个衣装槽按 `600 × dress` 选择；Hair 按原版 `600 × (hairStyle×2 + sex)` 独立索引。
 - Magic/技能效果帧序列：目前仅实现真实样本核验的 Magic2 固定位置两组效果；Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令：当前已接通实体选择、人物/怪物动作、怪物方向与固定 Magic 效果语义命令；移动、目标攻击及更多技能协议字段仍需十周年高优先级源码/样本确认，未编造命令结构。
 - PAL fallback 已有实际 WilLibrary 构造路径的集成单测：无内嵌 palette 时接受同名 768-byte RGB 与 1024-byte RGBQUAD，拒绝 769-byte；当前仍未找到真实客户端 .pal 样本，因此不宣称真机 PAL 文件已核验。
-- 真机安装、横竖屏适配、GPU/内存 soak 与长时间播放验收。
+- 真机安装、横竖屏适配、GPU/内存 soak 与长时间播放验收。Manifest 已取消强制 portrait 锁定，并声明要求 OpenGL ES 3.0；但旋转后的真机布局与渲染仍未做设备验收。
 
 所有未核验项继续保持显式阻塞，不使用虚构动作、帧号或映射填充。
 
@@ -78,3 +78,9 @@
 ## Optional DB discovery
 
 Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` directory and recursively checks versioned `Server/` trees (bounded depth). Missing files are non-fatal. A unique server-version Monster.DB takes precedence over a Data copy; multiple server-version copies remain ambiguous and are not auto-selected. A Data-root Monster.DB is used only when no server copy exists. This avoids silently mixing server versions. Tests cover Data + Server discovery, ambiguous multiple-version selection, and the no-file case.
+
+
+## 最新 CI 细节
+
+- `53175887275` 的 Python WIL/WIX 校验器单测、Gradle Wrapper、Android 单元测试、Debug APK、签名、zipalign、包名/版本、双 ABI、Artifact 和 Release 发布步骤全部成功。
+- 单独的真实 LFS 六库复核 workflow `53174921194` 未能 checkout 私有源仓库 `we309608566/mir2`（GitHub Actions 返回 `Repository not found`），因此该次运行没有新增 Hum/Hair/Weapon/Magic2/Mon12/Mon14 六组样本复核；此前成功的 Hum 与 WIL/WIX 样本核验记录仍保留。后续需要为 Actions 配置具备该源仓库读取权限的 `MIR2_SOURCE_TOKEN`，才能自动重跑六库 LFS 检验。
