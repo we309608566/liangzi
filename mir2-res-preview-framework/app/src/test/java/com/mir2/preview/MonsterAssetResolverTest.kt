@@ -34,7 +34,7 @@ class MonsterAssetResolverTest {
         assertEquals(80, effect.frameOffset)
 
         val mon34 = MonsterAssetResolver.resolve(904)!!
-        assertEquals("Mon34", mon34.libraryName)
+        assertEquals("@g_WMons[34]", mon34.libraryName)
 
         val ride = MonsterAssetResolver.resolve(1100)!!
         assertEquals("@g_WRideImages", ride.libraryName)
