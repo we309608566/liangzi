@@ -19,4 +19,5 @@ dependencies {
  implementation("androidx.appcompat:appcompat:1.6.1")
  // Official published AGDK Swappy artifact (Prefab package: games-frame-pacing).
  implementation("androidx.games:games-frame-pacing:2.1.3")
+ testImplementation("junit:junit:4.13.2")
 }
