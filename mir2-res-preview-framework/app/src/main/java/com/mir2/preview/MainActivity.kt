@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var playButton: Button
 
     private var libraries: List<LibraryPair> = emptyList()
+    private val frameCache = BitmapFrameCache()
     private var monsterEntities: List<EntityItem> = emptyList()
     private var selectedEntityIndex = -1
     private var selectedLibrary = -1
@@ -529,6 +530,23 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun decodeCachedFrame(
+        pair: LibraryPair,
+        index: Int,
+        maxFrameBytes: Long = WilLibrary.DEFAULT_MAX_FRAME_BYTES
+    ): Pair<Bitmap, WilLibrary.FrameInfo> {
+        val key = "${pair.wil.absolutePath}:${pair.wil.length()}:${pair.wil.lastModified()}:$index"
+        return frameCache.getOrLoadCopy(key) {
+            WilLibrary(pair.wil, pair.wix, maxFrameBytes).use { library ->
+                require(index in 0 until library.indexEntryCount) {
+                    "WIL index out of range: $index / ${library.indexEntryCount}"
+                }
+                require(library.hasImage(index)) { "WIL frame $index is an empty index slot" }
+                library.decode(index)
+            }
+        }
+    }
+
     private fun renderHumFrame(frameInAction: Int) {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         if (!pair.name.equals("Hum", true)) return
@@ -541,18 +559,12 @@ class MainActivity : Activity() {
             var body: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             try {
-                WilLibrary(pair.wil, pair.wix, 16L * 1024L * 1024L).use { library ->
-                    require(absoluteIndex in 0 until library.indexEntryCount) {
-                        "Hum 索引越界：$absoluteIndex / ${library.indexEntryCount}"
-                    }
-                    require(library.hasImage(absoluteIndex)) { "Hum 帧 $absoluteIndex 是空索引槽位" }
-                    body = library.decode(absoluteIndex)
-                }
+                body = decodeCachedFrame(pair, absoluteIndex, 16L * 1024L * 1024L)
                 if (hairPair != null && hairPair.wil.length() > 1080L) {
                     try {
                         WilLibrary(hairPair.wil, hairPair.wix, 16L * 1024L * 1024L).use { library ->
                             if (absoluteIndex in 0 until library.indexEntryCount && library.hasImage(absoluteIndex)) {
-                                hair = library.decode(absoluteIndex)
+                                hair = decodeCachedFrame(hairPair, absoluteIndex, 16L * 1024L * 1024L)
                             }
                         }
                     } catch (_: Exception) {
@@ -615,7 +627,7 @@ class MainActivity : Activity() {
                         }
                         return@Thread
                     }
-                    val decoded = library.decode(target)
+                    val decoded = decodeCachedFrame(pair, target)
                     runOnUiThread {
                         if (sequence != currentLoadSequence) {
                             decoded.first.recycle()
@@ -642,6 +654,7 @@ class MainActivity : Activity() {
         stopHumPlayback()
         currentLoadSequence++
         releaseCurrentBitmaps()
+        frameCache.close()
         super.onDestroy()
     }
 
