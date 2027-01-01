@@ -1233,17 +1233,14 @@ class MainActivity : Activity() {
 
     private fun playMonsterActionOnce() {
         val item = monsterEntities.getOrNull(selectedEntityIndex) ?: return
+        val race = item.race ?: return
+        val appearance = item.appearance ?: return
         val selectedAction = monsterActionChoices.getOrNull(monsterActionSelector.selectedItemPosition) ?: return
         // Simulated server sends only the semantic action; the client owns MA frame resolution.
         gameScheduler.playMonsterAction(selectedAction)
         val action = previewClientState.selectedMonsterAction ?: return
         val directionSlot = monsterDirectionSlotSelector.selectedItemPosition.coerceIn(0, 7)
-        val spec = MonsterPreviewResolver.resolve(
-            item.race ?: return,
-            item.appearance ?: return,
-            action,
-            directionSlot
-        ) ?: return
+        val spec = MonsterPreviewResolver.resolve(race, appearance, action, directionSlot) ?: return
         val pair = selectedMonsterLibraryPair ?: return
         if (spec.frameStart < 0 || spec.frameStart + spec.frameCount > monsterLibraryFrameCount) {
             frameStatus.text = "怪物动作帧范围无效：${spec.frameStart}+${spec.frameCount} / ${monsterLibraryFrameCount}"
@@ -1253,7 +1250,7 @@ class MainActivity : Activity() {
             WilLibrary(pair.wil, pair.wix).use { library ->
                 for (frameIndex in spec.frameStart until (spec.frameStart + spec.frameCount)) {
                     require(library.hasImage(frameIndex)) { "WIX 空帧槽位：$frameIndex" }
-                    library.frameInfo(frameIndex) // validates dimensions and physical record boundary
+                    library.frameInfo(frameIndex)
                 }
             }
             null
@@ -1263,6 +1260,39 @@ class MainActivity : Activity() {
         if (frameValidationError != null) {
             frameStatus.text = "怪物动作帧预检失败：$frameValidationError"
             return
+        }
+
+        // Original PlayScn.NewActor maps Race 36/37 to TExplosionSpider/TFlyingSpider.
+        // Their actor-owned death overlays are independent of the body's ActDie frames.
+        val dieAction = if (action == MonsterAction.DIE) {
+            MonsterActionResolver.resolve(race, appearance)?.actions?.get(MonsterAction.DIE)
+        } else null
+        val deathEffect = MonsterDeathEffectResolver.resolve(race, dieAction)
+        var deathEffectPair: LibraryPair? = null
+        var deathEffectIssue: String? = null
+        if (deathEffect != null) {
+            val candidate = magicLibraryPair(deathEffect.effect.library)
+            if (candidate == null) {
+                deathEffectIssue = "死亡叠加特效库缺失：${MagicLibraryAssetResolver.dataLibraryName(deathEffect.effect.library)}.wil/.wix"
+            } else {
+                val effectValidationError = try {
+                    WilLibrary(candidate.wil, candidate.wix).use { library ->
+                        val end = deathEffect.effect.frameStart + deathEffect.effect.frameCount
+                        require(deathEffect.effect.frameStart >= 0 && end <= library.indexEntryCount) {
+                            "特效帧范围越界：${deathEffect.effect.frameStart}+${deathEffect.effect.frameCount}/${library.indexEntryCount}"
+                        }
+                        for (frameIndex in deathEffect.effect.frameStart until end) {
+                            require(library.hasImage(frameIndex)) { "特效 WIX 空帧槽位：$frameIndex" }
+                            library.frameInfo(frameIndex)
+                        }
+                    }
+                    null
+                } catch (error: Exception) {
+                    error.message ?: error.javaClass.simpleName
+                }
+                if (effectValidationError == null) deathEffectPair = candidate
+                else deathEffectIssue = "死亡叠加特效预检失败：$effectValidationError"
+            }
         }
 
         stopHumPlayback()
@@ -1275,29 +1305,76 @@ class MainActivity : Activity() {
         monsterFrameTimeMs = scaledFrameTimeMs(spec.frameTimeMs)
         monsterStartedAt = SystemClock.uptimeMillis()
         lastMonsterFrameIndex = -1
+        lastMonsterEffectFrameIndex = -1
+        activeMonsterDeathEffect = if (deathEffectPair != null && deathEffect != null) {
+            MagicEntity(deathEffect.effect, mapX = 0, mapY = 0, startTimeMs = monsterStartedAt)
+        } else null
+        activeMonsterDeathEffectPair = deathEffectPair
+        monsterEffectPlaying = activeMonsterDeathEffect != null
         monsterPlaying = true
-        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action.label} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms · 速度${"%.2f".format(Locale.ROOT, playbackSpeed)}×"
+        val effectStatus = when {
+            deathEffect == null -> ""
+            deathEffectPair != null -> " · 原版死亡叠加特效 ${deathEffect.effect.library}#${deathEffect.effect.frameStart}+${deathEffect.effect.frameCount}"
+            deathEffectIssue != null -> " · $deathEffectIssue"
+            else -> ""
+        }
+        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action.label} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms · 速度${"%.2f".format(Locale.ROOT, playbackSpeed)}×$effectStatus"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
-    private fun renderMonsterFrame(index: Int) {
+    private fun renderMonsterFrame(index: Int, effectFrameIndex: Int? = null) {
         val pair = selectedMonsterLibraryPair ?: return
+        val effectPair = if (effectFrameIndex != null) activeMonsterDeathEffectPair else null
+        val effectSpec = activeMonsterDeathEffect?.spec
+        val effectOffsetX = effectSpec?.drawOffsetX ?: 0
+        val effectOffsetY = effectSpec?.drawOffsetY ?: 0
         val sequence = ++currentLoadSequence
         Thread({
             try {
-                val decoded = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                val decodedBody = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                var decodedOverlay: Pair<Bitmap, WilLibrary.FrameInfo>? = null
+                var overlayIssue: String? = null
+                if (effectFrameIndex != null && effectPair != null) {
+                    try {
+                        decodedOverlay = decodeCachedFrame(effectPair, effectFrameIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                    } catch (error: Exception) {
+                        overlayIssue = error.message ?: error.javaClass.simpleName
+                    }
+                }
                 runOnUiThread {
-                    if (sequence != currentLoadSequence || lastMonsterFrameIndex != index) {
-                        decoded.first.recycle()
+                    if (sequence != currentLoadSequence ||
+                        lastMonsterFrameIndex != index ||
+                        (effectFrameIndex ?: -1) != lastMonsterEffectFrameIndex
+                    ) {
+                        decodedBody.first.recycle()
+                        decodedOverlay?.first?.recycle()
                         return@runOnUiThread
                     }
-                    replacePreviewBitmaps(decoded, null)
-                    frameStatus.text = "怪物动作帧 · ${pair.name} #$index · ${decoded.second.width}×${decoded.second.height}"
+                    replacePreviewBitmaps(
+                        decodedBody,
+                        null,
+                        overlay = decodedOverlay,
+                        overlayOffsetX = effectOffsetX,
+                        overlayOffsetY = effectOffsetY
+                    )
+                    if (effectFrameIndex != null && decodedOverlay == null) {
+                        monsterEffectPlaying = false
+                        activeMonsterDeathEffect = null
+                        activeMonsterDeathEffectPair = null
+                        lastMonsterEffectFrameIndex = -1
+                    }
+                    val overlayLabel = if (decodedOverlay != null) " · 叠加 ${effectPair?.name} #$effectFrameIndex" else ""
+                    frameStatus.text = "怪物动作帧 · ${pair.name} #$index · ${decodedBody.second.width}×${decodedBody.second.height}$overlayLabel" +
+                        (overlayIssue?.let { " · 特效解码失败：$it" } ?: "")
                 }
             } catch (error: Exception) {
                 runOnUiThread {
                     if (sequence == currentLoadSequence) {
                         monsterPlaying = false
+                        monsterEffectPlaying = false
+                        activeMonsterDeathEffect = null
+                        activeMonsterDeathEffectPair = null
+                        lastMonsterEffectFrameIndex = -1
                         lastMonsterFrameIndex = -1
                         frameStatus.text = "怪物动作帧解码失败：${error.message}"
                         showFrame(selectedFrame)
@@ -1448,10 +1525,16 @@ class MainActivity : Activity() {
         body: Pair<Bitmap, WilLibrary.FrameInfo>,
         hair: Pair<Bitmap, WilLibrary.FrameInfo>?,
         weapon: Pair<Bitmap, WilLibrary.FrameInfo>? = null,
-        weaponLayer: WeaponDrawLayer? = null
+        weaponLayer: WeaponDrawLayer? = null,
+        overlay: Pair<Bitmap, WilLibrary.FrameInfo>? = null,
+        overlayOffsetX: Int = 0,
+        overlayOffsetY: Int = 0
     ) {
         // Ownership transfers to SwappyFrameView; it recycles bitmaps after GPU upload.
-        preview.setFrames(body.first, body.second, hair?.first, hair?.second, weapon?.first, weapon?.second, weaponLayer)
+        preview.setFrames(
+            body.first, body.second, hair?.first, hair?.second, weapon?.first, weapon?.second, weaponLayer,
+            overlay?.first, overlay?.second, overlayOffsetX, overlayOffsetY
+        )
     }
 
     private fun releaseCurrentBitmaps() {
