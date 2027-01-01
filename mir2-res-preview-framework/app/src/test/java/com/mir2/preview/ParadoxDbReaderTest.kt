@@ -31,7 +31,7 @@ class ParadoxDbReaderTest {
             assertTrue(table.fieldNames.contains("Appr"))
             assertTrue(table.fieldNames.contains("Lvl"))
 
-            val entities = table.rows.mapIndexed(EntityItem::fromParadoxRow)
+            val entities = table.rows.mapIndexed { index, row -> EntityItem.fromParadoxRow(index, row) }
             assertEquals(570, entities.size)
             assertNotNull(entities.first().name)
         } finally {
