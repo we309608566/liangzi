@@ -66,4 +66,4 @@
 
 ## Optional DB discovery
 
-Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` directory and recursively checks versioned `Server/` trees (bounded depth). Missing files are non-fatal. A Data-root Monster.DB takes precedence; if only one server Monster.DB exists it is selected; if multiple server-version copies exist and no Data-root copy exists, no table is auto-selected. This avoids silently mixing server versions. Tests cover Data + Server discovery, ambiguous multiple-version selection, and the no-file case.
+Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` directory and recursively checks versioned `Server/` trees (bounded depth). Missing files are non-fatal. A unique server-version Monster.DB takes precedence over a Data copy; multiple server-version copies remain ambiguous and are not auto-selected. A Data-root Monster.DB is used only when no server copy exists. This avoids silently mixing server versions. Tests cover Data + Server discovery, ambiguous multiple-version selection, and the no-file case.
