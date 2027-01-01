@@ -167,7 +167,13 @@ class WilLibrary(
     /** True when the WIX slot points at a real image record rather than an empty frame. */
     internal fun paletteColor(index: Int): Int = palette.getOrElse(index) { 0 }
 
-    fun hasImage(index: Int): Boolean = index in offsets.indices && offsets[index] >= dataStart
+    fun hasImage(index: Int): Boolean {
+        if (index !in offsets.indices) return false
+        val offset = offsets[index]
+        val recordHeaderSize = if (btVersion == 0) 12L else 8L
+        // Empty, out-of-file and truncated-record offsets are not image slots.
+        return offset >= dataStart && offset <= file.length() - recordHeaderSize
+    }
 
     private fun rowBytes(width: Int, bytesPerPixel: Int): Int = WilFormat.rowBytes(width, bytesPerPixel)
 
