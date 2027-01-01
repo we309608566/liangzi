@@ -42,7 +42,7 @@ Original `ClMain.pas:GetWHumImg(Dress, sex, nFrame)` uses:
 - `FileIdx = (Dress - sex) div 2`.
 - If `FileIdx < 50`, the shared `g_WHumImgImages` resource is `Data/Hum.wil`, with frame index `600 * Dress + nFrame`.
 - If `FileIdx >= 50`, the dynamic path is `Graphics/Human/{FileIdx}.wil`, with frame index `600 * sex + nFrame`.
-- Current Data/Hum sample has 14,400 entries = 24 complete dress sets; the preview exposes only those verified Data slots. Dynamic Graphics/Human pairs are not enabled unless the exact WIL/WIX pair exists.
+- Current Data/Hum sample has 14,400 entries = 24 complete dress sets; the preview exposes those verified Data slots. The app also scans the original `Graphics/Human/{FileIdx}.wil/.wix` directory and exposes dynamic dress features only when the exact pair exists and all 600 slots for the selected sex are populated.
 
 Original `Actor.pas` hair selection computes `m_btHair = HAIRfeature(feature)`, clamps against `Hair.ImageCount / 600 / 2`, multiplies the style by 2, and uses `600 * (hairStyle * 2 + sex) + CurrentFrame`. Hair.WIL has 3,600 entries = three styles × two sexes × 600 frames. Style 0 is no hair; styles 1 and 2 use the sex-specific 600-frame blocks. The primary Android port's `hairIndex=1200+frame` is exactly style 1, sex 0 under this mapping.
 
