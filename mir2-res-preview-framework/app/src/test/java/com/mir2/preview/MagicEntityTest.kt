@@ -43,9 +43,15 @@ class MagicEntityTest {
         assertEquals(670, entity.frameIndexAt(1149L))
         assertEquals(670, entity.frameIndexAt(1150L))
         assertEquals(671, entity.frameIndexAt(1151L))
-        assertEquals(672, entity.frameIndexAt(1301L))
-        assertEquals(679, entity.frameIndexAt(2500L))
-        assertNull(entity.frameIndexAt(2501L))
+        assertEquals(671, entity.frameIndexAt(1301L))
+        assertEquals(672, entity.frameIndexAt(1302L))
+        var now = 1302L
+        for (expected in 673..679) {
+            now += 151L
+            assertEquals(expected, entity.frameIndexAt(now))
+        }
+        now += 151L
+        assertNull(entity.frameIndexAt(now))
         assertEquals(30, entity.mapX)
         assertEquals(45, entity.mapY)
     }
