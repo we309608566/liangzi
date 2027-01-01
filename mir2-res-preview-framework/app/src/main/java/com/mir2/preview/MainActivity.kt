@@ -161,6 +161,15 @@ class MainActivity : Activity() {
                 if (lastMonsterFrameIndex < monsterFrameStart) {
                     lastMonsterFrameIndex = monsterFrameStart
                     renderMonsterFrame(lastMonsterFrameIndex)
+                } else if (monsterFrameTimeMs <= 0L) {
+                    // Original ActDeath rows with frame=1, ftime=0 are one-tick
+                    // skeleton poses: render once, then leave that pose on screen.
+                    monsterPlaying = false
+                    lastMonsterFrameIndex = -1
+                    if (!humPlaying && !magicPlaying) {
+                        Choreographer.getInstance().removeFrameCallback(this)
+                        return
+                    }
                 } else if (OriginalFrameClock.isFrameDue(now, monsterStartedAt, monsterFrameTimeMs)) {
                     monsterStartedAt = now
                     val nextFrame = lastMonsterFrameIndex + 1
@@ -169,7 +178,6 @@ class MainActivity : Activity() {
                         lastMonsterFrameIndex = -1
                         if (!humPlaying && !magicPlaying) {
                             Choreographer.getInstance().removeFrameCallback(this)
-                            showFrame(selectedFrame)
                             return
                         }
                     } else {
