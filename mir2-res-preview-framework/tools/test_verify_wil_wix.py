@@ -18,6 +18,43 @@ class WilWixValidatorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_row_stride(3, 2, 1, 5)
 
+
+    def test_rejects_unknown_wil_signature(self):
+        wil_bytes = bytearray(1089)
+        wil_bytes[:5] = b"NO-WL"
+        import struct
+        struct.pack_into("<IIII", wil_bytes, 40, 1, 1, 256, 1024)
+        wil_bytes[1080:1088] = struct.pack("<hhhh", 1, 1, 0, 0)
+        wil_bytes[1088] = 0
+        wix_bytes = bytearray(52)
+        wix_bytes[:5] = b"#INDX"
+        struct.pack_into("<II", wix_bytes, 44, 1, 1080)
+        with tempfile.TemporaryDirectory() as directory:
+            wil = Path(directory) / "unknown.wil"
+            wix = Path(directory) / "unknown.wix"
+            wil.write_bytes(wil_bytes)
+            wix.write_bytes(wix_bytes)
+            with self.assertRaisesRegex(ValueError, "unsupported WIL signature"):
+                inspect(wil, wix)
+
+    def test_rejects_unknown_wix_signature(self):
+        wil_bytes = bytearray(1089)
+        wil_bytes[:5] = b"#ILIB"
+        import struct
+        struct.pack_into("<IIII", wil_bytes, 40, 1, 1, 256, 1024)
+        wil_bytes[1080:1088] = struct.pack("<hhhh", 1, 1, 0, 0)
+        wil_bytes[1088] = 0
+        wix_bytes = bytearray(52)
+        wix_bytes[:5] = b"NO-WX"
+        struct.pack_into("<II", wix_bytes, 44, 1, 1080)
+        with tempfile.TemporaryDirectory() as directory:
+            wil = Path(directory) / "known.wil"
+            wix = Path(directory) / "unknown.wix"
+            wil.write_bytes(wil_bytes)
+            wix.write_bytes(wix_bytes)
+            with self.assertRaisesRegex(ValueError, "unsupported WIX signature"):
+                inspect(wil, wix)
+
     def test_validates_real_anniversary_weapon3_rgb565_pair(self):
         resources = Path(__file__).parent.parent / "app" / "src" / "test" / "resources"
         wil_bytes = base64.b64decode((resources / "weapon3-rgb565-sample.wil.b64").read_text().strip())
