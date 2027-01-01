@@ -619,7 +619,7 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 if (sequence != hairInspectSequence) return@runOnUiThread
-                hairStyleCount = count / HumLayerResolver.HAIR_FRAMES_PER_STYLE
+                hairStyleCount = count / (HumLayerResolver.FRAMES_PER_DIRECTION_SET * 2)
                 suppressAppearanceSelection = true
                 hairStyleSelector.adapter = whiteSpinnerAdapter(
                     (0 until hairStyleCount).map { if (it == 0) "无头发" else "发型 $it" }.ifEmpty { listOf("无头发") }
@@ -1224,7 +1224,7 @@ class MainActivity : Activity() {
         updateFrameButtons()
         val hairStyle = hairStyleSelector.selectedItemPosition.coerceAtLeast(0)
         val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
-        val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, frameInHumSet, hairStyleCount)
+        val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, sex, frameInHumSet, hairStyleCount)
         val hairPair = if (hairIndex != null) libraries.firstOrNull { it.name.equals("Hair", true) } else null
         val weaponSelection = weaponFeatureSelector.selectedItemPosition
         val weaponFeature = if (weaponSelection > 0) weaponFeatureOptions.getOrNull(weaponSelection - 1) else null
