@@ -69,8 +69,9 @@ Sex affects the WORDER row and the dynamic weapon file/index branch.
 - The original source defines 38 MA tables; all 38 shared table definitions in the auxiliary `mir2-applem2` copy were compared field-by-field for ActStand, ActWalk, ActAttack, ActCritical, ActStruck, ActDie and ActDeath and matched exactly.
 - The original GetRaceByPM dispatch uses 36 unique MA table IDs. Only its direct Race mappings and its Race 50 Appr-specific branch are enabled; extra auxiliary-only Race/Appr overrides are disabled.
 - Race 50 follows the NPC action path and is excluded from the monster body preview.
+- `ActCritical` remains in the raw MA table records, but no runtime selection branch for it was found in the original `Actor.pas`; the preview therefore keeps its metadata but excludes it from playable actions.
 - Zero-frame actions remain source data but cannot produce a frame index.
-- Direction slot frame indexing is `start + directionSlot × (frame + skip) + frameInAction`.
+- Normal action frame addressing is `start + directionSlot × (frame + skip) + frameInAction`. The `SM_SKELETON` / `ActDeath` branch is different: `start + directionSlot + frameInAction`; the implementation and regression test preserve that exact special case.
 
 Original `MShare.pas:GetMonImg(Appr)` selects a cached WIL component using `nUnit = Appr div 10` for Appr<1000, or `nUnit = Appr` for Appr>=1000. Values outside `g_WMonImagesArr[0..9999]` are reset to unit 0. File templates are defined in `Share.pas`:
 - Standard units: `Data/Mon{nUnit+1}.wil` (`MONIMAGEFILE = 'Data\\Mon%d.wil'`)
