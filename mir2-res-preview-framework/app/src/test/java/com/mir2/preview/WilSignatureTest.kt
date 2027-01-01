@@ -62,7 +62,42 @@ class WilSignatureTest {
     }
 
     @Test
-    fun refusesUnverifiedSixteenBitPixelDecoding() {
+    fun acceptsValidatedRgb565FrameHeaderAndAlignedPayload() {
+        val wil = File.createTempFile("mir2-rgb565-", ".wil")
+        val wix = File.createTempFile("mir2-rgb565-", ".wix")
+        try {
+            val wilBytes = ByteArray(1092)
+            "#ILIB".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
+            val header = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            header.putInt(40, 1)
+            header.putInt(44, 1)
+            header.putInt(48, 65536)
+            header.putInt(52, 1024)
+            header.putShort(1080, 1)
+            header.putShort(1082, 1)
+            header.putShort(1084, 0)
+            header.putShort(1086, 0)
+            wil.writeBytes(wilBytes)
+
+            val wixBytes = ByteArray(52)
+            "#INDX".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0)
+            val index = java.nio.ByteBuffer.wrap(wixBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            index.putInt(44, 1)
+            index.putInt(48, 1080)
+            wix.writeBytes(wixBytes)
+
+            WilLibrary(wil, wix).use { library ->
+                val info = library.frameInfo(0)
+                assertTrue(info.width == 1 && info.height == 1)
+            }
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
+    @Test
+    fun rejectsUnvalidatedSixteenBitColorCount() {
         val wil = File.createTempFile("mir2-16bit-", ".wil")
         val wix = File.createTempFile("mir2-16bit-", ".wix")
         try {
@@ -89,7 +124,7 @@ class WilSignatureTest {
                 error
             }
             assertNotNull(failure)
-            assertTrue(failure!!.message.orEmpty().contains("16-bit"))
+            assertTrue(failure!!.message.orEmpty().contains("color count"))
         } finally {
             wil.delete()
             wix.delete()
