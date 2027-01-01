@@ -54,6 +54,10 @@ class PreviewClientState {
     val activeMagicEntities: List<MagicEntity>
         get() = magicEntities.toList()
 
+    fun clearMagicEffects() {
+        magicEntities.clear()
+    }
+
     fun receive(command: GameCommand, nowMs: Long = 0L) {
         when (command) {
             is GameCommand.SelectEntity -> selectedEntityRowIndex = command.tableRowIndex

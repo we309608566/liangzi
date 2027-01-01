@@ -65,6 +65,8 @@ class MainActivity : Activity() {
     private lateinit var monsterDirectionSlotSelector: Spinner
     private lateinit var playMonsterActionButton: Button
     private lateinit var magicEffectControls: LinearLayout
+    private lateinit var magicEffectType0Button: Button
+    private lateinit var magicEffectType1Button: Button
     private lateinit var magicEffectType2Button: Button
     private lateinit var magicEffectType3Button: Button
     private lateinit var frameStatus: TextView
@@ -135,7 +137,7 @@ class MainActivity : Activity() {
                 } else {
                     if (current.frameIndex != lastMagicFrameIndex) {
                         lastMagicFrameIndex = current.frameIndex
-                        renderFixedMagicFrame(current.frameIndex)
+                        renderFixedMagicFrame(current.entity.spec.library, current.frameIndex)
                     }
                     Choreographer.getInstance().postFrameCallback(this)
                     return
@@ -338,18 +340,30 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             visibility = View.GONE
         }
+        magicEffectType0Button = Button(this).apply {
+            text = "地刺 0"
+            isEnabled = false
+            setOnClickListener { playFixedMagicEffect(0) }
+        }
+        magicEffectType1Button = Button(this).apply {
+            text = "地刺 1"
+            isEnabled = false
+            setOnClickListener { playFixedMagicEffect(1) }
+        }
         magicEffectType2Button = Button(this).apply {
-            text = "Magic2 固定特效 A"
+            text = "Magic2 A"
             isEnabled = false
             setOnClickListener { playFixedMagicEffect(2) }
         }
         magicEffectType3Button = Button(this).apply {
-            text = "Magic2 固定特效 B"
+            text = "Magic2 B"
             isEnabled = false
             setOnClickListener { playFixedMagicEffect(3) }
         }
-        magicEffectControls.addView(magicEffectType2Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 4 })
-        magicEffectControls.addView(magicEffectType3Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
+        magicEffectControls.addView(magicEffectType0Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 2 })
+        magicEffectControls.addView(magicEffectType1Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 2 })
+        magicEffectControls.addView(magicEffectType2Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 2 })
+        magicEffectControls.addView(magicEffectType3Button, LinearLayout.LayoutParams(0, 48, 1f))
         page.addView(magicEffectControls, LinearLayout.LayoutParams(-1, 48))
 
         frameStatus = TextView(this).apply {
@@ -758,13 +772,10 @@ private fun updateWeaponFeatureOptions() {
         releaseCurrentBitmaps()
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         val isHum = pair.name.equals("Hum", true)
-        val isMagic2 = pair.name.equals("Magic2", true)
         if (isHum) dressCount = 0
         actionControls.visibility = if (isHum) View.VISIBLE else View.GONE
         updateAppearanceControls()
-        magicEffectControls.visibility = if (isMagic2) View.VISIBLE else View.GONE
-        magicEffectType2Button.isEnabled = false
-        magicEffectType3Button.isEnabled = false
+        updateMagicEffectControls()
         playButton.isEnabled = isHum
         if (isHum) {
             humModeIndex = 0
@@ -785,10 +796,6 @@ private fun updateWeaponFeatureOptions() {
                     runOnUiThread {
                         if (sequence != currentLoadSequence) return@runOnUiThread
                         selectedFrameCount = count
-                        if (isMagic2) {
-                            magicEffectType2Button.isEnabled = count >= 680
-                            magicEffectType3Button.isEnabled = count >= 700
-                        }
                         if (isHum) {
                             updateDressSelector(count)
                             updateAppearanceControls()
@@ -856,6 +863,7 @@ private fun updateWeaponFeatureOptions() {
 
     private fun stopMagicPlayback() {
         currentLoadSequence++
+        previewClientState.clearMagicEffects()
         magicPlaying = false
         lastMagicFrameIndex = -1
         if (!humPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
@@ -868,12 +876,43 @@ private fun updateWeaponFeatureOptions() {
         if (!humPlaying && !magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
     }
 
+    private fun magicLibraryName(library: MagicLibrary): String = when (library) {
+        MagicLibrary.MAGIC -> "Magic"
+        MagicLibrary.MAGIC2 -> "Magic2"
+        MagicLibrary.MONSTER14 -> "Mon14"
+        MagicLibrary.MONSTER12 -> "Mon12"
+    }
+
+    private fun magicLibraryPair(library: MagicLibrary): LibraryPair? {
+        val name = magicLibraryName(library)
+        return libraries.firstOrNull { it.name.equals(name, true) }
+    }
+
+    private fun updateMagicEffectControls() {
+        val hasMonster14 = libraries.any { it.name.equals("Mon14", true) }
+        val hasMagic2 = libraries.any { it.name.equals("Magic2", true) }
+        magicEffectControls.visibility = if (hasMonster14 || hasMagic2) View.VISIBLE else View.GONE
+        magicEffectType0Button.isEnabled = hasMonster14
+        magicEffectType1Button.isEnabled = hasMonster14
+        magicEffectType2Button.isEnabled = hasMagic2
+        magicEffectType3Button.isEnabled = hasMagic2
+    }
+
     private fun playFixedMagicEffect(effectType: Int) {
-        val pair = libraries.getOrNull(selectedLibrary) ?: return
-        if (!pair.name.equals("Magic2", true)) return
         val spec = FixedMagicEffectResolver.resolveClMainType(effectType) ?: return
-        if (spec.frameStart + spec.frameCount > selectedFrameCount) {
-            frameStatus.text = "Magic2 特效帧范围超出索引：${spec.frameStart}+${spec.frameCount} / $selectedFrameCount"
+        val pair = magicLibraryPair(spec.library)
+        if (pair == null) {
+            frameStatus.text = "缺少原版特效库：${magicLibraryName(spec.library)}.wil/.wix"
+            return
+        }
+        val frameCount = try {
+            WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
+        } catch (error: Exception) {
+            frameStatus.text = "特效库索引读取失败：${error.message}"
+            return
+        }
+        if (spec.frameStart + spec.frameCount > frameCount) {
+            frameStatus.text = "${pair.name} 特效帧范围超出索引：${spec.frameStart}+${spec.frameCount} / $frameCount"
             return
         }
         stopHumPlayback()
@@ -882,7 +921,7 @@ private fun updateWeaponFeatureOptions() {
         magicPlaying = true
         lastMagicFrameIndex = -1
         gameScheduler.spawnFixedMagicEffect(effectType, mapX = 0, mapY = 0)
-        frameStatus.text = "Magic2 固定位置特效 · 起始帧 ${spec.frameStart} · ${spec.frameCount}帧 · ${spec.frameTimeMs}ms"
+        frameStatus.text = "${pair.name} 固定位置特效 · 起始帧 ${spec.frameStart} · ${spec.frameCount}帧 · ${spec.frameTimeMs}ms"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
@@ -982,9 +1021,8 @@ private fun updateWeaponFeatureOptions() {
         }, "monster-action-decode").start()
     }
 
-    private fun renderFixedMagicFrame(index: Int) {
-        val pair = libraries.getOrNull(selectedLibrary) ?: return
-        if (!pair.name.equals("Magic2", true)) return
+    private fun renderFixedMagicFrame(library: MagicLibrary, index: Int) {
+        val pair = magicLibraryPair(library) ?: return
         val sequence = ++currentLoadSequence
         Thread({
             try {
@@ -995,18 +1033,18 @@ private fun updateWeaponFeatureOptions() {
                         return@runOnUiThread
                     }
                     replacePreviewBitmaps(decoded, null)
-                    frameStatus.text = "Magic2 固定特效 · WIL 帧 $index · ${decoded.second.width}×${decoded.second.height}"
+                    frameStatus.text = "${pair.name} 固定特效 · WIL 帧 $index · ${decoded.second.width}×${decoded.second.height}"
                 }
             } catch (error: Exception) {
                 runOnUiThread {
                     if (sequence == currentLoadSequence) {
                         magicPlaying = false
                         lastMagicFrameIndex = -1
-                        frameStatus.text = "Magic2 固定特效解码失败：${error.message}"
+                        frameStatus.text = "${pair.name} 固定特效解码失败：${error.message}"
                     }
                 }
             }
-        }, "magic2-effect-decode").start()
+        }, "${pair.name.lowercase(Locale.ROOT)}-effect-decode").start()
     }
 
     private fun stepFrame(delta: Int) {

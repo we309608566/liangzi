@@ -14,11 +14,23 @@ class MagicEntityTest {
         assertEquals(120L, spike.frameTimeMs)
         assertEquals(false, spike.alphaBlend)
 
+        val spikeSecond = FixedMagicEffectResolver.resolveClMainType(1)!!
+        assertEquals(MagicLibrary.MONSTER14, spikeSecond.library)
+        assertEquals(410, spikeSecond.frameStart)
+        assertEquals(6, spikeSecond.frameCount)
+        assertEquals(120L, spikeSecond.frameTimeMs)
+
         val magic2 = FixedMagicEffectResolver.resolveClMainType(2)!!
         assertEquals(MagicLibrary.MAGIC2, magic2.library)
         assertEquals(670, magic2.frameStart)
         assertEquals(10, magic2.frameCount)
         assertEquals(150L, magic2.frameTimeMs)
+
+        val magic2Second = FixedMagicEffectResolver.resolveClMainType(3)!!
+        assertEquals(MagicLibrary.MAGIC2, magic2Second.library)
+        assertEquals(690, magic2Second.frameStart)
+        assertEquals(10, magic2Second.frameCount)
+        assertEquals(150L, magic2Second.frameTimeMs)
         assertNull(FixedMagicEffectResolver.resolveClMainType(4))
     }
 

@@ -108,6 +108,15 @@ class SchedulerAndActionResolverTest {
     }
 
     @Test
+    fun clearsOldFixedMagicEntitiesWhenPlaybackIsStopped() {
+        val client = PreviewClientState()
+        client.receive(GameCommand.SpawnFixedMagicEffect(2, 0, 0), nowMs = 100L)
+        assertEquals(1, client.activeMagicFramesAt(100L).size)
+        client.clearMagicEffects()
+        assertTrue(client.activeMagicFramesAt(101L).isEmpty())
+    }
+
+    @Test
     fun schedulerSendsFixedMagicIntentAndClientResolvesLocalFrames() {
         val commands = mutableListOf<GameCommand>()
         val scheduler = GameScheduler { commands.add(it) }
