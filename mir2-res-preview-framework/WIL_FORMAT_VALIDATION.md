@@ -110,3 +110,12 @@ The unit-test suite also exercises the standard (non-`#ILIB/#INDX`) WIL/WIX head
 ## Real Weapon3 frame fixture
 
 The Resource Inspection Bundle (workflow run 52806278488, artifact `mir2-client-sample-assets`) contains `Data/Weapon3.wil` (9,988,064 bytes, SHA-256 `63bb83b6fe19c720a764948b9b790f3b9166f1f02a9aa39eb0c9963a335aecd7`) and `Data/Weapon3.wix` (24,048 bytes, SHA-256 `cbd651f992be6e85539f03e7958e788e5c4e24805bef4e926dd8e4e260bfdc44`). It declares 6,000 frames with colorCount=65,536. Frame 0 is 17×8 with draw offsets (33,-20), and its original physical record occupies [1080,1376). The repository test fixture stores only that real frame record plus the original header/palette and a one-entry WIX index; its fixture SHA-256 values are recorded in the test resources. This validates real RGB565 header/row-payload boundaries without checking in or altering the original full client library.
+
+## Primary Android-port scene asset index verification
+
+The pinned high-priority source `android/app/src/main/java/com/mir2/android/MirSceneView.kt` at `we309608566/mir2@1e306daad5c380ed41c20e3cb40b6f80bf9091c` selects the following fixed frame indices. The actual `ChrSel.wil/.WIX` and `Prguse.wil/.WIX` from the resource artifact were checked against each referenced index and frame header:
+
+- `ChrSel` (280 entries): frame 22 is 800×600; door frames 23–32 are 496×361; character sequences 40–55 and 80–95 are 300×360; frozen character frames 60–63 and 100–103 are 300×360.
+- `Prguse` (1,770 entries): frame 65 is 800×600; server panel frame 256 is 308×450; button frames 66/67 are 76×33, 68 is 44×21, 69/70 are 120×21, and 72 is 56×20.
+
+All listed WIX slots are populated and every referenced WIL record header/pixel payload remains within its next physical WIX record boundary. The Android preview's `MirSceneView` asset indices therefore match real source data; this verifies these assets and dimensions, not a full visual comparison of the scene layout.
