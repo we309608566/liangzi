@@ -31,23 +31,31 @@ object OptionalDbDiscovery {
     }
 
     /**
-     * Prefer a unique server-version Monster.DB over a Data copy. Multiple server
-     * candidates are ambiguous and are not guessed; use the Data copy only when no
-     * server candidate exists.
+     * Prefer the unique versioned Server Monster.DB over a Data copy.
+     * Multiple server-version candidates remain ambiguous and are never guessed.
+     * If no Server candidate exists, fall back to a Data-root Monster.DB or a
+     * single remaining candidate.
      */
     fun selectMonsterTable(clientRoot: File, candidates: List<File>): File? {
         val monsters = candidates.filter { it.name.equals("Monster.DB", ignoreCase = true) }
         if (monsters.isEmpty()) return null
+
+        val serverDirectory = File(clientRoot, "Server")
+        val serverPath = try { serverDirectory.canonicalPath } catch (_: Exception) { serverDirectory.absolutePath }
+        val serverPrefix = serverPath.trimEnd(File.separatorChar) + File.separator
+        val serverMonsters = monsters.filter {
+            val path = try { it.canonicalPath } catch (_: Exception) { it.absolutePath }
+            path.startsWith(serverPrefix)
+        }
+        if (serverMonsters.size > 1) return null
+        if (serverMonsters.size == 1) return serverMonsters.single()
+
         val dataDirectory = File(clientRoot, "Data")
         val dataDirectoryPath = try { dataDirectory.canonicalPath } catch (_: Exception) { dataDirectory.absolutePath }
-        val serverCandidates = monsters.filter {
+        return monsters.firstOrNull {
             val parentPath = try { it.parentFile?.canonicalPath } catch (_: Exception) { it.parentFile?.absolutePath }
-            parentPath != dataDirectoryPath
-        }
-        return when {
-            serverCandidates.size == 1 -> serverCandidates.single()
-            serverCandidates.size > 1 -> null
-            else -> monsters.singleOrNull()
-        }
+            parentPath == dataDirectoryPath
+        } ?: monsters.singleOrNull()
     }
+
 }
