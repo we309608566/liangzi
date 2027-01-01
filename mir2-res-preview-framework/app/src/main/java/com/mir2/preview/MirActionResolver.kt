@@ -58,16 +58,16 @@ object MirActionResolver {
         HumAction.STAND to ActionFrameSpec(0, 4, 200L, 4, null, ActionSource.ANNIVERSARY_ANDROID_PORT),
         HumAction.WALK to ActionFrameSpec(64, 6, 120L, 2, null, ActionSource.ANNIVERSARY_ANDROID_PORT),
         HumAction.RUN to ActionFrameSpec(64, 6, 72L, 2, null, ActionSource.ANNIVERSARY_ANDROID_PORT),
-        HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.HIT to ActionFrameSpec(200, 6, 85L, 2, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.HEAVY_HIT to ActionFrameSpec(264, 6, 90L, 2, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.BIG_HIT to ActionFrameSpec(328, 8, 70L, 0, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.SPELL to ActionFrameSpec(392, 6, 60L, 2, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.SITDOWN to ActionFrameSpec(456, 2, 300L, 0, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
-        HumAction.DIE to ActionFrameSpec(536, 4, 120L, 4, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE)
+        HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.HIT to ActionFrameSpec(200, 6, 85L, 2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.HEAVY_HIT to ActionFrameSpec(264, 6, 90L, 2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.BIG_HIT to ActionFrameSpec(328, 8, 70L, 0, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.SPELL to ActionFrameSpec(392, 6, 60L, 2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.SITDOWN to ActionFrameSpec(456, 2, 300L, 0, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
+        HumAction.DIE to ActionFrameSpec(536, 4, 120L, 4, 0, ActionSource.ORIGINAL_DELPHI_BASELINE)
     )
 
     val allActions: List<ResolvedHumAction>
