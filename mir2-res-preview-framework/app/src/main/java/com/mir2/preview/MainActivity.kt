@@ -33,9 +33,8 @@ class MainActivity : Activity() {
 
     private val humModes = MirActionResolver.allActions.map { resolved ->
         val sourceLabel = when (resolved.spec.source) {
-            ActionSource.ANNIVERSARY_CLIENT_SOURCE -> "十周年客户端移植源码"
-            ActionSource.ANNIVERSARY_ANDROID_PORT -> "Android移植源码"
-            ActionSource.ORIGINAL_DELPHI_BASELINE -> "原版基线"
+            ActionSource.ANDROID_PORT_SOURCE -> "Android移植端源码"
+            ActionSource.SECONDARY_REFERENCE_SOURCE -> "辅助参照源码（版本未核验）"
         }
         HumMode(
             "${resolved.action.label} · ${resolved.spec.frameCount}帧 · ${resolved.spec.frameTimeMs}ms · $sourceLabel",
@@ -832,7 +831,7 @@ class MainActivity : Activity() {
                         if (isHum) {
                             updateDressSelector(count)
                             updateAppearanceControls()
-                            status.text = "Hum：待机/行走/跑步使用十周年 Android 移植参数；扩展动作使用原版基线；按来源时钟解析帧；方向 0..7"
+                            status.text = "Hum：待机/行走/跑步使用 Android 移植端参数；扩展动作使用辅助参照逻辑（版本未核验）；按来源时钟解析帧；方向 0..7"
                             renderHumFrame(0)
                         } else {
                             status.text = "${pair.name}：索引项 ${count}，空槽位会跳过"
