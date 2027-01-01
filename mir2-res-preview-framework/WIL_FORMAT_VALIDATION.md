@@ -2,7 +2,7 @@
 
 ## Real sample used
 
-Real binary sample source: the 10th-anniversary client Data/LFS repository `we309608566/mir2` (asset evidence; Android port implementation priority is `we309608566/mir2-debug` at commit `a74dd05f`), workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
+Real binary sample source and highest-priority Android port: `we309608566/mir2` (branch `main`, `android/` project), workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
 
 | File | Size | SHA-256 |
 |---|---:|---|
@@ -77,7 +77,7 @@ Source: the 10th-anniversary client Data repository `we309608566/mir2`, Resource
 
 All eight pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an 8-byte frame header and 8-bit indexed pixels. Every packed frame payload fits inside its next WIX record boundary. These real samples independently confirm that four-byte row alignment is incorrect for Mon1, Mon2, Mon3, Mon10 and Effect; packed rows are required.
 
-Hum.WIX declares 14,400 entries, i.e. 24 × 600; auxiliary `GetWHumImg` reference maps Dress 0..23 to the first Hum library and the preview indexes those body frames as `600 × dress + humFrame`. Hair.WIX declares 3,600 entries; auxiliary `Actor.pas` reference defines `HUMHAIRANFRAME = 920`, sets `m_nHairOffset = 920 × m_btHair`, and the normal non-horse/non-Cbo path reads `m_nHairOffset + CurrentFrame`. Thus the inspected Hair file has three complete 920-frame style slots; style 0 is treated as no hair. Sex is not part of this normal hair frame formula. Body and hair retain their independent WIL px/py anchors in the GL renderer.
+Hum.WIX declares 14,400 entries, i.e. 24 × 600; original `GetWHumImg` maps Dress 0..23 to the first Hum library and the preview indexes those body frames as `600 × dress + humFrame`. Hair.WIX declares 3,600 entries; original `Actor.pas` computes `600 × (hairStyle×2 + sex) + CurrentFrame`, yielding three 600-frame styles per sex. Style 0 is no hair. The primary Android port's `hairIndex=1200+frame` is style1/sex0 under this original mapping. Body and hair retain their independent WIL px/py anchors in the GL renderer.
 
 Auxiliary `GetWWeaponImg` reference selects `g_WWeapons[0]` for features 0..75, `[1]` for 76..117, `[2]` for 118..199, and `[3]` for 200 and above; the local frame is `600 × (Weapon - rangeBase) + currentHumFrame`. The inspected sample has Weapon=45,600 entries (76 sets), Weapon2=16,800 entries (28 sets), and Weapon3=6,000 entries (10 sets). The preview exposes only complete sets available in those three observed pairs (0..75, 76..103, 118..127). The filename binding for `g_WWeapons[3]` remains unresolved; no `Graphics/Weapon` path is inferred from lower-priority code. The auxiliary per-sex WORDER table controls whether the weapon is drawn behind the body or in front of the hair.
 
