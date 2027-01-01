@@ -32,7 +32,7 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
         dispatchToClient(GameCommand.PlayMonsterAction(action))
     }
 
-    /** Preserve the original 0..3 monster direction domain; mapping order is unresolved. */
+    /** Local simulation accepts 0..3; original TActor passes msg.dir straight to m_btDir without remapping. */
     fun setMonsterDirection(direction: Int) {
         dispatchToClient(GameCommand.SetMonsterDirection(direction.coerceIn(0, 3)))
     }
