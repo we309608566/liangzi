@@ -43,9 +43,11 @@ data class MagicEntity(
 }
 
 /**
- * Fixed-position TNormalDrawEffect call sites from the second-priority original
- * lzxsz/MIR2 source: ClMain.pas:6696-6710 and AxeMon.pas:1824-1828,
- * pinned commit 98711dad31567d9a7e272956f6c5a2487000848.
+ * Fixed-position ClMain TNormalDrawEffect call sites from the second-priority
+ * original lzxsz/MIR2 source, ClMain.pas:6696-6710, pinned commit
+ * 98711dad31567d9a7e272956f6c5a2487000848. Actor-specific AxeMon death
+ * overlays are resolved separately by MonsterDeathEffectResolver because
+ * they have different actor ownership and DrawBlend rendering paths.
  * No flight, movement, collision, target tracking, or server-provided frame data.
  */
 object FixedMagicEffectResolver {
