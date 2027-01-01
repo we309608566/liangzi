@@ -5,7 +5,6 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
-import java.util.Base64
 
 data class DbfColumn(
     val name: String,
@@ -28,7 +27,7 @@ data class DbfTable(
 object DbfTableCodec {
     fun parse(payload: String): DbfTable {
         if (payload.startsWith("DBFERR\t")) {
-            val message = String(Base64.getDecoder().decode(payload.substringAfter('\t')), StandardCharsets.UTF_8)
+            val message = String(DbfBase64.decode(payload.substringAfter('\t')), StandardCharsets.UTF_8)
             throw IllegalArgumentException(message)
         }
         val lines = payload.trimEnd('\n', '\r').split('\n')
@@ -48,7 +47,7 @@ object DbfTableCodec {
         val columns = (0 until columnCount).map { index ->
             val parts = lines[index + 1].split('\t')
             require(parts.size == 4) { "Invalid DBF column descriptor $index" }
-            val name = decode(Base64.getDecoder().decode(parts[0]), StandardCharsets.US_ASCII)
+            val name = decode(DbfBase64.decode(parts[0]), StandardCharsets.US_ASCII)
             require(name.isNotBlank()) { "Empty DBF column name at index $index" }
             val type = parts[1].singleOrNull() ?: error("Invalid DBF column type at index $index")
             val size = parts[2].toIntOrNull()?.takeIf { it in 1..65536 }
@@ -64,7 +63,7 @@ object DbfTableCodec {
             require(values.size == columnCount) { "DBF row $rowIndex has ${values.size} values, expected $columnCount" }
             val row = LinkedHashMap<String, String?>(columnCount)
             columns.forEachIndexed { columnIndex, column ->
-                val bytes = Base64.getDecoder().decode(values[columnIndex])
+                val bytes = DbfBase64.decode(values[columnIndex])
                 val value = if (bytes.isEmpty()) "" else decode(bytes, charset)
                 row[column.name] = value.trim { it == '\u0000' || it.isWhitespace() }.ifEmpty { null }
             }
@@ -109,5 +108,33 @@ object DbfTableCodec {
         0x7D -> Charset.forName("Shift_JIS")
         0x00 -> StandardCharsets.US_ASCII
         else -> throw IllegalArgumentException("Unsupported DBF language-driver ID: 0x${languageDriver.toString(16)}")
+    }
+}
+
+/** Small API-24-safe Base64 decoder for the ASCII-only JNI transport. */
+internal object DbfBase64 {
+    private val decodeTable = IntArray(128) { -1 }.also { table ->
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        alphabet.forEachIndexed { index, char -> table[char.code] = index }
+    }
+
+    fun decode(encoded: String): ByteArray {
+        val output = ByteArray((encoded.length * 3) / 4 + 3)
+        var outputIndex = 0
+        var accumulator = 0
+        var bitCount = 0
+        for (char in encoded) {
+            if (char == '=') break
+            if (char.isWhitespace()) continue
+            val value = if (char.code < decodeTable.size) decodeTable[char.code] else -1
+            require(value >= 0) { "Invalid Base64 character in DBF transport" }
+            accumulator = ((accumulator shl 6) or value) and 0x00ffffff
+            bitCount += 6
+            if (bitCount >= 8) {
+                bitCount -= 8
+                output[outputIndex++] = ((accumulator shr bitCount) and 0xff).toByte()
+            }
+        }
+        return output.copyOf(outputIndex)
     }
 }
