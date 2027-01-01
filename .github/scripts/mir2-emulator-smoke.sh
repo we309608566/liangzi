@@ -2,20 +2,59 @@
 set -euo pipefail
 
 APK="mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk"
+RESOURCE_DIR="mir2-res-preview-framework/app/src/test/resources"
 unzip -l "$APK" | grep -F "lib/x86_64/libmir2preview.so"
+
+# Let the first-boot Android launcher finish before installing the preview app.
+adb shell input keyevent 3 || true
+sleep 15
 adb install -r "$APK"
+
+# Push a one-frame fixture extracted from the real anniversary Hum.wil/.WIX.
+# It is named Test so the app exercises its raw-frame browser instead of
+# requiring a complete 600-frame Hum action group.
+python3 - <<'PY'
+import base64
+import pathlib
+import zlib
+resources = pathlib.Path("mir2-res-preview-framework/app/src/test/resources")
+pathlib.Path("/tmp/Test.wil").write_bytes(zlib.decompress(base64.b64decode(
+    (resources / "hum-anniversary-real-frame.wil.zlib.b64").read_text().strip()
+)))
+pathlib.Path("/tmp/Test.wix").write_bytes(base64.b64decode(
+    (resources / "hum-anniversary-real-frame.wix.b64").read_text().strip()
+)))
+PY
 adb shell mkdir -p /sdcard/mir2/Data
+adb push /tmp/Test.wil /sdcard/mir2/Data/Test.wil
+adb push /tmp/Test.wix /sdcard/mir2/Data/Test.wix
 adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
 adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
-sleep 8
+sleep 12
+
+FOCUS="$(adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
+# The Android 11 first-boot FallbackHome process can occasionally show a
+# system-only ANR dialog. Wait for it only when that system window owns focus.
+if printf '%s' "$FOCUS" | grep -q 'com.android.settings'; then
+  adb shell input tap 350 1058
+  sleep 5
+fi
+
 PID="$(adb shell pidof com.ybmir2.preview | tr -d '\r')"
 test -n "$PID"
 ACTIVITIES="$(adb shell dumpsys activity activities)"
 printf '%s\n' "$ACTIVITIES" | grep -F "com.mir2.preview.MainActivity"
+FOCUS="$(adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
+printf '%s\n' "$FOCUS" | grep -F "com.ybmir2.preview"
+
 mkdir -p mir2-emulator-smoke
-adb exec-out screencap -p > mir2-emulator-smoke/empty-data-startup.png
-adb logcat -d -t 3000 > mir2-emulator-smoke/logcat.txt
-if grep -E "FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt; then
-  echo "Fatal Android process error detected in emulator logcat" >&2
+adb exec-out screencap -p > mir2-emulator-smoke/real-hum-frame.png
+adb shell uiautomator dump /sdcard/window.xml >/dev/null
+adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
+adb logcat -d -t 6000 > mir2-emulator-smoke/logcat.txt
+
+grep -F "60×71" mir2-emulator-smoke/window.xml
+grep -E "ANR in com.ybmir2.preview|FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt && {
+  echo "App ANR or fatal Android process error detected" >&2
   exit 1
-fi
+} || true
