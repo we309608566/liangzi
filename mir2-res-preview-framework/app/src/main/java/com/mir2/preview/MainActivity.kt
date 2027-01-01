@@ -780,14 +780,13 @@ private fun updateWeaponFeatureOptions() {
         } ?: "原版 Race 无匹配动作表"
         val assetRequest = item.appearance?.let { MonsterAssetResolver.resolve(it) }
         val assetSummary = assetRequest?.let { asset ->
-            val assetState = if (asset.libraryName != null) {
-                if (libraries.any { it.name.equals(asset.libraryName, true) }) "已找到" else "缺失"
-            } else {
-                when {
-                    dynamicMonsterPairs.containsKey(asset.unitIndex) -> "动态库已找到"
-                    !monsterDirectoryScanComplete -> "动态库扫描中"
-                    else -> "动态库缺失"
-                }
+            val assetState = when {
+                asset.libraryName?.startsWith("@") == true -> "原版组件已定位，文件名未核验"
+                asset.libraryName != null && libraries.any { it.name.equals(asset.libraryName, true) } -> "已找到"
+                asset.libraryName != null -> "缺失"
+                dynamicMonsterPairs.containsKey(asset.unitIndex) -> "动态库已找到"
+                !monsterDirectoryScanComplete -> "动态库扫描中"
+                else -> "动态库缺失"
             }
             "${asset.relativeWilPath} ($assetState) + offset=${asset.frameOffset}"
         } ?: "Appr 缺失/无效"
