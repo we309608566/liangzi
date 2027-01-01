@@ -750,7 +750,7 @@ class MainActivity : Activity() {
                         CompleteFrameGroupValidator.completeGroups(
                             library.indexEntryCount,
                             HumLayerResolver.FRAMES_PER_DIRECTION_SET,
-                            library::hasImage
+                            library::hasValidFrame
                         )
                     }
                 } catch (_: Exception) {
@@ -813,7 +813,7 @@ class MainActivity : Activity() {
                         CompleteFrameGroupValidator.completeGroups(
                             library.indexEntryCount,
                             HumLayerResolver.FRAMES_PER_DIRECTION_SET,
-                            library::hasImage
+                            library::hasValidFrame
                         )
                     }
                 } catch (_: Exception) {
