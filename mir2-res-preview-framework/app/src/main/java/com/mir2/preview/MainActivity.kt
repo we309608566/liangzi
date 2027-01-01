@@ -593,7 +593,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateDressSelector(humIndexCount: Int) {
-        dressCount = humIndexCount / 600
+        dressCount = (humIndexCount / HumLayerResolver.FRAMES_PER_DIRECTION_SET).coerceAtMost(HumLayerResolver.FIRST_HUM_LIBRARY_DRESS_COUNT)
         suppressAppearanceSelection = true
         dressSelector.adapter = whiteSpinnerAdapter(
             (0 until dressCount).map { "衣装 $it" }.ifEmpty { listOf("衣装未核验") }
