@@ -2,7 +2,7 @@
 
 ## Real sample used
 
-Real binary sample source and highest-priority Android port: `we309608566/mir2` (branch `main`, commit `eebedc5ff8d91ec743b6d074187e6abe1be70d20`, `android/` project), workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
+Real binary sample source and highest-priority Android port: `we309608566/mir2` (highest-priority Android port branch `android-client-rebuild`, pinned source commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`; original LFS sample artifact from workflow run `52845517524`), workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
 
 | File | Size | SHA-256 |
 |---|---:|---|
@@ -22,7 +22,7 @@ Real binary sample source and highest-priority Android port: `we309608566/mir2` 
 
 Auxiliary-source cross-check only: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL.pas` defines `WidthBytes(nBit, nWidth) = (((nWidth * nBit) + 31) shr 5) * 4`, and `wmM2Def.pas` uses that DWORD-aligned stride for both 8-bit and 16-bit rows. The actual LFS samples from the highest-priority `we309608566/mir2` artifact, however, contain tightly packed 8-bit records: for the affected frames, `8-byte header + width × height` equals the next physical WIX boundary, while the DWORD-aligned payload would cross it.
 
-`WilLibrary` now resolves row stride per frame from the actual available payload bytes between the frame pixel offset and the next physical record boundary. Exact packed and exact DWORD-aligned layouts are both accepted; if a record has extra trailing space and both layouts fit, the auxiliary reference's DWORD-aligned layout is preferred. This retains the auxiliary-reference row preference when both layouts fit while decoding the observed packed 8-bit samples without reading across a record boundary. The 10th-anniversary Data repository's real Hum, Magic, Magic2, monster, weapon and 16-bit sample sets have been inspected; the highest-priority `we309608566/mir2` Android port is the behavior reference for porting these samples. The parser's observed #ILIB/#INDX path is validated against those samples; any different phone-local file variant must still be checked by its own signature and record boundaries.
+`WilLibrary` now resolves row stride per frame from the actual available payload bytes between the frame pixel offset and the next physical record boundary. Exact packed and exact DWORD-aligned layouts are both accepted; if a record has extra trailing space and both layouts fit, the auxiliary reference's DWORD-aligned layout is preferred. This retains the auxiliary-reference row preference when both layouts fit while decoding the observed packed 8-bit samples without reading across a record boundary. The highest-priority `we309608566/mir2` `android-client-rebuild` branch explicitly identifies itself as the 10th-anniversary Android resource/rendering port. Its checked-in `WilLibrary.kt` uses DWORD-aligned rows; that source implementation is not blindly copied where the same repository's real LFS sample boundaries prove a packed row layout. The byte-level sample evidence is authoritative for decoding those specific records. The port's scene/action behavior remains the primary implementation reference. The parser's observed #ILIB/#INDX path is validated against those samples; any different phone-local file variant must still be checked by its own signature and record boundaries.
 
 ## Current implementation safeguards
 
