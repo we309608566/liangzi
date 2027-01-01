@@ -310,4 +310,30 @@ class WilSignatureTest {
         }
     }
 
+    @Test
+    fun rejectsAmbiguousCaseInsensitiveSiblingPalFiles() {
+        val wil = File.createTempFile("mir2-pal-ambiguous-", ".wil")
+        val wix = File.createTempFile("mir2-pal-ambiguous-", ".wix")
+        val palUpper = File(wil.parentFile, wil.nameWithoutExtension + ".PAL")
+        val palLower = File(wil.parentFile, wil.nameWithoutExtension + ".pal")
+        try {
+            writeIndexedPaletteFallbackFixture(wil, wix, paletteBytes = 0)
+            palUpper.writeBytes(ByteArray(768))
+            palLower.writeBytes(ByteArray(1024))
+            val failure = try {
+                WilLibrary(wil, wix)
+                null
+            } catch (error: IllegalArgumentException) {
+                error
+            }
+            assertNotNull(failure)
+            assertTrue(failure!!.message.orEmpty().contains("Ambiguous sibling .PAL"))
+        } finally {
+            wil.delete()
+            wix.delete()
+            palUpper.delete()
+            palLower.delete()
+        }
+    }
+
 }
