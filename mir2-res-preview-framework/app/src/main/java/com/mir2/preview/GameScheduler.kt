@@ -2,7 +2,10 @@ package com.mir2.preview
 
 /** Business command boundary: no sprite index, frame index, timing or WIL data is carried. */
 sealed interface GameCommand {
-    data class SelectEntity(val tableRowIndex: Int) : GameCommand
+    data class SpawnEntity(val uid: Long, val appearance: Int) : GameCommand
+    data class SelectEntity(val uid: Long) : GameCommand
+    data class MoveHum(val direction: Int, val running: Boolean) : GameCommand
+    data class MoveMonster(val uid: Long, val direction: Int) : GameCommand
     data class PlayAction(val action: HumAction) : GameCommand
     data class SetHumDirection(val direction: Int) : GameCommand
     data class PlayMonsterAction(val action: MonsterAction) : GameCommand
@@ -12,9 +15,27 @@ sealed interface GameCommand {
 
 /** Local simulated server scheduler. It emits business intent only. */
 class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
-    fun selectEntity(tableRowIndex: Int) {
-        require(tableRowIndex >= 0) { "tableRowIndex must be non-negative" }
-        dispatchToClient(GameCommand.SelectEntity(tableRowIndex))
+    /** Spawn carries only a local UID and original Appr; the client resolves Race/name from its DB catalog. */
+    fun spawnEntity(uid: Long, appearance: Int) {
+        require(uid > 0L) { "uid must be positive" }
+        dispatchToClient(GameCommand.SpawnEntity(uid, appearance))
+    }
+
+    /** Select a locally spawned entity by UID; no sprite or frame metadata is sent. */
+    fun selectEntity(uid: Long) {
+        require(uid > 0L) { "uid must be positive" }
+        dispatchToClient(GameCommand.SelectEntity(uid))
+    }
+
+    /** Movement is a business intent; client-owned action tables resolve Walk/Run frames. */
+    fun moveHum(direction: Int, running: Boolean) {
+        dispatchToClient(GameCommand.MoveHum(direction.coerceIn(0, 7), running))
+    }
+
+    /** Ordinary monster movement uses the original MA Walk action; no Run action is inferred. */
+    fun moveMonster(uid: Long, direction: Int) {
+        require(uid > 0L) { "uid must be positive" }
+        dispatchToClient(GameCommand.MoveMonster(uid, direction.coerceIn(0, 3)))
     }
 
     /** Send semantic action intent only; the client resolves its local frame sequence. */
@@ -48,8 +69,12 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
 data class ActiveMagicFrame(val entity: MagicEntity, val frameIndex: Int)
 
 class PreviewClientState {
+    private val spawnedEntities = linkedMapOf<Long, Int>()
+    var selectedEntityUid: Long? = null
+        private set
     var selectedEntityRowIndex: Int? = null
         private set
+    fun appearanceFor(uid: Long): Int? = spawnedEntities[uid]
     var selectedAction: HumAction? = null
         private set
     var humDirection: Int = 0
@@ -68,7 +93,21 @@ class PreviewClientState {
 
     fun receive(command: GameCommand, nowMs: Long = 0L) {
         when (command) {
-            is GameCommand.SelectEntity -> selectedEntityRowIndex = command.tableRowIndex
+            is GameCommand.SpawnEntity -> spawnedEntities[command.uid] = command.appearance
+            is GameCommand.SelectEntity -> {
+                selectedEntityUid = command.uid
+                selectedEntityRowIndex = (command.uid - 1L).takeIf { it <= Int.MAX_VALUE }?.toInt()
+            }
+            is GameCommand.MoveHum -> {
+                humDirection = command.direction
+                selectedAction = if (command.running) HumAction.RUN else HumAction.WALK
+            }
+            is GameCommand.MoveMonster -> {
+                if (selectedEntityUid == command.uid) {
+                    monsterDirection = command.direction
+                    selectedMonsterAction = MonsterAction.WALK
+                }
+            }
             is GameCommand.PlayAction -> selectedAction = command.action
             is GameCommand.SetHumDirection -> humDirection = command.direction
             is GameCommand.PlayMonsterAction -> selectedMonsterAction = command.action
