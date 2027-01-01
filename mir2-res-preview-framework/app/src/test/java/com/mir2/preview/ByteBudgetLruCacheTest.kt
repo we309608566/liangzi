@@ -55,8 +55,33 @@ class ByteBudgetLruCacheTest {
         assertEquals(listOf("old"), evicted)
     }
     @Test
-    fun decodedFrameCacheUsesThirtyTwoMiBDefaultBudget() {
+    fun decodedFrameCacheUsesThirtyTwoMiBBudgetAndOriginalIdleExpiryIntervals() {
         assertEquals(32L * 1024L * 1024L, BitmapFrameCache.DEFAULT_MAX_BYTES)
+        assertEquals(5L * 60L * 1000L, BitmapFrameCache.DEFAULT_EXPIRE_AFTER_ACCESS_MS)
+        assertEquals(10L * 1000L, BitmapFrameCache.DEFAULT_EXPIRY_SCAN_INTERVAL_MS)
+    }
+
+    @Test
+    fun expiresIdleEntriesOnlyDuringScheduledScansAndRefreshesOnAccess() {
+        var now = 0L
+        val evicted = mutableListOf<String>()
+        val cache = ByteBudgetLruCache<String, Pair<String, Long>>(
+            maxBytes = 10L,
+            weightOf = { it.second },
+            onEvict = { evicted += it.first },
+            expireAfterAccessMs = 5_000L,
+            scanIntervalMs = 10_000L,
+            nowMs = { now }
+        )
+        assertTrue(cache.put("frame", "frame" to 4L))
+        now = 4_000L
+        assertEquals("frame", cache.get("frame")?.first) // refresh idle timestamp
+        now = 8_000L
+        assertEquals("frame", cache.get("frame")?.first)
+        now = 14_001L
+        assertEquals(0, cache.size()) // scheduled scan: idle for 6,001ms
+        assertEquals(0L, cache.bytesUsed())
+        assertEquals(listOf("frame"), evicted)
     }
 
 }
