@@ -11,7 +11,7 @@ class MonsterAssetResolverTest {
         assertEquals(1, mon1.unitIndex)
         assertEquals("Mon1", mon1.libraryName)
         assertEquals("Data/Mon1.wil", mon1.relativeWilPath)
-        assertEquals(ActionSource.ORIGINAL_DELPHI_BASELINE, mon1.source)
+        assertEquals(ActionSource.ANNIVERSARY_CLIENT_SOURCE, mon1.source)
 
         val mon2 = MonsterAssetResolver.resolve(11)!!
         assertEquals(2, mon2.unitIndex)
@@ -58,11 +58,11 @@ class MonsterAssetResolverTest {
     fun unresolvedSourceComponentsAreNotGuessedAsDataOrDynamicFiles() {
         val ride = MonsterAssetResolver.resolve(1100)!!
         assertEquals("@g_WRideImages", ride.libraryName)
-        assertEquals("g_WRideImages (source component; filename unresolved)", ride.relativeWilPath)
+        assertEquals("g_WRideImages (filename unresolved)", ride.relativeWilPath)
 
         val unresolvedMon = MonsterAssetResolver.resolve(1000)!!
         assertEquals("@g_WMons[101]", unresolvedMon.libraryName)
-        assertEquals("g_WMons[101] (source component; filename unresolved)", unresolvedMon.relativeWilPath)
+        assertEquals("g_WMons[101] (filename unresolved; MONSCOUNT/file binding not verified)", unresolvedMon.relativeWilPath)
         assertNull(MonsterAssetResolver.resolve(-1))
     }
 }
