@@ -535,7 +535,8 @@ class MainActivity : Activity() {
         index: Int,
         maxFrameBytes: Long = WilLibrary.DEFAULT_MAX_FRAME_BYTES
     ): Pair<Bitmap, WilLibrary.FrameInfo> {
-        val key = "${pair.wil.absolutePath}:${pair.wil.length()}:${pair.wil.lastModified()}:$index"
+        val key = "${pair.wil.absolutePath}:${pair.wil.length()}:${pair.wil.lastModified()}:" +
+            "${pair.wix.length()}:${pair.wix.lastModified()}:$index"
         return frameCache.getOrLoadCopy(key) {
             WilLibrary(pair.wil, pair.wix, maxFrameBytes).use { library ->
                 require(index in 0 until library.indexEntryCount) {
@@ -562,13 +563,8 @@ class MainActivity : Activity() {
                 body = decodeCachedFrame(pair, absoluteIndex, 16L * 1024L * 1024L)
                 if (hairPair != null && hairPair.wil.length() > 1080L) {
                     try {
-                        WilLibrary(hairPair.wil, hairPair.wix, 16L * 1024L * 1024L).use { library ->
-                            if (absoluteIndex in 0 until library.indexEntryCount && library.hasImage(absoluteIndex)) {
-                                hair = decodeCachedFrame(hairPair, absoluteIndex, 16L * 1024L * 1024L)
-                            }
-                        }
+                        hair = decodeCachedFrame(hairPair, absoluteIndex, 16L * 1024L * 1024L)
                     } catch (_: Exception) {
-                        hair?.first?.recycle()
                         hair = null
                     }
                 }
