@@ -43,11 +43,15 @@ class WilLibrary(
 
     private fun findSiblingPalette(): File? {
         val parent = wil.parentFile ?: return null
-        return parent.listFiles()?.firstOrNull {
+        val matches = parent.listFiles()?.filter {
             it.isFile &&
                 it.nameWithoutExtension.equals(wil.nameWithoutExtension, ignoreCase = true) &&
                 it.extension.equals("pal", ignoreCase = true)
+        }.orEmpty()
+        require(matches.size <= 1) {
+            "Ambiguous sibling .PAL files for ${wil.name}: ${matches.joinToString { it.name }}"
         }
+        return matches.singleOrNull()
     }
 
     private fun readIntLE(input: RandomAccessFile): Int {
