@@ -26,7 +26,9 @@ import android.widget.TextView
 import android.widget.Toast
 import java.io.File
 import java.util.Locale
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
     private data class LibraryPair(val name: String, val wil: File, val wix: File)
@@ -93,9 +95,18 @@ class MainActivity : Activity() {
     private var selectedFrame = 0
     private var selectedFrameCount = 0
     @Volatile private var currentLoadSequence = 0
-    private val frameDecodeExecutor = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "mir2-frame-decode").apply { isDaemon = true }
-    }
+    // One decode may be active and only the newest pending frame is retained.
+    // A single-thread executor with its default unbounded queue can accumulate
+    // stale animation frames when disk decoding falls behind the display clock.
+    private val frameDecodeExecutor = ThreadPoolExecutor(
+        1,
+        1,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(1),
+        { task -> Thread(task, "mir2-frame-decode").apply { isDaemon = true } },
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
     private var dbInspectSequence = 0
     private var suppressSelection = false
     private var suppressActionSelection = false
