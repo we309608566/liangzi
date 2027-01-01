@@ -53,7 +53,7 @@ GameScheduler sends SELECT_ENTITY(row), PLAY_ACTION(action), SET_MONSTER_DIRECTI
 
 ## Not yet verified
 
-- Monster action tables and the Race / RaceImg / appearance-to-library mapping are not filled from assumptions.
+- The anniversary Android port currently has no monster action table or Race→MA implementation. Monster action data below is explicitly an original-Delphi fallback; the server 0..3 direction-to-original 0..7 slot mapping remains unresolved.
 - Weapon/equipment layers and their per-frame ordering require source evidence from the higher-priority Android port or the pinned Delphi source.
 - The 16-bit WIL decoder remains disabled pending a real 16-bit asset sample.
 
@@ -112,10 +112,10 @@ MagicEntity advances from elapsed time and ends after one sequence. It has fixed
 ## Original monster asset selection by Appr
 
 MonsterAssetResolver.kt ports MShare.pas GetMonImg(nAppr) and Actor.pas GetOffset(nAppr):
-- For Appr below 1000, library unit = Appr div 10; the ordinary file is Data/Mon{unit+1}.wil.
-- Unit 80 selects Data/Dragon.wil; unit 90 selects Data/Effect.wil.
-- Appr >= 1000 selects Graphics/Monster/{Appr}.wil; its base frame offset is zero. This dynamic directory is not part of the fixed Data-root scan, so it is reported rather than silently substituted.
-- The exact GetOffset table for Appr units 0–27, 80 and 90 is embedded. Other units use the source's zero offset.
+- The original `aGetMonImg` starts with `WMonImg`, maps units 0–17 to `WMonImg`..`WMon18Img`, and maps unit 90 to `WEffectImg`.
+- The apparent unit 80→`WDragonImg` branch is inside a Delphi comment block and is inactive; it therefore keeps the default `WMonImg`. The `Appr >= 1000` custom `GetMonImg` override is also commented out, so it likewise keeps the default library rather than an invented `Graphics/Monster` path.
+- The Android filename mapping for the active image slots is `Data/Mon1.wil`..`Data/Mon18.wil`; unit 90 maps to `Data/Effect.wil`. The ten-anniversary repository contains these `Mon*.wil` pairs.
+- The exact GetOffset table for Appr units 0–27, 80 and 90 is embedded. For `Appr >= 1000`, GetOffset returns zero.
 - The original code chooses the monster WIL library from Appr, not the DB RaceImg field. Race selects the MA action table; Appr selects the WIL library and base frame offset.
 
 The entity status now reports the resolved WIL path, whether the corresponding Data pair is present, and the source-derived frame offset. The server direction domain remains 0..3; conversion to the original 0..7 direction slot is still not inferred.
