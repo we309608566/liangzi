@@ -7,6 +7,11 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Exact binary fixtures from we309608566/mir2-heroes/MirServer/Mud2/DB.
+ * Monster.DB Git blob: f6a7e2041fc6126ffda4071d9095f32ce500afbc
+ * Magic.DB Git blob: a6234f9acedad733355a66312bfce964f3eaf44f
+ * This finished server deployment is used only as the DB sample source, not as client-logic authority.
+ */
 class ParadoxDbReaderTest {
     private fun fixtureFile(resourceName: String): File {
         val encoded = javaClass.getResourceAsStream("/$resourceName")
@@ -22,6 +27,7 @@ class ParadoxDbReaderTest {
     fun readsMonsterDbAndProjectsEntityItems() {
         val file = fixtureFile("Monster.DB.b64")
         try {
+            assertEquals(28_672L, file.length())
             val table = ParadoxDbReader.read(file)
             println("Monster.DB: version=${table.fileVersion}, rows=${table.rows.size}, fields=${table.fieldNames}")
             assertEquals(table.declaredRecordCount.toInt(), table.rows.size)
@@ -59,6 +65,7 @@ class ParadoxDbReaderTest {
     fun readsMagicDbSchemaWithoutUsingItAsClientActionData() {
         val file = fixtureFile("Magic.DB.b64")
         try {
+            assertEquals(12_288L, file.length())
             val table = ParadoxDbReader.read(file)
             println("Magic.DB: version=${table.fileVersion}, rows=${table.rows.size}, fields=${table.fieldNames}")
             assertEquals(table.declaredRecordCount.toInt(), table.rows.size)
