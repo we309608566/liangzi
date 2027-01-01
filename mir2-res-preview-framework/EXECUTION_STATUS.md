@@ -18,14 +18,14 @@
 
 - Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、Gradle Wrapper 8.2.1、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。`gradlew`、`gradlew.bat`、wrapper JAR 与 properties 已提交，CI 通过 wrapper 自身验证版本。
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
-- WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按像素格式分别计算行跨度、排序后的物理 WIX 偏移边界检查（已覆盖 42 组真实素材，其中 4 个库存在非单调逻辑偏移）；显式拒绝 WILI/WIXI。
+- WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按每帧物理记录边界选择 packed/DWORD 行跨度、排序后的物理 WIX 偏移边界检查（已覆盖 42 组真实素材，其中 4 个库存在非单调逻辑偏移）；显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表。扩展 Hum 动作使用原版 `Actor.pas:HA` 表；受击动作虽记录 HA ftime=70，但 `SM_STRUCK` 实际按角色等级计算 `max(80, 200 - Level×5)`，UI 增加明确等级输入，未输入时阻止播放，不使用默认等级。按最高优先级 `we309608566/mir2` `android-client-rebuild` 分支的 `MirMapRenderer.kt`/`VirtualJoystick.kt` 核验：待机 start=0/4帧/200ms，行走 start=64/6帧/120ms，跑步 start=64/6帧/72ms；移动步进另为行走240ms/跑步125ms，方向步长均为 8；Hum 按 elapsed/frameDuration 计算完整步数并保留时间戳（`PortFrameClock`）；移植端未实现的扩展动作、怪物与固定 Magic 效果按原版 `GetTickCount delta > ftime` 严格边界单步推进并重置时间戳（`OriginalFrameClock`）。Choreographer 只提供重绘机会，不决定帧号。
 - Hum 身体、Hair 与 Weapon 分层预览；Hum.WIX 实样本为 14,400 项，UI 根据 WIL/WIX 实际完整帧槽动态提供衣装特征；当前 Data/Hum 实样本提供 24 个槽（`600 × dress + humFrame`），同时支持原版 `Graphics/Human/{FileIdx}.wil/.wix` 路径，配对存在且所需 600 帧完整时才启用；Hair.WIX 为 3,600 项，原版按 `600 × (hairStyle×2 + sex) + currentHumFrame` 取帧，style 0 无头发，实样本支持三个发型槽位（0..2）及男女各自 600 帧区段；主移植端的 `1200+frame` 对应 style1/sex0。Weapon 按第二优先级原版 `ClMain.pas:GetWWeaponImg`：`FileIdx=(Weapon-sex) div 2`；FileIdx<100 使用 `Data/Weapon.wil` 和 `600×Weapon+nFrame`；FileIdx>=100 使用 `Graphics/Weapon/FileIdx.wil` 和 `600×sex+nFrame`。当前 Data/Weapon 样本 45,600 帧，仅开放通过完整 600 帧槽位检查的特征 0..75；Weapon2/Weapon3 可单独浏览，但不属于该原版函数的活动映射。真实动态 Graphics/Weapon WIL/WIX 配对存在时才开放高特征。原版 WORDER 表按性别/当前帧决定身体前后层，1,200 值已逐项比对。单层/多层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。`OptionalDbDiscovery` 扫描 Data 与版本化 Server 目录；唯一 Server Monster.DB 优先于 Data 副本；多 Server 版本同时存在时拒绝猜测；Data 缺失也不会阻止可选 DB 扫描。
 - 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、人物 `SET_HUM_DIRECTION(0..7)`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
-- 怪物预览的 Race→MA dispatch 与 Appr→WIL component/offset 已改按第二优先级原版仓库 `lzxsz/MIR2` 的 `Actor.pas`/`ClMain.dfm` 核验：GetRaceByPM 的 36 个实际分发表项启用；38 个原版 MA 表定义与辅助仓库 `mir2-applem2` 对应表逐字段比较一致；仅 Race 50 有 Appr 特殊分支。MShare.pas:GetMonImg 与 Share.pas 的文件模板已确认完整分支：Appr<1000 使用 Data/Mon{unit+1}.wil；unit 80→Data/Dragon.wil；unit 90→Data/Effect.wil；Appr>=1000 使用 Graphics/Monster/{unit}.wil；unit 超出 0..9999 回退到 unit 0。此为原版源码明示路径，不代表本机文件存在；缺少配对 WIL/WIX 时不绘制。GetOffset 仅采用原版仓库明示的 0..27、80、90 分支，GetOffset 在 Appr>=1000 返回零，但 GetMonImg 仍按原版动态文件模板加载 Graphics/Monster/{Appr}.wil。Race 50 按 NPC 路径排除；RaceImg 保留但不替代 Appr。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
+- 怪物预览的 Race→MA dispatch 与 Appr→WIL component/offset 已改按第二优先级原版仓库 `lzxsz/MIR2` 的 `Actor.pas`/`ClMain.dfm` 核验：GetRaceByPM 的 36 个实际分发表项启用；38 个原版 MA 表定义与辅助仓库 `mir2-applem2` 对应表逐字段比较一致；仅 Race 50 有 Appr 特殊分支。MShare.pas:GetMonImg 与 Share.pas 的文件模板已确认完整分支：Appr<1000 使用 Data/Mon{unit+1}.wil；unit 80→Data/Dragon.wil；unit 90→Data/Effect.wil；Appr>=1000 使用 Graphics/Monster/{unit}.wil；unit 超出 0..9999 回退到 unit 0。此为原版源码明示路径，不代表本机文件存在；缺少配对 WIL/WIX 时不绘制。路径解析支持 Android 文件系统大小写差异，并拒绝路径穿越、缺失配对与大小写冲突的歧义文件。GetOffset 仅采用原版仓库明示的 0..27、80、90 分支，GetOffset 在 Appr>=1000 返回零，但 GetMonImg 仍按原版动态文件模板加载 Graphics/Monster/{Appr}.wil。Race 50 按 NPC 路径排除；RaceImg 保留但不替代 Appr。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
 - 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；`Magic2` 帧 670–679、690–699 已由真实样本核验并可单次播放。第二优先级原版 `lzxsz/MIR2` 的 `ClMain.pas` 已确认 Magic type 0/1 都调用 `WMon14Img` frame 410/6帧/120ms，type 2/3 调用 Magic2 frame 670/690、各10帧/150ms；`AxeMon.pas` 确认 `WMon12Img` 死亡效果 frame1420/20帧/Actor提供时长/混合绘制。WMon12Img/WMon14Img 的组件实际 WIL 文件名仍未由原版组件资源无歧义核验，因此这两类控件继续禁用，不猜 `Mon12.wil`/`Mon14.wil`。
 - 第三方许可证已放入 APK assets。
 
@@ -41,16 +41,16 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53146514508`，最终结论 success；job `164575854914`。
-- Build commit：`93730968828f79d9b6ae017cce8dfb19a02611a7`。
+- 最近 CI run：`53151077298`，最终结论 success；job `164589444330`。
+- Build commit：`f61ee8b71dff450b0ac46c30d65a774236534a64`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1。
-- Debug unit tests：通过；`./gradlew --no-daemon testDebugUnitTest`。
+- Debug unit tests：通过；包含大小写不敏感的原版相对路径解析、WIL/WIX 配对、路径穿越拒绝及大小写冲突歧义拒绝测试。
 - Debug APK：通过；`./gradlew --no-daemon assembleDebug`。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- APK 大小：6,098,916 bytes；GitHub Release asset SHA-256：`03417ac58267a3590d57cf0d01c08eb0d84166dffea8ecd9894c4f4ae018bc56`。
-- Release tag：`preview-93730968828f79d9b6ae017cce8dfb19a02611a7`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-93730968828f79d9b6ae017cce8dfb19a02611a7/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53146514508
+- APK 大小：6,103,012 bytes；GitHub Release asset SHA-256：`7e373a33439ac9b14f0a36dc8d847b24596418b84d84d109e4357b1da7c27f2f`。
+- Release tag：`preview-f61ee8b71dff450b0ac46c30d65a774236534a64`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-f61ee8b71dff450b0ac46c30d65a774236534a64/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53151077298
 
 ## 尚未完成 / 不得冒充完成
 
