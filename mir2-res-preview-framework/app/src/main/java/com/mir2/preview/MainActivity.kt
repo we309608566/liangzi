@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -331,6 +332,22 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun stylePreviewButton(button: Button) {
+        button.isAllCaps = false
+        button.textSize = 13f
+        button.setTextColor(0xffffffff.toInt())
+        button.minimumHeight = 44
+        button.minHeight = 44
+        button.minimumWidth = 0
+        button.minWidth = 0
+        button.setPadding(6, 4, 6, 4)
+        button.background = GradientDrawable().apply {
+            setColor(0xff514638.toInt())
+            cornerRadius = 8f
+            setStroke(1, 0xffc9b58e.toInt())
+        }
+    }
+
     private fun buildUi() {
         window.statusBarColor = 0xff171512.toInt()
         window.navigationBarColor = 0xff171512.toInt()
@@ -368,6 +385,7 @@ class MainActivity : Activity() {
         }
         playbackSpeedLabel.text = "播放速度 1.0×"
         val playbackSpeedButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "倍速 1.0×"
             setOnClickListener {
                 playbackSpeedStepIndex = (playbackSpeedStepIndex + 1) % playbackSpeedSteps.size
@@ -561,11 +579,12 @@ class MainActivity : Activity() {
             text = "放大"
             setOnClickListener { setPreviewScale(previewScale * 1.2f) }
         }
-        controls.addView(previousButton, LinearLayout.LayoutParams(0, 50, 1f))
-        controls.addView(playButton, LinearLayout.LayoutParams(0, 50, 1f))
-        controls.addView(nextButton, LinearLayout.LayoutParams(0, 50, 1f))
-        controls.addView(zoomOutButton, LinearLayout.LayoutParams(0, 50, 1f))
-        controls.addView(zoomInButton, LinearLayout.LayoutParams(0, 50, 1f))
+        controls.setPadding(4, 2, 4, 2)
+        controls.addView(previousButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 3 })
+        controls.addView(playButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3; marginEnd = 3 })
+        controls.addView(nextButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3; marginEnd = 3 })
+        controls.addView(zoomOutButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3; marginEnd = 3 })
+        controls.addView(zoomInButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3 })
         page.addView(controls, LinearLayout.LayoutParams(-1, 56))
 
         // Keep selectors scrollable while reserving a permanent sprite viewport
@@ -580,9 +599,9 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(page, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
-        root.addView(panelScroll, LinearLayout.LayoutParams(-1, 0, 2f))
-        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 4f))
-        root.addView(controls, LinearLayout.LayoutParams(-1, 56))
+        root.addView(panelScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 5f))
+        root.addView(controls, LinearLayout.LayoutParams(-1, 60))
         setContentView(root)
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
