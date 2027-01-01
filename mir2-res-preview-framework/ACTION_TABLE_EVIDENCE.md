@@ -90,7 +90,7 @@ Static cross-check against the pinned `Actor.pas` was run after import: all 36 r
 | 2 | `g_WMagic2Images` (`Magic2.wil`) | 670 | 10 | 150 ms | false |
 | 3 | `g_WMagic2Images` (`Magic2.wil`) | 690 | 10 | 150 ms | false |
 
-`TNormalDrawEffect.Create` sets `start=0`, `frame=nX`, and `NextFrameTime=frmTime`; `Run` advances from elapsed tick time and ends after `frame` frames. `DrawEff` uses the supplied fixed map coordinate and WIL px/py offsets. The Android preview now selects the exact source library per type and plays these four one-shot fixed-position sequences. It does not add flight, movement, collision, target tracking, or invented effect timing for other IDs.
+`TNormalDrawEffect.Create` sets `start=0`, `frame=nX`, and `NextFrameTime=frmTime`; `Run` advances only when `GetTickCount - steptime > NextFrameTime` (strict greater-than) and ends after `frame` frames. `MagicEntity.frameIndexAt` preserves this exact boundary. `DrawEff` uses the supplied fixed map coordinate and WIL px/py offsets. The Android preview now selects the exact source library per type and plays these four one-shot fixed-position sequences. It does not add flight, movement, collision, target tracking, or invented effect timing for other IDs.
 
 ## Original-client monster direction domain
 
