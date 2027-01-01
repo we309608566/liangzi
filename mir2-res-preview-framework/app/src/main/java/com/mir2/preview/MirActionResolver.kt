@@ -44,11 +44,11 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
  * - NativeEngine.cpp: beginStep() uses 90 ms walk and 120 ms run intervals;
  *   updateActor() uses a 200 ms idle interval. Each action has six frames.
  *
- * Actions not implemented by that Android port remain explicit fallbacks from
- * the auxiliary reference repository (we309608566/mir2-applem2, pinned commit
- * 357777f8aaa35f3fb519d33e0105e5d6299e0ef1). The reference repository's version authenticity is not asserted; these
- * fallback records do not override the three Android-port actions above. ActFireHitReady is not exposed because
- * its execution branch is commented out in the source.
+ * Actions not implemented by that Android port use the second-priority original
+ * client's HA table in lzxsz/MIR2, GameOfMir/MirClient/Actor.pas, pinned commit
+ * 98711dad31567d9a7e272956f6c5a2487000848. Stand/Walk/Run remain sourced from
+ * the higher-priority Android port. ActFireHitReady is not exposed because its
+ * SM_READYFIREHIT execution branch is commented out in the original Actor.pas.
  *
  * Returned frame indices are relative to one 600-frame dress set;
  * GetWHumImg adds 600*dress separately.
@@ -58,16 +58,16 @@ object MirActionResolver {
         HumAction.STAND to ActionFrameSpec(0, 4, 200L, 4, null, ActionSource.ANDROID_PORT_SOURCE),
         HumAction.WALK to ActionFrameSpec(64, 6, 90L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
         HumAction.RUN to ActionFrameSpec(128, 6, 120L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
-        HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.HIT to ActionFrameSpec(200, 6, 85L, 2, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.HEAVY_HIT to ActionFrameSpec(264, 6, 90L, 2, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.BIG_HIT to ActionFrameSpec(328, 8, 70L, 0, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.SPELL to ActionFrameSpec(392, 6, 60L, 2, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.SITDOWN to ActionFrameSpec(456, 2, 300L, 0, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE),
-        HumAction.DIE to ActionFrameSpec(536, 4, 120L, 4, 0, ActionSource.AUXILIARY_REFERENCE_SOURCE)
+        HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.HIT to ActionFrameSpec(200, 6, 85L, 2, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.HEAVY_HIT to ActionFrameSpec(264, 6, 90L, 2, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.BIG_HIT to ActionFrameSpec(328, 8, 70L, 0, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.SPELL to ActionFrameSpec(392, 6, 60L, 2, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.SITDOWN to ActionFrameSpec(456, 2, 300L, 0, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.DIE to ActionFrameSpec(536, 4, 120L, 4, 0, ActionSource.ORIGINAL_CLIENT_SOURCE)
     )
 
     val allActions: List<ResolvedHumAction>
