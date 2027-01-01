@@ -1077,12 +1077,30 @@ class MainActivity : Activity() {
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
+    private fun findChildCaseInsensitive(parent: File, name: String): File? {
+        val exact = File(parent, name)
+        if (exact.exists()) return exact
+        return parent.listFiles()?.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    }
+
+    private fun resolveRelativeFileCaseInsensitive(root: File, relativePath: String): File? {
+        var current = root
+        val parts = relativePath.split('/', '\\\\').filter { it.isNotBlank() }
+        for (part in parts) {
+            current = findChildCaseInsensitive(current, part) ?: return null
+        }
+        return current.takeIf { it.isFile }
+    }
+
     private fun resolveMonsterLibraryPair(asset: MonsterAssetRequest): LibraryPair? {
         libraries.firstOrNull { it.name.equals(asset.libraryName, true) }?.let { return it }
         val root = dataDirectory.parentFile ?: return null
-        val wil = File(root, asset.relativeWilPath)
-        val wix = File(wil.parentFile, wil.nameWithoutExtension + ".wix")
-        return if (wil.isFile && wix.isFile) LibraryPair(asset.libraryName, wil, wix) else null
+        val wil = resolveRelativeFileCaseInsensitive(root, asset.relativeWilPath) ?: return null
+        val wix = wil.parentFile?.listFiles()?.firstOrNull {
+            it.isFile && it.nameWithoutExtension.equals(wil.nameWithoutExtension, true) &&
+                it.extension.equals("wix", true)
+        } ?: return null
+        return LibraryPair(asset.libraryName, wil, wix)
     }
 
     private fun updateMonsterActionControls(item: EntityItem) {
