@@ -27,7 +27,9 @@ object MonsterPreviewResolver {
         val actionSet = MonsterActionResolver.resolve(race, appearance) ?: return null
         val sourceAction = if (action == MonsterAction.DIE_FINAL) MonsterAction.DIE else action
         val actionSpec = actionSet.actions[sourceAction] ?: return null
-        if (actionSpec.frame <= 0 || actionSpec.ftimeMs <= 0L) return null
+        val immediateSingleSkeleton = action == MonsterAction.DEATH &&
+            actionSpec.frame == 1 && actionSpec.ftimeMs == 0L
+        if (actionSpec.frame <= 0 || (actionSpec.ftimeMs <= 0L && !immediateSingleSkeleton)) return null
         val relativeStart = MonsterActionResolver.frameIndex(actionSet, action, directionSlot, 0) ?: return null
         return MonsterPreviewSpec(
             race = race,
@@ -36,7 +38,7 @@ object MonsterPreviewResolver {
             action = action,
             directionSlot = directionSlot,
             frameStart = asset.frameOffset + relativeStart,
-            frameCount = if (action == MonsterAction.DIE_FINAL) 1 else actionSpec.frame,
+            frameCount = if (action == MonsterAction.DIE_FINAL || immediateSingleSkeleton) 1 else actionSpec.frame,
             frameTimeMs = actionSpec.ftimeMs,
             actionSource = ActionSource.ORIGINAL_CLIENT_SOURCE,
             assetSource = asset.source
