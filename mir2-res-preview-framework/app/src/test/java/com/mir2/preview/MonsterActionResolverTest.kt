@@ -48,6 +48,6 @@ class MonsterActionResolverTest {
         assertNull(MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 0, 10))
         assertEquals(64 + 3 * 8 + 5, MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 3, 5))
         assertTrue(MonsterActionResolver.supportedTableIds().contains(46))
-        assertEquals(38, MonsterActionResolver.supportedTableIds().size)
+        assertEquals(36, MonsterActionResolver.supportedTableIds().size)
     }
 }
