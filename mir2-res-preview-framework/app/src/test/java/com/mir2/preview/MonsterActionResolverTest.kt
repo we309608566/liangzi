@@ -52,10 +52,13 @@ class MonsterActionResolverTest {
         val deathSet = MonsterActionResolver.resolve(13, 0)!! // MA14
         assertEquals(343, MonsterActionResolver.frameIndex(deathSet, MonsterAction.DEATH, 3, 0))
         assertEquals(352, MonsterActionResolver.frameIndex(deathSet, MonsterAction.DEATH, 3, 9))
+        // SM_DEATH sets startFrame=endFrame; it shows the last ActDie frame.
+        assertEquals(299, MonsterActionResolver.frameIndex(deathSet, MonsterAction.DIE_FINAL, 3, 0))
         assertTrue(MonsterActionResolver.supportedTableIds().contains(46))
         val tableWithCritical = MonsterActionResolver.resolve(34, 0)!!
         assertTrue(tableWithCritical.actions[MonsterAction.CRITICAL]!!.frame > 0)
         assertTrue(MonsterAction.CRITICAL !in MonsterActionResolver.playableActions(tableWithCritical))
+        assertTrue(MonsterAction.DIE_FINAL in MonsterActionResolver.playableActions(tableWithCritical))
         assertEquals(36, MonsterActionResolver.supportedTableIds().size)
     }
 }
