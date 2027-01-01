@@ -18,7 +18,7 @@ The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come fro
 
 | Action | start | frame | skip | ftime ms | useTick |
 |---|---:|---:|---:|---:|---:|
-| Stand | 0 | 4 | 4 | 200 | 0 |
+| Stand | 0 | 4 | 4 | 200 | — |
 | Walk | 64 | 6 | 2 | 120 | — |
 | Run | 64 | 6 | 2 | 72 | — |
 | RushLeft | 128 | 3 | 5 | 120 | 3 |
