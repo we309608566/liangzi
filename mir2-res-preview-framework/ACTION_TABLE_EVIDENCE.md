@@ -79,16 +79,13 @@ The preview exposes only feature slots whose complete 600-frame sets exist in th
 - Zero-frame actions remain source data but cannot produce a frame index.
 - Direction slot frame indexing is `start + directionSlot × (frame + skip) + frameInAction`.
 
-Original `Actor.pas:aGetMonImg(Appr)` selects by `Appr div 10`: values 0..17 select WMonImg/WMon2Img..WMon18Img; value 90 selects WEffectImg; other values retain WMonImg as the default. The source's Dragon and WMon19..28 branches are commented out, as is its dynamic Appr>=1000 loader. Original `ClMain.dfm` confirms these direct file bindings:
-- WMonImg → `Data/Mon1.wil`
-- WMon4Img → `Data/Mon4.wil`
-- WMon7Img → `Data/Mon7.wil`
-- WMon10Img → `Data/Mon10.wil`
-- WMon13Img component is present but its `FileName` value is not readable/verified
+Original `MShare.pas:GetMonImg(Appr)` selects a cached WIL component using `nUnit = Appr div 10` for Appr<1000, or `nUnit = Appr` for Appr>=1000. Values outside `g_WMonImagesArr[0..9999]` are reset to unit 0. File templates are defined in `Share.pas`:
+- Standard units: `Data/Mon{nUnit+1}.wil` (`MONIMAGEFILE = 'Data\\Mon%d.wil'`)
+- Unit 80: `Data/Dragon.wil`
+- Unit 90: `Data/Effect.wil`
+- Units >=1000: `Graphics/Monster/{nUnit}.wil` (`MONIMAGEFILEEX = 'Graphics\\Monster\\%d.wil'`)
 
-Only the four readable DFM-proven file bindings are opened directly. WMon2/3/5/6/8/9/11/12/13/14..18 and WEffectImg remain symbolic because their file bindings were not found in this DFM; similarly named files in the Data inventory are not substituted. Unmatched Appr values use the original WMonImg default. Race selects the MA action table; Appr selects the component and base frame offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
-
-Original `Actor.GetOffset(Appr)` is ported exactly for the source's explicit 0..27, 80 and 90 branches; Appr>=1000 returns zero. Unlisted special-case positions return zero. The auxiliary source's additional later-race offsets are not applied.
+These are executable original source branches, not filename guesses from the local Data inventory. The decoder still requires a real matching WIL/WIX pair before rendering; a missing file is reported as unavailable. `Actor.GetOffset(Appr)` is ported for its explicit 0..27, 80 and 90 branches; Appr>=1000 exits with zero. Unlisted special-case positions return zero. Race selects the MA action table; Appr selects the library and base frame offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
 
 The client actor direction domain is 0..7. The simulated server command retains its independent 0..3 domain; no mapping from 0..3 to 0..7 is inferred. Race 50 is an NPC path and is not routed through the monster body preview.
 
