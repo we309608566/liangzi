@@ -677,15 +677,9 @@ class MainActivity : Activity() {
         val sequence = ++humBodyInspectSequence
         val pairs = linkedMapOf<Int, LibraryPair>(0 to basePair)
         val root = dataDirectory.parentFile ?: dataDirectory
-        val dynamicDirectory = File(root, "Graphics/Human")
-        val dynamicFiles = dynamicDirectory.listFiles().orEmpty()
-        dynamicFiles.filter { it.isFile && it.extension.equals("wil", true) }.forEach { wil ->
-            val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@forEach
-            if (fileIndex !in 50..127) return@forEach
-            val wix = dynamicFiles.firstOrNull {
-                it.isFile && it.name.equals("${wil.nameWithoutExtension}.wix", ignoreCase = true)
-            } ?: return@forEach
-            pairs[fileIndex] = LibraryPair(fileIndex.toString(), wil, wix)
+        for (fileIndex in 50..127) {
+            val pair = AssetPathResolver.resolveWilWix(root, "Graphics/Human/$fileIndex.wil") ?: continue
+            pairs[fileIndex] = LibraryPair(fileIndex.toString(), pair.first, pair.second)
         }
         Thread({
             val completeGroups = pairs.mapNotNull { (slot, libraryPair) ->
@@ -745,15 +739,9 @@ class MainActivity : Activity() {
         val pairs = linkedMapOf<Int, LibraryPair>()
         libraries.firstOrNull { it.name.equals("Weapon", true) }?.let { pairs[0] = it }
         val root = dataDirectory.parentFile ?: dataDirectory
-        val dynamicDirectory = File(root, "Graphics/Weapon")
-        val dynamicFiles = dynamicDirectory.listFiles().orEmpty()
-        dynamicFiles.filter { it.isFile && it.extension.equals("wil", true) }.forEach { wil ->
-            val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@forEach
-            if (fileIndex !in 100..127) return@forEach
-            val wix = dynamicFiles.firstOrNull {
-                it.isFile && it.name.equals("${wil.nameWithoutExtension}.wix", ignoreCase = true)
-            } ?: return@forEach
-            pairs[fileIndex] = LibraryPair(fileIndex.toString(), wil, wix)
+        for (fileIndex in 100..127) {
+            val pair = AssetPathResolver.resolveWilWix(root, "Graphics/Weapon/$fileIndex.wil") ?: continue
+            pairs[fileIndex] = LibraryPair(fileIndex.toString(), pair.first, pair.second)
         }
         val sequence = ++weaponInspectSequence
         Thread({
