@@ -50,6 +50,15 @@ class MonsterDeathEffectAssetIndexTest {
         }
     }
 
+    @Test
+    fun originalMagic2IndexContainsBothVerifiedFixedEffectRanges() {
+        withRealIndex("/magic2-real.wix.b64") { library ->
+            assertEquals(1410, library.indexEntryCount)
+            assertTrue((670..679).all(library::hasImage))
+            assertTrue((690..699).all(library::hasImage))
+        }
+    }
+
     private fun withRealIndex(resource: String, block: (WilLibrary) -> Unit) {
         val wixBytes = javaClass.getResourceAsStream(resource)!!.use { input ->
             Base64.getDecoder().decode(input.bufferedReader().readText().trim())
