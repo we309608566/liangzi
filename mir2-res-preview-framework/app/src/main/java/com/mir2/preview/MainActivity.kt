@@ -537,7 +537,8 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (!suppressActionSelection && position in directionNames.indices) {
-                    humDirection = position
+                    gameScheduler.setHumDirection(position)
+                    humDirection = previewClientState.humDirection
                     humFrameIndex = 0
                     resetHumClock()
                     if (isHumSelected()) renderHumFrame(0)
