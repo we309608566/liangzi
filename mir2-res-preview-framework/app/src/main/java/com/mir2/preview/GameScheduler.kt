@@ -32,9 +32,9 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
         dispatchToClient(GameCommand.PlayMonsterAction(action))
     }
 
-    /** Local simulation accepts 0..3; original TActor passes msg.dir straight to m_btDir without remapping. */
+    /** Original client direction domain is DR_UP..DR_UPLEFT (0..7); msg.dir is copied to m_btDir unchanged. */
     fun setMonsterDirection(direction: Int) {
-        dispatchToClient(GameCommand.SetMonsterDirection(direction.coerceIn(0, 3)))
+        dispatchToClient(GameCommand.SetMonsterDirection(direction.coerceIn(0, 7)))
     }
 
     /** Send effect intent and map position only; the client resolves its local effect sequence. */
