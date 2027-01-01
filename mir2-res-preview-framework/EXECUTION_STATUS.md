@@ -134,3 +134,11 @@ Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` 
 - Added an exact first-frame regression fixture from the real Hum sample and Kotlin/Python tests for the decoded dimensions, anchor, row stride, palette color and transparency. CI is rebuilding and running these regressions now.
 
 - Additional real Hum edge case: 552 of 14,400 records are 1×1 with a one-byte payload and nine-byte total record span. The Android reader now has a direct regression fixture/test for this exact boundary and pixel; the high-priority port's fixed DWORD row formula would read beyond that record (although only the first pixel contributes to the visible 1×1 output).
+
+## 2027-01-01 exact mir2/mirserver DB regression and build
+
+- Added byte-exact read-only test fixtures from `we309608566/mir2@main`: `mirserver/Mud2/DB/Monster.DB` (Git blob `a38b6c8b78b5093efe86781f1bde252b5af03522`, 75,776 bytes) and `mirserver/Mud2/DB/Magic.DB` (Git blob `fa8effc231bb77dee26a345e8c3a8df35e555155`, 18,432 bytes). Both are Paradox tables with DOS code page 1252.
+- `Mir2RepositoryMonsterDbTest` now parses the exact deployment Monster.DB through `ParadoxDbReader`, projects records through `EntityItem`, and verifies Race/Appr values remain identical to their raw source fields. Its Magic.DB test verifies optional server metadata only; no client animation mapping is inferred from it.
+- CI run `53207345841` completed unit tests, Debug APK build, package/permission/ES3.0/ABI/signature/zipalign checks, artifact upload and Release publication successfully.
+- Release `preview-fc69c1c889ad7f129ded7dcf0c22422873ef41b4`; direct APK `https://github.com/we309608566/liangzi/releases/download/preview-fc69c1c889ad7f129ded7dcf0c22422873ef41b4/app-debug.apk`; APK SHA-256 `1446a47dcb2577dec9612b707b227e1eab33e36e96fc033001083e3695d08cc4`. The downloaded Actions artifact APK independently matched the published asset digest and contains both `arm64-v8a` and `armeabi-v7a` native libraries.
+- Android 11 emulator startup smoke run `53207345743` is still in progress; no emulator pass is claimed until its UI-dump/frame-dimension assertions complete.
