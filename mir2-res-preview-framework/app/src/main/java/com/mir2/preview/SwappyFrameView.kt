@@ -80,12 +80,26 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         overlayOffsetX: Int = 0,
         overlayOffsetY: Int = 0
     ) {
+        val selection = ActiveFrameSetBudget.select(
+            bodyBytes = body.allocationByteCount.toLong(),
+            hairBytes = hair?.allocationByteCount?.toLong() ?: 0L,
+            weaponBytes = weapon?.allocationByteCount?.toLong() ?: 0L,
+            overlayBytes = overlay?.allocationByteCount?.toLong() ?: 0L
+        )
+        val keptHair = hair?.takeIf { hairInfo != null && selection.keepHair }
+        val keptWeapon = weapon?.takeIf { weaponInfo != null && selection.keepWeapon }
+        val keptOverlay = overlay?.takeIf { overlayInfo != null && selection.keepOverlay }
+        if (hair != null && keptHair == null && !hair.isRecycled) hair.recycle()
+        if (weapon != null && keptWeapon == null && !weapon.isRecycled) weapon.recycle()
+        if (overlay != null && keptOverlay == null && !overlay.isRecycled) overlay.recycle()
+
         val dropped: FrameSet?
         synchronized(frameLock) {
             dropped = pendingFrames
             pendingFrames = FrameSet(
-                body, bodyInfo, hair, hairInfo, weapon, weaponInfo, weaponLayer,
-                overlay, overlayInfo, overlayOffsetX, overlayOffsetY
+                body, bodyInfo, keptHair, hairInfo.takeIf { keptHair != null },
+                keptWeapon, weaponInfo.takeIf { keptWeapon != null }, weaponLayer,
+                keptOverlay, overlayInfo.takeIf { keptOverlay != null }, overlayOffsetX, overlayOffsetY
             )
             clearRequested = false
             redrawRequested = true
