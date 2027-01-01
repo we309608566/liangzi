@@ -56,6 +56,8 @@ class MainActivity : Activity() {
             scanLibraries()
         } else if (!permissionRequestLaunched) {
             requestStorageAccess()
+        } else {
+            status.text = "存储访问未授权。请在系统设置中允许访问所有文件，然后返回此页面。"
         }
     }
 
