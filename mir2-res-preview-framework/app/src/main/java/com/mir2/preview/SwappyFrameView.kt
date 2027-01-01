@@ -30,12 +30,17 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         val hairInfo: WilLibrary.FrameInfo?,
         val weapon: Bitmap?,
         val weaponInfo: WilLibrary.FrameInfo?,
-        val weaponLayer: WeaponDrawLayer?
+        val weaponLayer: WeaponDrawLayer?,
+        val overlay: Bitmap?,
+        val overlayInfo: WilLibrary.FrameInfo?,
+        val overlayOffsetX: Int,
+        val overlayOffsetY: Int
     ) {
         fun recycle() {
             if (!body.isRecycled) body.recycle()
             hair?.takeIf { !it.isRecycled }?.recycle()
             weapon?.takeIf { !it.isRecycled }?.recycle()
+            overlay?.takeIf { !it.isRecycled }?.recycle()
         }
     }
 
@@ -69,12 +74,19 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         hairInfo: WilLibrary.FrameInfo?,
         weapon: Bitmap? = null,
         weaponInfo: WilLibrary.FrameInfo? = null,
-        weaponLayer: WeaponDrawLayer? = null
+        weaponLayer: WeaponDrawLayer? = null,
+        overlay: Bitmap? = null,
+        overlayInfo: WilLibrary.FrameInfo? = null,
+        overlayOffsetX: Int = 0,
+        overlayOffsetY: Int = 0
     ) {
         val dropped: FrameSet?
         synchronized(frameLock) {
             dropped = pendingFrames
-            pendingFrames = FrameSet(body, bodyInfo, hair, hairInfo, weapon, weaponInfo, weaponLayer)
+            pendingFrames = FrameSet(
+                body, bodyInfo, hair, hairInfo, weapon, weaponInfo, weaponLayer,
+                overlay, overlayInfo, overlayOffsetX, overlayOffsetY
+            )
             clearRequested = false
             redrawRequested = true
             frameLock.notifyAll()
@@ -143,6 +155,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         var bodyTexture: TextureFrame? = null
         var hairTexture: TextureFrame? = null
         var weaponTexture: TextureFrame? = null
+        var overlayTexture: TextureFrame? = null
         var currentWeaponLayer: WeaponDrawLayer? = null
         var swappyInitAttempted = false
 
@@ -224,18 +237,22 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                     deleteTexture(bodyTexture)
                     deleteTexture(hairTexture)
                     deleteTexture(weaponTexture)
+                    deleteTexture(overlayTexture)
                     bodyTexture = null
                     hairTexture = null
                     weaponTexture = null
+                    overlayTexture = null
                     currentWeaponLayer = null
                 }
                 if (nextFrames != null) {
                     deleteTexture(bodyTexture)
                     deleteTexture(hairTexture)
                     deleteTexture(weaponTexture)
+                    deleteTexture(overlayTexture)
                     bodyTexture = null
                     hairTexture = null
                     weaponTexture = null
+                    overlayTexture = null
                     val set = nextFrames!!
                     currentWeaponLayer = set.weaponLayer
                     try {
@@ -246,6 +263,11 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                         if (set.weapon != null && set.weaponInfo != null) {
                             weaponTexture = uploadTexture(set.weapon, set.weaponInfo)
                         }
+                        if (set.overlay != null && set.overlayInfo != null) {
+                            overlayTexture = uploadTexture(
+                                set.overlay, set.overlayInfo, set.overlayOffsetX, set.overlayOffsetY
+                            )
+                        }
                     } catch (error: Exception) {
                         Log.e(TAG, "Texture upload failed", error)
                     } finally {
@@ -254,7 +276,10 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                 }
 
                 if (bodyTexture != null) {
-                    drawLayers(program, vertexBuffer, bodyTexture, hairTexture, weaponTexture, currentWeaponLayer, viewportWidth, viewportHeight)
+                    drawLayers(
+                        program, vertexBuffer, bodyTexture, hairTexture, weaponTexture, currentWeaponLayer,
+                        overlayTexture, viewportWidth, viewportHeight
+                    )
                 }
                 if (!nativeSwap()) {
                     Log.e(TAG, "Swappy/EGL swap failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
@@ -271,6 +296,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             deleteTexture(bodyTexture)
             deleteTexture(hairTexture)
             deleteTexture(weaponTexture)
+            deleteTexture(overlayTexture)
             if (program != 0) GLES30.glDeleteProgram(program)
             if (swappyInitAttempted) {
                 try { nativeDestroySwappy() } catch (_: Exception) { }
@@ -286,7 +312,12 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
 
     private fun context(): android.content.Context = getContext()
 
-    private fun uploadTexture(bitmap: Bitmap, info: WilLibrary.FrameInfo): TextureFrame {
+    private fun uploadTexture(
+        bitmap: Bitmap,
+        info: WilLibrary.FrameInfo,
+        drawOffsetX: Int = 0,
+        drawOffsetY: Int = 0
+    ): TextureFrame {
         val ids = IntArray(1)
         GLES30.glGenTextures(1, ids, 0)
         check(ids[0] != 0) { "glGenTextures failed" }
@@ -296,7 +327,10 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
         GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
-        return TextureFrame(ids[0], bitmap.width, bitmap.height, info.drawX, info.drawY)
+        return TextureFrame(
+            ids[0], bitmap.width, bitmap.height,
+            info.drawX + drawOffsetX, info.drawY + drawOffsetY
+        )
     }
 
     private fun drawLayers(
@@ -306,13 +340,24 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         hair: TextureFrame?,
         weapon: TextureFrame?,
         weaponLayer: WeaponDrawLayer?,
+        overlay: TextureFrame?,
         width: Int,
         height: Int
     ) {
-        val minX = minOf(0, body.drawX, hair?.drawX ?: 0, weapon?.drawX ?: 0)
-        val minY = minOf(0, body.drawY, hair?.drawY ?: 0, weapon?.drawY ?: 0)
-        val maxX = maxOf(body.drawX + body.width, hair?.let { it.drawX + it.width } ?: 0, weapon?.let { it.drawX + it.width } ?: 0)
-        val maxY = maxOf(body.drawY + body.height, hair?.let { it.drawY + it.height } ?: 0, weapon?.let { it.drawY + it.height } ?: 0)
+        val minX = minOf(0, body.drawX, hair?.drawX ?: 0, weapon?.drawX ?: 0, overlay?.drawX ?: 0)
+        val minY = minOf(0, body.drawY, hair?.drawY ?: 0, weapon?.drawY ?: 0, overlay?.drawY ?: 0)
+        val maxX = maxOf(
+            body.drawX + body.width,
+            hair?.let { it.drawX + it.width } ?: 0,
+            weapon?.let { it.drawX + it.width } ?: 0,
+            overlay?.let { it.drawX + it.width } ?: 0
+        )
+        val maxY = maxOf(
+            body.drawY + body.height,
+            hair?.let { it.drawY + it.height } ?: 0,
+            weapon?.let { it.drawY + it.height } ?: 0,
+            overlay?.let { it.drawY + it.height } ?: 0
+        )
         val contentWidth = (maxX - minX).coerceAtLeast(1)
         val contentHeight = (maxY - minY).coerceAtLeast(1)
         val scale = min(width.toFloat() / contentWidth, height.toFloat() / contentHeight).coerceAtMost(2f)
@@ -329,6 +374,10 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         }
         if (weapon != null && weaponLayer == WeaponDrawLayer.FRONT_OF_HAIR) {
             drawTexture(buffer, weapon, originX, originY, minX, minY, scale, width, height)
+        }
+        // Actor-owned DrawEff/TNormalDrawEffect overlays are rendered after the body.
+        if (overlay != null) {
+            drawTexture(buffer, overlay, originX, originY, minX, minY, scale, width, height)
         }
     }
 
