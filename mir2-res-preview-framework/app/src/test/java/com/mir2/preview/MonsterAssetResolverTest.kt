@@ -6,7 +6,7 @@ import org.junit.Test
 
 class MonsterAssetResolverTest {
     @Test
-    fun resolvesOriginalMonLibraryNamesFromAppearance() {
+    fun resolvesActiveGetMonImgLibraryBranches() {
         val mon1 = MonsterAssetResolver.resolve(0)!!
         assertEquals(0, mon1.unitIndex)
         assertEquals("Mon1", mon1.libraryName)
@@ -17,11 +17,18 @@ class MonsterAssetResolverTest {
         assertEquals("Mon2", mon2.libraryName)
         assertEquals(230, mon2.frameOffset)
 
-        // aGetMonImg's Dragon branch is commented out; the default remains WMonImg.
-        assertEquals("Mon1", MonsterAssetResolver.resolve(800)!!.libraryName)
-        assertEquals("Data/Mon1.wil", MonsterAssetResolver.resolve(800)!!.relativeWilPath)
-        assertEquals("Effect", MonsterAssetResolver.resolve(903)!!.libraryName)
-        assertEquals(200, MonsterAssetResolver.resolve(903)!!.frameOffset)
+        val mon19 = MonsterAssetResolver.resolve(180)!!
+        assertEquals("Mon19", mon19.libraryName)
+        assertEquals("Data/Mon19.wil", mon19.relativeWilPath)
+
+        val dragon = MonsterAssetResolver.resolve(803)!!
+        assertEquals("Dragon", dragon.libraryName)
+        assertEquals("Data/Dragon.wil", dragon.relativeWilPath)
+        assertEquals(301, dragon.frameOffset)
+
+        val effect = MonsterAssetResolver.resolve(903)!!
+        assertEquals("Effect", effect.libraryName)
+        assertEquals(200, effect.frameOffset)
     }
 
     @Test
@@ -35,15 +42,16 @@ class MonsterAssetResolverTest {
     }
 
     @Test
-    fun preservesOriginalDefaultLibraryWhenCustomLoaderIsCommentedOut() {
-        val customAppearance = MonsterAssetResolver.resolve(1000)!!
-        assertEquals(100, customAppearance.unitIndex)
-        assertEquals("Mon1", customAppearance.libraryName)
-        assertEquals("Data/Mon1.wil", customAppearance.relativeWilPath)
-        assertEquals(0, customAppearance.frameOffset)
+    fun resolvesCustomMonsterFilesAndOriginalArrayBounds() {
+        val custom = MonsterAssetResolver.resolve(1000)!!
+        assertEquals(1000, custom.unitIndex)
+        assertNull(custom.libraryName)
+        assertEquals("Graphics/Monster/1000.wil", custom.relativeWilPath)
+        assertEquals(0, custom.frameOffset)
 
         val outOfRange = MonsterAssetResolver.resolve(100000)!!
-        assertEquals(10000, outOfRange.unitIndex)
+        assertEquals(0, outOfRange.unitIndex)
+        assertEquals("Mon1", outOfRange.libraryName)
         assertEquals("Data/Mon1.wil", outOfRange.relativeWilPath)
         assertNull(MonsterAssetResolver.resolve(-1))
     }
