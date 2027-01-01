@@ -15,7 +15,8 @@ import java.nio.ByteOrder
 class WilLibrary(
     private val wil: File,
     private val wix: File,
-    private val maxDecodedFrameBytes: Long = DEFAULT_MAX_FRAME_BYTES
+    private val maxDecodedFrameBytes: Long = DEFAULT_MAX_FRAME_BYTES,
+    private val externalPaletteFile: File? = null
 ) : AutoCloseable {
     companion object {
         const val DEFAULT_MAX_FRAME_BYTES = 32L * 1024L * 1024L
@@ -37,6 +38,15 @@ class WilLibrary(
     private val palette: IntArray
     private val colorCount: Int
     private val btVersion: Int
+
+    private fun findSiblingPalette(): File? {
+        val parent = wil.parentFile ?: return null
+        return parent.listFiles()?.firstOrNull {
+            it.isFile &&
+                it.nameWithoutExtension.equals(wil.nameWithoutExtension, ignoreCase = true) &&
+                it.extension.equals("pal", ignoreCase = true)
+        }
+    }
 
     private fun readIntLE(input: RandomAccessFile): Int {
         val bytes = ByteArray(4)
