@@ -147,7 +147,7 @@ class SchedulerAndActionResolverTest {
         assertEquals(200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
     }
     @Test
-    fun schedulerClampsMonsterDirectionToZeroThroughThreeWithoutMappingIt() {
+    fun schedulerClampsMonsterDirectionAndOriginalClientUsesItWithoutRemapping() {
         val commands = mutableListOf<GameCommand>()
         val scheduler = GameScheduler { commands.add(it) }
         val client = PreviewClientState()
@@ -158,6 +158,12 @@ class SchedulerAndActionResolverTest {
         assertEquals(GameCommand.SetMonsterDirection(3), commands[1])
         client.receive(commands[1])
         assertEquals(3, client.monsterDirection)
+
+        // Original TActor uses msg.dir as m_btDir; the simulator's value 3
+        // therefore selects sprite direction slot 3, not a converted slot.
+        val preview = MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, client.monsterDirection)!!
+        assertEquals(3, preview.directionSlot)
+        assertEquals(88, preview.frameStart)
     }
 
     @Test
