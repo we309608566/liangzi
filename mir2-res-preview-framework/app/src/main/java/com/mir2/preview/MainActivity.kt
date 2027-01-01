@@ -1139,7 +1139,7 @@ class MainActivity : Activity() {
         val asset = item.appearance?.let { MonsterAssetResolver.resolve(it) }
         selectedMonsterLibraryPair = asset?.let { resolveMonsterLibraryPair(it) }
         monsterActionChoices = actionSet?.let(MonsterActionResolver::playableActions) ?: emptyList()
-        monsterActionSelector.adapter = whiteSpinnerAdapter(monsterActionChoices.map { it.name })
+        monsterActionSelector.adapter = whiteSpinnerAdapter(monsterActionChoices.map { it.label })
         val isNpcRace = item.race == 50
         monsterActionControls.visibility =
             if (!isNpcRace && selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()) View.VISIBLE else View.GONE
@@ -1213,7 +1213,7 @@ class MainActivity : Activity() {
         monsterStartedAt = SystemClock.uptimeMillis()
         lastMonsterFrameIndex = -1
         monsterPlaying = true
-        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms · 速度${"%.2f".format(Locale.ROOT, playbackSpeed)}×"
+        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action.label} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms · 速度${"%.2f".format(Locale.ROOT, playbackSpeed)}×"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
