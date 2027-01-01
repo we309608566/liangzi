@@ -169,9 +169,6 @@ class WilLibrary(
 
     @Synchronized
     fun decode(index: Int): Pair<Bitmap, FrameInfo> {
-        require(colorCount <= 256) {
-            "16-bit WIL pixel decoding is disabled until a real 16-bit source sample validates its pixel format"
-        }
         val info = frameInfo(index)
         val decodedBytes = info.width.toLong() * info.height.toLong() * 4L
         require(decodedBytes <= maxDecodedFrameBytes) {
@@ -193,7 +190,9 @@ class WilLibrary(
                     rowColors[x] = if (bytesPerPixel == 1) {
                         palette[rawRow[x].toInt() and 255]
                     } else {
-                        error("Unsupported unvalidated 16-bit WIL pixel format")
+                        val lo = rawRow[x * 2].toInt() and 255
+                        val hi = rawRow[x * 2 + 1].toInt() and 255
+                        WilFormat.rgb565ToArgb(lo or (hi shl 8))
                     }
                 }
                 bitmap.setPixels(rowColors, 0, info.width, 0, info.height - 1 - y, info.width, 1)

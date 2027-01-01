@@ -7,11 +7,21 @@ import org.junit.Test
 
 class WilFormatTest {
     @Test
-    fun usesPackedRowsWithoutBmpPadding() {
+    fun keepsIndexedRowsPackedAndAlignsRgb565RowsToDword() {
         assertEquals(1, WilFormat.rowBytes(1, 1))
         assertEquals(3, WilFormat.rowBytes(3, 1))
-        assertEquals(6, WilFormat.rowBytes(3, 2))
+        assertEquals(4, WilFormat.rowBytes(1, 2))
+        assertEquals(8, WilFormat.rowBytes(3, 2))
         assertEquals(8, WilFormat.rowBytes(4, 2))
+        assertEquals(12, WilFormat.rowBytes(5, 2))
+    }
+
+    @Test
+    fun decodesRgb565AndTreatsZeroAsTransparent() {
+        assertEquals(0, WilFormat.rgb565ToArgb(0))
+        assertEquals(0xffff0000.toInt(), WilFormat.rgb565ToArgb(0xf800))
+        assertEquals(0xff00ff00.toInt(), WilFormat.rgb565ToArgb(0x07e0))
+        assertEquals(0xff0000ff.toInt(), WilFormat.rgb565ToArgb(0x001f))
     }
 
     @Test
