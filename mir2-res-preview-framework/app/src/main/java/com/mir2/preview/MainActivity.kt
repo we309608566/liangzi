@@ -296,8 +296,18 @@ class MainActivity : Activity() {
         val sequence = ++dbInspectSequence
         Thread({
             val summaries = names.map { name ->
+                val dbFile = File(data, name)
                 val result = try {
-                    DbfNative.inspect(File(data, name).absolutePath)
+                    val format = DbfNative.inspect(dbFile.absolutePath)
+                    if (format.startsWith("Paradox .DB table detected")) {
+                        try {
+                            ParadoxDbReader.inspect(dbFile)
+                        } catch (paradoxError: Exception) {
+                            "Paradox header recognized; record parse failed: ${paradoxError.message}"
+                        }
+                    } else {
+                        format
+                    }
                 } catch (error: Exception) {
                     "inspection failed: ${error.message}"
                 }
