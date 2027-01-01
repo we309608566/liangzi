@@ -29,12 +29,12 @@ Primary-source cross-check: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL.pas` d
 - Explicitly rejects `WILI` and `WIXI` signatures.
 - Uses the embedded RGBQUAD palette for indexed frames.
 - Uses 8-bit indexed pixels when color count is 256 or less.
-- 16-bit frames use the source-port-verified little-endian RGB565 layout; a real Weapon3 frame is included as a compact test fixture.
+- 16-bit frames use the primary-source little-endian RGB565 input layout; a real Weapon3 frame is included as a compact test fixture.
 - Streams one row at a time and enforces a decoded-frame byte limit.
 - Validates each frame payload against the next non-empty WIX boundary, skipping empty index slots, not merely against the end of the WIL file.
 - Decoded-frame cache is access-order LRU with a 32 MiB retained-bitmap byte budget; renderer receives private copies so GPU upload can recycle them safely.
 - Host validator: `tools/verify_wil_wix.py`.
-- Unit tests cover packed row pitch, WIX boundary arithmetic, real Weapon3 RGB565 frame metadata/pixel expansion, and explicit WILI/WIXI rejection.
+- Unit tests cover packed and DWORD-aligned row pitch selection, WIX boundary arithmetic, real Weapon3 RGB565 frame metadata/pixel expansion, and explicit WILI/WIXI rejection.
 
 ## 16-bit validation status
 
@@ -57,7 +57,7 @@ Binary inspection results:
 - Magic2: #ILIB/#INDX, 1,410 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 999×997. All packed frame payloads fit within their next WIX boundary.
 - Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. Frame 670 is 60×82 with px/py = -14/-46; frame 690 is 140×142 with px/py = -38/-117. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
 
-These samples confirm that the current 8-bit packed-row parser handles both Magic libraries' real headers and record boundaries. The separate Weapon3 sample below validates the 16-bit RGB565 path.
+These samples confirm that the per-record row-stride selector handles both Magic libraries' real headers and packed 8-bit record boundaries. The separate Weapon3 sample below validates the 16-bit RGB565 path.
 
 ## Real monster, hair and effect samples
 
