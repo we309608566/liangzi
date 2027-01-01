@@ -100,39 +100,28 @@ WeaponLayerOrder.kt contains the exact WORDER[sex, humFrame] table from Actor.pa
 The original `GetWWeaponImg` implementation in `ClMain.pas` computes `FileIdx = (Weapon - sex) / 2`. For FileIdx below 100 it reads frame `600 × Weapon + currentHumFrame` from the base weapon image set; otherwise it uses `WeaponImageDir + FileIdx + '.wil'` and reads frame `600 × sex + currentHumFrame`. `Share.pas:61` defines `WEAPONIMAGESFILE = 'Data\\Weapon.wil'`; `ClMain.pas:25` defines `WeaponImageDir = '.\\Graphics\\Weapon\\'`. Both source paths are relative to the same client root (`Data\\Weapon.wil` and `Graphics\\Weapon\\`); the Android project maps that root to the parent of its fixed `/storage/emulated/0/mir2/Data` directory and scans only the source-defined `Graphics/Weapon` folder for numeric WIL/WIX pairs. `WeaponAssetResolver` constructs `Graphics/Weapon/{FileIdx}.wil` only for FileIdx ≥ 100, and the UI exposes a dynamic feature only when its sex-specific 600-frame slot is present. No numeric dynamic weapon pairs were included in the downloaded sample bundle, so the code path is source-derived but not yet validated against an actual dynamic file. The ten-anniversary Data sample's base Weapon.wil contains exactly 45,600 frames (76 × 600), matching the base feature indexing. The UI exposes only base feature slots whose parity matches the selected sex, consistent with `FileIdx = (Weapon - sex) / 2`; the base slots 0 and 1 are not drawn by the original actor path (`m_btWeapon >= 2`).
 
 
-## Original-client Magic/Magic2 base lookup
+## Primary-source GetEffectBase dispatch
 
-MagicEffectResolver.kt ports the pinned GetEffectBase(mag, mtype) lookup from magiceff.pas:
-- mtype 0 selects Magic2 for mag IDs 8, 27, 33–35, 37–39, and 41–48; other IDs select Magic.
-- mtype 1 selects Magic for hit IDs 0–4 using HitEffectBase [800, 1410, 1700, 3480, 3390], and Magic2 for IDs 5 and above with base 0.
-- The original EffectBase[0..30] values are embedded exactly. IDs outside that array keep the source's zero base rather than receiving an inferred offset.
+`MagicEffectResolver.kt` follows `we309608566/mir2-applem2` `magiceff.pas:GetEffectBase` at commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`.
+- The full `EffectBase[0..58]` and `HitEffectBase[0..8]` arrays are copied exactly from that source.
+- mtype 0 includes Magic2, Magic6, Magic7, Magic10, Magic99, Magic, CboEffect, Dragon, and specific `g_WMons[21/22]` branches; it is not a two-library Magic/Magic2 switch.
+- mtype 1 preserves the source-specific hit-library branches and base values, including conditional Magic7 availability, Magic4/5/6, Magic2, Magic99, Main99 and Magic.
+- mtype 2 resolves the CboEffect branches, with mag 8 selecting Magic6 frame 510.
+- `MAGICEX_AMYOUNSUL=101` and `MAGICEX_AMYOUNSULGROUP=102` are defined in `GameOfMir/Common/Grobal2.pas`; the GetEffectBase cases therefore correspond to mag 100 and 101, both Magic99 frame 588.
+- mtype 0 mag 80 and 81 depend on the local player's map coordinates. The resolver requires those coordinates and returns no result when missing; it does not invent a base. mag 82 and 89 use Dragon bases 180 and 350.
 
-This resolver returns only library and base frame. It deliberately does not invent frame count, frame time, target tracking, flight path, collision, or render layer. Those require the corresponding original effect-class branch and a verified asset pair before playback can be enabled.
-
+The resolver returns only source library component and base frame. It deliberately does not invent frame count, frame time, target tracking, flight path, collision, or render layer. Component names whose Data filename has not been verified remain symbolic (for example `@g_WMagic7Images`) and cannot be matched to an unrelated file.
 
 ## Fixed-position MagicEntity subset
 
-MagicEntity.kt models only the original TNormalDrawEffect fixed-position call sites:
-- ClMain nType 0/1: WMon14Img base 410, 6 frames, 120 ms, non-blended.
-- ClMain nType 2: g_WMagic2Images base 670, 10 frames, 150 ms, non-blended.
-- ClMain nType 3: g_WMagic2Images base 690, 10 frames, 150 ms, non-blended.
-- AxeMon death: WMon12Img base 1420, 20 frames, actor-supplied ftime, blended.
+`MagicEntity.kt` models only verified `TNormalDrawEffect` call sites:
+- `ClMain.pas` type 0 is empty and creates no effect.
+- ClMain type 1: `g_WMons[14]`, base 410, 6 frames, 120 ms, non-blended.
+- ClMain type 2: `g_WMagic2Images`, base 670, 10 frames, 150 ms, non-blended.
+- ClMain type 3: `g_WMagic2Images`, base 690, 10 frames, 150 ms, non-blended.
+- `AxeMon.pas` `TFlyingSpider.CalcActorFrame` death call: `g_WMons[12]`, base 1420, 20 frames, actor-supplied `m_dwFrameTime`, blended.
 
-MagicEntity advances from elapsed time and ends after one sequence. It has fixed map coordinates only. The high-priority anniversary repository confirms `Data/Mon14.wil/.WIX` and `Data/Mon12.wil/.WIX`; local playback remains gated on the actual user's pair and index range. The sample artifact lacks the two WIL binaries, so pixel payloads remain unvalidated. Flying Magic effects and target-following/collision behavior remain out of this fixed-position subset.
-
-
-## Primary-source monster asset selection and frame offsets
-
-`MonsterAssetResolver.kt` follows the active primary-source path `TActor.LoadSurface → MShare.GetMonImg(m_wAppearance)`:
-- `nUnit = Appr div 10 + 1`.
-- `nUnit 111..151` selects `g_WRideImages`.
-- `nUnit 81`: Appr final digit 0..2 selects `g_WDragonImages`; digit 8 selects `g_WNpcs[1]`; other digits select `g_WNpcs[0]`.
-- `nUnit 82` selects `g_WKuLouImages`.
-- `nUnit 91`: final digit 0..3 selects `g_WEffectImages`; other digits select `g_WMons[34]`.
-- Other in-range units select `g_WMons[nUnit]`; the source function's default is `g_WMons[1]`. The exact `MONSCOUNT` bound and the filename bindings for Ride/NPC/KuLou and higher-numbered WMon components are not yet proven by the source inventory, so these remain symbolic and are not silently redirected to a guessed WIL path.
-- Verified filename pairs are surfaced for the observed `Data/Mon1..Mon30.wil`, `Data/Dragon.wil`, and `Data/Effect.wil` names only.
-
-`Actor.GetOffset(Appr)` is now ported across all explicit source branches, including the later 32..56, 80, 81, 90, 100 and 110..150 ranges. For unlisted positions inside a special case the source returns zero; the function-level default remains `(Appr mod 10) × 360`. The active actor path selects the image component from Appr, not from DB `RaceImg`; Race separately selects the MA action record.
+The ClMain subset uses fixed map coordinates only. `TNormalDrawEffect.Run` advances one frame only when `GetTickCount - steptime > NextFrameTime`, then resets the tick to the current time. Flying effects, movement, collision, target tracking, and other Magic IDs remain outside this subset.
 
 ## Original frame-clock boundary
 
