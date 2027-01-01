@@ -1057,7 +1057,7 @@ private fun updateWeaponFeatureOptions() {
         val sequence = ++currentLoadSequence
         Thread({
             try {
-                val decoded = decodeCachedFrame(pair, index, 16L * 1024L * 1024L)
+                val decoded = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 runOnUiThread {
                     if (sequence != currentLoadSequence || !monsterPlaying) {
                         decoded.first.recycle()
@@ -1084,7 +1084,7 @@ private fun updateWeaponFeatureOptions() {
         val sequence = ++currentLoadSequence
         Thread({
             try {
-                val decoded = decodeCachedFrame(pair, index, 16L * 1024L * 1024L)
+                val decoded = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 runOnUiThread {
                     if (sequence != currentLoadSequence || !magicPlaying) {
                         decoded.first.recycle()
@@ -1176,17 +1176,17 @@ private fun updateWeaponFeatureOptions() {
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var weapon: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             try {
-                body = decodeCachedFrame(pair, absoluteIndex, 16L * 1024L * 1024L)
+                body = decodeCachedFrame(pair, absoluteIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 if (hairPair != null && hairIndex != null && hairPair.wil.length() > 1080L) {
                     try {
-                        hair = decodeCachedFrame(hairPair, hairIndex, 16L * 1024L * 1024L)
+                        hair = decodeCachedFrame(hairPair, hairIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                     } catch (_: Exception) {
                         hair = null
                     }
                 }
                 if (weaponPair != null && weaponRequest != null && weaponLayer != null && weaponPair.wil.length() > 1080L) {
                     try {
-                        weapon = decodeCachedFrame(weaponPair, weaponRequest.imageIndex, 16L * 1024L * 1024L)
+                        weapon = decodeCachedFrame(weaponPair, weaponRequest.imageIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                     } catch (_: Exception) {
                         weapon = null
                     }
