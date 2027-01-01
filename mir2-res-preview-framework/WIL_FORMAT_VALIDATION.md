@@ -75,7 +75,7 @@ Source: the 10th-anniversary client Data repository `we309608566/mir2`, Resource
 | Weapon | 39,315,292 | `44b604dac6bf3dd5739bcb37cdce55d72879f09d7576d091c7ac717e63bc0e1e` | `40c9a5384a53ce10aaaeae11e56c78168f64e616a0378c0385cd2df7ab6ff6dd` | 45,600 | 104×101 | 0 |
 | Weapon2 | 26,650,452 | `bd1dce9bda5d59581c1da9ae5c1c963d5bbca9dabb81d92d42736bd157916698` | `54d2cfd0c537296afca1467bc02c7baf3e85c6f7c4d1fb30937ddd5821b38f9d` | 16,800 | — | — |
 
-All eight pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an 8-byte frame header and 8-bit indexed pixels. Every packed frame payload fits inside its next WIX record boundary. These real samples independently confirm that four-byte row alignment is incorrect for Mon1, Mon2, Mon3, Mon10 and Effect; packed rows are required.
+All nine listed pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an 8-byte frame header and 8-bit indexed pixels. Every packed frame payload fits inside its next WIX record boundary. These real samples independently confirm that four-byte row alignment is incorrect for Mon1, Mon2, Mon3, Mon10 and Effect; packed rows are required.
 
 Hum.WIX declares 14,400 entries, i.e. 24 × 600; original `GetWHumImg` maps Dress 0..23 to the first Hum library and the preview indexes those body frames as `600 × dress + humFrame`. Hair.WIX declares 3,600 entries; original `Actor.pas` computes `600 × (hairStyle×2 + sex) + CurrentFrame`, yielding three 600-frame styles per sex. Style 0 is no hair. The primary Android port's `hairIndex=1200+frame` is style1/sex0 under this original mapping. Body and hair retain their independent WIL px/py anchors in the GL renderer.
 
