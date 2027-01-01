@@ -33,8 +33,9 @@ class MainActivity : Activity() {
 
     private val humModes = MirActionResolver.allActions.map { resolved ->
         val sourceLabel = when (resolved.spec.source) {
-            ActionSource.ANDROID_PORT_SOURCE -> "Android移植端源码"
-            ActionSource.SECONDARY_REFERENCE_SOURCE -> "辅助参照源码（版本未核验）"
+            ActionSource.ANDROID_PORT_SOURCE -> "十周年 Android移植端源码"
+            ActionSource.ORIGINAL_CLIENT_SOURCE -> "原版客户端仓库源码"
+            ActionSource.AUXILIARY_REFERENCE_SOURCE -> "辅助参照源码（版本未核验）"
         }
         HumMode(
             "${resolved.action.label} · ${resolved.spec.frameCount}帧 · ${resolved.spec.frameTimeMs}ms · $sourceLabel",
@@ -750,7 +751,7 @@ class MainActivity : Activity() {
             MonsterActionResolver.resolve(item.race, item.appearance)
         } else null
         val actionSummary = actionSet?.let { resolved ->
-            "辅助参考 MA${resolved.tableId}（未由十周年移植源核验）：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}"
+            "第二优先级原版 MA${resolved.tableId}：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}"
         } ?: "原版 Race 无匹配动作表"
         val assetRequest = item.appearance?.let { MonsterAssetResolver.resolve(it) }
         val assetSummary = assetRequest?.let { asset ->
@@ -1047,7 +1048,7 @@ class MainActivity : Activity() {
         monsterStartedAt = SystemClock.uptimeMillis()
         lastMonsterFrameIndex = -1
         monsterPlaying = true
-        frameStatus.text = "怪物单次动作（辅助MA参考，待十周年移植源核验）：${spec.libraryName} · ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
+        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
