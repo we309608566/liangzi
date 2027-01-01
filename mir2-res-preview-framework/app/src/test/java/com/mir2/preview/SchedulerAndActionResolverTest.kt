@@ -21,9 +21,9 @@ class SchedulerAndActionResolverTest {
 
     @Test
     fun humActionFramesAreResolvedOnClientFromVerifiedConstants() {
-        assertEquals(ActionFrameSpec(0, 4, 200L, 8), MirActionResolver.resolve(HumAction.STAND))
-        assertEquals(ActionFrameSpec(64, 6, 120L, 8), MirActionResolver.resolve(HumAction.WALK))
-        assertEquals(ActionFrameSpec(64, 6, 72L, 8), MirActionResolver.resolve(HumAction.RUN))
+        assertEquals(ActionFrameSpec(0, 4, 200L, 4), MirActionResolver.resolve(HumAction.STAND))
+        assertEquals(ActionFrameSpec(64, 6, 120L, 2), MirActionResolver.resolve(HumAction.WALK))
+        assertEquals(ActionFrameSpec(64, 6, 72L, 2), MirActionResolver.resolve(HumAction.RUN))
         assertEquals(1200 + 64 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.WALK, 7, 5))
         assertNull(MirActionResolver.humFrameIndex(HumAction.WALK, 8, 0))
     }
