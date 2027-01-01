@@ -34,7 +34,7 @@ object MonsterAssetResolver {
             unit == 81 -> Library("@g_WNpcs[0]", "g_WNpcs[0] (source component; filename unresolved)")
             unit == 82 -> Library("@g_WKuLouImages", "g_WKuLouImages (source component; filename unresolved)")
             unit == 91 && position in 0..3 -> Library("Effect", "Data/Effect.wil")
-            unit == 91 -> Library("Mon34", "Data/Mon34.wil (file not present in verified Data inventory)")
+            unit == 91 -> Library("@g_WMons[34]", "g_WMons[34] (source component; filename unresolved)")
             unit in 1..30 -> Library("Mon$unit", "Data/Mon$unit.wil")
             else -> Library("@g_WMons[$unit]", "g_WMons[$unit] (source component; filename unresolved)")
         }
