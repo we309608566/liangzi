@@ -576,7 +576,7 @@ class MainActivity : Activity() {
 
     private fun updateWeaponControls() {
         weaponControls.visibility =
-            if (isHumSelected() && weaponFeatureCount > 2) View.VISIBLE else View.GONE
+            if (isHumSelected() && dressCount > 0 && weaponFeatureCount > 2) View.VISIBLE else View.GONE
     }
 
     private fun inspectOptionalDbFiles(data: File, names: List<String>) {
