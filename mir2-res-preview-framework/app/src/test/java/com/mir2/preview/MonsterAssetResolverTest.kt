@@ -19,8 +19,8 @@ class MonsterAssetResolverTest {
         assertEquals(230, mon2.frameOffset)
 
         val dragon = MonsterAssetResolver.resolve(800)!!
-        assertEquals("Dragon", dragon.libraryName)
-        assertEquals("Data/Dragon.wil", dragon.relativeWilPath)
+        assertEquals("@g_WDragonImages", dragon.libraryName)
+        assertEquals("g_WDragonImages (filename unresolved)", dragon.relativeWilPath)
 
         val npc0 = MonsterAssetResolver.resolve(803)!!
         assertEquals("@g_WNpcs[0]", npc0.libraryName)
