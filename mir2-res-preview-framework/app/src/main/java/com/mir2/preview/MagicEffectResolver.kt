@@ -43,7 +43,10 @@ object MagicEffectResolver {
             MagicEffectType.NORMAL.value -> {
                 val useMagic2 = mag == 8 || mag == 27 ||
                     mag in 33..35 || mag in 37..39 || mag in 41..48
-                val frame = effectBase.getOrNull(mag) ?: return null
+                // The original active GetEffectBase selects Magic2 for these
+                // ranges, but its 1.80 extended EffectBase table is commented out.
+                // idx is initialized to zero and remains zero for 33..48.
+                val frame = effectBase.getOrNull(mag) ?: if (useMagic2) 0 else return null
                 MagicEffectBase(if (useMagic2) MagicLibrary.MAGIC2 else MagicLibrary.MAGIC, frame, source)
             }
             MagicEffectType.HIT.value -> {
