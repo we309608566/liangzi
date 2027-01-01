@@ -40,4 +40,11 @@ class MagicEffectResolverTest {
         assertNull(MagicEffectResolver.resolve(0, 2))
         assertNull(MagicEffectResolver.resolve(0, 3))
     }
+    @Test
+    fun preservesExactOriginalFixedEffectComponentNamesWithoutGuessingFiles() {
+        assertEquals("@WMon14Img", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER14))
+        assertEquals("@WMon12Img", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER12))
+        assertEquals("Magic2", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC2))
+    }
+
 }
