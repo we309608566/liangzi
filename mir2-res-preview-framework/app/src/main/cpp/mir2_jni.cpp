@@ -302,7 +302,8 @@ Java_com_mir2_preview_DbfNative_readTable(JNIEnv* env, jobject, jstring javaPath
         for (size_t columnIndex = 0; columnIndex < row.size(); ++columnIndex) {
             if (columnIndex != 0) out << "\t";
             const std::string& value = row[columnIndex];
-            out << base64Encode(reinterpret_cast<const unsigned char*>(value.data()), value.size());
+            if (value.empty()) out << "-";
+            else out << base64Encode(reinterpret_cast<const unsigned char*>(value.data()), value.size());
         }
         out << "\n";
     }
