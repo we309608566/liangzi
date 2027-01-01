@@ -32,6 +32,22 @@ class SchedulerAndActionResolverTest {
     }
 
     @Test
+    fun schedulerSendsOriginalHumDirectionAsBusinessCommand() {
+        val commands = mutableListOf<GameCommand>()
+        val scheduler = GameScheduler { commands.add(it) }
+        val client = PreviewClientState()
+
+        scheduler.setHumDirection(-1)
+        scheduler.setHumDirection(6)
+        scheduler.setHumDirection(9)
+        assertEquals(GameCommand.SetHumDirection(0), commands[0])
+        assertEquals(GameCommand.SetHumDirection(6), commands[1])
+        assertEquals(GameCommand.SetHumDirection(7), commands[2])
+        client.receive(commands[1])
+        assertEquals(6, client.humDirection)
+    }
+
+    @Test
     fun schedulerSendsMonsterActionIntentWithoutFrameOrTimingData() {
         val commands = mutableListOf<GameCommand>()
         val scheduler = GameScheduler { commands.add(it) }
