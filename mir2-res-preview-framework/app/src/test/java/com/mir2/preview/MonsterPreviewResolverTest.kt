@@ -6,14 +6,15 @@ import org.junit.Test
 
 class MonsterPreviewResolverTest {
     @Test
-    fun combinesRaceActionAndAppearanceLibraryOffset() {
-        val walk = MonsterPreviewResolver.resolve(10, 11, MonsterAction.WALK, 3)!!
-        assertEquals("Mon2", walk.libraryName)
-        assertEquals(318, walk.frameStart) // Appr 11 offset 230 + MA10 walk start 64 + 3 * stride 8
+    fun combinesOriginalRaceActionAndDfmVerifiedAppearanceLibrary() {
+        val walk = MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, 3)!!
+        assertEquals("Mon4", walk.libraryName)
+        assertEquals(88, walk.frameStart) // MA10 walk start 64 + direction 3 * stride 8
         assertEquals(6, walk.frameCount)
         assertEquals(120L, walk.frameTimeMs)
         assertEquals(3, walk.directionSlot)
-        assertEquals(ActionSource.SECONDARY_REFERENCE_SOURCE, walk.source)
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, walk.actionSource)
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, walk.assetSource)
 
         val race33 = MonsterPreviewResolver.resolve(33, 0, MonsterAction.WALK, 7)!!
         assertEquals("Mon1", race33.libraryName)
@@ -22,12 +23,14 @@ class MonsterPreviewResolverTest {
     }
 
     @Test
-    fun preservesOriginalDefaultLibraryAndRejectsUnknownRaceOrDirectionSlots() {
+    fun appliesOriginalDefaultLibraryAndRejectsUnknownRaceOrDirection() {
+        val defaultLibrary = MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0)!!
+        assertEquals("Mon1", defaultLibrary.libraryName)
+        assertEquals(64, defaultLibrary.frameStart)
+
         assertNull(MonsterPreviewResolver.resolve(101, 0, MonsterAction.WALK, 0))
-        assertNull(MonsterPreviewResolver.resolve(50, 23, MonsterAction.STAND, 0))
-        // The source component remains symbolic; playback is refused until its filename is verified.
-        assertNull(MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0))
-        assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.WALK, 8))
-        assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.CRITICAL, 0))
+        assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.WALK, 0))
+        assertNull(MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, 8))
+        assertNull(MonsterPreviewResolver.resolve(10, 30, MonsterAction.CRITICAL, 0))
     }
 }
