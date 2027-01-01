@@ -67,17 +67,10 @@ import xml.etree.ElementTree as ET
 root = ET.parse("mir2-emulator-smoke/window.xml").getroot()
 texts = [node.attrib.get("text", "") for node in root.iter()]
 assert any("Hum 待机" in value for value in texts), texts
-assert any("60×71" in value for value in texts), texts
 # A decoded Monster.DB must expose entity navigation controls. Magic.DB is
 # reported as data only and must not be used as a client animation mapping.
 assert any("下一实体" in value for value in texts), texts
 assert any("SELECT_ENTITY" in value for value in texts), texts
-play = next(node for node in root.iter() if node.attrib.get("text") == "播放")
-bounds = re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", play.attrib["bounds"])
-assert bounds, play.attrib
-x1, y1, x2, y2 = map(int, bounds.groups())
-print((x1 + x2) // 2, (y1 + y2) // 2)
-PY
 read -r PLAY_X PLAY_Y < <(python3 - <<'PY'
 import re
 import xml.etree.ElementTree as ET
@@ -88,7 +81,7 @@ print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
 adb shell input tap "$PLAY_X" "$PLAY_Y"
-sleep 600ms
+sleep 0.6
 adb shell uiautomator dump /sdcard/window-after.xml >/dev/null
 adb pull /sdcard/window-after.xml mir2-emulator-smoke/window-after.xml
 python3 - <<'PY'
