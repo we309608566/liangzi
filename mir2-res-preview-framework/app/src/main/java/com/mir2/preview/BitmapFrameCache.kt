@@ -18,6 +18,8 @@ internal class BitmapFrameCache(
         val info: WilLibrary.FrameInfo
     )
 
+    @Volatile private var closed = false
+
     private val cache = ByteBudgetLruCache<String, Entry>(
         maxBytes = maxBytes,
         weightOf = { it.bitmap.allocationByteCount.toLong() },
@@ -31,6 +33,7 @@ internal class BitmapFrameCache(
         key: String,
         loader: () -> Pair<Bitmap, WilLibrary.FrameInfo>
     ): Pair<Bitmap, WilLibrary.FrameInfo> {
+        check(!closed) { "Frame cache is closed" }
         cache.get(key)?.let { cached ->
             val copy = cached.bitmap.copy(Bitmap.Config.ARGB_8888, false)
                 ?: error("Unable to copy cached bitmap")
@@ -63,5 +66,8 @@ internal class BitmapFrameCache(
     fun entryCount(): Int = cache.size()
 
     @Synchronized
-    override fun close() = cache.close()
+    override fun close() {
+        closed = true
+        cache.close()
+    }
 }
