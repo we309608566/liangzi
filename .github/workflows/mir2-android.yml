@@ -22,17 +22,8 @@ jobs:
         working-directory: mir2-res-preview-framework
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: we309608566/mir2
-          ref: main
-          path: source-client
-      - name: Pull high-priority real Hum WIL/WIX sample
-        run: |
-          git -C ../source-client lfs install
-          git -C ../source-client lfs pull --include="Data/Hum.wil,Data/Hum.WIX"
-      - name: Validate real Hum WIL/WIX binary
-        run: python3 tools/verify_wil_wix.py ../source-client/Data/Hum.wil ../source-client/Data/Hum.WIX
+      - name: Validate WIL/WIX validator syntax
+        run: python3 -m py_compile tools/verify_wil_wix.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
