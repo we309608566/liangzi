@@ -139,3 +139,12 @@ The original `Actor.pas:SetCurrentAction` branch for `SM_SKELETON` sets `m_nStar
 ## External PAL fallback integration coverage
 
 The unit test `WilLibraryPaletteFallbackTest` builds minimal real-format `#ILIB/#INDX` pairs with no embedded palette and verifies sibling `.pal` fallback for both accepted encodings: 768-byte RGB and 1024-byte RGBQUAD. It also verifies that a 769-byte sibling PAL is rejected. Index zero remains transparent. This is synthetic integration coverage of the actual `WilLibrary` constructor path; it does not claim that a real client `.pal` file was found in the current phone Data directory.
+
+## Spider death-effect WIX index checks (index-only, not pixel decode)
+
+The two original WIX files are present in the highest-priority anniversary Android-port repository at pinned commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`. The pinned binary index data was copied into test resources and checked with the app's WIX reader:
+
+- `Data/Mon14.WIX`: 780 entries; indices 730..739 are all non-empty. These are the ten frames selected by Race 36 / MA table 32 ActDie (10 frames, 80 ms).
+- `Data/Mon12.WIX`: 3,610 entries; indices 1420..1439 are all non-empty. These are the twenty fixed-effect frames selected by Race 37.
+- The primary repository's LFS sample artifact does not include the Mon12/Mon14 WIL payloads. The tests therefore validate the real WIX offset tables only, using a sparse WIL length stub; they do not claim pixel payload/decompression validation. On-device playback still requires the real matching WIL/WIX pair and validates every requested WIL frame record before enabling the overlay.
+
