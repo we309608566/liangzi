@@ -11,7 +11,14 @@ import java.nio.ByteOrder
  * WIL/WIX reader following the #ILIB/#INDX layouts used by the anniversary client
  * and cross-checked against pyq0109/mirgo's independent reader.
  */
-class WilLibrary(private val wil: File, private val wix: File) : AutoCloseable {
+class WilLibrary(
+    private val wil: File,
+    private val wix: File,
+    private val maxDecodedFrameBytes: Long = DEFAULT_MAX_FRAME_BYTES
+) : AutoCloseable {
+    companion object {
+        const val DEFAULT_MAX_FRAME_BYTES = 32L * 1024L * 1024L
+    }
     data class FrameInfo(
         val width: Int,
         val height: Int,
@@ -151,6 +158,10 @@ class WilLibrary(private val wil: File, private val wix: File) : AutoCloseable {
     @Synchronized
     fun decode(index: Int): Pair<Bitmap, FrameInfo> {
         val info = frameInfo(index)
+        val decodedBytes = info.width.toLong() * info.height.toLong() * 4L
+        require(decodedBytes <= maxDecodedFrameBytes) {
+            "Decoded frame exceeds memory limit: ${decodedBytes} bytes > ${maxDecodedFrameBytes} bytes"
+        }
         val bytesPerPixel = if (colorCount > 256) 2 else 1
         val stride = rowBytes(info.width, bytesPerPixel)
         val headerBytes = if (btVersion == 0) 12L else 8L
@@ -158,31 +169,35 @@ class WilLibrary(private val wil: File, private val wix: File) : AutoCloseable {
         val raw = ByteArray(stride * info.height)
         file.readFully(raw)
 
-        val colors = IntArray(info.width * info.height)
-        for (y in 0 until info.height) {
-            val row = y * stride
-            for (x in 0 until info.width) {
-                val dst = (info.height - 1 - y) * info.width + x
-                colors[dst] = if (bytesPerPixel == 1) {
-                    palette[raw[row + x].toInt() and 255]
-                } else {
-                    val lo = raw[row + x * 2].toInt() and 255
-                    val hi = raw[row + x * 2 + 1].toInt() and 255
-                    val value = lo or (hi shl 8)
-                    if (value == 0) Color.TRANSPARENT else {
-                        val r5 = (value ushr 11) and 0x1f
-                        val g6 = (value ushr 5) and 0x3f
-                        val b5 = value and 0x1f
-                        Color.argb(255, (r5 shl 3) or (r5 ushr 2),
-                            (g6 shl 2) or (g6 ushr 4), (b5 shl 3) or (b5 ushr 2))
+        // Convert one scanline at a time, preserving the anniversary reader's bottom-up row order.
+        val rowColors = IntArray(info.width)
+        val bitmap = Bitmap.createBitmap(info.width, info.height, Bitmap.Config.ARGB_8888)
+        try {
+            for (y in 0 until info.height) {
+                val row = y * stride
+                for (x in 0 until info.width) {
+                    rowColors[x] = if (bytesPerPixel == 1) {
+                        palette[raw[row + x].toInt() and 255]
+                    } else {
+                        val lo = raw[row + x * 2].toInt() and 255
+                        val hi = raw[row + x * 2 + 1].toInt() and 255
+                        val value = lo or (hi shl 8)
+                        if (value == 0) Color.TRANSPARENT else {
+                            val r5 = (value ushr 11) and 0x1f
+                            val g6 = (value ushr 5) and 0x3f
+                            val b5 = value and 0x1f
+                            Color.argb(255, (r5 shl 3) or (r5 ushr 2),
+                                (g6 shl 2) or (g6 ushr 4), (b5 shl 3) or (b5 ushr 2))
+                        }
                     }
                 }
+                bitmap.setPixels(rowColors, 0, info.width, 0, info.height - 1 - y, info.width, 1)
             }
+            return bitmap to info
+        } catch (error: Throwable) {
+            bitmap.recycle()
+            throw error
         }
-
-        val bitmap = Bitmap.createBitmap(info.width, info.height, Bitmap.Config.ARGB_8888)
-        bitmap.setPixels(colors, 0, info.width, 0, 0, info.width, info.height)
-        return bitmap to info
     }
 
     override fun close() = file.close()
