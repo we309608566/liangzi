@@ -1138,7 +1138,7 @@ class MainActivity : Activity() {
         } else null
         val asset = item.appearance?.let { MonsterAssetResolver.resolve(it) }
         selectedMonsterLibraryPair = asset?.let { resolveMonsterLibraryPair(it) }
-        monsterActionChoices = actionSet?.let(MonsterActionResolver::playableActions) ?: emptyList()
+        monsterActionChoices = actionSet?.let { MonsterActionResolver.playableActions(it) } ?: emptyList()
         monsterActionSelector.adapter = whiteSpinnerAdapter(monsterActionChoices.map { it.label })
         val isNpcRace = item.race == 50
         monsterActionControls.visibility =
