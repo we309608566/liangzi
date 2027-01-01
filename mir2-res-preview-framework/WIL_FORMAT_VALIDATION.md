@@ -38,7 +38,7 @@ Primary-source cross-check: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL.pas` d
 
 ## 16-bit validation status
 
-The real Weapon3 RGB565 sample and its compact frame-0 test fixture are documented below. The parser supports little-endian RGB565 only; A4R4G4B4, A1R5G5B5 and other 16-bit layouts remain unsupported unless a source sample proves them.
+The real Weapon3 RGB565 sample and its compact frame-0 test fixture are documented below. The validated on-disk 16-bit input is little-endian RGB565. The original renderer converts RGB565 to an A1R5G5B5 texture; this Android reader expands the source words to ARGB8888. A4R4G4B4 and A8R8G8B8 on-disk inputs remain unsupported without a matching sample.
 
 
 ## Additional real Magic / Magic2 samples
