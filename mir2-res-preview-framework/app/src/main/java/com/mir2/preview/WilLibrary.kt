@@ -7,14 +7,12 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * WIL/WIX reader for the #ILIB/#INDX layout implemented by the highest-priority
- * 10th-anniversary migration repository (we309608566/ybmir2, merged PR #17,
- * commit cfd7c4bb41b195f3be4408dc57af2cf355017e05). The original migration
- * decoder uses DWORD-aligned rows; the real Hum sample from the second-priority
- * client repository (we309608566/mir2, pinned commit
- * 1e306daad5c380ed41c20e3cb40b6f80bf9091c) proves packed 8-bit rows for its
- * records. Physical WIX boundaries decide each row layout without reading into
- * the next record.
+ * WIL/WIX reader for the #ILIB/#INDX layout in the highest-priority
+ * 10th-anniversary Android client port (we309608566/mir2, branch
+ * android-client-rebuild, pinned commit 1e306daad5c380ed41c20e3cb40b6f80bf9091c).
+ * The port's original decoder uses DWORD-aligned rows; its real Hum sample
+ * proves packed 8-bit rows for these records. Physical WIX boundaries decide
+ * each row layout without reading into the next record.
  */
 class WilLibrary(
     private val wil: File,
