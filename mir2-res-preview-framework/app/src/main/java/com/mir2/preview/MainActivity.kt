@@ -649,10 +649,21 @@ class MainActivity : Activity() {
     }
 
     private fun inspectWeaponLibrary() {
-        val names = listOf("Weapon", "Weapon2", "Weapon3")
-        val pairs = names.mapIndexedNotNull { slot, name ->
-            libraries.firstOrNull { it.name.equals(name, true) }?.let { slot to it }
-        }.toMap()
+        // Original ClMain.GetWWeaponImg uses Data/Weapon.wil for FileIdx < 100.
+        // FileIdx >= 100 uses the exact sibling path Graphics/Weapon/FileIdx.wil.
+        val pairs = linkedMapOf<Int, LibraryPair>()
+        libraries.firstOrNull { it.name.equals("Weapon", true) }?.let { pairs[0] = it }
+        val root = dataDirectory.parentFile ?: dataDirectory
+        val dynamicDirectory = File(root, "Graphics/Weapon")
+        val dynamicFiles = dynamicDirectory.listFiles().orEmpty()
+        dynamicFiles.filter { it.isFile && it.extension.equals("wil", true) }.forEach { wil ->
+            val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@forEach
+            if (fileIndex !in 100..127) return@forEach
+            val wix = dynamicFiles.firstOrNull {
+                it.isFile && it.name.equals("${wil.nameWithoutExtension}.wix", ignoreCase = true)
+            } ?: return@forEach
+            pairs[fileIndex] = LibraryPair(fileIndex.toString(), wil, wix)
+        }
         val sequence = ++weaponInspectSequence
         Thread({
             val counts = pairs.mapNotNull { (slot, pair) ->
@@ -675,13 +686,11 @@ class MainActivity : Activity() {
     }
 
     private fun updateWeaponFeatureOptions() {
-        val ranges = listOf(0 to 76, 76 to 118, 118 to 200)
-        val features = ArrayList<Int>()
-        ranges.forEachIndexed { slot, range ->
-            val availableFrames = weaponLibraryFrameCounts[slot] ?: 0
-            val availableFeatures = (availableFrames / HumLayerResolver.FRAMES_PER_DIRECTION_SET)
-                .coerceAtMost(range.second - range.first)
-            repeat(availableFeatures) { features.add(range.first + it) }
+        val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
+        val features = (0..255).filter { feature ->
+            val request = WeaponAssetResolver.resolve(feature, sex, 0) ?: return@filter false
+            val availableFrames = weaponLibraryFrameCounts[request.librarySlot] ?: return@filter false
+            availableFrames >= request.imageIndex + HumLayerResolver.FRAMES_PER_DIRECTION_SET
         }
         weaponFeatureOptions = features
         val selectedFeature = weaponFeatureSelector.selectedItemPosition
@@ -1213,7 +1222,7 @@ class MainActivity : Activity() {
         val hairPair = if (hairIndex != null) libraries.firstOrNull { it.name.equals("Hair", true) } else null
         val weaponSelection = weaponFeatureSelector.selectedItemPosition
         val weaponFeature = if (weaponSelection > 0) weaponFeatureOptions.getOrNull(weaponSelection - 1) else null
-        val weaponRequest = weaponFeature?.let { WeaponAssetResolver.resolve(it, frameInHumSet) }
+        val weaponRequest = weaponFeature?.let { WeaponAssetResolver.resolve(it, sex, frameInHumSet) }
         val weaponPair = weaponRequest?.let { request ->
             weaponLibraryPairs[request.librarySlot]
         }
