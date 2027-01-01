@@ -25,7 +25,7 @@
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。`OptionalDbDiscovery` 扫描 Data 与版本化 Server 目录；唯一 Server Monster.DB 优先于 Data 副本；多 Server 版本同时存在时拒绝猜测；Data 缺失也不会阻止可选 DB 扫描。
 - 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、人物 `SET_HUM_DIRECTION(0..7)`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
-- 怪物预览的 Race→MA dispatch 与 Appr→WIL component/offset 已改按第二优先级原版仓库 `lzxsz/MIR2` 的 `Actor.pas`/`ClMain.dfm` 核验：GetRaceByPM 的 36 个实际分发表项启用；38 个原版 MA 表定义与辅助仓库 `mir2-applem2` 对应表逐字段比较一致；仅 Race 50 有 Appr 特殊分支。MShare.pas:GetMonImg 与 Share.pas 的文件模板已确认完整分支：Appr<1000 使用 Data/Mon{unit+1}.wil；unit 80→Data/Dragon.wil；unit 90→Data/Effect.wil；Appr>=1000 使用 Graphics/Monster/{unit}.wil；unit 超出 0..9999 回退到 unit 0。此为原版源码明示路径，不代表本机文件存在；缺少配对 WIL/WIX 时不绘制。路径解析支持 Android 文件系统大小写差异，并拒绝路径穿越、缺失配对与大小写冲突的歧义文件；Hum/Weapon/Monster 动态 Graphics 路径统一使用该解析器。GetOffset 仅采用原版仓库明示的 0..27、80、90 分支，GetOffset 在 Appr>=1000 返回零，但 GetMonImg 仍按原版动态文件模板加载 Graphics/Monster/{Appr}.wil。ActDeath/SM_SKELETON 使用原版特殊帧公式 start+direction+frameInAction，不套用普通 frame+skip 方向步长；ActCritical 保留原始表数据但因 Actor.pas 无实际分发分支而从可播放列表排除。Race 50 按 NPC 路径排除；RaceImg 保留但不替代 Appr。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
+- 怪物预览的 Race→MA dispatch 与 Appr→WIL component/offset 已改按第二优先级原版仓库 `lzxsz/MIR2` 的 `Actor.pas`/`ClMain.dfm` 核验：GetRaceByPM 的 36 个实际分发表项启用；38 个原版 MA 表定义与辅助仓库 `mir2-applem2` 对应表逐字段比较一致；仅 Race 50 有 Appr 特殊分支。MShare.pas:GetMonImg 与 Share.pas 的文件模板已确认完整分支：Appr<1000 使用 Data/Mon{unit+1}.wil；unit 80→Data/Dragon.wil；unit 90→Data/Effect.wil；Appr>=1000 使用 Graphics/Monster/{unit}.wil；unit 超出 0..9999 回退到 unit 0。此为原版源码明示路径，不代表本机文件存在；缺少配对 WIL/WIX 时不绘制。路径解析支持 Android 文件系统大小写差异，并拒绝路径穿越、缺失配对与大小写冲突的歧义文件；Hum/Weapon/Monster 动态 Graphics 路径统一使用该解析器。GetOffset 仅采用原版仓库明示的 0..27、80、90 分支，GetOffset 在 Appr>=1000 返回零，但 GetMonImg 仍按原版动态文件模板加载 Graphics/Monster/{Appr}.wil。SM_NOWDEATH 播放完整 ActDie 序列；SM_DEATH 单独显示 ActDie 最后一帧（新增 DIE_FINAL）；SM_SKELETON 使用 ActDeath.start+direction+frameInAction 的原版特殊帧公式，不套用普通 frame+skip 方向步长。ActCritical 保留原始表数据但因 Actor.pas 无实际分发分支而从可播放列表排除。Race 50 按 NPC 路径排除；RaceImg 保留但不替代 Appr。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
 - 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；`Magic2` 帧 670–679、690–699 已由真实样本核验并可单次播放。第二优先级原版 `lzxsz/MIR2` 的 `ClMain.pas` 已确认 Magic type 0/1 都调用 `WMon14Img` frame 410/6帧/120ms，type 2/3 调用 Magic2 frame 670/690、各10帧/150ms；`AxeMon.pas` 确认 `WMon12Img` 死亡效果 frame1420/20帧/Actor提供时长/混合绘制。WMon12Img/WMon14Img 的组件实际 WIL 文件名仍未由原版组件资源无歧义核验，因此这两类控件继续禁用，不猜 `Mon12.wil`/`Mon14.wil`。
 - 第三方许可证已放入 APK assets。
 
@@ -41,16 +41,16 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53154887337`，最终结论 success；job `164602182132`。
-- Build commit：`a5af22d9e0431739c72a82788e69a0f81f6bac31`。
+- 最近 CI run：`53155369785`，最终结论 success；job `164603687425`。
+- Build commit：`677ff8c3fb980260297eb67302f4344011bda009`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1；JDK 17、Android SDK 34、NDK 26.1.10909125、CMake 3.22.1 初始化成功。
-- Debug unit tests：通过；覆盖 WIL/WIX 格式/记录边界/调色板、缓存 LRU/32MiB 上限/原版空闲过期扫描、Hum/Monster/Magic 动作时序、Monster GetRaceByPM 与 GetOffset、SM_SKELETON 特殊帧索引、未分发 ActCritical 禁止播放、DB 发现与解析、资源路径安全等。
+- Debug unit tests：通过；覆盖 WIL/WIX 格式/记录边界/调色板、缓存 LRU/32MiB 上限/原版空闲过期扫描、Hum/Monster/Magic 动作时序、Monster GetRaceByPM 与 GetOffset、SM_DEATH/SM_NOWDEATH/SM_SKELETON 三种死亡状态、未分发 ActCritical 禁止播放、DB 发现与解析、资源路径安全等。
 - Debug APK：`assembleDebug` 成功；arm64-v8a 与 armeabi-v7a 两个 ABI 的 CMake native build 均通过。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK v2 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- APK 大小：6,103,012 bytes；Release asset SHA-256：`0b862cba0de1d69be85446c6402352b74548f64f5840bc99dd31bf27f75a1bb7`。
-- Release tag：`preview-a5af22d9e0431739c72a82788e69a0f81f6bac31`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-a5af22d9e0431739c72a82788e69a0f81f6bac31/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53154887337
+- APK 大小：6,107,108 bytes；Release asset SHA-256：`bce7f2e0c0e1727561ae76835d91369a15b4ffe417fb15df5b8b351577649283`。
+- Release tag：`preview-677ff8c3fb980260297eb67302f4344011bda009`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-677ff8c3fb980260297eb67302f4344011bda009/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53155369785
 
 ## 尚未完成 / 不得冒充完成
 
