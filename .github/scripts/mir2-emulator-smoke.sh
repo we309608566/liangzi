@@ -53,7 +53,12 @@ adb shell uiautomator dump /sdcard/window.xml >/dev/null
 adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
 adb logcat -d -t 6000 > mir2-emulator-smoke/logcat.txt
 
-grep -F "60×71" mir2-emulator-smoke/window.xml
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root = ET.parse("mir2-emulator-smoke/window.xml").getroot()
+texts = [node.attrib.get("text", "") for node in root.iter()]
+assert any("60×71" in value for value in texts), texts
+PY
 if grep -Eq "ANR in com.ybmir2.preview|FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt; then
   echo "App ANR or fatal Android process error detected" >&2
   exit 1
