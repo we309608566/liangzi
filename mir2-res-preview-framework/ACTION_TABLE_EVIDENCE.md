@@ -101,16 +101,16 @@ The resolver returns only the library and base frame. It does not infer frame co
 
 ## Frame-clock behavior
 
-The second-priority original repository's Android port Hum renderer uses elapsed-time accumulation:
-- `MirMapRenderer.drawPlayer()` computes `steps = elapsed / frameDuration`, advances by all complete steps, and retains the accumulated timestamp.
-- `VirtualJoystick.WalkRunState` provides 120 ms walk and 72 ms run intervals; idle is 200 ms.
+The highest-priority Android168 source `we309608566/mir2-debug` at commit `a74dd05f` uses elapsed-time accumulation in `NativeEngine.cpp`:
+- `drawActor()` selects idle `direction*8+frame`, walk `64+direction*8+frame`, and run `128+direction*8+frame`.
+- `beginStep()` sets walk frame interval 90 ms and run interval 120 ms; `updateActor()` advances by elapsed intervals and carries the step timestamp forward. Idle advances every 200 ms.
+- `PortFrameClock` implements elapsed-time catch-up for those three actions. Swappy and Choreographer do not determine animation frame numbers.
 
-`PortFrameClock` implements this for Hum idle/walk/run. For actions absent from the Android port, the second-priority original client uses strict `GetTickCount delta > ftime`, advances one frame, then resets the timestamp:
-- Additional Hum actions: `Actor.pas`.
-- Monster actions: `Actor.pas` / `AxeMon.pas`.
+For actions absent from the Android port, the second-priority original client uses strict `GetTickCount delta > ftime`, advances one frame, then resets the timestamp:
+- Additional Hum actions and monster actions: `Actor.pas` / `AxeMon.pas`.
 - Fixed Magic effects: `magiceff.pas:TNormalDrawEffect.Run`.
 
-`OriginalFrameClock` implements that fallback boundary. Choreographer and Swappy schedule display opportunities only and do not determine animation frame numbers.
+`OriginalFrameClock` implements that fallback boundary. Fixed Magic callsites are from original `ClMain.pas:6696-6710` (types 0 and 1 use WMon14Img frame 410, 6 frames, 120 ms; types 2 and 3 use Magic2 frames 670/690, 10 frames, 150 ms) and `AxeMon.pas:1824-1828` (WMon12Img frame 1420, 20 frames, actor-provided interval, blend enabled). WMon12/WMon14 file bindings remain unresolved, so those two effects stay disabled until the component's actual WIL filename is proven. Choreographer and Swappy schedule display opportunities only.
 
 ## WIL/WIX and compressed variant boundary
 
