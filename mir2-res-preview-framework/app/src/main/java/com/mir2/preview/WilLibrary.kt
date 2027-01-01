@@ -39,87 +39,93 @@ class WilLibrary(
     }
 
     init {
-        require(wil.isFile && wix.isFile) { "WIL/WIX file pair not found" }
-        require(file.length() >= 1080L) { "WIL file is too small" }
-
-        val magic = ByteArray(5)
-        file.seek(0L)
-        file.readFully(magic)
-        val signature = String(magic, Charsets.US_ASCII)
-        require(!signature.startsWith("WILI")) {
-            "Unsupported WILI signature; only standard WIL/WIX or #ILIB/#INDX are accepted"
-        }
-        val isILib = signature == "#ILIB"
-
-        val wilImageCount: Int
-        val paletteOffset: Long
-        if (isILib) {
-            // #ILIB: version flag, image count, color count, palette size at byte 40.
-            file.seek(40L)
-            val versionFlag = readIntLE(file)
-            wilImageCount = readIntLE(file)
-            colorCount = readIntLE(file)
-            readIntLE(file) // palette size
-            btVersion = if (versionFlag == 0) 0 else 1
-            paletteOffset = 56L
-        } else {
-            // Standard WIL: five-byte magic + 36-byte title + four 32-bit fields.
-            file.seek(5L + 36L)
-            wilImageCount = readIntLE(file)
-            colorCount = readIntLE(file)
-            readIntLE(file) // palette size
-            val versionFlag = readIntLE(file)
-            btVersion = if (versionFlag == 0) 1 else 0
-            if (btVersion == 1) file.seek(file.filePointer - 4L)
-            paletteOffset = file.filePointer
-        }
-
-        require(wilImageCount in 1..100_000) {
-            "Invalid WIL image count: $wilImageCount"
-        }
-        require(colorCount in 1..65536) { "Unsupported WIL color count: $colorCount" }
-        require(paletteOffset + 1024L <= file.length()) { "Truncated WIL palette" }
-
-        file.seek(paletteOffset)
-        val rawPalette = ByteArray(1024)
-        file.readFully(rawPalette)
-        palette = IntArray(256) { i ->
-            val p = i * 4
-            val b = rawPalette[p].toInt() and 255
-            val g = rawPalette[p + 1].toInt() and 255
-            val r = rawPalette[p + 2].toInt() and 255
-            ((if (i == 0) 0 else 255) shl 24) or (r shl 16) or (g shl 8) or b
-        }
-
-        RandomAccessFile(wix, "r").use { idx ->
-            require(idx.length() >= 48L) { "WIX file is too small" }
-            val wixMagic = ByteArray(5)
-            idx.readFully(wixMagic)
-            val wixSignature = String(wixMagic, Charsets.US_ASCII)
-            require(!wixSignature.startsWith("WIXI")) {
-                "Unsupported WIXI signature; only standard WIX or #INDX are accepted"
+        try {
+            require(wil.isFile && wix.isFile) { "WIL/WIX file pair not found" }
+            require(file.length() >= 1080L) { "WIL file is too small" }
+    
+            val magic = ByteArray(5)
+            file.seek(0L)
+            file.readFully(magic)
+            val signature = String(magic, Charsets.US_ASCII)
+            require(!signature.startsWith("WILI")) {
+                "Unsupported WILI signature; only standard WIL/WIX or #ILIB/#INDX are accepted"
             }
-            val isIIdx = wixSignature == "#INDX"
-            if (isIIdx) {
-                idx.seek(44L)
+            val isILib = signature == "#ILIB"
+    
+            val wilImageCount: Int
+            val paletteOffset: Long
+            if (isILib) {
+                // #ILIB: version flag, image count, color count, palette size at byte 40.
+                file.seek(40L)
+                val versionFlag = readIntLE(file)
+                wilImageCount = readIntLE(file)
+                colorCount = readIntLE(file)
+                readIntLE(file) // palette size
+                btVersion = if (versionFlag == 0) 0 else 1
+                paletteOffset = 56L
             } else {
-                // Standard WIX: magic + title + count + version flag.
-                idx.seek(5L + 36L)
+                // Standard WIL: five-byte magic + 36-byte title + four 32-bit fields.
+                file.seek(5L + 36L)
+                wilImageCount = readIntLE(file)
+                colorCount = readIntLE(file)
+                readIntLE(file) // palette size
+                val versionFlag = readIntLE(file)
+                btVersion = if (versionFlag == 0) 1 else 0
+                if (btVersion == 1) file.seek(file.filePointer - 4L)
+                paletteOffset = file.filePointer
             }
-            val indexCount = readIntLE(idx)
-            if (!isIIdx) {
-                readIntLE(idx) // version flag
-                if (btVersion == 1) idx.seek(idx.filePointer - 4L)
+    
+            require(wilImageCount in 1..100_000) {
+                "Invalid WIL image count: $wilImageCount"
             }
-            require(indexCount == wilImageCount) {
-                "WIX/WIL image count mismatch: wix=$indexCount wil=$wilImageCount"
+            require(colorCount in 1..65536) { "Unsupported WIL color count: $colorCount" }
+            require(paletteOffset + 1024L <= file.length()) { "Truncated WIL palette" }
+    
+            file.seek(paletteOffset)
+            val rawPalette = ByteArray(1024)
+            file.readFully(rawPalette)
+            palette = IntArray(256) { i ->
+                val p = i * 4
+                val b = rawPalette[p].toInt() and 255
+                val g = rawPalette[p + 1].toInt() and 255
+                val r = rawPalette[p + 2].toInt() and 255
+                ((if (i == 0) 0 else 255) shl 24) or (r shl 16) or (g shl 8) or b
             }
-            require(idx.filePointer + indexCount.toLong() * 4L <= idx.length()) {
-                "Truncated WIX offset table"
+    
+            RandomAccessFile(wix, "r").use { idx ->
+                require(idx.length() >= 48L) { "WIX file is too small" }
+                val wixMagic = ByteArray(5)
+                idx.readFully(wixMagic)
+                val wixSignature = String(wixMagic, Charsets.US_ASCII)
+                require(!wixSignature.startsWith("WIXI")) {
+                    "Unsupported WIXI signature; only standard WIX or #INDX are accepted"
+                }
+                val isIIdx = wixSignature == "#INDX"
+                if (isIIdx) {
+                    idx.seek(44L)
+                } else {
+                    // Standard WIX: magic + title + count + version flag.
+                    idx.seek(5L + 36L)
+                }
+                val indexCount = readIntLE(idx)
+                if (!isIIdx) {
+                    readIntLE(idx) // version flag
+                    if (btVersion == 1) idx.seek(idx.filePointer - 4L)
+                }
+                require(indexCount == wilImageCount) {
+                    "WIX/WIL image count mismatch: wix=$indexCount wil=$wilImageCount"
+                }
+                require(idx.filePointer + indexCount.toLong() * 4L <= idx.length()) {
+                    "Truncated WIX offset table"
+                }
+                offsets = LongArray(indexCount) {
+                    readIntLE(idx).toLong() and 0xffffffffL
+                }
             }
-            offsets = LongArray(indexCount) {
-                readIntLE(idx).toLong() and 0xffffffffL
-            }
+        
+        } catch (error: Throwable) {
+            try { file.close() } catch (_: Exception) { }
+            throw error
         }
     }
 
