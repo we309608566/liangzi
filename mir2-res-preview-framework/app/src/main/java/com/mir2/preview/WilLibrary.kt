@@ -150,6 +150,8 @@ class WilLibrary(
     val indexEntryCount: Int get() = offsets.size
 
     /** True when the WIX slot points at a real image record rather than an empty frame. */
+    internal fun paletteColor(index: Int): Int = palette.getOrElse(index) { 0 }
+
     fun hasImage(index: Int): Boolean = index in offsets.indices && offsets[index] >= dataStart
 
     private fun rowBytes(width: Int, bytesPerPixel: Int): Int = WilFormat.rowBytes(width, bytesPerPixel)
