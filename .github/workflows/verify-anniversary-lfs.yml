@@ -27,6 +27,7 @@ jobs:
           ref: 01043bc8557d29cdc2fb4d520bdaf6c7e752e160
           path: source-anniversary
           lfs: false
+          token: ${{ secrets.MIR2_SOURCE_TOKEN || secrets.MIR2_PAT || secrets.GITHUB_PAT || secrets.GH_PAT || secrets.GH_TOKEN || github.token }}
           persist-credentials: true
 
       - name: Pull only required real WIL LFS objects
