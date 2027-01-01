@@ -9,8 +9,8 @@ object MagicLibraryAssetResolver {
     fun dataLibraryName(library: MagicLibrary): String = when (library) {
         MagicLibrary.MAGIC -> "Magic"
         MagicLibrary.MAGIC2 -> "Magic2"
-        MagicLibrary.MONSTER14 -> "@g_WMons[14]"
-        MagicLibrary.MONSTER12 -> "@g_WMons[12]"
+        MagicLibrary.MONSTER14 -> "@WMon14Img"
+        MagicLibrary.MONSTER12 -> "@WMon12Img"
         MagicLibrary.DRAGON -> "@g_WDragonImages"
         MagicLibrary.MONSTER21 -> "@g_WMons[21]"
         MagicLibrary.MONSTER22 -> "@g_WMons[22]"
