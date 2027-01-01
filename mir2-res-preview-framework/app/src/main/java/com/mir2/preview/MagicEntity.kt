@@ -1,0 +1,54 @@
+package com.mir2.preview
+
+data class FixedMagicEffectSpec(
+    val library: MagicLibrary,
+    val frameStart: Int,
+    val frameCount: Int,
+    val frameTimeMs: Long,
+    val alphaBlend: Boolean,
+    val source: ActionSource
+)
+
+data class MagicEntity(
+    val spec: FixedMagicEffectSpec,
+    val mapX: Int,
+    val mapY: Int,
+    val startTimeMs: Long
+) {
+    /** One-shot frame index from elapsed action time; null after the effect ends. */
+    fun frameIndexAt(nowMs: Long): Int? {
+        if (nowMs < startTimeMs || spec.frameTimeMs <= 0L || spec.frameCount <= 0) return null
+        val frame = (nowMs - startTimeMs) / spec.frameTimeMs
+        if (frame >= spec.frameCount) return null
+        return spec.frameStart + frame.toInt()
+    }
+}
+
+/**
+ * Fixed-position TNormalDrawEffect call sites from the pinned original client.
+ * No flight, movement, collision, target tracking, or server-provided frame data.
+ */
+object FixedMagicEffectResolver {
+    fun resolveClMainType(type: Int): FixedMagicEffectSpec? {
+        val source = ActionSource.ORIGINAL_DELPHI_BASELINE
+        return when (type) {
+            0, 1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source)
+            2 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 670, 10, 150L, false, source)
+            3 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 690, 10, 150L, false, source)
+            else -> null
+        }
+    }
+
+    /** AxeMon's original fixed-position death effect; timing is supplied by its actor. */
+    fun resolveMonsterDeath(frameTimeMs: Long): FixedMagicEffectSpec? {
+        if (frameTimeMs <= 0L) return null
+        return FixedMagicEffectSpec(
+            library = MagicLibrary.MONSTER12,
+            frameStart = 1420,
+            frameCount = 20,
+            frameTimeMs = frameTimeMs,
+            alphaBlend = true,
+            source = ActionSource.ORIGINAL_DELPHI_BASELINE
+        )
+    }
+}
