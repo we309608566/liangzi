@@ -10,7 +10,7 @@ import org.junit.Test
 class WilLibraryPaletteFallbackTest {
     @Test
     fun loadsSibling768ByteRgbPaletteWhenEmbeddedPaletteIsAbsent() {
-        withSample(768) { wil, wix, pal ->
+        withSample { wil, wix, pal ->
             val bytes = ByteArray(768)
             bytes[3] = 10
             bytes[4] = 20
@@ -26,7 +26,7 @@ class WilLibraryPaletteFallbackTest {
 
     @Test
     fun loadsSibling1024ByteRgbQuadPaletteWhenEmbeddedPaletteIsAbsent() {
-        withSample(1024) { wil, wix, pal ->
+        withSample { wil, wix, pal ->
             val bytes = ByteArray(1024)
             bytes[4] = 30
             bytes[5] = 20
@@ -43,7 +43,7 @@ class WilLibraryPaletteFallbackTest {
 
     @Test
     fun rejectsSiblingPalFilesOutsideTheTwoSupportedSizes() {
-        withSample(769) { wil, wix, pal ->
+        withSample { wil, wix, pal ->
             pal.writeBytes(ByteArray(769))
             val error = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
                 WilLibrary(wil, wix).use { }
@@ -53,7 +53,6 @@ class WilLibraryPaletteFallbackTest {
     }
 
     private fun withSample(
-        palSize: Int,
         block: (wil: File, wix: File, pal: File) -> Unit
     ) {
         val dir = Files.createTempDirectory("mir2-pal-fallback").toFile()
@@ -70,12 +69,12 @@ class WilLibraryPaletteFallbackTest {
                 putInt(44, 1)      // one image
                 putInt(48, 256)    // indexed 8-bit palette
                 putInt(52, 0)      // no embedded palette
-                putShort(1080, 2)  // width
-                putShort(1082, 1)  // height
-                putShort(1084, 0)  // px
-                putShort(1086, 0)  // py
-                put(1088, 0)
-                put(1089, 1)
+                putShort(1080, 2.toShort())  // width
+                putShort(1082, 1.toShort())  // height
+                putShort(1084, 0.toShort())  // px
+                putShort(1086, 0.toShort())  // py
+                put(1088, 0.toByte())
+                put(1089, 1.toByte())
             }
             wil.writeBytes(wilBytes)
 
