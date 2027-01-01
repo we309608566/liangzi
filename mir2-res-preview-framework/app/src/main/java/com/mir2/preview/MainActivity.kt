@@ -420,9 +420,9 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         magicEffectType0Button = Button(this).apply {
-            text = "空分支 0（原版无效果）"
+            text = "地刺 0"
             isEnabled = false
-            setOnClickListener { /* Original ClMain type 0 has no effect call. */ }
+            setOnClickListener { playFixedMagicEffect(0) }
         }
         magicEffectType1Button = Button(this).apply {
             text = "地刺 1"
@@ -1089,7 +1089,7 @@ class MainActivity : Activity() {
         val hasMonster14 = magicLibraryPair(MagicLibrary.MONSTER14) != null
         val hasMagic2 = magicLibraryPair(MagicLibrary.MAGIC2) != null
         magicEffectControls.visibility = if (hasMonster14 || hasMagic2) View.VISIBLE else View.GONE
-        magicEffectType0Button.text = "空分支 0（原版无效果）"
+        magicEffectType0Button.text = if (hasMonster14) "地刺 0" else "地刺 0（库路径待核验）"
         magicEffectType1Button.text = if (hasMonster14) "地刺 1" else "地刺 1（库路径待核验）"
         magicEffectType0Button.isEnabled = hasMonster14
         magicEffectType1Button.isEnabled = hasMonster14
