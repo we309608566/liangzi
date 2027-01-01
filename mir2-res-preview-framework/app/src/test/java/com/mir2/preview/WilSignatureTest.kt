@@ -168,4 +168,31 @@ class WilSignatureTest {
         }
     }
 
+    @Test
+    fun validatesRealAnniversaryWeapon3Rgb565FrameRecord() {
+        val wilBase64 = javaClass.getResourceAsStream("/weapon3-rgb565-sample.wil.b64")!!
+            .bufferedReader().use { it.readText().trim() }
+        val wixBase64 = javaClass.getResourceAsStream("/weapon3-rgb565-sample.wix.b64")!!
+            .bufferedReader().use { it.readText().trim() }
+        val wil = File.createTempFile("mir2-weapon3-real-", ".wil")
+        val wix = File.createTempFile("mir2-weapon3-real-", ".wix")
+        try {
+            wil.writeBytes(java.util.Base64.getDecoder().decode(wilBase64))
+            wix.writeBytes(java.util.Base64.getDecoder().decode(wixBase64))
+            WilLibrary(wil, wix).use { library ->
+                assertEquals(1, library.indexEntryCount)
+                assertTrue(library.hasImage(0))
+                val info = library.frameInfo(0)
+                assertEquals(17, info.width)
+                assertEquals(8, info.height)
+                assertEquals(33, info.drawX)
+                assertEquals(-20, info.drawY)
+            }
+            assertEquals(0xffb59673.toInt(), WilFormat.rgb565ToArgb(0xb4ae))
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
 }
