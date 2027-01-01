@@ -106,26 +106,36 @@ Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) 
     } else {
         std::fclose(file);
         const unsigned char version = header[0];
+        const uint64_t fileSize = static_cast<uint64_t>(st.st_size);
+        const uint16_t paradoxRecordSize = readLe16(header);
+        const uint16_t paradoxHeaderSize = readLe16(header + 2);
+        const unsigned char paradoxFileType = header[4];
+        const unsigned char paradoxMaxTableSize = header[5];
+        const uint32_t paradoxRows = readLe32(header + 6);
+        const bool isParadoxTable = paradoxFileType == 0x02 &&
+            paradoxRecordSize > 0 && paradoxHeaderSize >= 512 &&
+            paradoxHeaderSize <= fileSize && paradoxMaxTableSize >= 1 &&
+            paradoxMaxTableSize <= 4 && paradoxRows > 0;
+
         const uint32_t rows = readLe32(header + 4);
         const uint16_t headerLength = readLe16(header + 8);
         const uint16_t recordLength = readLe16(header + 10);
-        const uint64_t fileSize = static_cast<uint64_t>(st.st_size);
         const uint64_t maxRows = recordLength == 0 || fileSize < headerLength
             ? 0 : (fileSize - headerLength) / recordLength;
 
-        if (!isSupportedDbfVersion(version) || headerLength < 33 ||
+        if (isParadoxTable) {
+            out << "Paradox .DB table detected: rows=" << paradoxRows
+                << ", recordSize=" << paradoxRecordSize
+                << ", headerSize=" << paradoxHeaderSize
+                << ", maxTableSize=" << static_cast<unsigned int>(paradoxMaxTableSize)
+                << "; libdbf/dBASE reader is not applicable; skipped without modifying the file";
+        } else if (!isSupportedDbfVersion(version) || headerLength < 33 ||
             headerLength > fileSize || recordLength < 1 ||
             ((headerLength - 33) % 32) != 0 ||
             rows > maxRows) {
-            if (version == 0x7A || version == 0xC8) {
-                out << "Paradox .DB signature detected (header=0x"
-                    << std::hex << static_cast<unsigned int>(version)
-                    << std::dec << "); libdbf/dBASE reader is not applicable, skipped safely";
-            } else {
-                out << "DBF: not a supported dBASE file (header=0x"
-                    << std::hex << static_cast<unsigned int>(version)
-                    << std::dec << "); skipped safely";
-            }
+            out << "DBF: not a supported dBASE file (header=0x"
+                << std::hex << static_cast<unsigned int>(version)
+                << std::dec << "); skipped safely";
         } else {
             P_DBF* dbf = dbf_Open(path);
             if (dbf == nullptr) {
