@@ -107,6 +107,14 @@ class SchedulerAndActionResolverTest {
         assertEquals(2, sit.frameCount)
         assertEquals(472, struck.startOffset)
         assertEquals(3, struck.frameCount)
+        assertEquals(70L, struck.frameTimeMs) // HA table value; runtime overrides it by level.
+        assertTrue(struck.requiresCharacterLevel)
+        assertNull(MirActionResolver.resolveFrameTimeMs(HumAction.STRUCK))
+        assertEquals(195L, MirActionResolver.resolveFrameTimeMs(HumAction.STRUCK, 1))
+        assertEquals(80L, MirActionResolver.resolveFrameTimeMs(HumAction.STRUCK, 24))
+        assertEquals(80L, MirActionResolver.resolveFrameTimeMs(HumAction.STRUCK, 40))
+        assertNull(MirActionResolver.resolveFrameTimeMs(HumAction.STRUCK, -1))
+        assertEquals(60L, MirActionResolver.resolveFrameTimeMs(HumAction.SPELL))
 
         assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, spell.source)
         assertEquals(392, spell.startOffset)
