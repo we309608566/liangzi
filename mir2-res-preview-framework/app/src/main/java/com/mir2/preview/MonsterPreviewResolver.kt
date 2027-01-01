@@ -23,7 +23,7 @@ object MonsterPreviewResolver {
         // Race 50 is handled by TNpcActor/GetNpcOffset, not the monster body path.
         if (race == 50 || directionSlot !in 0..7) return null
         val asset = MonsterAssetResolver.resolve(appearance) ?: return null
-        val libraryName = asset.libraryName ?: return null
+        val libraryName = asset.libraryName ?: "Monster${asset.unitIndex}"
         val actionSet = MonsterActionResolver.resolve(race, appearance) ?: return null
         val actionSpec = actionSet.actions[action] ?: return null
         if (actionSpec.frame <= 0 || actionSpec.ftimeMs <= 0L) return null
