@@ -169,6 +169,120 @@ class WilSignatureTest {
         }
     }
 
+
+    @Test
+    fun loadsSibling768ByteRgbPalWhenEmbeddedPaletteIsAbsent() {
+        val wil = File.createTempFile("mir2-pal-rgb-", ".wil")
+        val wix = File.createTempFile("mir2-pal-rgb-", ".wix")
+        val pal = File(wil.parentFile, wil.nameWithoutExtension + ".PAL")
+        try {
+            writeIndexedPaletteFallbackFixture(wil, wix, paletteBytes = 0)
+            val bytes = ByteArray(768)
+            bytes[3] = 10
+            bytes[4] = 20
+            bytes[5] = 30
+            pal.writeBytes(bytes)
+            WilLibrary(wil, wix).use { library ->
+                assertEquals(0, library.paletteColor(0))
+                assertEquals(0xff0a141e.toInt(), library.paletteColor(1))
+            }
+        } finally {
+            wil.delete()
+            wix.delete()
+            pal.delete()
+        }
+    }
+
+    @Test
+    fun loadsSibling1024ByteRgbQuadPalWhenEmbeddedPaletteIsAbsent() {
+        val wil = File.createTempFile("mir2-pal-quad-", ".wil")
+        val wix = File.createTempFile("mir2-pal-quad-", ".wix")
+        val pal = File(wil.parentFile, wil.nameWithoutExtension + ".pal")
+        try {
+            writeIndexedPaletteFallbackFixture(wil, wix, paletteBytes = 0)
+            val bytes = ByteArray(1024)
+            bytes[4] = 30
+            bytes[5] = 20
+            bytes[6] = 10
+            bytes[7] = 255.toByte()
+            pal.writeBytes(bytes)
+            WilLibrary(wil, wix).use { library ->
+                assertEquals(0xff0a141e.toInt(), library.paletteColor(1))
+            }
+        } finally {
+            wil.delete()
+            wix.delete()
+            pal.delete()
+        }
+    }
+
+    @Test
+    fun prefersEmbeddedPaletteAndRejectsInvalidExternalPalSize() {
+        val wil = File.createTempFile("mir2-pal-embedded-", ".wil")
+        val wix = File.createTempFile("mir2-pal-embedded-", ".wix")
+        val pal = File(wil.parentFile, wil.nameWithoutExtension + ".pal")
+        try {
+            writeIndexedPaletteFallbackFixture(wil, wix, paletteBytes = 1024)
+            val embedded = ByteArray(1024)
+            embedded[4] = 30
+            embedded[5] = 20
+            embedded[6] = 10
+            java.io.RandomAccessFile(wil, "rw").use { file ->
+                file.seek(56L)
+                file.write(embedded)
+            }
+            val external = ByteArray(768)
+            external[3] = 99
+            external[4] = 88
+            external[5] = 77
+            pal.writeBytes(external)
+            WilLibrary(wil, wix).use { library ->
+                assertEquals(0xff0a141e.toInt(), library.paletteColor(1))
+            }
+
+            java.io.RandomAccessFile(wil, "rw").use { file ->
+                file.seek(52L)
+                file.write(byteArrayOf(0, 0, 0, 0))
+            }
+            pal.writeBytes(ByteArray(767))
+            val failure = try {
+                WilLibrary(wil, wix)
+                null
+            } catch (error: IllegalArgumentException) {
+                error
+            }
+            assertNotNull(failure)
+            assertTrue(failure!!.message.orEmpty().contains("Unsupported PAL size"))
+        } finally {
+            wil.delete()
+            wix.delete()
+            pal.delete()
+        }
+    }
+
+    private fun writeIndexedPaletteFallbackFixture(wil: File, wix: File, paletteBytes: Int) {
+        val wilBytes = ByteArray(1094)
+        "#ILIB".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
+        val header = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        header.putInt(40, 1)
+        header.putInt(44, 1)
+        header.putInt(48, 256)
+        header.putInt(52, paletteBytes)
+        header.putShort(1080, 1)
+        header.putShort(1082, 1)
+        header.putShort(1084, 0)
+        header.putShort(1086, 0)
+        wilBytes[1088] = 1
+        wil.writeBytes(wilBytes)
+
+        val wixBytes = ByteArray(52)
+        "#INDX".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0)
+        val index = java.nio.ByteBuffer.wrap(wixBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        index.putInt(44, 1)
+        index.putInt(48, 1080)
+        wix.writeBytes(wixBytes)
+    }
+
     @Test
     fun validatesRealAnniversaryWeapon3Rgb565FrameRecord() {
         val wilBase64 = javaClass.getResourceAsStream("/weapon3-rgb565-sample.wil.b64")!!
