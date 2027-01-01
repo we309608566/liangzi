@@ -30,11 +30,17 @@ class MainActivity : Activity() {
         val frameTimeMs: Long get() = spec.frameTimeMs
     }
 
-    private val humModes = listOf(
-        HumMode("待机 · 4帧 · 200ms", HumAction.STAND, MirActionResolver.resolve(HumAction.STAND)!!),
-        HumMode("行走 · 6帧 · 120ms", HumAction.WALK, MirActionResolver.resolve(HumAction.WALK)!!),
-        HumMode("跑步 · 6帧 · 72ms", HumAction.RUN, MirActionResolver.resolve(HumAction.RUN)!!)
-    )
+    private val humModes = MirActionResolver.allActions.map { resolved ->
+        val sourceLabel = when (resolved.spec.source) {
+            ActionSource.ANNIVERSARY_ANDROID_PORT -> "移植源码"
+            ActionSource.ORIGINAL_DELPHI_BASELINE -> "原版基线"
+        }
+        HumMode(
+            "${resolved.action.label} · ${resolved.spec.frameCount}帧 · ${resolved.spec.frameTimeMs}ms · $sourceLabel",
+            resolved.action,
+            resolved.spec
+        )
+    }
     private val directionNames = listOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
 
     private lateinit var status: TextView
@@ -253,6 +259,7 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (!suppressActionSelection && position in humModes.indices) {
                     humModeIndex = position
+                    gameScheduler.playAction(humModes[position].action)
                     humFrameIndex = 0
                     resetHumClock()
                     if (isHumSelected()) renderHumFrame(0)
@@ -437,6 +444,7 @@ class MainActivity : Activity() {
             humModeIndex = 0
             humDirection = 0
             humFrameIndex = 0
+            gameScheduler.playAction(humModes[0].action)
             suppressActionSelection = true
             actionModeSelector.setSelection(0)
             directionSelector.setSelection(0)
