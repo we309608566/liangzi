@@ -1,0 +1,27 @@
+package com.mir2.preview
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MagicLibraryAssetResolverTest {
+    @Test
+    fun resolvesDataLibraryNamesFromHighPriorityAnniversaryRepository() {
+        assertEquals("Magic", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC))
+        assertEquals("Magic2", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC2))
+        assertEquals("Mon14", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER14))
+        assertEquals("Mon12", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER12))
+    }
+
+    @Test
+    fun fixedEffectFrameRangesFitTheHighPriorityWixIndexCounts() {
+        // Data/Mon14.WIX = 3,168 bytes => 780 offset entries.
+        val groundSpike = FixedMagicEffectResolver.resolveClMainType(0)!!
+        assertEquals(MagicLibrary.MONSTER14, groundSpike.library)
+        assert(groundSpike.frameStart + groundSpike.frameCount <= 780)
+
+        // Data/Mon12.WIX = 14,488 bytes => 3,610 offset entries.
+        val death = FixedMagicEffectResolver.resolveMonsterDeath(120L)!!
+        assertEquals(MagicLibrary.MONSTER12, death.library)
+        assert(death.frameStart + death.frameCount <= 3610)
+    }
+}
