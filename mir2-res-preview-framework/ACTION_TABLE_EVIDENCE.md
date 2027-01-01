@@ -1,17 +1,14 @@
 # Mir2 action, asset and render evidence
 
-## Source priority
+## Source priority (corrected)
 
-1. **Highest priority:** `we309608566/mir2-applem2`, branch `master`, pinned source commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`.
-   - `GameOfMir/MirClient/Actor.pas`: Hum HA records, monster MA records, `GetRaceByPM`, `GetOffset`, `WORDER`, actor frame clocks and layer draw order.
-   - `GameOfMir/MirClient/MShare.pas`: `GetWHumImg`, `GetWWeaponImg`, `GetMonImg`.
-   - `GameOfMir/MirClient/AxeMon.pas`: monster action state and death-effect call sites.
-   - `GameOfMir/MirClient/magiceff.pas`: `GetEffectBase` and fixed-effect timing.
-   - `GameOfMir/WIL/WIL.pas`, `wmM2Def.pas`, `wmM2Zip.pas`: WIL/WIX and compressed WIL/WZX parsing.
-2. **Second priority:** original client repository `we309608566/mir2`. Its real LFS sample assets and Data inventory are used to validate actual files and available frame counts; it does not override primary source logic.
-3. **Auxiliary comparisons:** `we309608566/mir2-heroes`, `pyq0109/mirgo`, and `lzxsz/MIR2`.
+1. **Highest priority:** the user's 10th-anniversary Android client migration/port repository. Its exact repository URL/full name has not yet been recovered in this workspace. No other repository may be promoted to this tier by assumption. Once identified, its source and binary samples take precedence.
+2. **Second priority:** original client repository `we309608566/mir2`. Its Android port source and real LFS sample assets are used as the original-repository reference; they do not override the missing higher-priority migration source.
+3. **Last priority / auxiliary only:** `we309608566/mir2-applem2`, `we309608566/mir2-heroes`, `pyq0109/mirgo`, and `lzxsz/MIR2`. These may be used to locate hypotheses or cross-check details, but their implementation is not confirmed original behavior and must not overwrite higher-priority evidence.
 
-When source repositories disagree, the highest-priority client source wins. Real binary samples are used to validate file layout and availability, and any source/sample format conflict remains explicitly documented rather than silently choosing a guessed layout.
+**Important correction:** the MA/HA tables, `GetMonImg`, `GetOffset`, `WORDER`, and `GetEffectBase` excerpts currently recorded below were extracted from `we309608566/mir2-applem2` (auxiliary tier), not from the required 10th-anniversary migration repository. Treat them as provisional reference data only. Runtime use must remain visibly marked as secondary/unverified until cross-checked against priority 1 or the original repository. The `we309608566/mir2` Data inventory and LFS binary samples remain valid evidence for file presence and binary format only.
+
+When sources disagree, the first-priority migration repository wins, then the original repository. Auxiliary source material never overrides either. Real binary samples validate only the specific file layout and availability they actually demonstrate.
 
 ## Hum action table
 
