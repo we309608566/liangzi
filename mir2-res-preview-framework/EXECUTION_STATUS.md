@@ -6,9 +6,9 @@
 
 ## 证据优先级与边界
 
-1. `we309608566/mir2-debug` Android168 十周年客户端移植仓库，基准 commit `a74dd05f0030015932fe78caea9d68f1c4ac635a`（最高优先级）
+1. `we309608566/mir2` 十周年客户端 Android 移植仓库（branch `main`，最高优先级）
 2. `lzxsz/MIR2` 原版仓库
-3. `we309608566/mir2-applem2` 等辅助分析仓库（只用于交叉检查，不覆盖前两者）
+3. `we309608566/mir2-debug`、`we309608566/mir2-applem2` 等辅助仓库（只用于交叉检查，不覆盖前两者）
 
 不确定的原版行为不得补默认值。服务端只下发业务指令；客户端动作解析器负责帧索引与时序。Swappy 只负责 EGL frame pacing，不决定动画帧号。
 
@@ -19,7 +19,7 @@
 - Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、Gradle Wrapper 8.2.1、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。`gradlew`、`gradlew.bat`、wrapper JAR 与 properties 已提交，CI 通过 wrapper 自身验证版本。
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
 - WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按像素格式分别计算行跨度、排序后的物理 WIX 偏移边界检查（已覆盖 42 组真实素材，其中 4 个库存在非单调逻辑偏移）；显式拒绝 WILI/WIXI。
-- Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表。扩展 Hum 动作使用原版 `Actor.pas:HA` 表；受击动作虽记录 HA ftime=70，但 `SM_STRUCK` 实际按角色等级计算 `max(80, 200 - Level×5)`，UI 增加明确等级输入，未输入时阻止播放，不使用默认等级。按最高优先级 Android168 `mir2-debug` commit `a74dd05f` 的 `NativeEngine.cpp` 核验：待机 start=0/4帧/200ms，行走 start=64/6帧/90ms，跑步 start=128/6帧/120ms，方向步长均为 8；Hum 按 elapsed/frameDuration 计算完整步数并保留时间戳（`PortFrameClock`）；移植端未实现的扩展动作、怪物与固定 Magic 效果按原版 `GetTickCount delta > ftime` 严格边界单步推进并重置时间戳（`OriginalFrameClock`）。Choreographer 只提供重绘机会，不决定帧号。
+- Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表。扩展 Hum 动作使用原版 `Actor.pas:HA` 表；受击动作虽记录 HA ftime=70，但 `SM_STRUCK` 实际按角色等级计算 `max(80, 200 - Level×5)`，UI 增加明确等级输入，未输入时阻止播放，不使用默认等级。按最高优先级 `we309608566/mir2` 的 `MirMapRenderer.kt`/`VirtualJoystick.kt` 核验：待机 start=0/4帧/200ms，行走 start=64/6帧/120ms，跑步 start=64/6帧/72ms，方向步长均为 8；Hum 按 elapsed/frameDuration 计算完整步数并保留时间戳（`PortFrameClock`）；移植端未实现的扩展动作、怪物与固定 Magic 效果按原版 `GetTickCount delta > ftime` 严格边界单步推进并重置时间戳（`OriginalFrameClock`）。Choreographer 只提供重绘机会，不决定帧号。
 - Hum 身体、Hair 与 Weapon 分层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，原版 `HUMHAIRANFRAME=920`，正常非坐骑/非Cbo路径按 `920 × hairFeature + currentHumFrame` 取帧，style 0 无头发，实样本支持三个完整槽位（0..2），性别不参与头发索引；Weapon 按第二优先级原版 `ClMain.pas:GetWWeaponImg`：`FileIdx=(Weapon-sex) div 2`；FileIdx<100 使用 `Data/Weapon.wil` 和 `600×Weapon+nFrame`；FileIdx>=100 使用 `Graphics/Weapon/FileIdx.wil` 和 `600×sex+nFrame`。当前 Data/Weapon 样本 45,600 帧，仅开放通过完整 600 帧槽位检查的特征 0..75；Weapon2/Weapon3 可单独浏览，但不属于该原版函数的活动映射。真实动态 Graphics/Weapon WIL/WIX 配对存在时才开放高特征。原版 WORDER 表按性别/当前帧决定身体前后层，1,200 值已逐项比对。单层/多层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
