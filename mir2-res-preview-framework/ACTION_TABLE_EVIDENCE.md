@@ -10,9 +10,9 @@
 
 When sources disagree, the first-priority migration repository wins, then the original repository. Auxiliary source material never overrides either. Real binary samples validate only the specific file layout and availability they actually demonstrate.
 
-## Hum action table
+## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
-`MirActionResolver.kt` follows the primary `Actor.pas` HA table. The action frame index is relative to one 600-frame dress set:
+The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the Android implementation in the second-priority original repository `we309608566/mir2`. Other Hum actions remain auxiliary fallbacks from `mir2-applem2`; their exact values are not verified against the missing first-priority 10th-anniversary migration repository. The action frame index is relative to one 600-frame dress set:
 
 `start + direction × (frame + skip) + frameInAction`
 
@@ -34,9 +34,9 @@ When sources disagree, the first-priority migration repository wins, then the or
 
 `GetWHumImg` adds the per-library dress offset when resolving the WIL index. `ActFireHitReady` is declared but the corresponding `SM_READYFIREHIT` execution branch is commented out, so it is not exposed as a playable action.
 
-## Hum body and hair libraries
+## Hum body and hair libraries (auxiliary component mapping)
 
-Primary `MShare.GetWHumImg` selects a WIL component by dress:
+The `MShare.GetWHumImg` component-selection rule below is from the auxiliary `mir2-applem2` source and remains provisional until checked against the first-priority migration repository. The observed `Hum.WIX` count is from the second-priority original repository's real sample:
 - Dress 0..23: `g_WHums[0]`, image-set index = Dress.
 - Dress 24..47: `g_WHums[1]`, image-set index = Dress - 24.
 - Dress 48..199: `g_WHums[2]`, image-set index = Dress - 48.
@@ -47,9 +47,9 @@ The inspected Data sample has `Hum.WIX = 14,400` entries, exactly 24 complete 60
 
 Primary `Actor.pas` defines `HUMHAIRANFRAME = 920` and sets `m_nHairOffset = 920 × m_btHair`. In the normal non-horse, non-Cbo actor path, the hair image index is `m_nHairOffset + CurrentFrame`; sex is not part of this formula. Hair feature 0 is treated as no hair by the preview. The real Hair.WIX contains 3,600 entries, so the source stride yields three style slots (0, 1, 2). The preview computes `920 × hairStyle + currentHumFrame`. Horse and Cbo hair paths use separate source branches and are not included in this preview.
 
-## Weapon libraries and draw order
+## Weapon libraries and draw order (auxiliary component mapping)
 
-Primary `MShare.GetWWeaponImg(Weapon, sex, nFrame)` does not use its sex parameter to choose a WIL index. It selects the component and local image-set index as follows:
+The `MShare.GetWWeaponImg(Weapon, sex, nFrame)` component-selection and `WORDER` rules below are from the auxiliary `mir2-applem2` source and remain provisional until checked against the first-priority migration repository. The observed file counts are from the second-priority original repository's real samples. does not use its sex parameter to choose a WIL index. It selects the component and local image-set index as follows:
 
 | Weapon feature | Source component | Image-set index |
 |---:|---|---:|
@@ -92,9 +92,9 @@ Primary `Actor.GetOffset(Appr)` is ported across its explicit branches, includin
 
 The client actor direction domain is 0..7. The simulated server command retains its independent 0..3 domain; no mapping from 0..3 to 0..7 is inferred. Race 50 is an NPC path and is not routed through the monster body preview.
 
-## Magic effect resolution
+## Magic effect resolution (auxiliary logic pending primary verification)
 
-`MagicEffectResolver.kt` follows primary `magiceff.pas:GetEffectBase`:
+`MagicEffectResolver.kt` currently follows the auxiliary `mir2-applem2` `magiceff.pas:GetEffectBase` reference. These rules are provisional until checked against the first-priority migration repository:
 - The complete `EffectBase[0..58]` and `HitEffectBase[0..8]` arrays match the primary source.
 - mtype 0 covers Magic, Magic2, Magic6, Magic7, Magic10, Magic99, CboEffect, Dragon and selected `g_WMons` components.
 - mtype 1 retains the source hit-library branches and conditional Magic7 availability.
@@ -115,7 +115,7 @@ These are fixed-position effects only. Flight, movement, collision and target tr
 
 ## Frame-clock behavior
 
-The highest-priority Android port's Hum renderer uses elapsed-time accumulation:
+The second-priority original repository's Android port Hum renderer uses elapsed-time accumulation:
 - `MirMapRenderer.drawPlayer()` computes `steps = elapsed / frameDuration`, advances by all complete steps, and retains the accumulated timestamp.
 - `VirtualJoystick.WalkRunState` provides 120 ms walk and 72 ms run intervals; idle is 200 ms.
 
@@ -130,7 +130,7 @@ The highest-priority Android port's Hum renderer uses elapsed-time accumulation:
 
 The standard preview reader supports observed `#ILIB/#INDX` WIL/WIX pairs, prefers embedded RGBQUAD palettes, and falls back only to same-stem `.PAL` files of exactly 768-byte RGB or 1,024-byte RGBQUAD. It supports indexed 8-bit pixels and validated little-endian RGB565 16-bit input. It selects packed or DWORD-aligned row stride per frame from the physical record boundary, because the primary source uses DWORD-aligned rows while the inspected second-priority LFS samples include tightly packed 8-bit records.
 
-Primary `wmM2Zip.pas` describes a separate compressed `WIL/WZX` variant: a 16-byte `TWZImageInfo` header, `nSize` compressed payload and zlib decompression. The inspected Data inventory contains WIL/WIX pairs and no WZX index files; WIL/WZX compressed support is not claimed by the current standard WIL/WIX reader. A matching WIL/WZX sample is required before implementing and validating that separate path.
+The auxiliary `wmM2Zip.pas` reference describes a separate compressed `WIL/WZX` variant: a 16-byte `TWZImageInfo` header, `nSize` compressed payload and zlib decompression. The inspected Data inventory contains WIL/WIX pairs and no WZX index files; WIL/WZX compressed support is not claimed by the current standard WIL/WIX reader. A matching WIL/WZX sample is required before implementing and validating that separate path.
 
 ## Client/server simulation boundary
 
