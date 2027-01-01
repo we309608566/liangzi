@@ -55,6 +55,29 @@ class MonsterAssetResolverTest {
     }
 
     @Test
+    fun verifiesPrimaryGetOffsetSpecialRaceTables() {
+        val cases = mapOf(
+            184 to 1574, 189 to 0,
+            196 to 2390, 207 to 3060,
+            219 to 2700, 231 to 680,
+            244 to 1400, 259 to 4170,
+            268 to 0, 275 to 1910,
+            281 to 600, 292 to 720,
+            329 to 4440, 330 to 4,
+            507 to 3970, 519 to 5640,
+            529 to 4060, 537 to 3780,
+            549 to 5870, 559 to 5900,
+            569 to 4720, 808 to 966,
+            819 to 3240, 906 to 1790,
+            1004 to 4030, 1109 to 5400,
+            1509 to 5400
+        )
+        cases.forEach { (appearance, expected) ->
+            assertEquals("Appr=$appearance", expected, MonsterAssetResolver.getOffset(appearance))
+        }
+    }
+
+    @Test
     fun unresolvedSourceComponentsAreNotGuessedAsDataOrDynamicFiles() {
         val ride = MonsterAssetResolver.resolve(1100)!!
         assertEquals("@g_WRideImages", ride.libraryName)
