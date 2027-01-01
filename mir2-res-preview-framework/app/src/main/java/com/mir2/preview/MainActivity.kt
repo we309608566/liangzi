@@ -800,18 +800,21 @@ class MainActivity : Activity() {
     }
 
     private fun stopHumPlayback() {
+        currentLoadSequence++
         humPlaying = false
         if (!magicPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
         if (::playButton.isInitialized) playButton.text = "播放"
     }
 
     private fun stopMagicPlayback() {
+        currentLoadSequence++
         magicPlaying = false
         lastMagicFrameIndex = -1
         if (!humPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
     }
 
     private fun stopMonsterPlayback() {
+        currentLoadSequence++
         monsterPlaying = false
         lastMonsterFrameIndex = -1
         if (!humPlaying && !magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
