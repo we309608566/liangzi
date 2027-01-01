@@ -35,6 +35,6 @@ class MonsterActionResolverTest {
         assertNull(MonsterActionResolver.frameIndex(set, MonsterAction.WALK, -1, 0))
         assertNull(MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 8, 0))
         assertNull(MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 0, 10))
-        assertEquals(70 + 3 * 10 + 5, MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 3, 5))
+        assertEquals(64 + 3 * 8 + 5, MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 3, 5))
     }
 }
