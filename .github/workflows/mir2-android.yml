@@ -86,7 +86,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Mir2 resource previewer - ${{ github.sha }}
           body: |
-            Automated installable Debug APK from the ybmir2-preview-rebuild branch.
+            Automated installable Debug APK from the ybmir2-preview-rebuild branch. Emulator smoke testing is intentionally not a release gate; build, unit tests, APK signature, alignment and ABI checks are the release gates.
 
             Implemented from the highest-priority anniversary Android port and second-priority original client source:
             - Hum Stand/Walk/Run frame selection and elapsed-time animation clock from the anniversary Android port; original-client extended Hum actions.
