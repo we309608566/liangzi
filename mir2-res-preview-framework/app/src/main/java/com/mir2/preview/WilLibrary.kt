@@ -46,7 +46,11 @@ class WilLibrary(
         val magic = ByteArray(5)
         file.seek(0L)
         file.readFully(magic)
-        val isILib = String(magic, Charsets.US_ASCII) == "#ILIB"
+        val signature = String(magic, Charsets.US_ASCII)
+        require(!signature.startsWith("WILI")) {
+            "Unsupported WILI signature; only standard WIL/WIX or #ILIB/#INDX are accepted"
+        }
+        val isILib = signature == "#ILIB"
 
         val wilImageCount: Int
         val paletteOffset: Long
