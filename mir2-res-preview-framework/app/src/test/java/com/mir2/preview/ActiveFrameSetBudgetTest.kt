@@ -1,10 +1,16 @@
 package com.mir2.preview
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActiveFrameSetBudgetTest {
+    @Test
+    fun activeSetAndDecodedCacheShareOneThirtyTwoMiBBudget() {
+        assertEquals(BitmapFrameCache.DEFAULT_MAX_BYTES, ActiveFrameSetBudget.MAX_BYTES)
+    }
+
     @Test
     fun keepsEveryLayerWhenCombinedBitmapBytesFitBudget() {
         val selected = ActiveFrameSetBudget.select(
