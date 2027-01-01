@@ -929,11 +929,7 @@ class MainActivity : Activity() {
         val pair = magicLibraryPair(spec.library)
         if (pair == null) {
             val libraryName = magicLibraryName(spec.library)
-            frameStatus.text = if (libraryName == null) {
-                "原版特效库 ${spec.library} 的 Data 文件路径未核验；保持禁用，不猜测 Mon*.wil 名称"
-            } else {
-                "缺少原版特效库：$libraryName.wil/.wix"
-            }
+            frameStatus.text = "缺少原版特效库：$libraryName.wil/.wix"
             return
         }
         val frameCount = try {
