@@ -147,7 +147,7 @@ class SchedulerAndActionResolverTest {
         assertEquals(200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
     }
     @Test
-    fun schedulerClampsLocalMonsterDirectionToVerifiedFourSlots() {
+    fun schedulerClampsLocalMonsterDirectionToUserLockedFourValueRange() {
         val commands = mutableListOf<GameCommand>()
         val scheduler = GameScheduler { commands.add(it) }
         val client = PreviewClientState()
