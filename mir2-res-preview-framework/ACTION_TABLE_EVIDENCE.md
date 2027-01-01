@@ -24,14 +24,14 @@ The second-priority original client `lzxsz/MIR2`, pinned commit `98711dad31567d9
 
 ## Original-client monster direction protocol (migration-source gap)
 
-Pinned second-priority original source: `lzxsz/MIR2`, commit `98711dad31567d9a7e272956f6c5a2487000848`. The migration repository does not implement the ordinary monster direction message path, so this original-source detail fills that gap. The Android168 baseline `we309608566/mir2-debug@a74dd05f` contains the same client Actor/Grobal2 reference and serves as a cross-check only.
+Pinned second-priority original source: `lzxsz/MIR2`, commit `98711dad31567d9a7e272956f6c5a2487000848`. The highest-priority anniversary Android migration does not implement the ordinary monster direction message path, so this source is used only to establish the client-side handling:
 
-- `GameOfMir/MirClient/Grobal2.pas:17-24` defines `DR_UP=0`, `DR_UPRIGHT=1`, `DR_RIGHT=2`, `DR_DOWNRIGHT=3`, `DR_DOWN=4`, `DR_DOWNLEFT=5`, `DR_LEFT=6`, `DR_UPLEFT=7`.
-- `ClFunc.pas:GetNextDirection` returns these eight direction constants.
-- `ClMain.pas` passes the low byte of the server's `msg.Series` through `PlayScene.SendMsg`; `PlayScn.pas:SendMsg` forwards that value to `TActor.SendMsg`; `Actor.pas:ReadyAction` assigns `msg.dir` directly to `m_btDir`.
-- `Actor.pas:CalcActorFrame` selects the action block with `start + m_btDir * (frame + skip)`. No 0..3 remapping or clamping appears in this client path.
+- `PlayScn.pas:TPlayScene.NewActor` passes the low byte of `cdir` into the actor constructor (source lines 2411 and 2442).
+- `Actor.pas` assigns `m_btDir := msg.dir` for ordinary `TActor` messages (source lines 1564 and 1581).
+- `Actor.pas:TActor.CalcActorFrame` uses `m_btDir × (frame + skip)` directly in the action-frame stride (source lines 1378, 1387, 1412, 1422 and 1430).
+- The separate `TNpcActor.CalcActorFrame` path applies `m_btDir mod 3`; Race 50 is excluded from this ordinary-monster preview.
 
-Therefore the simulator's monster direction input is the original 0..7 domain, not 0..3. `GameScheduler.setMonsterDirection` now clamps only to 0..7; the UI exposes all eight named directions; the client passes the same value to the sprite direction slot. Earlier 0..3 behavior was an incomplete simulation restriction and has been superseded because the migration source does not implement this message path and the second-priority original source explicitly defines it.
+This proves that the original ordinary actor client does not convert or clamp the received direction value before using it as a sprite direction slot. It does **not** prove that the real server always sends only 0..3. The local simulated server deliberately retains the user-locked 0..3 input contract and passes each value unchanged to the client; it does not invent a 0..3→0..7 conversion or claim a compass order for the four local values. The original source's broader direction enum is not used to silently expand the local simulator's contract.
 
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
