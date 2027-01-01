@@ -68,7 +68,10 @@ object FixedMagicEffectResolver {
             frameCount = 20,
             frameTimeMs = frameTimeMs,
             alphaBlend = true,
-            source = ActionSource.ORIGINAL_CLIENT_SOURCE
+            source = ActionSource.ORIGINAL_CLIENT_SOURCE,
+            // TNormalDrawEffect uses the same tile-center anchor in both Draw and DrawBlend branches.
+            drawOffsetX = -24,
+            drawOffsetY = -16
         )
     }
 }
