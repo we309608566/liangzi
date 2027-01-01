@@ -146,6 +146,9 @@ class MainActivity : Activity() {
     private var monsterFrameTimeMs = 0L
     private var monsterBaseFrameTimeMs = 0L
     private var playbackSpeed = 1.0f
+    private val playbackSpeedSteps = listOf(0.5f, 1.0f, 1.5f, 2.0f, 4.0f)
+    private var playbackSpeedStepIndex = 1
+    private var previewScale = 1.0f
     private var monsterStartedAt = 0L
     private var monsterLibraryFrameCount = 0
     private var monsterAssetInspectSequence = 0
@@ -346,9 +349,11 @@ class MainActivity : Activity() {
 
         status = TextView(this).apply {
             text = "正在检查 /storage/emulated/0/mir2/Data"
-            textSize = 13f
+            textSize = 12f
+            maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setTextColor(0xffd4d0c8.toInt())
-            setPadding(0, 8, 0, 12)
+            setPadding(0, 4, 0, 6)
         }
         page.addView(status, LinearLayout.LayoutParams(-1, -2))
 
@@ -361,22 +366,20 @@ class MainActivity : Activity() {
             textSize = 14f
             setTextColor(0xffffffff.toInt())
         }
-        val playbackSpeedSeekBar = SeekBar(this).apply {
-            max = 15
-            progress = 3
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    playbackSpeed = 0.25f + progress.coerceIn(0, 15) * 0.25f
-                    playbackSpeedLabel.text = "播放速度 %.2f×".format(Locale.ROOT, playbackSpeed)
-                    refreshPlaybackSpeed()
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-            })
+        playbackSpeedLabel.text = "播放速度 1.0×"
+        val playbackSpeedButton = Button(this).apply {
+            text = "倍速 1.0×"
+            setOnClickListener {
+                playbackSpeedStepIndex = (playbackSpeedStepIndex + 1) % playbackSpeedSteps.size
+                playbackSpeed = playbackSpeedSteps[playbackSpeedStepIndex]
+                playbackSpeedLabel.text = "播放速度 %.1f×".format(Locale.ROOT, playbackSpeed)
+                text = "倍速 %.1f×".format(Locale.ROOT, playbackSpeed)
+                refreshPlaybackSpeed()
+            }
         }
-        speedControls.addView(playbackSpeedLabel, LinearLayout.LayoutParams(120, 48))
-        speedControls.addView(playbackSpeedSeekBar, LinearLayout.LayoutParams(0, 48, 1f))
-        page.addView(speedControls, LinearLayout.LayoutParams(-1, 48))
+        speedControls.addView(playbackSpeedLabel, LinearLayout.LayoutParams(0, 44, 1f))
+        speedControls.addView(playbackSpeedButton, LinearLayout.LayoutParams(112, 44))
+        page.addView(speedControls, LinearLayout.LayoutParams(-1, 46))
 
         selector = Spinner(this).apply {
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xffd8c49d.toInt())
@@ -550,10 +553,20 @@ class MainActivity : Activity() {
             isEnabled = false
             setOnClickListener { toggleHumPlayback() }
         }
-        controls.addView(previousButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 4 })
-        controls.addView(playButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 4; marginEnd = 4 })
-        controls.addView(nextButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 4 })
-        page.addView(controls, LinearLayout.LayoutParams(-1, 60))
+        val zoomOutButton = Button(this).apply {
+            text = "缩小"
+            setOnClickListener { setPreviewScale(previewScale / 1.2f) }
+        }
+        val zoomInButton = Button(this).apply {
+            text = "放大"
+            setOnClickListener { setPreviewScale(previewScale * 1.2f) }
+        }
+        controls.addView(previousButton, LinearLayout.LayoutParams(0, 50, 1f))
+        controls.addView(playButton, LinearLayout.LayoutParams(0, 50, 1f))
+        controls.addView(nextButton, LinearLayout.LayoutParams(0, 50, 1f))
+        controls.addView(zoomOutButton, LinearLayout.LayoutParams(0, 50, 1f))
+        controls.addView(zoomInButton, LinearLayout.LayoutParams(0, 50, 1f))
+        page.addView(controls, LinearLayout.LayoutParams(-1, 56))
 
         // Keep selectors scrollable while reserving a permanent sprite viewport
         // and frame transport row, including on short portrait displays.
@@ -567,9 +580,9 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(page, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
-        root.addView(panelScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(controls, LinearLayout.LayoutParams(-1, 60))
+        root.addView(panelScroll, LinearLayout.LayoutParams(-1, 0, 2f))
+        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 4f))
+        root.addView(controls, LinearLayout.LayoutParams(-1, 56))
         setContentView(root)
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
@@ -1082,6 +1095,11 @@ class MainActivity : Activity() {
         val mode = humModes[humModeIndex]
         return MirActionResolver.humFrameIndex(mode.action, humDirection, frameInAction)
             ?: error("Hum action frame out of range: action=${mode.action}, dir=$humDirection, frame=$frameInAction")
+    }
+
+    private fun setPreviewScale(value: Float) {
+        previewScale = value.coerceIn(0.2f, 5.0f)
+        if (::preview.isInitialized) preview.setUserScale(previewScale)
     }
 
     private fun scaledFrameTimeMs(baseFrameTimeMs: Long): Long =
