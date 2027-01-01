@@ -40,5 +40,11 @@ class MonsterPreviewResolverTest {
         assertEquals(299, deathPose.frameStart)
         assertEquals(1, deathPose.frameCount)
         assertEquals(120L, deathPose.frameTimeMs)
+
+        // MA10's ActDeath is one frame with ftime=0; show it once as a static skeleton pose.
+        val staticSkeleton = MonsterPreviewResolver.resolve(10, 0, MonsterAction.DEATH, 3)!!
+        assertEquals(275, staticSkeleton.frameStart)
+        assertEquals(1, staticSkeleton.frameCount)
+        assertEquals(0L, staticSkeleton.frameTimeMs)
     }
 }
