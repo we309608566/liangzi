@@ -14,6 +14,8 @@ import android.provider.Settings
 import android.net.Uri
 import android.view.Choreographer
 import android.view.Gravity
+import android.widget.FrameLayout
+import android.widget.ScrollView
 import android.text.InputType
 import android.view.View
 import android.widget.ArrayAdapter
@@ -599,22 +601,59 @@ class MainActivity : Activity() {
         controls.addView(zoomInButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3 })
         page.addView(controls, LinearLayout.LayoutParams(-1, 56))
 
-        // Single root: compact controls, one preview SurfaceView, one transport row.
-        // The preview is a direct child of the Activity root, never inside a ScrollView.
+        // Scene/UI separation: the single scene SurfaceView owns the full content
+        // area. UI is a transparent overlay layer; the top panel scrolls independently
+        // and the transport controls stay pinned above the navigation inset.
         page.removeView(preview)
         page.removeView(controls)
         title.textSize = 17f
-        status.maxLines = 1
-        status.setPadding(0, 0, 0, 1)
-        frameStatus.maxLines = 1
+        status.maxLines = 2
+        status.setPadding(0, 2, 0, 3)
+        frameStatus.maxLines = 2
         frameStatus.setPadding(0, 2, 0, 2)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+
+        val root = FrameLayout(this).apply {
             setBackgroundColor(0xff171512.toInt())
         }
-        root.addView(page, LinearLayout.LayoutParams(-1, -2))
-        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(controls, LinearLayout.LayoutParams(-1, 56))
+        root.addView(
+            preview,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        val topPanel = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = true
+            setBackgroundColor(0xee171512.toInt())
+            isVerticalScrollBarEnabled = true
+            addView(page, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        val topPanelHeight = (resources.displayMetrics.heightPixels * 0.42f).toInt()
+            .coerceAtLeast((220 * resources.displayMetrics.density).toInt())
+        root.addView(
+            topPanel,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                topPanelHeight,
+                Gravity.TOP
+            )
+        )
+
+        controls.setBackgroundColor(0xff171512.toInt())
+        controls.elevation = 8f * resources.displayMetrics.density
+        root.addView(
+            controls,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                (60 * resources.displayMetrics.density).toInt(),
+                Gravity.BOTTOM
+            )
+        )
         setContentView(root)
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
@@ -1760,4 +1799,3 @@ class MainActivity : Activity() {
         }
     }
 }
-
