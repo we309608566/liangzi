@@ -41,16 +41,16 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53159235016`，最终结论 success；job `164615773804`。
-- Build commit：`9f9562151dec4a756600400ba440e906880aa4ed`。
-- Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1；JDK 17、Android SDK 34、NDK 26.1.10909125、CMake 3.22.1 初始化成功。
-- Gradle Debug 单元测试通过；覆盖 WIL/WIX 格式/记录边界/调色板、实际 WilLibrary 同名 PAL fallback（768/1024）与非法长度拒绝、缓存 LRU/32MiB 上限/原版空闲过期扫描、Hum/Monster/Magic 动作时序、Monster GetRaceByPM 与 GetOffset、SM_DEATH/SM_NOWDEATH/SM_SKELETON 三种死亡状态、DB 发现与解析、资源路径安全，以及重复/缺失 WIL/WIX 配对拒绝。Python WIL/WIX 校验器测试也通过，并使用十周年真实 Weapon3 RGB565 样本验证记录边界与行距。
-- Debug APK：`assembleDebug` 成功；arm64-v8a 与 armeabi-v7a 两个 ABI 的 CMake native build 均通过。
-- APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK v2 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- APK 大小：6,103,012 bytes；Release asset SHA-256：`a565d74fc1eb119f2dd8246610732609307a9685c8169b6122b5897a66f030d0`。
-- Release tag：`preview-9f9562151dec4a756600400ba440e906880aa4ed`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-9f9562151dec4a756600400ba440e906880aa4ed/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53159235016
+- 最新 CI run：`53160204839`，最终结论 `success`；job `164618837235`。
+- Build commit：`650730ada0a75b6306995c49230a7effe74723e4`。
+- CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
+- APK：`com.ybmir2.preview` / `Mir2FramePreview`；Release asset `app-debug.apk`，6,103,220 bytes；SHA-256 `5a0198474878b83e7afc553235844a661e1e168b338fcd4d48a96a0948eddc0f`。
+- APK 包含 `arm64-v8a` 和 `armeabi-v7a` 两个 ABI 的 `libmir2preview.so`；zipalign 与 APK v2 签名验证均通过。
+- Release tag：`preview-650730ada0a75b6306995c49230a7effe74723e4`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-650730ada0a75b6306995c49230a7effe74723e4/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53160204839
+- 本次提交新增/修正怪物原版素材路径：`MShare.pas:GetMonImg` 明确 Appr<1000 取 `Appr div 10`，常规路径 `Data/Mon{unit+1}.wil`；unit 80/90 分别为 `Data/Dragon.wil` / `Data/Effect.wil`；Appr>=1000 走 `Graphics/Monster/{Appr}.wil`；数组索引越界回退 0。WIL/WIX 必须成对存在才加载。
+- 本次 Release 已发布，Release asset 元数据已复核，未仅凭 CI success 推断发布成功。
 
 ## 尚未完成 / 不得冒充完成
 
