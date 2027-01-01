@@ -40,13 +40,8 @@ class WilSignatureTest {
                 assertEquals(-48, info.drawY)
                 assertEquals(60, info.rowStrideBytes)
                 assertEquals(1, info.bytesPerPixel)
-                val (bitmap, _) = library.decode(0)
-                try {
-                    assertEquals(0xffbda57b.toInt(), bitmap.getPixel(20, 70))
-                    assertEquals(0, bitmap.getPixel(0, 70))
-                } finally {
-                    bitmap.recycle()
-                }
+                assertEquals(0xffbda57b.toInt(), library.pixelArgbAt(0, 20, 70))
+                assertEquals(0, library.pixelArgbAt(0, 0, 70))
             }
         } finally {
             wil.delete()
@@ -78,12 +73,7 @@ class WilSignatureTest {
                 assertEquals(1, info.width)
                 assertEquals(1, info.height)
                 assertEquals(1, info.rowStrideBytes)
-                val (bitmap, _) = library.decode(0)
-                try {
-                    assertEquals(0xff942900.toInt(), bitmap.getPixel(0, 0))
-                } finally {
-                    bitmap.recycle()
-                }
+                assertEquals(0xff942900.toInt(), library.pixelArgbAt(0, 0, 0))
             }
         } finally {
             wil.delete()
