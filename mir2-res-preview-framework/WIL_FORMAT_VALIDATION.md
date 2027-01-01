@@ -2,7 +2,7 @@
 
 ## Real sample used
 
-Real binary sample source and highest-priority Android port: `we309608566/mir2` (branch `main`, `android/` project), workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
+Real binary sample source and highest-priority Android port: `we309608566/mir2` (branch `main`, commit `eebedc5ff8d91ec743b6d074187e6abe1be70d20`, `android/` project), workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
 
 | File | Size | SHA-256 |
 |---|---:|---|
