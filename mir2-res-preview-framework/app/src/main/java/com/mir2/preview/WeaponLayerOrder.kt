@@ -7,8 +7,9 @@ enum class WeaponDrawLayer {
 
 /**
  * Exact original-client weapon draw-order table.
- * Source: lzxsz/MIR2 GameOfMir/MirClient/Actor.pas,
- * WORDER[0..1, 0..599], commit 98711dad31567d9a7e272956f6c5a2487000848.
+ * Source: we309608566/mir2-applem2 GameOfMir/MirClient/Actor.pas,
+ * WORDER[0..1, 0..599], commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
+ * All 1,200 source values were compared against this table; both rows match exactly.
  *
  * 0 draws the weapon before the body; 1 draws it after body and hair.
  * This table does not infer the weapon WIL filename or feature-to-library mapping.
