@@ -24,7 +24,7 @@
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
-- 实体选择经本地模拟 `GameScheduler → SELECT_ENTITY → PreviewClientState` 传递；指令只含表记录游标，不携带 WIL/帧号/动画时序。
+- 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
 - 怪物预览已接入原版 `GetRaceByPM` MA 动作表、`GetOffset` 与 `aGetMonImg` 活跃分支；依据仅来自固定提交的原版 Delphi 客户端，明确标记为原版基线，不冒充十周年 Android 移植端已验证。`Monster.DB` 的 Race 选 MA 表，Appr 选 WIL 库与帧偏移，RaceImg 保留但不擅自替代 Appr。可播放单次动作；服务器方向 0..3 到原版 0..7 的转换仍未核验。
 - 第三方许可证已放入 APK assets。
 
@@ -40,16 +40,16 @@
 
 ## 最近构建与交付
 
-- CI run：`53123701008`，最终结论 success。
-- Build commit：`df0058d4886b96626e40d040170c517c1ab01c94`
-- Debug unit tests：通过；`gradle testDebugUnitTest`。
+- CI run：`53124105960`，最终结论 success。
+- Build commit：`5e931af48e6cc713c7f0736ec465d52eb842dacb`
+- Debug unit tests：通过；`gradle testDebugUnitTest`，覆盖人物动作命令、怪物语义动作命令、方向域、DB/EntityItem、WIL/WIX 结构、缓存预算和图层顺序。
 - Debug APK：通过；`gradle assembleDebug`。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK Signature Scheme v2 验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- 编译警告修复：JNI DBF 字段名 NUL 比较由误写的多字符常量修正为真实 `'\\0'`；libdbf 的 unsigned-byte 字段名转换显式 cast，当前成功构建日志未再出现此前的 pointer-sign / multi-character / tautological-compare 警告。
-- APK 大小：5,272,252 bytes；SHA-256：`13a69b167978a30bca7b69ea24be7a3825a5e5aa84fece51281354d642abfbf5`
-- Release tag：`preview-df0058d4886b96626e40d040170c517c1ab01c94`
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-df0058d4886b96626e40d040170c517c1ab01c94/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53123701008
+- 编译警告修复：JNI DBF 字段名 NUL 比较修正为真实 `'\\0'`；libdbf 的 unsigned-byte 字段名转换显式 cast；最新构建日志未再出现此前的 pointer-sign / multi-character / tautological-compare 警告。
+- APK 大小：5,272,252 bytes；SHA-256：`2efafdc1f51f18c2862ea4698d71d4e83d05fa5c901796285e65acf9a7b84e35`
+- Release tag：`preview-5e931af48e6cc713c7f0736ec465d52eb842dacb`
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-5e931af48e6cc713c7f0736ec465d52eb842dacb/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53124105960
 
 ## 尚未完成 / 不得冒充完成
 
