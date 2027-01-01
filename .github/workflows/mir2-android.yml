@@ -57,10 +57,15 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
           ZIPALIGN="$ANDROID_HOME/build-tools/34.0.0/zipalign"
           APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
-          "$AAPT" dump badging "$APK" | grep -F "package: name='com.ybmir2.preview'"
-          "$AAPT" dump badging "$APK" | grep -F "application-label:'Mir2FramePreview'"
-          "$AAPT" dump badging "$APK" | grep -F "versionCode='$GITHUB_RUN_NUMBER'"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.ybmir2.preview'"
+          printf '%s\n' "$BADGING" | grep -F "application-label:'Mir2FramePreview'"
+          printf '%s\n' "$BADGING" | grep -F "versionCode='$GITHUB_RUN_NUMBER'"
+          printf '%s\n' "$BADGING" | grep -F "sdkVersion:'24'"
+          printf '%s\n' "$BADGING" | grep -F "targetSdkVersion:'34'"
+          printf '%s\n' "$BADGING" | grep -F "uses-permission: name='android.permission.MANAGE_EXTERNAL_STORAGE'"
           "$ZIPALIGN" -c -p 4 "$APK"
+          sha256sum "$APK" > app/build/outputs/apk/debug/SHA256SUMS.txt
           "$APKSIGNER" verify --verbose "$APK"
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libmir2preview.so'
           unzip -l "$APK" | grep -q 'lib/armeabi-v7a/libmir2preview.so'
@@ -96,7 +101,7 @@ jobs:
             - Server direction 0..3 to client direction slot 0..7 mapping remains unresolved.
             - Complete per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
 
-          files: mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk
+          files: |\n            mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk\n            mir2-res-preview-framework/app/build/outputs/apk/debug/SHA256SUMS.txt
           fail_on_unmatched_files: true
           overwrite_files: true
           prerelease: true
