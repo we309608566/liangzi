@@ -18,7 +18,7 @@ class HumLayerResolverTest {
     fun resolvesHairByThePrimary920FrameFeatureStrideWithoutSexBias() {
         assertEquals(920 + 317, HumLayerResolver.hairFrameIndex(1, 317, 3))
         assertEquals(1840 + 595, HumLayerResolver.hairFrameIndex(2, 595, 3))
-        assertEquals(0, HumLayerResolver.hairFrameIndex(0, 0, 3))
+        assertNull(HumLayerResolver.hairFrameIndex(0, 0, 3))
         assertNull(HumLayerResolver.hairFrameIndex(3, 0, 3))
         assertNull(HumLayerResolver.hairFrameIndex(1, 600, 3))
     }
