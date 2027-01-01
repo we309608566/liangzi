@@ -387,9 +387,9 @@ object MonsterActionResolver {
 
     // Exact dispatch from the second-priority original client repository
     // lzxsz/MIR2, GameOfMir/MirClient/Actor.pas:GetRaceByPM at pinned commit
-    // 98711dad31567d9a7e272956f6c5a2487000848. The MA table records for all
-    // 38 table IDs used by this dispatch were compared with the auxiliary
-    // mir2-applem2 copy and all seven common action records matched exactly.
+    // 98711dad31567d9a7e272956f6c5a2487000848. All 38 MA definitions below
+    // were compared field-by-field with the original Pascal records; the
+    // dispatch selects 36 unique table IDs, plus Race 50's Appr-specific branch.
     private val originalRaceToTable: Map<Int, Int> = mapOf(
         9 to 9, 10 to 10, 11 to 11, 12 to 12,
         13 to 14, 14 to 14, 15 to 15, 16 to 16,
