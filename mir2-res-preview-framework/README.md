@@ -22,7 +22,7 @@ APK output:
 
 `app/build/outputs/apk/debug/app-debug.apk`
 
-CI releases use a stable, public **preview-only debug signing key** and monotonically increasing version codes, so later preview APKs can update an earlier preview install. This key is not suitable for production or Play Store distribution.
+CI releases use a stable, public **preview-only debug signing key** and monotonically increasing version codes. If upgrading from an APK built before this stable key was introduced, uninstall the old APK once; later preview APKs can update in place. This key is not suitable for production or Play Store distribution.
 
 ## Runtime assets
 
