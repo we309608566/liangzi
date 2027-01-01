@@ -41,7 +41,8 @@ jobs:
         working-directory: mir2-res-preview-framework
         run: |
           base64 --decode app/preview-debug.keystore.b64 > app/preview-debug.keystore
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon -Pmir2EmulatorSmoke=true assembleDebug
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "lib/x86_64/libmir2preview.so"
       - name: Preinstall emulator package with retry
         shell: bash
         run: |
@@ -72,6 +73,7 @@ jobs:
           script: |
             set -euxo pipefail
             APK="mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk"
+            unzip -l "$APK" | grep -F "lib/x86_64/libmir2preview.so"
             adb install -r "$APK"
             adb shell mkdir -p /sdcard/mir2/Data
             adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
