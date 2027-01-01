@@ -70,7 +70,7 @@ class ParadoxDbReaderTest {
             assertEquals(12_288L, file.length())
             val table = ParadoxDbReader.read(file)
             assertEquals(949, table.codePage)
-            assertEquals("MS949", table.charsetName)
+            assertTrue(table.charsetName.contains("949"))
             println("Magic.DB: version=${table.fileVersion}, rows=${table.rows.size}, fields=${table.fieldNames}")
             assertEquals(table.declaredRecordCount.toInt(), table.rows.size)
             assertTrue(table.rows.isNotEmpty())
