@@ -5,16 +5,21 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.Settings
 import android.net.Uri
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -25,22 +30,63 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private data class LibraryPair(val name: String, val wil: File, val wix: File)
+    private data class HumMode(val label: String, val startOffset: Int, val frameCount: Int, val frameTimeMs: Long)
+
+    // These three Hum sequences are copied from the highest-priority 10th-anniversary
+    // Android port: MirMapRenderer.drawPlayer() and VirtualJoystick.WalkRunState.
+    // Source: we309608566/mir2 @ 1e306daad5c380ed41c20e3cb40b6f80bf9091c6.
+    private val humModes = listOf(
+        HumMode("待机 · 4帧 · 200ms", 0, 4, 200L),
+        HumMode("行走 · 6帧 · 120ms", 64, 6, 120L),
+        HumMode("跑步 · 6帧 · 72ms", 64, 6, 72L)
+    )
+    private val directionNames = listOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
 
     private lateinit var status: TextView
     private lateinit var selector: Spinner
+    private lateinit var actionModeSelector: Spinner
+    private lateinit var directionSelector: Spinner
+    private lateinit var actionControls: LinearLayout
     private lateinit var frameStatus: TextView
-    private lateinit var preview: ImageView
+    private lateinit var preview: FramePreviewView
     private lateinit var previousButton: Button
     private lateinit var nextButton: Button
+    private lateinit var playButton: Button
 
     private var libraries: List<LibraryPair> = emptyList()
     private var selectedLibrary = -1
     private var selectedFrame = 0
     private var selectedFrameCount = 0
-    private var displayedBitmap: Bitmap? = null
-    private var loadSequence = 0
+    private var currentBodyBitmap: Bitmap? = null
+    private var currentHairBitmap: Bitmap? = null
+    private var currentLoadSequence = 0
     private var suppressSelection = false
+    private var suppressActionSelection = false
     private var permissionRequestLaunched = false
+
+    private var humModeIndex = 0
+    private var humDirection = 0
+    private var humFrameIndex = 0
+    private var humFrameStartedAt = 0L
+    private var humPlaying = false
+
+    private val animationCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!humPlaying) return
+            val now = SystemClock.uptimeMillis()
+            val mode = humModes[humModeIndex]
+            val elapsed = (now - humFrameStartedAt).coerceAtLeast(0L)
+            val steps = elapsed / mode.frameTimeMs
+            if (steps > 0L) {
+                humFrameIndex = ((humFrameIndex + steps) % mode.frameCount).toInt()
+                humFrameStartedAt += steps * mode.frameTimeMs
+                renderHumFrame(humFrameIndex)
+            }
+            // Choreographer only schedules redraw opportunities. Frame index is computed
+            // from elapsed action time, never from callback count or display refresh count.
+            Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
 
     private val dataDirectory: File get() = File("/storage/emulated/0/mir2/Data")
 
@@ -113,6 +159,16 @@ class MainActivity : Activity() {
         }
         page.addView(selector, LinearLayout.LayoutParams(-1, 48))
 
+        actionControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        actionModeSelector = Spinner(this)
+        directionSelector = Spinner(this)
+        actionControls.addView(actionModeSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 6 })
+        actionControls.addView(directionSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
+        page.addView(actionControls, LinearLayout.LayoutParams(-1, 48))
+
         frameStatus = TextView(this).apply {
             text = "帧：—"
             textSize = 14f
@@ -121,15 +177,13 @@ class MainActivity : Activity() {
         }
         page.addView(frameStatus, LinearLayout.LayoutParams(-1, -2))
 
-        preview = ImageView(this).apply {
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
+        preview = FramePreviewView(this).apply {
             setBackgroundColor(0xff29251e.toInt())
             contentDescription = "WIL 解码帧预览"
         }
         val previewScroll = ScrollView(this).apply {
             isFillViewport = true
-            addView(preview, android.widget.FrameLayout.LayoutParams(-1, -1))
+            addView(preview, FrameLayout.LayoutParams(-1, -1))
         }
         page.addView(previewScroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -140,15 +194,21 @@ class MainActivity : Activity() {
         previousButton = Button(this).apply {
             text = "上一帧"
             isEnabled = false
-            setOnClickListener { showFrame(selectedFrame - 1) }
+            setOnClickListener { stepFrame(-1) }
         }
         nextButton = Button(this).apply {
             text = "下一帧"
             isEnabled = false
-            setOnClickListener { showFrame(selectedFrame + 1) }
+            setOnClickListener { stepFrame(1) }
         }
-        controls.addView(previousButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 8 })
-        controls.addView(nextButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 8 })
+        playButton = Button(this).apply {
+            text = "播放"
+            isEnabled = false
+            setOnClickListener { toggleHumPlayback() }
+        }
+        controls.addView(previousButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 4 })
+        controls.addView(playButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 4; marginEnd = 4 })
+        controls.addView(nextButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 4 })
         page.addView(controls, LinearLayout.LayoutParams(-1, 60))
 
         setContentView(page)
@@ -162,7 +222,57 @@ class MainActivity : Activity() {
                 }
             }
         }
+        actionModeSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!suppressActionSelection && position in humModes.indices) {
+                    humModeIndex = position
+                    humFrameIndex = 0
+                    resetHumClock()
+                    if (isHumSelected()) renderHumFrame(0)
+                }
+            }
+        }
+        directionSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!suppressActionSelection && position in directionNames.indices) {
+                    humDirection = position
+                    humFrameIndex = 0
+                    resetHumClock()
+                    if (isHumSelected()) renderHumFrame(0)
+                }
+            }
+        }
+        setupActionSelectors()
     }
+
+    private fun setupActionSelectors() {
+        val modeAdapter = whiteSpinnerAdapter(humModes.map { it.label })
+        val directionAdapter = whiteSpinnerAdapter(directionNames)
+        actionModeSelector.adapter = modeAdapter
+        directionSelector.adapter = directionAdapter
+        actionModeSelector.setSelection(0)
+        directionSelector.setSelection(0)
+    }
+
+    private fun whiteSpinnerAdapter(items: List<String>): ArrayAdapter<String> =
+        object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                return (super.getView(position, convertView, parent) as TextView).apply {
+                    setTextColor(0xffffffff.toInt())
+                    textSize = 14f
+                }
+            }
+            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                return (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                    setTextColor(0xffffffff.toInt())
+                    setBackgroundColor(0xff29251e.toInt())
+                    textSize = 14f
+                    setPadding(18, 14, 18, 14)
+                }
+            }
+        }
 
     private fun scanLibraries() {
         val data = dataDirectory
@@ -191,113 +301,242 @@ class MainActivity : Activity() {
     }
 
     private fun updateLibrarySelector() {
-        val names = libraries.map { pair ->
-            "${pair.name}   (${pair.wil.length() / 1024} KiB)"
-        }
-        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, names) {
-            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-                return (super.getView(position, convertView, parent) as TextView).apply {
-                    setTextColor(0xffffffff.toInt())
-                    textSize = 15f
-                }
-            }
-            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-                return (super.getDropDownView(position, convertView, parent) as TextView).apply {
-                    setTextColor(0xffffffff.toInt())
-                    setBackgroundColor(0xff29251e.toInt())
-                    textSize = 15f
-                    setPadding(18, 14, 18, 14)
-                }
-            }
-        }
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        suppressSelection = true
-        selector.adapter = adapter
-        suppressSelection = false
+        val names = libraries.map { pair -> "${pair.name}   (${pair.wil.length() / 1024} KiB)" }
+        selector.adapter = whiteSpinnerAdapter(names)
         if (libraries.isNotEmpty()) {
-            selectedLibrary = 0
+            suppressSelection = true
             selector.setSelection(0)
+            suppressSelection = false
+            selectedLibrary = 0
             inspectSelectedLibrary()
         } else {
             selectedLibrary = -1
+            stopHumPlayback()
             selectedFrameCount = 0
+            actionControls.visibility = View.GONE
             frameStatus.text = "没有找到成对的 .wil / .wix 文件"
-            preview.setImageDrawable(null)
-            previousButton.isEnabled = false
-            nextButton.isEnabled = false
+            preview.clearFrames()
+            releaseCurrentBitmaps()
+            updateFrameButtons()
         }
     }
 
     private fun inspectSelectedLibrary() {
+        stopHumPlayback()
+        currentLoadSequence++
+        releaseCurrentBitmaps()
         val pair = libraries.getOrNull(selectedLibrary) ?: return
-        val sequence = ++loadSequence
+        val isHum = pair.name.equals("Hum", true)
+        actionControls.visibility = if (isHum) View.VISIBLE else View.GONE
+        playButton.isEnabled = isHum
+        if (isHum) {
+            humModeIndex = 0
+            humDirection = 0
+            humFrameIndex = 0
+            suppressActionSelection = true
+            actionModeSelector.setSelection(0)
+            directionSelector.setSelection(0)
+            suppressActionSelection = false
+        }
+        val sequence = currentLoadSequence
         status.text = "正在读取 ${pair.name} 的 WIX 索引…"
         Thread({
             try {
                 WilLibrary(pair.wil, pair.wix).use { library ->
                     val count = library.indexEntryCount
                     runOnUiThread {
-                        if (sequence != loadSequence) return@runOnUiThread
+                        if (sequence != currentLoadSequence) return@runOnUiThread
                         selectedFrameCount = count
-                        status.text = "${pair.name}：索引项 ${count}，空槽位会跳过"
-                        showFrame(0)
+                        if (isHum) {
+                            status.text = "Hum：原版移植源码定义的待机/行走/跑步序列；方向 0..7"
+                            renderHumFrame(0)
+                        } else {
+                            status.text = "${pair.name}：索引项 ${count}，空槽位会跳过"
+                            showFrame(0)
+                        }
                     }
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    if (sequence != loadSequence) return@runOnUiThread
+                    if (sequence != currentLoadSequence) return@runOnUiThread
                     selectedFrameCount = 0
                     frameStatus.text = "索引读取失败：${error.message}"
                     status.text = "${pair.name} 无法读取；请确认是完整原版 WIL/WIX，不是 Git LFS 指针文件。"
-                    previousButton.isEnabled = false
-                    nextButton.isEnabled = false
+                    updateFrameButtons()
                 }
             }
         }, "wil-index-read").start()
+    }
+
+    private fun isHumSelected(): Boolean = libraries.getOrNull(selectedLibrary)?.name.equals("Hum", true)
+
+    private fun currentHumAbsoluteIndex(frameInAction: Int): Int {
+        val mode = humModes[humModeIndex]
+        return 1200 + mode.startOffset + humDirection * 8 + frameInAction
+    }
+
+    private fun resetHumClock() {
+        humFrameStartedAt = SystemClock.uptimeMillis()
+        if (humPlaying) {
+            Choreographer.getInstance().removeFrameCallback(animationCallback)
+            Choreographer.getInstance().postFrameCallback(animationCallback)
+        }
+    }
+
+    private fun toggleHumPlayback() {
+        if (!isHumSelected()) return
+        if (humPlaying) {
+            stopHumPlayback()
+        } else {
+            humPlaying = true
+            humFrameStartedAt = SystemClock.uptimeMillis()
+            playButton.text = "暂停"
+            Choreographer.getInstance().postFrameCallback(animationCallback)
+        }
+    }
+
+    private fun stopHumPlayback() {
+        if (humPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
+        humPlaying = false
+        if (::playButton.isInitialized) playButton.text = "播放"
+    }
+
+    private fun stepFrame(delta: Int) {
+        if (isHumSelected()) {
+            val count = humModes[humModeIndex].frameCount
+            humFrameIndex = (humFrameIndex + delta + count) % count
+            resetHumClock()
+            renderHumFrame(humFrameIndex)
+        } else {
+            showFrame(selectedFrame + delta)
+        }
+    }
+
+    private fun updateFrameButtons() {
+        if (isHumSelected()) {
+            val count = humModes[humModeIndex].frameCount
+            previousButton.isEnabled = count > 1
+            nextButton.isEnabled = count > 1
+            playButton.isEnabled = true
+        } else {
+            previousButton.isEnabled = selectedFrame > 0
+            nextButton.isEnabled = selectedFrame < selectedFrameCount - 1
+            playButton.isEnabled = false
+        }
+    }
+
+    private fun renderHumFrame(frameInAction: Int) {
+        val pair = libraries.getOrNull(selectedLibrary) ?: return
+        if (!pair.name.equals("Hum", true)) return
+        val absoluteIndex = currentHumAbsoluteIndex(frameInAction)
+        val sequence = ++currentLoadSequence
+        frameStatus.text = "Hum ${humModes[humModeIndex].label} · 方向 ${humDirection} · WIL 帧 ${absoluteIndex}"
+        updateFrameButtons()
+        val hairPair = libraries.firstOrNull { it.name.equals("Hair", true) }
+        Thread({
+            var body: Pair<Bitmap, WilLibrary.FrameInfo>? = null
+            var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
+            try {
+                WilLibrary(pair.wil, pair.wix, 16L * 1024L * 1024L).use { library ->
+                    require(absoluteIndex in 0 until library.indexEntryCount) {
+                        "Hum 索引越界：$absoluteIndex / ${library.indexEntryCount}"
+                    }
+                    require(library.hasImage(absoluteIndex)) { "Hum 帧 $absoluteIndex 是空索引槽位" }
+                    body = library.decode(absoluteIndex)
+                }
+                if (hairPair != null && hairPair.wil.length() > 1080L) {
+                    try {
+                        WilLibrary(hairPair.wil, hairPair.wix, 16L * 1024L * 1024L).use { library ->
+                            if (absoluteIndex in 0 until library.indexEntryCount && library.hasImage(absoluteIndex)) {
+                                hair = library.decode(absoluteIndex)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        hair?.first?.recycle()
+                        hair = null
+                    }
+                }
+                runOnUiThread {
+                    if (sequence != currentLoadSequence) {
+                        body?.first?.recycle()
+                        hair?.first?.recycle()
+                        return@runOnUiThread
+                    }
+                    replacePreviewBitmaps(body!!, hair)
+                    status.text = "Hum 动作预览 · 源码帧索引：1200 + start + dir×8 + frame"
+                }
+            } catch (error: Exception) {
+                body?.first?.recycle()
+                hair?.first?.recycle()
+                runOnUiThread {
+                    if (sequence == currentLoadSequence) {
+                        frameStatus.text = "Hum 帧解码失败：${error.message}"
+                        status.text = "Hum 动作素材未能解码；请核对本机 Data/Hum.wil/.wix。"
+                    }
+                }
+            }
+        }, "hum-frame-decode").start()
+    }
+
+    private fun replacePreviewBitmaps(
+        body: Pair<Bitmap, WilLibrary.FrameInfo>,
+        hair: Pair<Bitmap, WilLibrary.FrameInfo>?
+    ) {
+        val oldBody = currentBodyBitmap
+        val oldHair = currentHairBitmap
+        currentBodyBitmap = body.first
+        currentHairBitmap = hair?.first
+        preview.setFrames(body.first, body.second, hair?.first, hair?.second)
+        oldBody?.takeIf { !it.isRecycled }?.recycle()
+        oldHair?.takeIf { !it.isRecycled }?.recycle()
+    }
+
+    private fun releaseCurrentBitmaps() {
+        preview.clearFrames()
+        currentBodyBitmap?.takeIf { !it.isRecycled }?.recycle()
+        currentHairBitmap?.takeIf { !it.isRecycled }?.recycle()
+        currentBodyBitmap = null
+        currentHairBitmap = null
     }
 
     private fun showFrame(requestedIndex: Int) {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         if (selectedFrameCount <= 0) return
         val target = requestedIndex.coerceIn(0, selectedFrameCount - 1)
-        val sequence = ++loadSequence
+        val sequence = ++currentLoadSequence
         frameStatus.text = "正在解码帧 $target / ${selectedFrameCount - 1}…"
-        previousButton.isEnabled = target > 0
-        nextButton.isEnabled = target < selectedFrameCount - 1
+        updateFrameButtons()
         Thread({
             try {
                 WilLibrary(pair.wil, pair.wix).use { library ->
                     if (!library.hasImage(target)) {
                         runOnUiThread {
-                            if (sequence == loadSequence) {
+                            if (sequence == currentLoadSequence) {
                                 selectedFrame = target
+                                releaseCurrentBitmaps()
                                 frameStatus.text = "帧 $target：WIX 空索引槽位"
-                                preview.setImageDrawable(null)
+                                updateFrameButtons()
                             }
                         }
                         return@Thread
                     }
-                    val (bitmap, info) = library.decode(target)
+                    val decoded = library.decode(target)
                     runOnUiThread {
-                        if (sequence != loadSequence) {
-                            bitmap.recycle()
+                        if (sequence != currentLoadSequence) {
+                            decoded.first.recycle()
                             return@runOnUiThread
                         }
-                        displayedBitmap?.takeIf { !it.isRecycled }?.recycle()
-                        displayedBitmap = bitmap
-                        preview.setImageBitmap(bitmap)
+                        replacePreviewBitmaps(decoded, null)
                         selectedFrame = target
-                        frameStatus.text = "帧 $target / ${selectedFrameCount - 1}    ${info.width}×${info.height}    偏移 ${info.drawX},${info.drawY}"
-                        previousButton.isEnabled = target > 0
-                        nextButton.isEnabled = target < selectedFrameCount - 1
+                        frameStatus.text = "帧 $target / ${selectedFrameCount - 1}    ${decoded.second.width}×${decoded.second.height}    偏移 ${decoded.second.drawX},${decoded.second.drawY}"
+                        updateFrameButtons()
                     }
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    if (sequence == loadSequence) {
+                    if (sequence == currentLoadSequence) {
                         frameStatus.text = "帧 $target 解码失败：${error.message}"
-                        previousButton.isEnabled = target > 0
-                        nextButton.isEnabled = target < selectedFrameCount - 1
+                        updateFrameButtons()
                     }
                 }
             }
@@ -305,9 +544,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        loadSequence++
-        displayedBitmap?.takeIf { !it.isRecycled }?.recycle()
-        displayedBitmap = null
+        stopHumPlayback()
+        currentLoadSequence++
+        releaseCurrentBitmaps()
         super.onDestroy()
     }
 
@@ -319,5 +558,69 @@ class MainActivity : Activity() {
         } else if (requestCode == 9001) {
             Toast.makeText(this, "需要读取 /storage/emulated/0/mir2/Data 才能预览素材", Toast.LENGTH_LONG).show()
         }
+    }
+}
+
+/** Draws body and optional hair layers using their WIL anchor offsets without copying bitmaps. */
+private class FramePreviewView(context: android.content.Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var body: Bitmap? = null
+    private var bodyInfo: WilLibrary.FrameInfo? = null
+    private var hair: Bitmap? = null
+    private var hairInfo: WilLibrary.FrameInfo? = null
+
+    fun setFrames(
+        bodyBitmap: Bitmap,
+        bodyFrameInfo: WilLibrary.FrameInfo,
+        hairBitmap: Bitmap?,
+        hairFrameInfo: WilLibrary.FrameInfo?
+    ) {
+        body = bodyBitmap
+        bodyInfo = bodyFrameInfo
+        hair = hairBitmap
+        hairInfo = hairFrameInfo
+        invalidate()
+    }
+
+    fun clearFrames() {
+        body = null
+        bodyInfo = null
+        hair = null
+        hairInfo = null
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val bodyBitmap = body ?: return
+        val bodyFrame = bodyInfo ?: return
+        val hairBitmap = hair
+        val hairFrame = hairInfo
+
+        val minX = minOf(0, bodyFrame.drawX, hairFrame?.drawX ?: 0)
+        val minY = minOf(0, bodyFrame.drawY, hairFrame?.drawY ?: 0)
+        val maxX = maxOf(
+            bodyFrame.drawX + bodyBitmap.width,
+            hairFrame?.let { it.drawX + (hairBitmap?.width ?: 0) } ?: 0
+        )
+        val maxY = maxOf(
+            bodyFrame.drawY + bodyBitmap.height,
+            hairFrame?.let { it.drawY + (hairBitmap?.height ?: 0) } ?: 0
+        )
+        val contentWidth = (maxX - minX).coerceAtLeast(1)
+        val contentHeight = (maxY - minY).coerceAtLeast(1)
+        val scale = minOf(width.toFloat() / contentWidth, height.toFloat() / contentHeight)
+            .takeIf { it.isFinite() && it > 0f }?.coerceAtMost(2f) ?: 1f
+        val originX = (width - contentWidth * scale) / 2f - minX * scale
+        val originY = (height - contentHeight * scale) / 2f - minY * scale
+
+        canvas.save()
+        canvas.translate(originX, originY)
+        canvas.scale(scale, scale)
+        canvas.drawBitmap(bodyBitmap, bodyFrame.drawX.toFloat(), bodyFrame.drawY.toFloat(), paint)
+        if (hairBitmap != null && hairFrame != null && !hairBitmap.isRecycled) {
+            canvas.drawBitmap(hairBitmap, hairFrame.drawX.toFloat(), hairFrame.drawY.toFloat(), paint)
+        }
+        canvas.restore()
     }
 }
