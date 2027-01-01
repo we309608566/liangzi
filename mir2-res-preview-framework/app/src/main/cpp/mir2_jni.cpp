@@ -12,6 +12,7 @@ extern "C" {
 #include <sstream>
 #include <string>
 #include <vector>
+#include <utility>
 #include <sys/stat.h>
 
 namespace {
@@ -221,7 +222,8 @@ Java_com_mir2_preview_DbfNative_readTable(JNIEnv* env, jobject, jstring javaPath
     const int columnCount = dbf_NumCols(dbf);
     const int recordLength = dbf_RecordLength(dbf);
     if (rowCount < 0 || rowCount > 100000 || columnCount < 1 ||
-        columnCount > 256 || recordLength < 1 || recordLength > 65536) {
+        columnCount > 256 || recordLength < 1 || recordLength > 65536 ||
+        static_cast<uint64_t>(rowCount) * static_cast<uint64_t>(recordLength) > 32ULL * 1024ULL * 1024ULL) {
         dbf_Close(dbf);
         return finish(dbfError("unsupported DBF table dimensions"));
     }
