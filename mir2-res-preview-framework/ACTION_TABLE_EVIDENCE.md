@@ -75,3 +75,14 @@ The original GetRaceByPM(race, Appr) mapping is implemented in MonsterActionReso
 The original frame formula is start + directionSlot × (frame + skip) + frameInAction. The resolver exposes this only for an already-resolved 0..7 direction slot. It does not convert the scheduler's 0..3 monster direction values; that mapping remains explicitly pending.
 
 Zero-frame action records are preserved as source data and return no frame index. Unknown Race values return no action table instead of being assigned a guessed default.
+
+
+## Original-client weapon draw order
+
+WeaponLayerOrder.kt contains the exact WORDER[sex, humFrame] table from Actor.pas: two rows, 600 entries each, values 0 or 1.
+
+- 0: draw weapon before the body.
+- 1: draw weapon after body and hair.
+- The table differs by sex at exactly Hum frame 192; all other entries in the two 600-entry rows match.
+
+The original GetWWeaponImg implementation in ClMain.pas computes FileIdx = (Weapon - sex) / 2. For FileIdx below 100 it reads frame 600 × Weapon + currentHumFrame from the base weapon image set; otherwise it looks for Graphics/Weapon/{FileIdx}.wil and reads frame 600 × sex + currentHumFrame. The base weapon WIL filename and the Android Data-directory mapping are not yet established, so the preview stores the draw-order table but does not invent a weapon asset path.
