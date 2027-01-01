@@ -1569,7 +1569,7 @@ class MainActivity : Activity() {
                         return@runOnUiThread
                     }
                     replacePreviewBitmaps(bodyFrame, hairFrame, weaponFrame, weaponLayer)
-                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame；武器按 g_WWeapons[slot] 分库"
+                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame；武器按原版 GetWWeaponImg 的 FileIdx 分支选库，WORDER 决定前后层"
                 }
             } catch (error: Exception) {
                 body?.first?.recycle()
