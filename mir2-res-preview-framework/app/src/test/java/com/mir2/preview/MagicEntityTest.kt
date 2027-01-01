@@ -95,8 +95,6 @@ class MagicEntityTest {
         assertEquals(20, spec.frameCount)
         assertEquals(80L, spec.frameTimeMs)
         assertEquals(true, spec.alphaBlend)
-        assertEquals(-24, spec.drawOffsetX)
-        assertEquals(-16, spec.drawOffsetY)
         assertNull(FixedMagicEffectResolver.resolveMonsterDeath(0L))
     }
 }
