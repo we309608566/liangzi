@@ -168,7 +168,7 @@ Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) 
                             while (!value.empty() && (value.back() == '\0' || value.back() == ' ')) value.pop_back();
                             const char* fieldName = dbf_ColumnName(dbf, i);
                             std::string safeName = fieldName == nullptr ? "" : std::string(fieldName, 11);
-                            while (!safeName.empty() && (safeName.back() == '\\0' || safeName.back() == ' ')) safeName.pop_back();
+                            while (!safeName.empty() && (safeName.back() == '\0' || safeName.back() == ' ')) safeName.pop_back();
                             out << "\n  " << safeName << "=" << value;
                             offset += fieldSize;
                         }
