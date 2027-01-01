@@ -21,7 +21,7 @@ class WilFormatTest {
 
     @Test
     fun selectsRowLayoutFromPhysicalRecordPayloadLength() {
-        // The packed 8-bit sample records have no row padding.
+        // Synthetic packed 8-bit payload: exact byte count selects the packed layout.
         assertEquals(3, WilFormat.resolveRowBytes(3, 2, 1, 6L))
         // The primary Delphi WidthBytes path uses DWORD-aligned 8-bit rows.
         assertEquals(4, WilFormat.resolveRowBytes(3, 2, 1, 8L))
