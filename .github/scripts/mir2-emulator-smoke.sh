@@ -6,7 +6,6 @@ unzip -l "$APK" | grep -F "lib/x86_64/libmir2preview.so"
 
 # Let the first-boot Android launcher finish before installing the preview app.
 adb shell input keyevent 3 || true
-sleep 15
 adb install -r "$APK"
 
 # Push a compact real Hum frame extracted from the highest-priority anniversary
@@ -48,14 +47,12 @@ adb unroot
 adb wait-for-device
 adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
 adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
-sleep 12
 
 FOCUS="$(adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
 # The Android 11 first-boot FallbackHome process can occasionally show a
 # system-only ANR dialog. Wait for it only when that system window owns focus.
 if printf '%s' "$FOCUS" | grep -q 'com.android.settings'; then
   adb shell input tap 350 1058
-  sleep 5
 fi
 
 PID="$(adb shell pidof com.ybmir2.preview | tr -d '\r')"
@@ -67,8 +64,8 @@ printf '%s\n' "$FOCUS" | grep -F "com.ybmir2.preview"
 
 mkdir -p mir2-emulator-smoke
 adb exec-out screencap -p > mir2-emulator-smoke/real-hum-frame.png
-adb shell uiautomator dump /sdcard/window.xml >/dev/null
-adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
+timeout 15s adb shell uiautomator dump /sdcard/window.xml >/dev/null
+ timeout 10s adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
 adb logcat -d -t 6000 > mir2-emulator-smoke/logcat.txt
 
 python3 - <<'PY'
