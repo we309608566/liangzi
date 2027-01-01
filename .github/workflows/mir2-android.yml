@@ -101,7 +101,9 @@ jobs:
             - Server direction 0..3 to client direction slot 0..7 mapping remains unresolved.
             - Complete per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
 
-          files: |\n            mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk\n            mir2-res-preview-framework/app/build/outputs/apk/debug/SHA256SUMS.txt
+          files: |
+            mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk
+            mir2-res-preview-framework/app/build/outputs/apk/debug/SHA256SUMS.txt
           fail_on_unmatched_files: true
           overwrite_files: true
           prerelease: true
