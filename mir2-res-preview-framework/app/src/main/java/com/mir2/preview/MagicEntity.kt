@@ -38,9 +38,9 @@ data class MagicEntity(
  */
 object FixedMagicEffectResolver {
     fun resolveClMainType(type: Int): FixedMagicEffectSpec? {
-        val source = ActionSource.ORIGINAL_DELPHI_BASELINE
+        val source = ActionSource.ANNIVERSARY_CLIENT_SOURCE
         return when (type) {
-            0, 1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source)
+            1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source)
             2 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 670, 10, 150L, false, source)
             3 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 690, 10, 150L, false, source)
             else -> null
@@ -56,7 +56,7 @@ object FixedMagicEffectResolver {
             frameCount = 20,
             frameTimeMs = frameTimeMs,
             alphaBlend = true,
-            source = ActionSource.ORIGINAL_DELPHI_BASELINE
+            source = ActionSource.ANNIVERSARY_CLIENT_SOURCE
         )
     }
 }
