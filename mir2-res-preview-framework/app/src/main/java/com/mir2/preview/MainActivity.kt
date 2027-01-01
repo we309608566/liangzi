@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private var selectedFrame = 0
     private var selectedFrameCount = 0
     private var currentLoadSequence = 0
+    private var dbInspectSequence = 0
     private var suppressSelection = false
     private var suppressActionSelection = false
     private var permissionRequestLaunched = false
@@ -287,6 +288,27 @@ class MainActivity : Activity() {
             .filter { File(data, it).isFile }
         status.text = "Data 素材库配对：${libraries.size} 组    可选 DB：${if (optionalDb.isEmpty()) "未发现（正常跳过）" else optionalDb.joinToString()}"
         updateLibrarySelector()
+        inspectOptionalDbFiles(data, optionalDb)
+    }
+
+    private fun inspectOptionalDbFiles(data: File, names: List<String>) {
+        if (names.isEmpty()) return
+        val sequence = ++dbInspectSequence
+        Thread({
+            val summaries = names.map { name ->
+                val result = try {
+                    DbfNative.inspect(File(data, name).absolutePath)
+                } catch (error: Exception) {
+                    "inspection failed: ${error.message}"
+                }
+                "$name: $result"
+            }
+            runOnUiThread {
+                if (sequence == dbInspectSequence) {
+                    status.text = (status.text.toString() + "\n" + summaries.joinToString(" | ")).take(900)
+                }
+            }
+        }, "optional-dbf-inspection").start()
     }
 
     private fun updateLibrarySelector() {
