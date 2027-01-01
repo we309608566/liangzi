@@ -66,7 +66,7 @@ Sex affects the WORDER row and the dynamic weapon file/index branch.
 ## Monster action and asset resolution
 
 `MonsterActionResolver.kt` uses the original `lzxsz/MIR2` `Actor.pas:GetRaceByPM` dispatch at pinned commit `98711dad31567d9a7e272956f6c5a2487000848`:
-- The original source defines 38 MA tables; all 38 shared table definitions in the auxiliary `mir2-applem2` copy were compared field-by-field for ActStand, ActWalk, ActAttack, ActCritical, ActStruck, ActDie and ActDeath and matched exactly.
+- The original source defines 38 MA tables. The 38 Kotlin table definitions were parsed and compared field-by-field against the second-priority original `Actor.pas` records for ActStand, ActWalk, ActAttack, ActCritical, ActStruck, ActDie and ActDeath: all 266 action records match exactly, including MA19's zero-frame ActCritical. The auxiliary `mir2-applem2` copy remains cross-check evidence only and is not the runtime source.
 - The original GetRaceByPM dispatch uses 36 unique MA table IDs. Only its direct Race mappings and its Race 50 Appr-specific branch are enabled; extra auxiliary-only Race/Appr overrides are disabled.
 - Race 50 follows the NPC action path and is excluded from the monster body preview.
 - `ActCritical` remains in the raw MA table records, but no runtime selection branch for it was found in the original `Actor.pas`; the preview therefore keeps its metadata but excludes it from playable actions.
