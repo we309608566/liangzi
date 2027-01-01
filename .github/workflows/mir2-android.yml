@@ -72,7 +72,8 @@ jobs:
           name: Mir2 resource previewer - ${{ github.sha }}
           body: |
             Automated installable Debug APK from the ybmir2-preview-rebuild branch.
-            Offline Mir2 resource preview. CI verifies unit tests, APK package metadata, signature, alignment and both native ABIs. Includes 8-bit indexed and 16-bit RGB565 WIL decoding, Hum dress/hair/base Weapon layers and source-backed monster one-shot actions. Server direction conversion, dynamic WeaponImageDir, complete Magic timing, full scheduler business commands and PAL fallback remain explicitly unverified.
+            Offline Mir2 resource preview. CI verifies the committed Gradle 8.2.1 wrapper, unit tests, APK package metadata, signature, alignment and both native ABIs. Includes 8-bit indexed and 16-bit RGB565 WIL decoding, 32 MiB bitmap budget, Hum dress/hair/Weapon layers, source-backed monster one-shot actions, runtime scans for source-defined Graphics/Weapon and Graphics/Monster pairs, optional Monster.DB/Magic.DB discovery under Data and versioned Server directories, and verified Magic2 fixed effects.
+            Still unresolved: server direction 0..3 to original 0..7 slot mapping, WMon14Img/WMon12Img Data asset paths, full Magic skill mapping, movement/target-attack protocol commands and external PAL fallback. Dynamic library paths are source-derived; playback is enabled only when matching WIL/WIX pairs actually exist.
           files: mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
           overwrite_files: true
