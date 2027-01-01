@@ -3,7 +3,7 @@ package com.khubla.pdxreader.db;
 import java.io.*;
 import java.util.*;
 
-import com.google.common.io.*;
+import com.mir2.preview.paradox.LittleEndianDataInputStream;
 import com.khubla.pdxreader.api.*;
 import com.khubla.pdxreader.util.*;
 
