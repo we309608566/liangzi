@@ -57,4 +57,27 @@ class Mir2RepositoryMonsterDbTest {
             file.delete()
         }
     }
+    @Test
+    fun readsRepositoryMagicDbAsOptionalServerMetadataOnly() {
+        val encoded = javaClass.getResourceAsStream("/mir2-repository-Magic.DB.b64")!!
+            .bufferedReader(Charsets.US_ASCII).use { it.readText() }
+        val bytes = Base64.getMimeDecoder().decode(encoded)
+        assertEquals(18_432, bytes.size)
+
+        val file = File.createTempFile("mir2-repository-magic-", ".DB")
+        try {
+            file.writeBytes(bytes)
+            val table = ParadoxDbReader.read(file)
+            assertTrue(table.rows.isNotEmpty())
+            assertEquals(table.declaredRecordCount.toInt(), table.rows.size)
+            assertTrue(table.fieldNames.contains("MagID"))
+            assertTrue(table.fieldNames.contains("MagName"))
+            assertTrue(table.rows.any { !it["MagName"].isNullOrBlank() })
+            // No client animation frame, timing or library mapping is inferred from this table.
+            println("mir2/mirserver Magic.DB metadata only: version=${table.fileVersion}, codePage=${table.codePage}, rows=${table.rows.size}, fields=${table.fieldNames}")
+        } finally {
+            file.delete()
+        }
+    }
+
 }
