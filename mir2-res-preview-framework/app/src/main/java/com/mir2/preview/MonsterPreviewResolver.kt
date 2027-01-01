@@ -22,8 +22,8 @@ object MonsterPreviewResolver {
         directionSlot: Int
     ): MonsterPreviewSpec? {
         if (race == 50 || directionSlot !in 0..7) return null
-        val asset = MonsterAssetResolver.resolve(appearance) ?: return null
-        val libraryName = asset.libraryName ?: return null
+        val asset = MonsterAssetResolver.resolve(appearance)
+        val libraryName = asset.libraryName
         val actionSet = MonsterActionResolver.resolve(race, appearance) ?: return null
         val sourceAction = if (action == MonsterAction.DIE_FINAL) MonsterAction.DIE else action
         val actionSpec = actionSet.actions[sourceAction] ?: return null
