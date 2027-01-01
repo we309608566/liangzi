@@ -144,33 +144,33 @@ class MainActivity : Activity() {
                 }
             }
             if (monsterPlaying) {
-                val elapsed = (now - monsterStartedAt).coerceAtLeast(0L)
-                val frameStep = elapsed / monsterFrameTimeMs
-                if (frameStep >= monsterFrameCount) {
-                    monsterPlaying = false
-                    lastMonsterFrameIndex = -1
-                    if (!humPlaying && !magicPlaying) {
-                        Choreographer.getInstance().removeFrameCallback(this)
-                        showFrame(selectedFrame)
-                        return
+                if (lastMonsterFrameIndex < monsterFrameStart) {
+                    lastMonsterFrameIndex = monsterFrameStart
+                    renderMonsterFrame(lastMonsterFrameIndex)
+                } else if (OriginalFrameClock.isFrameDue(now, monsterStartedAt, monsterFrameTimeMs)) {
+                    monsterStartedAt = now
+                    val nextFrame = lastMonsterFrameIndex + 1
+                    if (nextFrame >= monsterFrameStart + monsterFrameCount) {
+                        monsterPlaying = false
+                        lastMonsterFrameIndex = -1
+                        if (!humPlaying && !magicPlaying) {
+                            Choreographer.getInstance().removeFrameCallback(this)
+                            showFrame(selectedFrame)
+                            return
+                        }
+                    } else {
+                        lastMonsterFrameIndex = nextFrame
+                        renderMonsterFrame(nextFrame)
                     }
-                } else {
-                    val frameIndex = monsterFrameStart + frameStep.toInt()
-                    if (frameIndex != lastMonsterFrameIndex) {
-                        lastMonsterFrameIndex = frameIndex
-                        renderMonsterFrame(frameIndex)
-                    }
-                    Choreographer.getInstance().postFrameCallback(this)
-                    return
                 }
+                Choreographer.getInstance().postFrameCallback(this)
+                return
             }
             if (!humPlaying) return
             val mode = humModes[humModeIndex]
-            val elapsed = (now - humFrameStartedAt).coerceAtLeast(0L)
-            val steps = elapsed / mode.frameTimeMs
-            if (steps > 0L) {
-                humFrameIndex = ((humFrameIndex + steps) % mode.frameCount).toInt()
-                humFrameStartedAt += steps * mode.frameTimeMs
+            if (OriginalFrameClock.isFrameDue(now, humFrameStartedAt, mode.frameTimeMs)) {
+                humFrameStartedAt = now
+                humFrameIndex = (humFrameIndex + 1) % mode.frameCount
                 renderHumFrame(humFrameIndex)
             }
             // Choreographer only schedules redraw opportunities. Frame index is computed
