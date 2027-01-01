@@ -8,16 +8,59 @@ import org.junit.Test
 
 class SchedulerAndActionResolverTest {
     @Test
-    fun schedulerSendsBusinessOnlySelectEntityCommand() {
+    fun schedulerSpawnsAndSelectsEntityUsingOnlyUidAndAppearance() {
         val commands = mutableListOf<GameCommand>()
         val scheduler = GameScheduler { commands.add(it) }
         val client = PreviewClientState()
 
-        scheduler.selectEntity(27)
-        assertEquals(GameCommand.SelectEntity(27), commands.single())
-        client.receive(commands.single())
+        scheduler.spawnEntity(uid = 28L, appearance = 3000)
+        scheduler.selectEntity(28L)
+        assertEquals(GameCommand.SpawnEntity(28L, 3000), commands[0])
+        assertEquals(GameCommand.SelectEntity(28L), commands[1])
+        client.receive(commands[0])
+        client.receive(commands[1])
+        assertEquals(3000, client.appearanceFor(28L))
+        assertEquals(28L, client.selectedEntityUid)
         assertEquals(27, client.selectedEntityRowIndex)
-        assertTrue(commands.single() is GameCommand.SelectEntity)
+        assertTrue(commands.all { it !is GameCommand.PlayAction && it !is GameCommand.PlayMonsterAction })
+    }
+
+    @Test
+    fun movementCommandsCarryOnlyDirectionAndRunIntent() {
+        val commands = mutableListOf<GameCommand>()
+        val scheduler = GameScheduler { commands.add(it) }
+        val client = PreviewClientState()
+
+        scheduler.moveHum(direction = 5, running = true)
+        assertEquals(GameCommand.MoveHum(5, true), commands.single())
+        client.receive(commands.single())
+        assertEquals(5, client.humDirection)
+        assertEquals(HumAction.RUN, client.selectedAction)
+
+        client.receive(GameCommand.SpawnEntity(9L, 30))
+        client.receive(GameCommand.SelectEntity(9L))
+        scheduler.moveMonster(uid = 9L, direction = 3)
+        assertEquals(GameCommand.MoveMonster(9L, 3), commands.last())
+        client.receive(commands.last())
+        assertEquals(3, client.monsterDirection)
+        assertEquals(MonsterAction.WALK, client.selectedMonsterAction)
+    }
+
+    @Test
+    fun semanticEntityStatesResolveToClientOwnedActions() {
+        val client = PreviewClientState()
+        client.receive(GameCommand.SetEntityState(0L, EntityKind.HUM, EntityState.ATTACKING))
+        assertEquals(HumAction.HIT, client.selectedAction)
+        client.receive(GameCommand.SpawnEntity(4L, 30))
+        client.receive(GameCommand.SelectEntity(4L))
+        client.receive(GameCommand.SetEntityState(4L, EntityKind.MONSTER, EntityState.DYING))
+        assertEquals(MonsterAction.DIE, client.selectedMonsterAction)
+        client.receive(GameCommand.SetEntityState(4L, EntityKind.MONSTER, EntityState.DEAD))
+        assertEquals(MonsterAction.DIE_FINAL, client.selectedMonsterAction)
+        client.receive(GameCommand.SetEntityState(4L, EntityKind.MONSTER, EntityState.SKELETON))
+        assertEquals(MonsterAction.DEATH, client.selectedMonsterAction)
+        client.receive(GameCommand.SetEntityState(4L, EntityKind.MONSTER, EntityState.RUNNING))
+        assertNull(client.selectedMonsterAction)
     }
 
     @Test
