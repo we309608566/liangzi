@@ -9,10 +9,11 @@ data class MonsterPreviewSpec(
     val frameStart: Int,
     val frameCount: Int,
     val frameTimeMs: Long,
-    val source: ActionSource
+    val actionSource: ActionSource,
+    val assetSource: ActionSource
 )
 
-/** Combines the original Race->MA and Appr->WIL/offset lookups for local playback. */
+/** Combines original-client Race->MA and Appr->component/offset lookups for local playback. */
 object MonsterPreviewResolver {
     fun resolve(
         race: Int,
@@ -20,10 +21,9 @@ object MonsterPreviewResolver {
         action: MonsterAction,
         directionSlot: Int
     ): MonsterPreviewSpec? {
-        // Race 50 is handled by TNpcActor/GetNpcOffset, not the monster body path.
         if (race == 50 || directionSlot !in 0..7) return null
         val asset = MonsterAssetResolver.resolve(appearance) ?: return null
-        val libraryName = asset.libraryName.takeUnless { it.startsWith("@") } ?: return null
+        val libraryName = asset.libraryName ?: return null
         val actionSet = MonsterActionResolver.resolve(race, appearance) ?: return null
         val actionSpec = actionSet.actions[action] ?: return null
         if (actionSpec.frame <= 0 || actionSpec.ftimeMs <= 0L) return null
@@ -37,7 +37,8 @@ object MonsterPreviewResolver {
             frameStart = asset.frameOffset + relativeStart,
             frameCount = actionSpec.frame,
             frameTimeMs = actionSpec.ftimeMs,
-            source = asset.source
+            actionSource = ActionSource.ORIGINAL_CLIENT_SOURCE,
+            assetSource = asset.source
         )
     }
 }
