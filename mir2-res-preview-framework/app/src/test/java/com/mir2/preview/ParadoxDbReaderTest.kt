@@ -2,37 +2,54 @@ package com.mir2.preview
 
 import java.io.File
 import java.util.Base64
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ParadoxDbReaderTest {
-    private fun inspectFixture(resourceName: String): String {
+    private fun fixtureFile(resourceName: String): File {
         val encoded = javaClass.getResourceAsStream("/$resourceName")
             ?.bufferedReader(Charsets.US_ASCII)
             ?.use { it.readText() }
             ?: error("Missing test fixture: $resourceName")
-        val file = File.createTempFile("mir2-paradox-", ".DB")
-        return try {
-            file.writeBytes(Base64.getMimeDecoder().decode(encoded))
-            ParadoxDbReader.inspect(file)
+        return File.createTempFile("mir2-paradox-", ".DB").apply {
+            writeBytes(Base64.getMimeDecoder().decode(encoded))
+        }
+    }
+
+    @Test
+    fun readsMonsterDbAndProjectsEntityItems() {
+        val file = fixtureFile("Monster.DB.b64")
+        try {
+            val table = ParadoxDbReader.read(file)
+            println("Monster.DB: version=${table.fileVersion}, rows=${table.rows.size}, fields=${table.fieldNames}")
+            assertEquals(570, table.rows.size)
+            assertTrue(table.fieldNames.contains("Name"))
+            assertTrue(table.fieldNames.contains("Race"))
+            assertTrue(table.fieldNames.contains("RaceImg"))
+            assertTrue(table.fieldNames.contains("Appr"))
+            assertTrue(table.fieldNames.contains("Lvl"))
+
+            val entities = table.rows.mapIndexed(EntityItem::fromParadoxRow)
+            assertEquals(570, entities.size)
+            assertNotNull(entities.first().name)
         } finally {
             file.delete()
         }
     }
 
     @Test
-    fun readsMonsterDbRecordsAndSchema() {
-        val summary = inspectFixture("Monster.DB.b64")
-        assertTrue(summary, summary.contains("rows=570"))
-        assertTrue(summary, summary.contains("fields="))
-        assertTrue(summary, !summary.contains("first=no records"))
-    }
-
-    @Test
-    fun readsMagicDbRecordsAndSchema() {
-        val summary = inspectFixture("Magic.DB.b64")
-        assertTrue(summary, summary.contains("rows=56"))
-        assertTrue(summary, summary.contains("fields="))
-        assertTrue(summary, !summary.contains("first=no records"))
+    fun readsMagicDbSchemaWithoutUsingItAsClientActionData() {
+        val file = fixtureFile("Magic.DB.b64")
+        try {
+            val table = ParadoxDbReader.read(file)
+            println("Magic.DB: version=${table.fileVersion}, rows=${table.rows.size}, fields=${table.fieldNames}")
+            assertEquals(56, table.rows.size)
+            assertTrue(table.fieldNames.contains("MagID"))
+            assertTrue(table.fieldNames.contains("MagName"))
+        } finally {
+            file.delete()
+        }
     }
 }
