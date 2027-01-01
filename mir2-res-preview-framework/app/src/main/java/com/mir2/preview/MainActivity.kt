@@ -451,9 +451,20 @@ class MainActivity : Activity() {
             MonsterActionResolver.resolve(item.race, item.appearance)
         } else null
         val actionSummary = actionSet?.let { resolved ->
-            "原版 MA${resolved.tableId}：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}；RaceImg→WIL素材库映射、怪物方向映射均待核验"
-        } ?: "原版 Race/Appr 无匹配动作表；保持占位"
-        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary"
+            "原版 MA${resolved.tableId}：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}"
+        } ?: "原版 Race 无匹配动作表"
+        val assetRequest = item.appearance?.let { MonsterAssetResolver.resolve(it) }
+        val assetSummary = assetRequest?.let { asset ->
+            val libraryPresent = asset.libraryName?.let { libraryName ->
+                libraries.any { it.name.equals(libraryName, true) }
+            } ?: false
+            if (asset.libraryName == null) {
+                "${asset.relativeWilPath}（动态库，当前Data扫描未覆盖）+ offset=${asset.frameOffset}"
+            } else {
+                "${asset.relativeWilPath} ${if (libraryPresent) "已找到" else "缺失"} + offset=${asset.frameOffset}"
+            }
+        } ?: "Appr 缺失/无效"
+        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；怪物0..3方向到原版0..7槽位仍待核验"
     }
 
     private fun stepEntity(delta: Int) {
