@@ -1,21 +1,26 @@
 package com.mir2.preview
 
-/** Original THumActor hair library index formula from Actor.pas. */
+/** Original MShare.GetWHumImg and THumActor hair indexing from the primary client. */
 object HumLayerResolver {
     const val FRAMES_PER_DIRECTION_SET = 600
+    const val HAIR_FRAMES_PER_STYLE = 920
+    const val FIRST_HUM_LIBRARY_DRESS_COUNT = 24
 
+    /** Data/Hum.wil is g_WHums[0]: only Dress 0..23 are present in the verified sample. */
     fun bodyFrameIndex(dress: Int, frameInHumSet: Int, dressCount: Int): Int? {
-        if (dress !in 0 until dressCount || frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
+        if (dress !in 0 until minOf(dressCount, FIRST_HUM_LIBRARY_DRESS_COUNT)) return null
+        if (frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
         return FRAMES_PER_DIRECTION_SET * dress + frameInHumSet
     }
 
     /**
-     * hairStyle 0 means no hair. Positive styles use two 600-frame sex slots.
-     * hairStyleCount is derived from Hair.WIX entries / (600 * 2).
+     * THumActor sets m_nHairOffset = HUMHAIRANFRAME * m_btHair (920 * hairFeature)
+     * and the normal non-horse/non-Cbo path requests m_nHairOffset + CurrentFrame.
+     * Sex is not part of this normal hair index formula.
      */
-    fun hairFrameIndex(hairStyle: Int, sex: Int, frameInHumSet: Int, hairStyleCount: Int): Int? {
-        if (hairStyle <= 0 || hairStyle >= hairStyleCount) return null
-        if (sex !in 0..1 || frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
-        return FRAMES_PER_DIRECTION_SET * (hairStyle * 2 + sex) + frameInHumSet
+    fun hairFrameIndex(hairStyle: Int, frameInHumSet: Int, hairStyleCount: Int): Int? {
+        if (hairStyle !in 0 until hairStyleCount) return null
+        if (frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
+        return HAIR_FRAMES_PER_STYLE * hairStyle + frameInHumSet
     }
 }
