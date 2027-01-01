@@ -1,15 +1,47 @@
 package com.mir2.preview
 
-/** Pure WIL record arithmetic; indexed 8-bit rows are packed, 16-bit RGB565 rows are DWORD-aligned. */
+/** Pure WIL record arithmetic; each frame's row layout is selected from its physical record boundary. */
 internal object WilFormat {
     fun rowBytes(width: Int, bytesPerPixel: Int): Int {
         require(width > 0) { "width must be positive" }
         require(bytesPerPixel == 1 || bytesPerPixel == 2) { "unsupported bytesPerPixel=$bytesPerPixel" }
         val packed = Math.multiplyExact(width, bytesPerPixel)
-        return if (bytesPerPixel == 1) packed else (packed + 3) / 4 * 4
+        return if (bytesPerPixel == 1) packed else dwordAlignedRowBytes(width, bytesPerPixel)
     }
 
-    /** RGB565 as used by the anniversary Android port; zero is transparent. */
+    /** Primary client WidthBytes(nBit, width): ((width * bpp * 8 + 31) shr 5) * 4. */
+    fun dwordAlignedRowBytes(width: Int, bytesPerPixel: Int): Int {
+        require(width > 0) { "width must be positive" }
+        require(bytesPerPixel == 1 || bytesPerPixel == 2) { "unsupported bytesPerPixel=$bytesPerPixel" }
+        val packed = Math.multiplyExact(width, bytesPerPixel)
+        return Math.addExact(packed, 3) / 4 * 4
+    }
+
+    /**
+     * Select packed or DWORD-aligned rows from the actual payload size bounded by
+     * the next physical WIX record. Exact matches win; when there is trailing
+     * space, the primary source's DWORD layout is preferred.
+     */
+    fun resolveRowBytes(width: Int, height: Int, bytesPerPixel: Int, availablePixelBytes: Long): Int {
+        require(width > 0 && height > 0) { "dimensions must be positive" }
+        require(bytesPerPixel == 1 || bytesPerPixel == 2) { "unsupported bytesPerPixel=$bytesPerPixel" }
+        require(availablePixelBytes >= 0L) { "availablePixelBytes must not be negative" }
+        val packed = Math.multiplyExact(width, bytesPerPixel)
+        val aligned = dwordAlignedRowBytes(width, bytesPerPixel)
+        val packedSize = Math.multiplyExact(packed.toLong(), height.toLong())
+        val alignedSize = Math.multiplyExact(aligned.toLong(), height.toLong())
+        return when {
+            availablePixelBytes == packedSize -> packed
+            availablePixelBytes == alignedSize -> aligned
+            availablePixelBytes < packedSize -> throw IllegalArgumentException(
+                "Pixel payload too small: available=$availablePixelBytes packed=$packedSize"
+            )
+            availablePixelBytes < alignedSize -> packed
+            else -> aligned
+        }
+    }
+
+    /** RGB565 as used by the anniversary client; zero is transparent. */
     fun rgb565ToArgb(value: Int): Int {
         if ((value and 0xffff) == 0) return 0
         val r5 = (value ushr 11) and 0x1f
