@@ -2,7 +2,7 @@
 
 ## Real sample used
 
-Real binary sample source and highest-priority Android port: `we309608566/mir2` (highest-priority Android port branch `android-client-rebuild`, pinned source commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`; original LFS sample artifact from workflow run `52845517524`), workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
+Highest-priority Android migration source: `we309608566/mir2`, branch `android-client-rebuild`, pinned commit `1e306daad5c380ed41c20e3cb40b6f80bf9091c`. The checked-in `android/app/src/main/java/com/mir2/android/WilLibrary.kt` has blob SHA `4e66784b10c973eef99e562de3f42208836bb57a`; the exact same blob is present at sample-validation commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`. The real LFS sample bytes were exported by workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
 
 | File | Size | SHA-256 |
 |---|---:|---|
