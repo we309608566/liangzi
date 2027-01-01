@@ -386,6 +386,7 @@ class MainActivity : Activity() {
         playbackSpeedLabel.text = "播放速度 1.0×"
         val playbackSpeedButton = Button(this).apply {
             stylePreviewButton(this)
+            stylePreviewButton(this)
             text = "倍速 1.0×"
             setOnClickListener {
                 playbackSpeedStepIndex = (playbackSpeedStepIndex + 1) % playbackSpeedSteps.size
@@ -410,11 +411,13 @@ class MainActivity : Activity() {
         }
         entitySelector = Spinner(this)
         previousEntityButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "上一实体"
             isEnabled = false
             setOnClickListener { stepEntity(-1) }
         }
         nextEntityButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "下一实体"
             isEnabled = false
             setOnClickListener { stepEntity(1) }
@@ -430,6 +433,7 @@ class MainActivity : Activity() {
         }
         monsterActionSelector = Spinner(this)
         playMonsterActionButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "播放怪物动作（单次）"
             isEnabled = false
             setOnClickListener { playMonsterActionOnce() }
@@ -513,21 +517,25 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         magicEffectType0Button = Button(this).apply {
+            stylePreviewButton(this)
             text = "地刺 0"
             isEnabled = false
             setOnClickListener { playFixedMagicEffect(0) }
         }
         magicEffectType1Button = Button(this).apply {
+            stylePreviewButton(this)
             text = "地刺 1"
             isEnabled = false
             setOnClickListener { playFixedMagicEffect(1) }
         }
         magicEffectType2Button = Button(this).apply {
+            stylePreviewButton(this)
             text = "Magic2 A"
             isEnabled = false
             setOnClickListener { playFixedMagicEffect(2) }
         }
         magicEffectType3Button = Button(this).apply {
+            stylePreviewButton(this)
             text = "Magic2 B"
             isEnabled = false
             setOnClickListener { playFixedMagicEffect(3) }
@@ -557,25 +565,30 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         previousButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "上一帧"
             isEnabled = false
             setOnClickListener { stepFrame(-1) }
         }
         nextButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "下一帧"
             isEnabled = false
             setOnClickListener { stepFrame(1) }
         }
         playButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "播放"
             isEnabled = false
             setOnClickListener { toggleHumPlayback() }
         }
         val zoomOutButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "缩小"
             setOnClickListener { setPreviewScale(previewScale / 1.2f) }
         }
         val zoomInButton = Button(this).apply {
+            stylePreviewButton(this)
             text = "放大"
             setOnClickListener { setPreviewScale(previewScale * 1.2f) }
         }
