@@ -12,18 +12,18 @@
 
 不确定的原版行为不得补默认值。服务端只下发业务指令；客户端动作解析器负责帧索引与时序。Swappy 只负责 EGL frame pacing，不决定动画帧号。
 
-根目录固定为 `/storage/emulated/0/mir2/`。素材从 `Data/` 读取；`Monster.DB`、`Magic.DB` 是可选文件，不作为启动依赖。源资源文件只读，不转换、不覆盖。
+根目录固定为 `/storage/emulated/0/mir2/`。素材从 `Data/` 读取；`Monster.DB`、`Magic.DB` 是可选文件，会扫描 `Data/` 与 `Server/<版本>/...`，不作为启动依赖。源资源文件只读，不转换、不覆盖。
 
 ## 已实现
 
-- Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。
+- Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、Gradle Wrapper 8.2.1、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。`gradlew`、`gradlew.bat`、wrapper JAR 与 properties 已提交，CI 通过 wrapper 自身验证版本。
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
 - WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按像素格式分别计算行跨度、排序后的物理 WIX 偏移边界检查（已覆盖 42 组真实素材，其中 4 个库存在非单调逻辑偏移）；显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表。`OriginalFrameClock` 按原版 `GetTickCount delta > ftime` 严格边界推进，推进后重置当前帧时间戳；Choreographer 只提供重绘机会，不按回调次数累计帧。
 - Hum 身体、Hair 与 Weapon 分层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型，UI 提供发型与性别选择，头发帧按 `600 × (hairStyle × 2 + sex) + humFrame` 解析；Weapon.wil 基础库按原版 WORDER 表置于身体前/后。单层/多层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
-- 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
+- 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。`OptionalDbDiscovery` 扫描 Data 与版本化 Server 目录；唯一 Server Monster.DB 优先于 Data 副本；多 Server 版本同时存在时拒绝猜测；Data 缺失也不会阻止可选 DB 扫描。
 - 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
 - 怪物预览已接入原版 `GetRaceByPM` MA 动作表、`GetOffset` 与实际调用链 `TActor.LoadSurface → MShare.GetMonImg`；依据仅来自固定提交的原版 Delphi 客户端，明确标记为原版基线，不冒充十周年 Android 移植端已验证。`Monster.DB` 的 Race 选 MA 表，Appr 选 WIL 库与帧偏移，RaceImg 保留但不擅自替代 Appr；Race 50 按原版 NPC 路径排除。除 Data 内 Mon/Dragon/Effect 库外，已按原版 `Graphics/Monster/{FileIdx}.wil` 扫描 1000..9999 动态 WIL/WIX 配对，仅对实际存在且索引有效的库启用单次动作。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
 - 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；`Magic2` 帧 670–679、690–699 已由真实样本核验并可单次播放。原版地刺 `WMon14Img` 与怪物死亡 `WMon12Img` 的 Delphi 调用时序已记录，但 Data 文件路径未被十周年仓库/DFM 证实，相关 UI 控件保持禁用，不猜 `Mon14.wil`/`Mon12.wil`。
@@ -41,16 +41,17 @@
 
 ## 最近构建与交付
 
-- CI run：`53126112155`，最终结论 success。
-- Build commit：`f06f6df57addf603efc535e12f3dffab40d3b5a1`
-- Debug unit tests：通过；`gradle testDebugUnitTest`，覆盖原版严格 ftime 边界、延迟 tick 不跳帧、时钟回拨、MagicEntity 单帧步进、Monster.DB/EntityItem、WIL/WIX 格式与非单调物理偏移、RGB565、人物/怪物/武器图层、固定 Magic 特效实体清理。
-- Debug APK：通过；`gradle assembleDebug`。
+- CI run：`53128870579`，最终结论 success。
+- Build commit：`0c090d0b115609fa951f23e44e7bb7660e8e09fe`
+- Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1。
+- Debug unit tests：通过；`./gradlew --no-daemon testDebugUnitTest`，覆盖原版严格 ftime 边界、延迟 tick 不跳帧、时钟回拨、MagicEntity 单帧步进、Monster.DB/EntityItem、Data/Server DB 发现与版本歧义、WIL/WIX 格式与非单调物理偏移、RGB565、人物/怪物/武器图层、固定 Magic 特效实体清理。
+- Debug APK：通过；`./gradlew --no-daemon assembleDebug`。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
 - 编译警告修复：JNI DBF 字段名 NUL 比较修正为真实 `'\\0'`；libdbf 的 unsigned-byte 字段名转换显式 cast；构建日志未再出现此前的 pointer-sign / multi-character / tautological-compare 警告。
-- APK 大小：5,276,348 bytes；SHA-256：`8e9648a24dc392baa6792d3059e08eebc1f1423db4d409a0d5846c71458df584`
-- Release tag：`preview-f06f6df57addf603efc535e12f3dffab40d3b5a1`
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-f06f6df57addf603efc535e12f3dffab40d3b5a1/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53126112155
+- APK 大小：5,280,444 bytes；SHA-256：`8f5ed1a5744204a762ceb0eafe29f39c4c1dbb8eb17da7148e2ecb79453865a7`
+- Release tag：`preview-0c090d0b115609fa951f23e44e7bb7660e8e09fe`
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-0c090d0b115609fa951f23e44e7bb7660e8e09fe/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53128870579
 
 ## 尚未完成 / 不得冒充完成
 
