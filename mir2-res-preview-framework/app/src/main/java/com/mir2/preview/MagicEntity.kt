@@ -39,7 +39,7 @@ data class MagicEntity(
  */
 object FixedMagicEffectResolver {
     fun resolveClMainType(type: Int): FixedMagicEffectSpec? {
-        val source = ActionSource.ANNIVERSARY_CLIENT_SOURCE
+        val source = ActionSource.ANDROID_PORT_SOURCE
         return when (type) {
             1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source)
             2 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 670, 10, 150L, false, source)
@@ -57,7 +57,7 @@ object FixedMagicEffectResolver {
             frameCount = 20,
             frameTimeMs = frameTimeMs,
             alphaBlend = true,
-            source = ActionSource.ANNIVERSARY_CLIENT_SOURCE
+            source = ActionSource.ANDROID_PORT_SOURCE
         )
     }
 }
