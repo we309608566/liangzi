@@ -10,6 +10,17 @@
 
 When sources disagree, the first-priority migration repository wins, then the original repository. Auxiliary source material never overrides either. Real binary samples validate only the specific file layout and availability they actually demonstrate.
 
+
+## Actor-specific monster death overlays (active original source branches)
+
+The second-priority original client `lzxsz/MIR2`, pinned commit `98711dad31567d9a7e272956f6c5a2487000848`, has two active actor-specific death effects that are not represented by the common MA action record:
+
+- `PlayScn.pas:NewActor` creates `TExplosionSpider` for Race 36 and `TFlyingSpider` for Race 37.
+- Race 36, `AxeMon.pas:TExplosionSpider.CalcActorFrame/LoadSurface`: on `SM_NOWDEATH`, it starts an actor-owned effect at the same action start/time/end as ActDie; `LoadSurface` selects `WMon14Img` frame `730 + effectFrame - effectStart`. Its inherited `TGasKuDeGi.DrawEff` draws the cached effect using the WIL frame's own `ax/ay` offsets. Android overlays therefore use WMon14's per-frame draw offsets and synchronize the effect's frame clock with ActDie.
+- Race 37, `AxeMon.pas:TFlyingSpider.CalcActorFrame`: on `SM_NOWDEATH`, it creates `TNormalDrawEffect(m_nCurrX,m_nCurrY,WMon12Img,1420,20,m_dwFrameTime,True)`. This is a separate 20-frame effect clock, so the Android preview lets it continue after the body's ActDie frames finish. `magiceff.pas:TNormalDrawEffect.DrawEff` converts the map tile to screen coordinates, subtracts `UNITX/2` and `UNITY/2`, then adds the WIL frame's `px/py`; the preview carries the fixed tile-center offset (-24,-16) and the frame's own WIL offsets separately.
+- `ClMain.dfm` binary component properties verify `WMon14Img → Data/Mon14.wil` and `WMon12Img → Data/Mon12.wil`. Both use local WIL/WIX pairs only after the complete requested frame range is preflighted.
+- These are the only two actor-specific death overlays enabled so far. Other legacy `LoadSurface` implementations in `AxeMon.pas` are commented out in this pinned source and are not ported as active behavior.
+
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
 The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority `we309608566/mir2` Android port: `MirMapRenderer.kt` and `VirtualJoystick.kt`. The original HA table's Walk (90 ms) and Run (120 ms, start 128) values are retained here only as source comparison; the active Android port overrides them with Walk (120 ms, start 64) and Run (72 ms, start 64). The remaining exposed Hum actions come from the second-priority original `lzxsz/MIR2` `Actor.pas:HA` table at commit `98711dad31567d9a7e272956f6c5a2487000848`; the auxiliary table is no longer used for Hum actions. The action frame index is relative to one 600-frame dress set:
