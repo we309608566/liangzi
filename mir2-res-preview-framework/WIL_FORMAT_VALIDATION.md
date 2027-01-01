@@ -101,7 +101,7 @@ The decoder now selects 1 byte/pixel for 256-color indexed libraries and 2 bytes
 
 A complete pass over all 42 WIL/WIX pairs in the same source artifact found zero signature, image-count, dimension, frame-header, or pixel-payload boundary errors using the format-specific row stride above. All 42 use `#ILIB/#INDX`; color counts are exactly 256 or 65,536.
 
-Important: WIX logical frame order is not always physical file-offset order. The WIX offsets are descending at 128 entries in HumEffect2, 6 in Weapon3, 7 in stateitem and 11 in ui1. Treating the next WIX array element as the next record boundary would reject these real libraries. `WilLibrary` now builds a sorted, de-duplicated physical-offset index and uses binary search to find the next greater file offset, while preserving the original logical WIX index for frame lookup. `WilFormatTest` covers unsorted offsets and empty slots.
+Important: WIX logical frame order is not always physical file-offset order. The WIX offsets are descending at 128 entries in HumEffect2, 1 in Prguse2, 3 in Prguse3, 6 in Weapon3, 7 in stateitem and 11 in ui1 (six libraries total). Treating the next WIX array element as the next record boundary would reject these real libraries. `WilLibrary` now builds a sorted, de-duplicated physical-offset index and uses binary search to find the next greater file offset, while preserving the original logical WIX index for frame lookup. `WilFormatTest` covers unsorted offsets and empty slots.
 
 The full inventory includes ChrSel, Effect, Hair, Hum, HumEffect, HumEffect2, Magic/Magic2, magic3–magic7, Magic8, Mon1/2/3/10, npc/npc2, Objects/Objects2–Objects10/Objects13/Objects14, Prguse/Prguse2/Prguse3, SmTiles, stateitem, Tiles, ui1, Weapon/Weapon2/Weapon3.
 
