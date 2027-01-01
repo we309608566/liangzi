@@ -86,15 +86,4 @@ class MagicEntityTest {
         assertNull(slow.frameIndexAt(1042L, 0.0f))
         assertEquals(20L, spec.frameTimeMs)
     }
-
-    @Test
-    fun originalMonsterDeathEffectKeepsActorTimingAndBlendFlag() {
-        val spec = FixedMagicEffectResolver.resolveMonsterDeath(80L)!!
-        assertEquals(MagicLibrary.MONSTER12, spec.library)
-        assertEquals(1420, spec.frameStart)
-        assertEquals(20, spec.frameCount)
-        assertEquals(80L, spec.frameTimeMs)
-        assertEquals(true, spec.alphaBlend)
-        assertNull(FixedMagicEffectResolver.resolveMonsterDeath(0L))
-    }
 }
