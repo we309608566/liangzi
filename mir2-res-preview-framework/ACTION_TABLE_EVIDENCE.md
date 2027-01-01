@@ -2,7 +2,7 @@
 
 ## Source priority (corrected)
 
-1. **Highest priority:** `we309608566/mir2` at pinned primary commit `eebedc5ff8d91ec743b6d074187e6abe1be70d20` (branch `main`, `android/` project and original Data/LFS assets). Its Android port code and actual client Data/LFS samples take precedence.
+1. **Highest priority:** `we309608566/mir2` at pinned primary Android-port commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160` (branch `android-client-rebuild`, `android/` project). The repository's original Data/LFS assets are the real binary sample source. Its Android port code and actual client Data/LFS samples take precedence.
 2. **Second priority:** `lzxsz/MIR2` — the original client repository/source reference.
 3. **Last priority / auxiliary only:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`, plus additional cross-checks such as `pyq0109/mirgo`, `zrzppp/mir2-heroes`, `etorth/mir2x`, and `DwBeta/MirClient`. These may locate hypotheses or cross-check details but cannot override the first two repositories.
 
@@ -12,7 +12,7 @@ When sources disagree, the first-priority migration repository wins, then the or
 
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
-The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority `we309608566/mir2` Android port: `MirMapRenderer.kt` and `VirtualJoystick.kt`. The remaining exposed Hum actions come from the second-priority original `lzxsz/MIR2` `Actor.pas:HA` table at commit `98711dad31567d9a7e272956f6c5a2487000848`; the auxiliary table is no longer used for Hum actions. The action frame index is relative to one 600-frame dress set:
+The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority `we309608566/mir2` Android port: `MirMapRenderer.kt` and `VirtualJoystick.kt`. The original HA table's Walk (90 ms) and Run (120 ms, start 128) values are retained here only as source comparison; the active Android port overrides them with Walk (120 ms, start 64) and Run (72 ms, start 64). The remaining exposed Hum actions come from the second-priority original `lzxsz/MIR2` `Actor.pas:HA` table at commit `98711dad31567d9a7e272956f6c5a2487000848`; the auxiliary table is no longer used for Hum actions. The action frame index is relative to one 600-frame dress set:
 
 `start + direction × (frame + skip) + frameInAction`
 
@@ -36,7 +36,7 @@ The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come fro
 
 ## Hum body and hair libraries (primary port and original feature mapping)
 
-The highest-priority Android port `we309608566/mir2`, `MirMapRenderer.kt`, uses the concrete default body and hair indices `1200 + frame`. This is consistent with the second-priority original client mapping for dress 2 and hair style 1, sex 0.
+The highest-priority Android port `we309608566/mir2`, branch `android-client-rebuild`, `MirMapRenderer.kt`, uses the concrete default body and hair indices `1200 + frame`. This is consistent with the second-priority original client mapping for dress 2 and hair style 1, sex 0.
 
 Original `ClMain.pas:GetWHumImg(Dress, sex, nFrame)` uses:
 - `FileIdx = (Dress - sex) div 2`.
@@ -94,9 +94,9 @@ The resolver returns only the library and base frame. It does not infer frame co
 
 ## Frame-clock behavior
 
-The highest-priority 10th-anniversary Android port `we309608566/mir2` defines the currently implemented Hum scene animation:
+The highest-priority 10th-anniversary Android port `we309608566/mir2` at commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160` defines the currently implemented Hum scene animation:
 - `MirMapRenderer.kt`: idle frame `direction*8+frame`; walk and run both use `64+direction*8+frame`, six frames per direction.
-- `VirtualJoystick.kt`: walk interval 120 ms; run interval 72 ms. `MirMapRenderer.kt` advances by elapsed/frameDuration and idle uses 200 ms.
+- `VirtualJoystick.kt`: animation frame interval 120 ms walking and 72 ms running; movement step interval is separately 240 ms walking / 125 ms running. `MirMapRenderer.kt` advances by elapsed/frameDuration and idle uses 200 ms.
 - `PortFrameClock` follows elapsed-time catch-up; display refresh and Swappy do not determine animation frame numbers.
 
 For actions absent from the primary Android port, the second-priority original client uses its `Actor.pas` HA table and per-actor `GetTickCount` timing:
