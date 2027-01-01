@@ -33,6 +33,7 @@ jobs:
           ref: android-client-rebuild
           path: anniversary-client
           sparse-checkout: |
+            .gitattributes
             Data/Hum.wil
             Data/Hum.WIX
           sparse-checkout-cone-mode: false
