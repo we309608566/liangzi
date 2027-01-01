@@ -25,15 +25,15 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private data class LibraryPair(val name: String, val wil: File, val wix: File)
-    private data class HumMode(val label: String, val startOffset: Int, val frameCount: Int, val frameTimeMs: Long)
+    private data class HumMode(val label: String, val action: HumAction, val spec: ActionFrameSpec) {
+        val frameCount: Int get() = spec.frameCount
+        val frameTimeMs: Long get() = spec.frameTimeMs
+    }
 
-    // These three Hum sequences are copied from the highest-priority 10th-anniversary
-    // Android port: MirMapRenderer.drawPlayer() and VirtualJoystick.WalkRunState.
-    // Source: we309608566/mir2 @ 1e306daad5c380ed41c20e3cb40b6f80bf9091c6.
     private val humModes = listOf(
-        HumMode("待机 · 4帧 · 200ms", 0, 4, 200L),
-        HumMode("行走 · 6帧 · 120ms", 64, 6, 120L),
-        HumMode("跑步 · 6帧 · 72ms", 64, 6, 72L)
+        HumMode("待机 · 4帧 · 200ms", HumAction.STAND, MirActionResolver.resolve(HumAction.STAND)!!),
+        HumMode("行走 · 6帧 · 120ms", HumAction.WALK, MirActionResolver.resolve(HumAction.WALK)!!),
+        HumMode("跑步 · 6帧 · 72ms", HumAction.RUN, MirActionResolver.resolve(HumAction.RUN)!!)
     )
     private val directionNames = listOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
 
@@ -472,7 +472,8 @@ class MainActivity : Activity() {
 
     private fun currentHumAbsoluteIndex(frameInAction: Int): Int {
         val mode = humModes[humModeIndex]
-        return 1200 + mode.startOffset + humDirection * 8 + frameInAction
+        return MirActionResolver.humFrameIndex(mode.action, humDirection, frameInAction)
+            ?: error("Hum action frame out of range: action=${mode.action}, dir=$humDirection, frame=$frameInAction")
     }
 
     private fun resetHumClock() {
