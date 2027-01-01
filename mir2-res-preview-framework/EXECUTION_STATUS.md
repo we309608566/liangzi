@@ -25,7 +25,7 @@
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。`OptionalDbDiscovery` 扫描 Data 与版本化 Server 目录；唯一 Server Monster.DB 优先于 Data 副本；多 Server 版本同时存在时拒绝猜测；Data 缺失也不会阻止可选 DB 扫描。
 - 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
-- 怪物预览已接入原版 `GetRaceByPM` MA 动作表、`GetOffset` 与实际调用链 `TActor.LoadSurface → MShare.GetMonImg`；依据来自辅助仓库 `mir2-applem2` 的固定 Delphi 提交，属于待高优先级十周年移植源核验的参考数据，不标记为已确认原版行为。`Monster.DB` 的 Race 选 MA 表，Appr 选 WIL 库与帧偏移，RaceImg 保留但不擅自替代 Appr；Race 50 按原版 NPC 路径排除。仅对已核验文件名的 Data 内 Mon/Dragon/Effect 库启用单次动作；`g_WMons[]`、Ride、NPC、KuLou 等原版组件虽已定位，但对应实际文件名尚未从高优先级仓库证实，因此不再探测猜测的 `Graphics/Monster` 路径，也不启用这些组件。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
+- 怪物预览的 Race→MA dispatch 与 Appr→WIL component/offset 已改按第二优先级原版仓库 `lzxsz/MIR2` 的 `Actor.pas`/`ClMain.dfm` 核验：GetRaceByPM 的 36 个实际分发表项启用；38 个原版 MA 表定义与辅助仓库 `mir2-applem2` 对应表逐字段比较一致；仅 Race 50 有 Appr 特殊分支。aGetMonImg/DFM 仅确认 WMonImg→Mon1、WMon4Img→Mon4、WMon7Img→Mon7、WMon10Img→Mon10、WMon13Img→Mon13 五个直接文件绑定；其他组件保持禁用，不按相似文件名猜路径。GetOffset 仅采用原版仓库明示的 0..27、80、90 分支，Appr>=1000 返回零。Race 50 按 NPC 路径排除；RaceImg 保留但不替代 Appr。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
 - 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；`Magic2` 帧 670–679、690–699 已由真实样本核验并可单次播放。辅助仓库中的地刺 `WMon14Img` 与怪物死亡 `WMon12Img` Delphi 调用时序已记录，但 Data 文件路径未被十周年仓库/DFM 证实，相关 UI 控件保持禁用，不猜 `Mon14.wil`/`Mon12.wil`。
 - 第三方许可证已放入 APK assets。
 
