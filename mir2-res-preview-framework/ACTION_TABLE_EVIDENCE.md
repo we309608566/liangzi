@@ -2,16 +2,16 @@
 
 ## Source priority
 
-1. Anniversary Android port: we309608566/mir2
-   - android/app/src/main/java/com/mir2/android/MirMapRenderer.kt
-     commit ccee27707a699b9076df0f1fcd276911420acd0f
-   - android/app/src/main/java/com/mir2/android/VirtualJoystick.kt
-     commit 06297bdd29d12c27d25927839ec40348b7d47687
-2. Original Delphi client: lzxsz/MIR2
-   - GameOfMir/MirClient/Actor.pas
-   - pinned commit 98711dad31567d9a7e272956f6c5a2487000848
+1. **Highest priority:** `we309608566/mir2-applem2`, branch `master`, pinned source commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`.
+   - `GameOfMir/MirClient/Actor.pas`: Hum/monster action records, `GetRaceByPM`, `GetOffset`, `WORDER`, actor frame indexing and draw layers.
+   - `GameOfMir/MirClient/MShare.pas`: `GetMonImg`, `GetWHumImg`, `GetWWeaponImg`.
+   - `GameOfMir/MirClient/AxeMon.pas`: monster action state transitions and direction-slot use.
+   - `GameOfMir/MirClient/magiceff.pas`: `GetEffectBase` and effect timing.
+   - `GameOfMir/WIL/wmM2Def.pas`, `wmM2Zip.pas`: WIL/WIX parsing and image decode behavior.
+2. Original client repository: `we309608566/mir2`.
+3. Auxiliary comparison repositories: `we309608566/mir2-heroes`, `pyq0109/mirgo`, and `lzxsz/MIR2`.
 
-The Android port is authoritative when it defines an action. The original Delphi table fills actions not implemented by the Android port; those entries remain visibly tagged as original-baseline values.
+When repositories disagree, the higher-priority source wins. The previous `lzxsz/MIR2` references are no longer the source of truth for monster MA tables, Appr library dispatch, offsets, or WORDER. The Android implementation preserves source provenance and leaves filenames or protocol mappings unresolved when the primary source does not prove them.
 
 ## Port-verified actions
 
@@ -58,26 +58,15 @@ GameScheduler sends SELECT_ENTITY(row), PLAY_ACTION(action), SET_MONSTER_DIRECTI
 - The 16-bit WIL decoder supports little-endian RGB565 and is validated against a real Weapon3 frame fixture from the anniversary client; other 16-bit encodings remain unsupported.
 
 
-## Original-client monster mapping
+## Primary-source monster action mapping
 
-The original GetRaceByPM(race, Appr) mapping is implemented in MonsterActionResolver.kt using the pinned Actor.pas source. It resolves these Race groups to their MA table IDs:
+`MonsterActionResolver.kt` is generated from the full primary-source `Actor.pas`:
+- 110 unique `TMonsterAction` records (MA9 through MA119, excluding absent IDs) are preserved for the seven common actions: Stand, Walk, Attack, Critical, Struck, Die, Death.
+- `GetRaceByPM(race, Appr)` dispatch is copied, including all special Appr overrides for Race 10, 19, 23, 45, 47, 50, 85 and 86. Race 50 is an NPC path and is not enabled by the monster preview UI.
+- `ActAttack2` through `ActAttack5` exist in selected MA records but are not yet exposed in the current seven-action preview UI.
+- Zero-frame actions remain source data and do not yield a frame index. No unknown Race is assigned a synthetic table.
 
-- 9→MA9; 10→MA10; 11→MA11; 12/24→MA12.
-- 13/14/17/18/23→MA14; 15/22→MA15; 16→MA16.
-- 19/20/21/37/40/45/52/53/64–69/73/74/79→MA19.
-- 30/31→MA17; 32→MA24; 33→MA25; 34/90→MA30; 35→MA31; 36→MA32.
-- 41/42→MA20; 43→MA21; 47→MA22; 48/49→MA23.
-- 54→MA28; 55→MA29; 60/61/62/70/71/72→MA33; 63→MA34.
-- 75/77→MA39; 76→MA38; 78→MA40; 80→MA42; 81→MA43.
-- 83→MA44; 84–89→MA45; 98→MA27; 99→MA26.
-- Race 50 is selected by Appr: 23→MA36; 24/25/27/32→MA37; 26/28/29/30/31/33/34/51→MA35; 35–41/48–50/52/53→MA41; 42–47→MA46; otherwise the original source defaults to MA35.
-
-The original frame formula is start + directionSlot × (frame + skip) + frameInAction. The resolver exposes this only for an already-resolved 0..7 direction slot. It does not convert the scheduler's 0..3 monster direction values; that mapping remains explicitly pending.
-
-Zero-frame action records are preserved as source data and return no frame index. Unknown Race values return no action table instead of being assigned a guessed default.
-
-Static cross-check against the pinned `Actor.pas` was run after import: all 36 referenced MA structures (MA9, MA10..MA12, MA14..MA46) match the seven action records field-for-field (`start/frame/skip/ftime/usetick`); all 68 explicit non-50 Race branches match the Kotlin Race→MA map; all 31 Race 50 Appr branches match the Kotlin appearance map. This is original-Delphi baseline verification, not a claim that the anniversary Android port implements these monster tables.
-
+The direction frame formula is `start + directionSlot × (frame + skip) + frameInAction`. The preview only accepts an explicit original direction slot 0..7. The simulated server command still retains its independent 0..3 direction domain; no conversion is inferred.
 
 ## Original-client fixed-position Magic effects
 
@@ -140,17 +129,18 @@ MagicEntity.kt models only the original TNormalDrawEffect fixed-position call si
 MagicEntity advances from elapsed time and ends after one sequence. It has fixed map coordinates only. The high-priority anniversary repository confirms `Data/Mon14.wil/.WIX` and `Data/Mon12.wil/.WIX`; local playback remains gated on the actual user's pair and index range. The sample artifact lacks the two WIL binaries, so pixel payloads remain unvalidated. Flying Magic effects and target-following/collision behavior remain out of this fixed-position subset.
 
 
-## Original monster asset selection by Appr
+## Primary-source monster asset selection and frame offsets
 
-MonsterAssetResolver.kt follows the active `TActor.LoadSurface -> MShare.GetMonImg(m_wAppearance)` path in the pinned Delphi source, not the separate `aGetMonImg` helper:
-- For Appr < 1000, library unit = Appr div 10; otherwise unit = Appr.
-- Unit 80 selects `Data/Dragon.wil`; unit 90 selects `Data/Effect.wil`; all other in-range units below 1000 select `Data/Mon{unit+1}.wil`.
-- Units >= 1000 select `Graphics/Monster/{unit}.wil`. The Android app scans this sibling directory separately, accepts only numeric FileIdx 1000..9999 with a matching WIX and a nonzero WIL index count, and enables one-shot preview only when that pair exists.
-- The source library cache is `g_WMonImagesArr[0..9999]`; out-of-range units fall back to unit 0 before file-name selection.
-- The exact GetOffset table for Appr units 0–27, 80 and 90 is embedded. For Appr >= 1000, GetOffset returns zero.
-- The active actor path chooses the monster WIL library from Appr, not the DB RaceImg field. Race selects the MA action table; Appr selects the WIL library and base frame offset.
+`MonsterAssetResolver.kt` follows the active primary-source path `TActor.LoadSurface → MShare.GetMonImg(m_wAppearance)`:
+- `nUnit = Appr div 10 + 1`.
+- `nUnit 111..151` selects `g_WRideImages`.
+- `nUnit 81`: Appr final digit 0..2 selects `g_WDragonImages`; digit 8 selects `g_WNpcs[1]`; other digits select `g_WNpcs[0]`.
+- `nUnit 82` selects `g_WKuLouImages`.
+- `nUnit 91`: final digit 0..3 selects `g_WEffectImages`; other digits select `g_WMons[34]`.
+- Other in-range units select `g_WMons[nUnit]`; the source function's default is `g_WMons[1]`. The exact `MONSCOUNT` bound and the filename bindings for Ride/NPC/KuLou and higher-numbered WMon components are not yet proven by the source inventory, so these remain symbolic and are not silently redirected to a guessed WIL path.
+- Verified filename pairs are surfaced for the observed `Data/Mon1..Mon30.wil`, `Data/Dragon.wil`, and `Data/Effect.wil` names only.
 
-The separate `aGetMonImg` helper has a different switch and commented-out cases; it is not used by the active `TActor.LoadSurface` call inspected here. The entity status reports the resolved active GetMonImg WIL path, whether a Data pair is present, and the source-derived frame offset. The server direction domain remains 0..3; conversion to the original 0..7 direction slot is still not inferred.
+`Actor.GetOffset(Appr)` is now ported across all explicit source branches, including the later 32..56, 80, 81, 90, 100 and 110..150 ranges. For unlisted positions inside a special case the source returns zero; the function-level default remains `(Appr mod 10) × 360`. The active actor path selects the image component from Appr, not from DB `RaceImg`; Race separately selects the MA action record.
 
 ## Original frame-clock boundary
 
