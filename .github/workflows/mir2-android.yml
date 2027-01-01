@@ -22,8 +22,10 @@ jobs:
         working-directory: mir2-res-preview-framework
     steps:
       - uses: actions/checkout@v4
-      - name: Validate WIL/WIX validator syntax
-        run: python3 -m py_compile tools/verify_wil_wix.py
+      - name: Validate WIL/WIX validator and real sample
+        run: |
+          python3 -m py_compile tools/verify_wil_wix.py tools/test_verify_wil_wix.py
+          python3 -m unittest tools/test_verify_wil_wix.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
