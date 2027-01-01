@@ -92,7 +92,7 @@ WeaponLayerOrder.kt contains the exact WORDER[sex, humFrame] table from Actor.pa
 - 1: draw weapon after body and hair.
 - The table differs by sex at exactly Hum frame 192; all other entries in the two 600-entry rows match.
 
-The original GetWWeaponImg implementation in ClMain.pas computes FileIdx = (Weapon - sex) / 2. For FileIdx below 100 it reads frame 600 × Weapon + currentHumFrame from the base weapon image set; otherwise it looks for Graphics/Weapon/{FileIdx}.wil and reads frame 600 × sex + currentHumFrame. WeaponAssetResolver encodes this exact feature/index calculation. The base weapon WIL filename and the Android Data-directory mapping are not yet established, so base-set requests intentionally return no relative path; the preview does not invent a weapon asset path.
+The original GetWWeaponImg implementation in ClMain.pas computes FileIdx = (Weapon - sex) / 2. For FileIdx below 100 it reads frame 600 × Weapon + currentHumFrame from the base weapon image set; otherwise it uses WeaponImageDir + FileIdx + `.wil` and reads frame 600 × sex + currentHumFrame. `Share.pas` defines `WEAPONIMAGESFILE = 'Data\\Weapon.wil'`, so the base path is confirmed. The ten-anniversary Data sample's Weapon.wil contains exactly 45,600 frames (76 × 600), matching the base feature indexing. Dynamic WeaponImageDir remains unresolved and is not guessed.
 
 
 ## Original-client Magic/Magic2 base lookup
