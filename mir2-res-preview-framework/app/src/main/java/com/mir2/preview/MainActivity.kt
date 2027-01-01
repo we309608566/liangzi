@@ -5,9 +5,6 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -19,9 +16,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -48,7 +43,7 @@ class MainActivity : Activity() {
     private lateinit var directionSelector: Spinner
     private lateinit var actionControls: LinearLayout
     private lateinit var frameStatus: TextView
-    private lateinit var preview: FramePreviewView
+    private lateinit var preview: SwappyFrameView
     private lateinit var previousButton: Button
     private lateinit var nextButton: Button
     private lateinit var playButton: Button
@@ -57,8 +52,6 @@ class MainActivity : Activity() {
     private var selectedLibrary = -1
     private var selectedFrame = 0
     private var selectedFrameCount = 0
-    private var currentBodyBitmap: Bitmap? = null
-    private var currentHairBitmap: Bitmap? = null
     private var currentLoadSequence = 0
     private var suppressSelection = false
     private var suppressActionSelection = false
@@ -177,15 +170,11 @@ class MainActivity : Activity() {
         }
         page.addView(frameStatus, LinearLayout.LayoutParams(-1, -2))
 
-        preview = FramePreviewView(this).apply {
+        preview = SwappyFrameView(this).apply {
             setBackgroundColor(0xff29251e.toInt())
             contentDescription = "WIL 解码帧预览"
         }
-        val previewScroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(preview, FrameLayout.LayoutParams(-1, -1))
-        }
-        page.addView(previewScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -482,21 +471,12 @@ class MainActivity : Activity() {
         body: Pair<Bitmap, WilLibrary.FrameInfo>,
         hair: Pair<Bitmap, WilLibrary.FrameInfo>?
     ) {
-        val oldBody = currentBodyBitmap
-        val oldHair = currentHairBitmap
-        currentBodyBitmap = body.first
-        currentHairBitmap = hair?.first
+        // Ownership transfers to SwappyFrameView; it recycles bitmaps after GPU upload.
         preview.setFrames(body.first, body.second, hair?.first, hair?.second)
-        oldBody?.takeIf { !it.isRecycled }?.recycle()
-        oldHair?.takeIf { !it.isRecycled }?.recycle()
     }
 
     private fun releaseCurrentBitmaps() {
         preview.clearFrames()
-        currentBodyBitmap?.takeIf { !it.isRecycled }?.recycle()
-        currentHairBitmap?.takeIf { !it.isRecycled }?.recycle()
-        currentBodyBitmap = null
-        currentHairBitmap = null
     }
 
     private fun showFrame(requestedIndex: Int) {
@@ -561,66 +541,3 @@ class MainActivity : Activity() {
     }
 }
 
-/** Draws body and optional hair layers using their WIL anchor offsets without copying bitmaps. */
-private class FramePreviewView(context: android.content.Context) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private var body: Bitmap? = null
-    private var bodyInfo: WilLibrary.FrameInfo? = null
-    private var hair: Bitmap? = null
-    private var hairInfo: WilLibrary.FrameInfo? = null
-
-    fun setFrames(
-        bodyBitmap: Bitmap,
-        bodyFrameInfo: WilLibrary.FrameInfo,
-        hairBitmap: Bitmap?,
-        hairFrameInfo: WilLibrary.FrameInfo?
-    ) {
-        body = bodyBitmap
-        bodyInfo = bodyFrameInfo
-        hair = hairBitmap
-        hairInfo = hairFrameInfo
-        invalidate()
-    }
-
-    fun clearFrames() {
-        body = null
-        bodyInfo = null
-        hair = null
-        hairInfo = null
-        invalidate()
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val bodyBitmap = body ?: return
-        val bodyFrame = bodyInfo ?: return
-        val hairBitmap = hair
-        val hairFrame = hairInfo
-
-        val minX = minOf(0, bodyFrame.drawX, hairFrame?.drawX ?: 0)
-        val minY = minOf(0, bodyFrame.drawY, hairFrame?.drawY ?: 0)
-        val maxX = maxOf(
-            bodyFrame.drawX + bodyBitmap.width,
-            hairFrame?.let { it.drawX + (hairBitmap?.width ?: 0) } ?: 0
-        )
-        val maxY = maxOf(
-            bodyFrame.drawY + bodyBitmap.height,
-            hairFrame?.let { it.drawY + (hairBitmap?.height ?: 0) } ?: 0
-        )
-        val contentWidth = (maxX - minX).coerceAtLeast(1)
-        val contentHeight = (maxY - minY).coerceAtLeast(1)
-        val scale = minOf(width.toFloat() / contentWidth, height.toFloat() / contentHeight)
-            .takeIf { it.isFinite() && it > 0f }?.coerceAtMost(2f) ?: 1f
-        val originX = (width - contentWidth * scale) / 2f - minX * scale
-        val originY = (height - contentHeight * scale) / 2f - minY * scale
-
-        canvas.save()
-        canvas.translate(originX, originY)
-        canvas.scale(scale, scale)
-        canvas.drawBitmap(bodyBitmap, bodyFrame.drawX.toFloat(), bodyFrame.drawY.toFloat(), paint)
-        if (hairBitmap != null && hairFrame != null && !hairBitmap.isRecycled) {
-            canvas.drawBitmap(hairBitmap, hairFrame.drawX.toFloat(), hairFrame.drawY.toFloat(), paint)
-        }
-        canvas.restore()
-    }
-}
