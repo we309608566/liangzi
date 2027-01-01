@@ -52,27 +52,27 @@ class WilLibraryRealFrameTest {
             Triple("Mon14", 13, 130)  // original MA14 + GetMonImg(Appr=130)
         )
         for ((libraryName, race, appearance) in cases) {
-            val wil = File(root, "$" + "libraryName.wil")
-            val wix = File(root, "$" + "libraryName.WIX")
+            val wil = File(root, "${libraryName}.wil")
+            val wix = File(root, "${libraryName}.WIX")
             require(wil.isFile && wix.isFile) {
-                "Missing real anniversary sample pair: $" + "wil / $" + "wix"
+                "Missing real anniversary sample pair: $wil / $wix"
             }
             WilLibrary(wil, wix).use { library ->
-                assertTrue("$" + "libraryName should contain a substantial real index", library.indexEntryCount > 600)
+                assertTrue("$libraryName should contain a substantial real index", library.indexEntryCount > 600)
                 val actions = MonsterActionResolver.playableActions(
                     MonsterActionResolver.resolve(race, appearance)!!
                 )
                 for (direction in 0..7) {
                     for (action in actions) {
                         val spec = MonsterPreviewResolver.resolve(race, appearance, action, direction)
-                            ?: error("No original action spec: $" + "libraryName $" + "action dir=$" + "direction")
+                            ?: error("No original action spec: $libraryName $action dir=$direction")
                         assertTrue(
-                            "$" + "libraryName $" + "action dir=$" + "direction start=$" + "{spec.frameStart} count=$" + "{spec.frameCount} index=$" + "{library.indexEntryCount}",
+                            "$libraryName $action dir=$direction start=${spec.frameStart} count=${spec.frameCount} index=${library.indexEntryCount}",
                             spec.frameStart >= 0 && spec.frameStart + spec.frameCount <= library.indexEntryCount
                         )
                         for (frameIndex in spec.frameStart until (spec.frameStart + spec.frameCount)) {
                             assertTrue(
-                                "$" + "libraryName $" + "action dir=$" + "direction has invalid real WIL frame $" + "frameIndex",
+                                "$libraryName $action dir=$direction has invalid real WIL frame $frameIndex",
                                 library.hasValidFrame(frameIndex)
                             )
                         }
