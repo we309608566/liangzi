@@ -38,7 +38,7 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
 /**
  * Hum action constants follow the user-locked source priority.
  *
- * Highest-priority 10th-anniversary Android client port source (we309608566/mir2):
+ * Highest-priority 10th-anniversary Android client port source (we309608566/mir2-debug, commit a74dd05f):
  * - NativeEngine.cpp: drawActor() uses idle direction*8+frame, walk
  *   64+direction*8+frame and run 128+direction*8+frame.
  * - NativeEngine.cpp: beginStep() uses 90 ms walk and 120 ms run intervals;
