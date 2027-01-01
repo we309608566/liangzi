@@ -27,11 +27,15 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         val body: Bitmap,
         val bodyInfo: WilLibrary.FrameInfo,
         val hair: Bitmap?,
-        val hairInfo: WilLibrary.FrameInfo?
+        val hairInfo: WilLibrary.FrameInfo?,
+        val weapon: Bitmap?,
+        val weaponInfo: WilLibrary.FrameInfo?,
+        val weaponLayer: WeaponDrawLayer?
     ) {
         fun recycle() {
             if (!body.isRecycled) body.recycle()
             hair?.takeIf { !it.isRecycled }?.recycle()
+            weapon?.takeIf { !it.isRecycled }?.recycle()
         }
     }
 
@@ -62,12 +66,15 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         body: Bitmap,
         bodyInfo: WilLibrary.FrameInfo,
         hair: Bitmap?,
-        hairInfo: WilLibrary.FrameInfo?
+        hairInfo: WilLibrary.FrameInfo?,
+        weapon: Bitmap? = null,
+        weaponInfo: WilLibrary.FrameInfo? = null,
+        weaponLayer: WeaponDrawLayer? = null
     ) {
         val dropped: FrameSet?
         synchronized(frameLock) {
             dropped = pendingFrames
-            pendingFrames = FrameSet(body, bodyInfo, hair, hairInfo)
+            pendingFrames = FrameSet(body, bodyInfo, hair, hairInfo, weapon, weaponInfo, weaponLayer)
             clearRequested = false
             redrawRequested = true
             frameLock.notifyAll()
@@ -135,6 +142,8 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         var program = 0
         var bodyTexture: TextureFrame? = null
         var hairTexture: TextureFrame? = null
+        var weaponTexture: TextureFrame? = null
+        var currentWeaponLayer: WeaponDrawLayer? = null
         var swappyInitAttempted = false
 
         try {
@@ -214,19 +223,28 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                 if (clearNow) {
                     deleteTexture(bodyTexture)
                     deleteTexture(hairTexture)
+                    deleteTexture(weaponTexture)
                     bodyTexture = null
                     hairTexture = null
+                    weaponTexture = null
+                    currentWeaponLayer = null
                 }
                 if (nextFrames != null) {
                     deleteTexture(bodyTexture)
                     deleteTexture(hairTexture)
+                    deleteTexture(weaponTexture)
                     bodyTexture = null
                     hairTexture = null
+                    weaponTexture = null
                     val set = nextFrames!!
+                    currentWeaponLayer = set.weaponLayer
                     try {
                         bodyTexture = uploadTexture(set.body, set.bodyInfo)
                         if (set.hair != null && set.hairInfo != null) {
                             hairTexture = uploadTexture(set.hair, set.hairInfo)
+                        }
+                        if (set.weapon != null && set.weaponInfo != null) {
+                            weaponTexture = uploadTexture(set.weapon, set.weaponInfo)
                         }
                     } catch (error: Exception) {
                         Log.e(TAG, "Texture upload failed", error)
@@ -236,7 +254,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                 }
 
                 if (bodyTexture != null) {
-                    drawLayers(program, vertexBuffer, bodyTexture!!, hairTexture, viewportWidth, viewportHeight)
+                    drawLayers(program, vertexBuffer, bodyTexture!!, hairTexture, weaponTexture, currentWeaponLayer, viewportWidth, viewportHeight)
                 }
                 if (!nativeSwap()) {
                     Log.e(TAG, "Swappy/EGL swap failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
@@ -252,6 +270,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             }
             deleteTexture(bodyTexture)
             deleteTexture(hairTexture)
+            deleteTexture(weaponTexture)
             if (program != 0) GLES30.glDeleteProgram(program)
             if (swappyInitAttempted) {
                 try { nativeDestroySwappy() } catch (_: Exception) { }
@@ -285,13 +304,15 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         buffer: FloatBuffer,
         body: TextureFrame,
         hair: TextureFrame?,
+        weapon: TextureFrame?,
+        weaponLayer: WeaponDrawLayer?,
         width: Int,
         height: Int
     ) {
-        val minX = minOf(0, body.drawX, hair?.drawX ?: 0)
-        val minY = minOf(0, body.drawY, hair?.drawY ?: 0)
-        val maxX = maxOf(body.drawX + body.width, hair?.let { it.drawX + it.width } ?: 0)
-        val maxY = maxOf(body.drawY + body.height, hair?.let { it.drawY + it.height } ?: 0)
+        val minX = minOf(0, body.drawX, hair?.drawX ?: 0, weapon?.drawX ?: 0)
+        val minY = minOf(0, body.drawY, hair?.drawY ?: 0, weapon?.drawY ?: 0)
+        val maxX = maxOf(body.drawX + body.width, hair?.let { it.drawX + it.width } ?: 0, weapon?.let { it.drawX + it.width } ?: 0)
+        val maxY = maxOf(body.drawY + body.height, hair?.let { it.drawY + it.height } ?: 0, weapon?.let { it.drawY + it.height } ?: 0)
         val contentWidth = (maxX - minX).coerceAtLeast(1)
         val contentHeight = (maxY - minY).coerceAtLeast(1)
         val scale = min(width.toFloat() / contentWidth, height.toFloat() / contentHeight).coerceAtMost(2f)
@@ -299,9 +320,15 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         val originY = (height - contentHeight * scale) / 2f
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        if (weapon != null && weaponLayer == WeaponDrawLayer.BEHIND_BODY) {
+            drawTexture(program, buffer, weapon, originX, originY, minX, minY, scale, width, height)
+        }
         drawTexture(program, buffer, body, originX, originY, minX, minY, scale, width, height)
         if (hair != null) {
             drawTexture(program, buffer, hair, originX, originY, minX, minY, scale, width, height)
+        }
+        if (weapon != null && weaponLayer == WeaponDrawLayer.FRONT_OF_HAIR) {
+            drawTexture(program, buffer, weapon, originX, originY, minX, minY, scale, width, height)
         }
     }
 
