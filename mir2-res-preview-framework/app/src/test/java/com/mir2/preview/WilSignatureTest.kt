@@ -29,4 +29,36 @@ class WilSignatureTest {
             wix.delete()
         }
     }
+    @Test
+    fun rejectsWixiSignatureAfterValidWilHeader() {
+        val wil = File.createTempFile("mir2-wixi-", ".wil")
+        val wix = File.createTempFile("mir2-wixi-", ".wix")
+        try {
+            val wilBytes = ByteArray(1080)
+            "#ILIB".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
+            val header = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            header.putInt(40, 1)
+            header.putInt(44, 1)
+            header.putInt(48, 256)
+            header.putInt(52, 1024)
+            wil.writeBytes(wilBytes)
+
+            val wixBytes = ByteArray(64)
+            "WIXI".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0)
+            wix.writeBytes(wixBytes)
+
+            val failure = try {
+                WilLibrary(wil, wix)
+                null
+            } catch (error: IllegalArgumentException) {
+                error
+            }
+            assertNotNull(failure)
+            assertTrue(failure!!.message.orEmpty().contains("WIXI"))
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
 }
