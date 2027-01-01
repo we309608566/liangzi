@@ -1,9 +1,9 @@
 package com.mir2.preview
 
 /**
- * Exact source component keys. Only the four Data stems verified in the current
- * client inventory are returned as ordinary names; other WIL component filenames
- * stay symbolic and therefore cannot be accidentally matched to a guessed file.
+ * Exact source component keys. Only Magic and Magic2 are returned as ordinary names because those exact stems
+ * are present in the inspected Data inventory. All other component filenames stay
+ * symbolic and cannot be accidentally matched to a guessed file.
  */
 object MagicLibraryAssetResolver {
     fun dataLibraryName(library: MagicLibrary): String = when (library) {
