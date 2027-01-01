@@ -10,9 +10,11 @@ import java.nio.ByteOrder
  * WIL/WIX reader for the #ILIB/#INDX layout in the highest-priority
  * 10th-anniversary Android client port (we309608566/mir2, branch
  * android-client-rebuild, pinned commit 1e306daad5c380ed41c20e3cb40b6f80bf9091c).
- * The port's original decoder uses DWORD-aligned rows; its real Hum sample
- * proves packed 8-bit rows for these records. Physical WIX boundaries decide
- * each row layout without reading into the next record.
+ * The port's original decoder uses DWORD-aligned rows. The retained real Hum
+ * smoke frame is 60 pixels wide, so it cannot distinguish packed from aligned
+ * 8-bit rows; physical WIX boundaries select only a payload size that fits the
+ * current record, without reading into the next record. No packed-row claim is
+ * made for unaligned real frames until such a source sample is verified.
  */
 class WilLibrary(
     private val wil: File,
