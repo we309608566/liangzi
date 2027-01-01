@@ -193,14 +193,34 @@ class MainActivity : Activity() {
                 // advance every complete interval, including missed render callbacks.
                 val steps = PortFrameClock.stepsDue(now, humFrameStartedAt, humPlaybackFrameTimeMs)
                 if (steps > 0L) {
-                    humFrameIndex = ((humFrameIndex + steps) % mode.frameCount).toInt()
+                    val next = humFrameIndex.toLong() + steps
+                    humFrameIndex = if (mode.spec.loops) {
+                        (next % mode.frameCount).toInt()
+                    } else {
+                        next.coerceAtMost((mode.frameCount - 1).toLong()).toInt()
+                    }
                     humFrameStartedAt += steps * humPlaybackFrameTimeMs
                     renderHumFrame(humFrameIndex)
+                    if (!mode.spec.loops && next >= mode.frameCount) {
+                        humPlaying = false
+                        playButton.text = "播放"
+                        if (!magicPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(this)
+                        return
+                    }
                 }
             } else if (OriginalFrameClock.isFrameDue(now, humFrameStartedAt, humPlaybackFrameTimeMs)) {
-                // Original-client fallback actions reset the tick and advance one frame.
+                // Original Actor.Run advances one frame per elapsed action tick.
                 humFrameStartedAt = now
-                humFrameIndex = (humFrameIndex + 1) % mode.frameCount
+                val next = humFrameIndex + 1
+                if (next >= mode.frameCount && !mode.spec.loops) {
+                    humFrameIndex = mode.frameCount - 1
+                    renderHumFrame(humFrameIndex)
+                    humPlaying = false
+                    playButton.text = "播放"
+                    if (!magicPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(this)
+                    return
+                }
+                humFrameIndex = if (mode.spec.loops) next % mode.frameCount else next
                 renderHumFrame(humFrameIndex)
             }
             // Choreographer only schedules redraw opportunities. Frame index is computed
