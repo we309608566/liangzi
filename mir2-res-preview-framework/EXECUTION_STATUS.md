@@ -82,5 +82,5 @@ Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` 
 
 ## 最新 CI 细节
 
-- `53179407419`（提交 `62197244f88d5f7f24e3b3490ef32e79b27ee6e1`）的 Python WIL/WIX 校验器单测、Gradle Wrapper、Android 单元测试（含新增真实 Weapon3 样本的 Kotlin `WilLibrary.frameInfo` 集成测试）、Debug APK、签名、zipalign、包名/版本、全文件访问权限、OpenGL ES 3.0 feature、双 ABI、Artifact 和 Release 发布步骤全部成功。
+- `53181000692`（构建提交 `271b7f9ad8a8d85f7a0b388adc77d7bf1cd65b09`）的 Python WIL/WIX 校验器单测、Gradle Wrapper、Android 单元测试（含真实 Weapon3 样本的 Kotlin `WilLibrary.frameInfo` 集成测试及固定 Magic 原版锚点偏移测试）、Debug APK、签名、zipalign、包名/版本、全文件访问权限、OpenGL ES 3.0 feature、双 ABI、Artifact 和 Release 发布步骤全部成功。GL 纹理混合已改为 Android ARGB_8888 premultiplied-alpha 对应的 `GL_ONE, GL_ONE_MINUS_SRC_ALPHA`；原版 `DrawBlend(...,1)` 的死亡叠加层仍明确禁用，未猜混合方程。
 - 单独的真实 LFS 六库复核 workflow `53174921194` 未能 checkout 私有源仓库 `we309608566/mir2`（GitHub Actions 返回 `Repository not found`），因此该次运行没有新增 Hum/Hair/Weapon/Magic2/Mon12/Mon14 六组样本复核；此前成功的 Hum 与 WIL/WIX 样本核验记录仍保留。后续需要为 Actions 配置具备该源仓库读取权限的 `MIR2_SOURCE_TOKEN`，才能自动重跑六库 LFS 检验。
