@@ -1085,7 +1085,7 @@ class MainActivity : Activity() {
 
     private fun resolveRelativeFileCaseInsensitive(root: File, relativePath: String): File? {
         var current = root
-        val parts = relativePath.split('/', '\\\\').filter { it.isNotBlank() }
+        val parts = relativePath.split('/', '\\').filter { it.isNotBlank() }
         for (part in parts) {
             current = findChildCaseInsensitive(current, part) ?: return null
         }
