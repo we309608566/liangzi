@@ -3,7 +3,7 @@ package com.mir2.preview
 data class MonsterAssetRequest(
     val appearance: Int,
     val unitIndex: Int,
-    val libraryName: String?,
+    val libraryName: String,
     val relativeWilPath: String,
     val frameOffset: Int,
     val source: ActionSource

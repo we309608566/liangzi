@@ -510,11 +510,7 @@ class MainActivity : Activity() {
             val libraryPresent = asset.libraryName?.let { libraryName ->
                 libraries.any { it.name.equals(libraryName, true) }
             } ?: false
-            if (asset.libraryName == null) {
-                "${asset.relativeWilPath}（动态库，当前Data扫描未覆盖）+ offset=${asset.frameOffset}"
-            } else {
-                "${asset.relativeWilPath} ${if (libraryPresent) "已找到" else "缺失"} + offset=${asset.frameOffset}"
-            }
+            "${asset.relativeWilPath} ${if (libraryPresent) "已找到" else "缺失"} + offset=${asset.frameOffset}"
         } ?: "Appr 缺失/无效"
         status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；方向槽选择器为原版0..7诊断槽，不代表服务器0..3映射"
         updateMonsterActionControls(item)
