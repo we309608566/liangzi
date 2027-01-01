@@ -39,9 +39,9 @@ jobs:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;26.1.10909125 cmake;3.22.1"
           accept-android-sdk-licenses: true
       - name: Run unit tests
-        run: gradle testDebugUnitTest --stacktrace
+        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: ./gradlew --no-daemon assembleDebug --stacktrace
       - name: Verify installable APK package, signature, alignment and ABIs
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
