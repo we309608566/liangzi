@@ -31,7 +31,7 @@ The app reads existing client resources without modifying source files.
 - Weapon libraries: original `GetWWeaponImg` selects `Data/Weapon.wil` for FileIdx<100 and `Graphics/Weapon/{FileIdx}.wil` for FileIdx≥100. `Weapon2.wil` and `Weapon3.wil` are independently browsable only; they are not substituted into that original action path.
 - Optional DB tables: `Data/` and versioned `Server/` trees below `/storage/emulated/0/mir2`
 
-Grant Android's “All files access” permission when prompted. WIL/WIX pairs are scanned locally. Missing `Monster.DB` and `Magic.DB` files do not block startup. A unique server-version `Monster.DB` is selected ahead of a Data copy; multiple server-version candidates remain ambiguous and are not guessed.
+Grant Android's “All files access” permission when prompted. WIL/WIX pairs are scanned locally. The preview exposes a 0.25×–4.00× speed control; it scales playback intervals without modifying the source action constants. Missing `Monster.DB` and `Magic.DB` files do not block startup. A unique server-version `Monster.DB` is selected ahead of a Data copy; multiple server-version candidates remain ambiguous and are not guessed.
 
 ## Evidence and scope
 
