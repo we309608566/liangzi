@@ -6,7 +6,10 @@ data class FixedMagicEffectSpec(
     val frameCount: Int,
     val frameTimeMs: Long,
     val alphaBlend: Boolean,
-    val source: ActionSource
+    val source: ActionSource,
+    /** Original actor/effect draw offset relative to the actor tile origin. */
+    val drawOffsetX: Int = 0,
+    val drawOffsetY: Int = 0
 )
 
 data class MagicEntity(
