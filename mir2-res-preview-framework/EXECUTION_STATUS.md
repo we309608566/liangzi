@@ -19,7 +19,7 @@
 - Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、Gradle Wrapper 8.2.1、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。`gradlew`、`gradlew.bat`、wrapper JAR 与 properties 已提交，CI 通过 wrapper 自身验证版本。
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
 - WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按像素格式分别计算行跨度、排序后的物理 WIX 偏移边界检查（已覆盖 42 组真实素材，其中 4 个库存在非单调逻辑偏移）；显式拒绝 WILI/WIXI。
-- Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表。`OriginalFrameClock` 按原版 `GetTickCount delta > ftime` 严格边界推进，推进后重置当前帧时间戳；Choreographer 只提供重绘机会，不按回调次数累计帧。
+- Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表。Hum 待机/行走/跑步按最高优先级 Android 移植端的 elapsed/frameDuration 计算完整步数并保留时间戳（`PortFrameClock`）；移植端未实现的扩展动作、怪物与固定 Magic 效果按原版 `GetTickCount delta > ftime` 严格边界单步推进并重置时间戳（`OriginalFrameClock`）。Choreographer 只提供重绘机会，不决定帧号。
 - Hum 身体、Hair 与 Weapon 分层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型，UI 提供发型与性别选择，头发帧按 `600 × (hairStyle × 2 + sex) + humFrame` 解析；Weapon.wil 基础库按原版 WORDER 表置于身体前/后。单层/多层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
