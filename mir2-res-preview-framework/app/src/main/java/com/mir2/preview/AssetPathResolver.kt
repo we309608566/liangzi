@@ -10,12 +10,12 @@ import java.io.File
 object AssetPathResolver {
     fun resolveWilWix(root: File, relativeWilPath: String): Pair<File, File>? {
         if (relativeWilPath.isBlank() || relativeWilPath.startsWith('/') ||
-            relativeWilPath.startsWith('\\\\') || relativeWilPath.split('/', '\\\\').any {
+            relativeWilPath.startsWith('\\') || relativeWilPath.split('/', '\\').any {
                 it.isBlank() || it == "." || it == ".."
             }) return null
 
         var current = root
-        for (part in relativeWilPath.split('/', '\\\\')) {
+        for (part in relativeWilPath.split('/', '\\')) {
             current = findChild(current, part) ?: return null
         }
         if (!current.isFile || !current.extension.equals("wil", true)) return null
