@@ -42,15 +42,15 @@
 
 ## 最近构建与交付
 
-- 最新已完成 CI run：`53176766498`，最终结论 `success`；job `164671073128`；Build commit `1e8fbbbc4230f272264faf7683499e958ddadfaa`；run number `574`。
+- 最新已完成 CI run：`53189569409`，最终结论 `success`；job `164711611195`；Build commit `da64cd3b64aa9c62f3f13deeeed6b7decd1a52e6`；run number `600`。
 - CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、固定 Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/minSdk/targetSdk/全文件权限/versionCode/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
-- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，minSdk=`24`，targetSdk=`34`，versionCode=`574`，versionName=`0.1.574`；APK 6,204,740 bytes；SHA-256 `eb4e09ef3d537e8897882f32ebfea15cd1d986d7dc4c54e43a6738c8879236cc`。
+- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，minSdk=`24`，targetSdk=`34`，versionCode=`600`，versionName=`0.1.600`；APK 6,204,740 bytes；SHA-256 `f0660648e65cbc19ae4ccc2ea7d934aed27870145d4060d921a065b4e0133e12`。
 - APK 签名使用稳定的 preview-only JKS key（alias `mir2preview`）；此前由临时 runner debug key 签署的旧 APK 需要卸载一次再安装本版本。此 key 仅用于预览测试，不可用于正式发布。
 - APK v2 签名校验、zipalign 校验通过；APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`；Manifest 全文件访问权限已由 AAPT 实际验证。
-- Release tag：`preview-1e8fbbbc4230f272264faf7683499e958ddadfaa`。
+- Release tag：`preview-da64cd3b64aa9c62f3f13deeeed6b7decd1a52e6`。
 - APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-1e8fbbbc4230f272264faf7683499e958ddadfaa/app-debug.apk
 - SHA-256 文件：https://github.com/we309608566/liangzi/releases/download/preview-1e8fbbbc4230f272264faf7683499e958ddadfaa/SHA256SUMS.txt
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53176766498
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53189569409
 - Artifact：`mir2-res-preview-framework-debug`，run `53176766498` 上传成功，7 天保留。
 - Monster action dispatch 使用原版 `GetRaceByPM`；Monster asset 使用原版 `GetMonImg` Data/Graphics 路径模板。原版 `ClMain.dfm` 的二进制 `FileName` 属性进一步确认 WMon12Img→Data/Mon12.wil 与 WMon14Img→Data/Mon14.wil，故固定地刺类型 0/1 与 WMon12 死亡特效不再因库文件名未核验而禁用；运行时仍要求本机有真实配对 WIL/WIX 和完整帧范围。
 - 怪物素材路径测试覆盖原版 `GetMonImg` 的 Data/Mon{unit+1}、unit 80 Dragon、unit 90 Effect、Graphics/Monster 动态路径、0..9999 数组边界和负 Appr 的 Delphi div/mod 行为；WMon12/WMon14 固定效果组件另由原版 DFM 绑定验证。
@@ -85,3 +85,9 @@ Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` 
 - `53182525303`（构建提交 `da076f95231ede1f38c528f12dd3ea51d4c92b82`）在新增 `ActiveFrameSetBudget` 后再次全绿：Python 校验器、全部 Android 单元测试、Debug APK、包名/签名/zipalign/权限/ES3.0/双 ABI 校验、Artifact 与 Release 发布均成功。当前解码 LRU 和活动渲染帧组分别受同一 32 MiB 常量约束；活动帧组超限时按 overlay→weapon→hair 顺序回收可选层。Release：`preview-da076f95231ede1f38c528f12dd3ea51d4c92b82`，APK SHA-256 `fdc68536981ef75da9775fcd769a88cfba3ce1ef42e02f2fef6ffb1fd66178d0`。
 - `53181594158`（构建提交 `9943ed0051bca48ef9176dc510b9c13e516c8154`）的 Python WIL/WIX 校验器单测、Gradle Wrapper、Android 单元测试（含真实 Weapon3 样本的 Kotlin `WilLibrary.frameInfo` 集成测试、ClMain 固定 Magic 原版锚点偏移测试、Race36/37 死亡叠加层锚点测试）、Debug APK、签名、zipalign、包名/版本、全文件访问权限、OpenGL ES 3.0 feature、双 ABI、Artifact 和 Release 发布步骤全部成功。Release：`preview-9943ed0051bca48ef9176dc510b9c13e516c8154`。GL 纹理混合使用 Android ARGB_8888 premultiplied-alpha 对应的 `GL_ONE, GL_ONE_MINUS_SRC_ALPHA`；原版 `DrawBlend(...,1)` 的死亡叠加层仍明确禁用，未猜混合方程。
 - 单独的真实 LFS 六库复核 workflow `53174921194` 及其重跑（job `164690457161`）均未能 checkout 私有源仓库 `we309608566/mir2`；日志明确返回 `Repository not found`，六个 WIL LFS 对象下载和验证步骤因此跳过。此前已成功的 WIL/WIX 索引与 Weapon3/Hum 样本记录保留，但不能据此宣称 Hum/Hair/Weapon/Magic2/Mon12/Mon14 六组 LFS payload 已全部复核。必须为 Actions 配置具备 `we309608566/mir2` 读取权限的 `MIR2_SOURCE_TOKEN`（或等效 PAT），之后才能自动重跑六库 LFS 检验。
+
+
+## 2027-01-01 pinned-source reconciliation and build
+
+- Highest-priority migration source pin is `we309608566/mir2@1e306daad5c380ed41c20e3cb40b6f80bf9091c`; `android/app/src/main/java/com/mir2/android/WilLibrary.kt`, `MirMapRenderer.kt`, and `VirtualJoystick.kt` blobs were compared with the later sample-export commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160` and match exactly (blob SHAs: `4e66784b10c973eef99e562de3f42208836bb57a`, `1d2c9ee54719c8787138e35d74a107ac76a6f28d`, `37bd6687fdc4949f0aef9ae0f6c136d9b5b40cd4`). The relevant Data WIL/WIX pointer/index blobs were also checked at both commits.
+- CI run `53189569409` completed successfully: real WIL/WIX validator, Gradle Wrapper, Android unit tests, Debug APK build, APK package/signature/alignment/ABI verification, artifact upload and Release publication all passed. Release `preview-da64cd3b64aa9c62f3f13deeeed6b7decd1a52e6` contains `app-debug.apk` (6,204,740 bytes; SHA-256 `f0660648e65cbc19ae4ccc2ea7d934aed27870145d4060d921a065b4e0133e12`).
