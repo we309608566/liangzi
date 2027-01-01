@@ -3,7 +3,9 @@
 #include <android/native_window_jni.h>
 #include <EGL/egl.h>
 #include <swappy/swappyGL.h>
+extern "C" {
 #include <libdbf/libdbf.h>
+}
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
