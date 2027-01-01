@@ -49,7 +49,7 @@ ActFireHitReady is present in the Delphi HA record (start=192, frame=6, skip=4, 
 
 ## Client/server simulation boundary
 
-GameScheduler sends SELECT_ENTITY(row), PLAY_ACTION(action), and SET_MONSTER_DIRECTION(0..3) business commands. It never sends a WIL index, frame number, frame timing, direction stride, or decoded bitmap. MirActionResolver and MonsterActionResolver on the client resolve local action data. The 0..3 monster direction is retained as business state; its conversion to an original 0..7 direction slot remains unresolved.
+GameScheduler sends SELECT_ENTITY(row), PLAY_ACTION(action), SET_MONSTER_DIRECTION(0..3), and SPAWN_FIXED_MAGIC_EFFECT(type, mapX, mapY) business commands. It never sends a WIL index, frame number, frame timing, direction stride, or decoded bitmap. MirActionResolver, MonsterActionResolver, and FixedMagicEffectResolver on the client resolve local action/effect data. The 0..3 monster direction is retained as business state; its conversion to an original 0..7 direction slot remains unresolved.
 
 ## Not yet verified
 
