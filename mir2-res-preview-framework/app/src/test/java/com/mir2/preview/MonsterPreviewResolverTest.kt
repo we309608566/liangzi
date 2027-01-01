@@ -23,6 +23,7 @@ class MonsterPreviewResolverTest {
     @Test
     fun preservesOriginalDefaultLibraryAndRejectsUnknownRaceOrDirectionSlots() {
         assertNull(MonsterPreviewResolver.resolve(101, 0, MonsterAction.WALK, 0))
+        assertNull(MonsterPreviewResolver.resolve(50, 23, MonsterAction.STAND, 0))
         val defaultLibrary = MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0)!!
         assertEquals("Mon1", defaultLibrary.libraryName)
         assertEquals(64, defaultLibrary.frameStart)
