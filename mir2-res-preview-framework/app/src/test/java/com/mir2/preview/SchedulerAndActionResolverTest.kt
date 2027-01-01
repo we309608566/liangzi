@@ -136,8 +136,15 @@ class SchedulerAndActionResolverTest {
         assertEquals(1, client.activeMagicEntities.size)
         assertEquals(670, client.activeMagicFramesAt(1150L).single().frameIndex)
         assertEquals(671, client.activeMagicFramesAt(1151L).single().frameIndex)
-        assertEquals(679, client.activeMagicFramesAt(2500L).single().frameIndex)
-        assertTrue(client.activeMagicFramesAt(2501L).isEmpty())
+        assertEquals(671, client.activeMagicFramesAt(1301L).single().frameIndex)
+        assertEquals(672, client.activeMagicFramesAt(1302L).single().frameIndex)
+        var now = 1302L
+        for (expected in 673..679) {
+            now += 151L
+            assertEquals(expected, client.activeMagicFramesAt(now).single().frameIndex)
+        }
+        now += 151L
+        assertTrue(client.activeMagicFramesAt(now).isEmpty())
         assertTrue(client.activeMagicEntities.isEmpty())
     }
 
