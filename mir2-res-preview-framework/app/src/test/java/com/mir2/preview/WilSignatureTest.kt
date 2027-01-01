@@ -55,6 +55,43 @@ class WilSignatureTest {
     }
 
     @Test
+    fun decodesRealHumOneByOneRecordUsingItsOneBytePhysicalPayload() {
+        // Real Hum frame 604 is a 1x1 record whose next WIX offset is 9 bytes
+        // after its start: 8-byte header + exactly one indexed pixel byte.
+        val wilCompressed = javaClass.getResourceAsStream("/hum-anniversary-real-1x1.wil.zlib.b64")!!
+            .bufferedReader().use { it.readText().trim() }
+        val wixBase64 = javaClass.getResourceAsStream("/hum-anniversary-real-frame.wix.b64")!!
+            .bufferedReader().use { it.readText().trim() }
+        val wilBytes = InflaterInputStream(
+            ByteArrayInputStream(java.util.Base64.getDecoder().decode(wilCompressed))
+        ).use { it.readBytes() }
+        val wixBytes = java.util.Base64.getDecoder().decode(wixBase64)
+        val wil = File.createTempFile("mir2-hum-real-1x1-", ".wil")
+        val wix = File.createTempFile("mir2-hum-real-1x1-", ".wix")
+        try {
+            assertEquals(1089, wilBytes.size)
+            wil.writeBytes(wilBytes)
+            wix.writeBytes(wixBytes)
+            WilLibrary(wil, wix).use { library ->
+                assertTrue(library.hasValidFrame(0))
+                val info = library.frameInfo(0)
+                assertEquals(1, info.width)
+                assertEquals(1, info.height)
+                assertEquals(1, info.rowStrideBytes)
+                val (bitmap, _) = library.decode(0)
+                try {
+                    assertEquals(0xff942900.toInt(), bitmap.getPixel(0, 0))
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
+    @Test
     fun rejectsWiliSignatureBeforeParsingStandardWilHeader() {
         val wil = File.createTempFile("mir2-wili-", ".wil")
         val wix = File.createTempFile("mir2-wili-", ".wix")
