@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(mir2preview LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(games-frame-pacing REQUIRED CONFIG)
 add_library(dbf STATIC dbf/src/dbf.c dbf/src/dbf_endian.c)
 target_include_directories(dbf PUBLIC dbf/include dbf/src)
