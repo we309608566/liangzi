@@ -54,7 +54,7 @@
 ## 尚未完成 / 不得冒充完成
 
 - 怪物方向映射：`AxeMon.pas` 已确认原版客户端 `m_btDir` 使用 0..7；服务端 0..3 到原版 0..7 的转换仍无十周年高优先级证据，当前由独立诊断选择器直接选原版槽，不把服务端方向自动映射。
-- 武器基础库已核验：`Share.pas` 指定 `Data/Weapon.wil`，真实 WIL/WIX 为 45,600 帧（76×600）；UI 提供武器特征选择，按原版 `GetWWeaponImg` 取帧，并使用 WORDER 表按性别/当前帧决定身体前后层。原版源码定义 `WeaponImageDir = .\\Graphics\\Weapon\\`，但其相对 Android 外部根目录的映射尚未用真实动态 WIL/WIX 样本核验；FileIdx≥100 继续返回无路径，不扫描猜测目录。Hum 24 个衣装槽已按原版身体偏移选择，Hair 已按原版偏移公式与独立锚点合成。
+- 武器基础库已核验：`Share.pas` 指定 `Data/Weapon.wil`，真实 WIL/WIX 为 45,600 帧（76×600）；UI 提供武器特征选择，按原版 `GetWWeaponImg` 取帧，并使用 WORDER 表按性别/当前帧决定身体前后层。原版 `ClMain.pas` 明确将 `WeaponImageDir` 定义为 `'.\\Graphics\\Weapon\\'`，现按固定外部根目录映射到 `/storage/emulated/0/mir2/Graphics/Weapon/`，扫描数字 FileIdx 的 WIL/WIX 配对并按 `600 × sex + currentHumFrame` 取帧；十周年仓库尚无动态库真实样本，运行时仅对实际存在且能解析的配对启用。Hum 24 个衣装槽已按原版身体偏移选择，Hair 已按原版偏移公式与独立锚点合成。
 - Magic/技能效果帧序列：Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令；当前只接通本地 SELECT_ENTITY 命令路径。
 - PAL fallback 验证；当前所有已验证样本均有内嵌 1024-byte RGBQUAD palette。
