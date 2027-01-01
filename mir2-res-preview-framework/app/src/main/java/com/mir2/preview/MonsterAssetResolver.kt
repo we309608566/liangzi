@@ -28,7 +28,6 @@ object MonsterAssetResolver {
         "WMon4Img" to "Mon4",
         "WMon7Img" to "Mon7",
         "WMon10Img" to "Mon10",
-        "WMon13Img" to "Mon13"
     )
 
     fun resolve(appearance: Int): MonsterAssetRequest? {
