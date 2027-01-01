@@ -56,7 +56,7 @@ Source: the same 10th-anniversary client Data repository, Resource Inspection Bu
 Binary inspection results:
 - Magic: #ILIB/#INDX, 4,010 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 564×472. All packed frame payloads fit within their next WIX boundary.
 - Magic2: #ILIB/#INDX, 1,410 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 999×997. All packed frame payloads fit within their next WIX boundary.
-- Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. Frame 670 is 60×82 with px/py = -14/-46; frame 690 is 140×142 with px/py = -38/-117. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
+- Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. All 20 actual WIL records were checked for valid headers, dimensions and payload containment within their next physical WIX boundary. Frame 670 is 60×82 with px/py = -14/-46; frame 690 is 140×142 with px/py = -38/-117. Their actual pixel payloads were decoded and visually inspected. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
 
 These samples confirm that the per-record row-stride selector handles both Magic libraries' real headers and packed 8-bit record boundaries. The separate Weapon3 sample below validates the 16-bit RGB565 path.
 
