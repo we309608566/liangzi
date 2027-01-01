@@ -1,16 +1,20 @@
 package com.mir2.preview
 
-/** Source component keys. Only the Data filenames already observed in client inventory are plain names. */
+/**
+ * Exact source component keys. Only the four Data stems verified in the current
+ * client inventory are returned as ordinary names; other WIL component filenames
+ * stay symbolic and therefore cannot be accidentally matched to a guessed file.
+ */
 object MagicLibraryAssetResolver {
     fun dataLibraryName(library: MagicLibrary): String = when (library) {
         MagicLibrary.MAGIC -> "Magic"
         MagicLibrary.MAGIC2 -> "Magic2"
         MagicLibrary.MONSTER14 -> "Mon14"
         MagicLibrary.MONSTER12 -> "Mon12"
-        MagicLibrary.DRAGON -> "Dragon"
-        MagicLibrary.MONSTER21 -> "Mon21"
-        MagicLibrary.MONSTER22 -> "Mon22"
-        MagicLibrary.MONSTER34 -> "Mon34"
+        MagicLibrary.DRAGON -> "@g_WDragonImages"
+        MagicLibrary.MONSTER21 -> "@g_WMons[21]"
+        MagicLibrary.MONSTER22 -> "@g_WMons[22]"
+        MagicLibrary.MONSTER34 -> "@g_WMons[34]"
         MagicLibrary.MAGIC4 -> "@g_WMagic4Images"
         MagicLibrary.MAGIC5 -> "@g_WMagic5Images"
         MagicLibrary.MAGIC6 -> "@g_WMagic6Images"
