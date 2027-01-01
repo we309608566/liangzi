@@ -53,7 +53,7 @@
 - GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53164073695
 - Artifact：`mir2-res-preview-framework-debug`，ID `18411855705`，7 天保留。
 - Monster action dispatch 使用原版 `GetRaceByPM`；Monster asset 使用原版 `GetMonImg` Data/Graphics 路径模板。原版 `ClMain.dfm` 的二进制 `FileName` 属性进一步确认 WMon12Img→Data/Mon12.wil 与 WMon14Img→Data/Mon14.wil，故固定地刺类型 0/1 与 WMon12 死亡特效不再因库文件名未核验而禁用；运行时仍要求本机有真实配对 WIL/WIX 和完整帧范围。
-- 怪物素材路径测试现覆盖 WMon1..WMon18 全部 18 个 DFM 绑定，另覆盖 Dragon、Effect、Graphics/Monster 动态路径与越界回退。
+- 怪物素材路径测试现覆盖原版 `GetMonImg` 的 Data/Mon{unit+1}、unit 80 Dragon、unit 90 Effect、Graphics/Monster 动态路径与 0..9999 越界回退；WMon12/WMon14 固定效果组件另由原版 DFM 绑定验证。
 - Kotlin 编译警告已清理；当前 CI 仅有 Android SDK XML schema 版本提示（SDK tooling 环境提示），不影响构建/测试。
 
 ## 尚未完成 / 不得冒充完成
