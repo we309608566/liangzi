@@ -21,7 +21,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
-import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -353,7 +352,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = 0xff171512.toInt()
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 16, 16, 16)
+            setPadding(8, 4, 8, 2)
             setBackgroundColor(0xff171512.toInt())
         }
         val title = TextView(this).apply {
@@ -600,21 +599,22 @@ class MainActivity : Activity() {
         controls.addView(zoomInButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3 })
         page.addView(controls, LinearLayout.LayoutParams(-1, 56))
 
-        // Keep selectors scrollable while reserving a permanent sprite viewport
-        // and frame transport row, including on short portrait displays.
+        // Single root: compact controls, one preview SurfaceView, one transport row.
+        // The preview is a direct child of the Activity root, never inside a ScrollView.
         page.removeView(preview)
         page.removeView(controls)
+        title.textSize = 17f
+        status.maxLines = 1
+        status.setPadding(0, 0, 0, 1)
+        frameStatus.maxLines = 1
+        frameStatus.setPadding(0, 2, 0, 2)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xff171512.toInt())
         }
-        val panelScroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(page, android.widget.FrameLayout.LayoutParams(-1, -2))
-        }
-        root.addView(panelScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 5f))
-        root.addView(controls, LinearLayout.LayoutParams(-1, 60))
+        root.addView(page, LinearLayout.LayoutParams(-1, -2))
+        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(controls, LinearLayout.LayoutParams(-1, 56))
         setContentView(root)
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
