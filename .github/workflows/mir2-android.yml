@@ -2,7 +2,10 @@ name: Mir2 Android build
 on:
   push:
     paths:
-      - "mir2-res-preview-framework/**"
+      - "mir2-res-preview-framework/app/**"
+      - "mir2-res-preview-framework/build.gradle.kts"
+      - "mir2-res-preview-framework/settings.gradle.kts"
+      - "mir2-res-preview-framework/gradle.properties"
       - ".github/workflows/mir2-android.yml"
   workflow_dispatch:
 permissions:
