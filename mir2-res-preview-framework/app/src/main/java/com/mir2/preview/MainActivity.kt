@@ -533,16 +533,12 @@ class MainActivity : Activity() {
             .sortedBy { it.name.lowercase(Locale.ROOT) }
             .toList()
 
-        val availableFiles = data.listFiles()?.filter { it.isFile } ?: emptyList()
-        val optionalDb = listOf("Monster.DB", "Magic.DB").mapNotNull { expected ->
-            availableFiles.firstOrNull { it.name.equals(expected, ignoreCase = true) }?.name
-        }
-        status.text = "Data 素材库配对：${libraries.size} 组    可选 DB：${if (optionalDb.isEmpty()) "未发现（正常跳过）" else optionalDb.joinToString()}"
+        status.text = "Data 素材库配对：${libraries.size} 组    Server/版本目录中的 Monster.DB、Magic.DB 正在按可选文件扫描"
         inspectDynamicMonsterLibraryDirectory()
         inspectHairLibrary()
         inspectWeaponLibrary()
         updateLibrarySelector()
-        inspectOptionalDbFiles(data, optionalDb)
+        inspectOptionalDbFiles()
     }
 
     private fun inspectDynamicMonsterLibraryDirectory() {
@@ -687,33 +683,44 @@ private fun updateWeaponFeatureOptions() {
             if (isHumSelected() && dressCount > 0 && weaponFeatureOptions.isNotEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun inspectOptionalDbFiles(data: File, names: List<String>) {
+    private fun inspectOptionalDbFiles() {
         monsterEntities = emptyList()
         selectedEntityIndex = -1
         entityControls.visibility = View.GONE
-        if (names.isEmpty()) return
         val sequence = ++dbInspectSequence
         Thread({
+            val root = dataDirectory.parentFile ?: dataDirectory
+            val candidates = OptionalDbDiscovery.discover(root)
+            val primaryMonster = OptionalDbDiscovery.selectMonsterTable(root, candidates)
             var loadedEntities: List<EntityItem> = emptyList()
-            val summaries = names.map { name ->
-                val dbFile = File(data, name)
+            val summaries = candidates.map { dbFile ->
+                val relativePath = try {
+                    dbFile.relativeTo(root).invariantSeparatorsPath
+                } catch (_: Exception) {
+                    dbFile.absolutePath
+                }
                 val result = try {
                     val format = DbfNative.inspect(dbFile.absolutePath)
                     if (format.startsWith("Paradox .DB table detected")) {
-                        val table = ParadoxDbReader.read(dbFile)
-                        if (name.equals("Monster.DB", true)) {
+                        if (dbFile.name.equals("Monster.DB", true) && dbFile == primaryMonster) {
+                            val table = ParadoxDbReader.read(dbFile)
                             loadedEntities = table.rows.mapIndexed { index, row ->
                                 EntityItem.fromParadoxRow(index, row)
                             }
+                            "Paradox v${table.fileVersion}; rows=${table.rows.size}/${table.declaredRecordCount}; fields=${table.fieldNames.joinToString(", ")}; selected for entity preview"
+                        } else if (dbFile.name.equals("Monster.DB", true)) {
+                            "Paradox Monster.DB candidate; not auto-selected because multiple server versions exist"
+                        } else {
+                            val table = ParadoxDbReader.read(dbFile)
+                            "Paradox v${table.fileVersion}; rows=${table.rows.size}/${table.declaredRecordCount}; fields=${table.fieldNames.joinToString(", ")}"
                         }
-                        "Paradox v${table.fileVersion}; rows=${table.rows.size}/${table.declaredRecordCount}; fields=${table.fieldNames.joinToString(", ")}"
                     } else {
                         format
                     }
                 } catch (error: Exception) {
                     "inspection failed: ${error.message}"
                 }
-                "$name: $result"
+                "$relativePath: $result"
             }
             runOnUiThread {
                 if (sequence == dbInspectSequence) {
@@ -721,7 +728,12 @@ private fun updateWeaponFeatureOptions() {
                         monsterEntities = loadedEntities
                         updateEntitySelector()
                     }
-                    status.text = (status.text.toString() + "\n" + summaries.joinToString(" | ")).take(900)
+                    val dbSummary = if (candidates.isEmpty()) {
+                        "可选 DB：未发现（正常跳过）"
+                    } else {
+                        "可选 DB：${candidates.size} 个文件；${summaries.joinToString(" | ")}"
+                    }
+                    status.text = (status.text.toString() + "\n" + dbSummary).take(900)
                 }
             }
         }, "optional-db-inspection").start()
