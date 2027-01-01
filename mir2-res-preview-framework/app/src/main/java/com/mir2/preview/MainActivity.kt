@@ -613,10 +613,14 @@ class MainActivity : Activity() {
                     resetHumClock()
                     if (isHumSelected()) {
                         val action = humModes[position].action
-                        if (action == HumAction.WALK || action == HumAction.RUN) {
-                            gameScheduler.moveHum(humDirection, action == HumAction.RUN)
-                        } else {
-                            gameScheduler.playAction(action)
+                        when (action) {
+                            HumAction.STAND -> gameScheduler.setEntityState(0L, EntityKind.HUM, EntityState.IDLE)
+                            HumAction.WALK -> gameScheduler.moveHum(humDirection, running = false)
+                            HumAction.RUN -> gameScheduler.moveHum(humDirection, running = true)
+                            HumAction.HIT -> gameScheduler.setEntityState(0L, EntityKind.HUM, EntityState.ATTACKING)
+                            HumAction.STRUCK -> gameScheduler.setEntityState(0L, EntityKind.HUM, EntityState.STRUCK)
+                            HumAction.DIE -> gameScheduler.setEntityState(0L, EntityKind.HUM, EntityState.DYING)
+                            else -> gameScheduler.playAction(action)
                         }
                         renderHumFrame(0)
                     }
@@ -1274,10 +1278,16 @@ class MainActivity : Activity() {
         val appearance = item.appearance ?: return
         val selectedAction = monsterActionChoices.getOrNull(monsterActionSelector.selectedItemPosition) ?: return
         // Simulated server sends only the semantic action; the client owns MA frame resolution.
-        if (selectedAction == MonsterAction.WALK) {
-            gameScheduler.moveMonster(item.recordIndex.toLong() + 1L, previewClientState.monsterDirection)
-        } else {
-            gameScheduler.playMonsterAction(selectedAction)
+        val uid = item.recordIndex.toLong() + 1L
+        when (selectedAction) {
+            MonsterAction.STAND -> gameScheduler.setEntityState(uid, EntityKind.MONSTER, EntityState.IDLE)
+            MonsterAction.WALK -> gameScheduler.moveMonster(uid, previewClientState.monsterDirection)
+            MonsterAction.ATTACK -> gameScheduler.setEntityState(uid, EntityKind.MONSTER, EntityState.ATTACKING)
+            MonsterAction.STRUCK -> gameScheduler.setEntityState(uid, EntityKind.MONSTER, EntityState.STRUCK)
+            MonsterAction.DIE -> gameScheduler.setEntityState(uid, EntityKind.MONSTER, EntityState.DYING)
+            MonsterAction.DIE_FINAL -> gameScheduler.setEntityState(uid, EntityKind.MONSTER, EntityState.DEAD)
+            MonsterAction.DEATH -> gameScheduler.setEntityState(uid, EntityKind.MONSTER, EntityState.SKELETON)
+            MonsterAction.CRITICAL -> gameScheduler.playMonsterAction(selectedAction)
         }
         val action = previewClientState.selectedMonsterAction ?: return
         // Original TActor copies msg.dir to m_btDir and uses it directly in the frame stride.
