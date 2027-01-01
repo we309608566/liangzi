@@ -95,6 +95,10 @@ class MainActivity : Activity() {
     private var weaponFeatureOptions: List<Int> = emptyList()
     private var dynamicWeaponPairs: Map<Int, LibraryPair> = emptyMap()
     private var dynamicWeaponFrameCounts: Map<Int, Int> = emptyMap()
+    private var dynamicMonsterPairs: Map<Int, LibraryPair> = emptyMap()
+    private var dynamicMonsterFrameCounts: Map<Int, Int> = emptyMap()
+    private var monsterDirectoryInspectSequence = 0
+    private var monsterDirectoryScanComplete = false
     private var weaponInspectSequence = 0
     private var suppressWeaponSelection = false
     private var suppressAppearanceSelection = false
@@ -534,10 +538,44 @@ class MainActivity : Activity() {
             availableFiles.firstOrNull { it.name.equals(expected, ignoreCase = true) }?.name
         }
         status.text = "Data 素材库配对：${libraries.size} 组    可选 DB：${if (optionalDb.isEmpty()) "未发现（正常跳过）" else optionalDb.joinToString()}"
+        inspectDynamicMonsterLibraryDirectory()
         inspectHairLibrary()
         inspectWeaponLibrary()
         updateLibrarySelector()
         inspectOptionalDbFiles(data, optionalDb)
+    }
+
+    private fun inspectDynamicMonsterLibraryDirectory() {
+        val sequence = ++monsterDirectoryInspectSequence
+        val dynamicDirectory = File(dataDirectory.parentFile, "Graphics/Monster")
+        Thread({
+            val files = dynamicDirectory.listFiles()?.filter { it.isFile }.orEmpty()
+            val wixByBase = files.filter { it.extension.equals("wix", true) }
+                .associateBy { it.nameWithoutExtension.lowercase(Locale.ROOT) }
+            val pairs = files.asSequence()
+                .filter { it.extension.equals("wil", true) }
+                .mapNotNull { wil ->
+                    val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@mapNotNull null
+                    if (fileIndex < 1000 || fileIndex > 9999) return@mapNotNull null
+                    val wix = wixByBase[wil.nameWithoutExtension.lowercase(Locale.ROOT)] ?: return@mapNotNull null
+                    fileIndex to LibraryPair("Monster$fileIndex", wil, wix)
+                }.toMap()
+            val counts = pairs.mapNotNull { (fileIndex, pair) ->
+                val count = try {
+                    WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
+                } catch (_: Exception) {
+                    0
+                }
+                if (count > 0) fileIndex to count else null
+            }.toMap()
+            runOnUiThread {
+                if (sequence != monsterDirectoryInspectSequence) return@runOnUiThread
+                dynamicMonsterPairs = pairs.filterKeys { it in counts.keys }
+                dynamicMonsterFrameCounts = counts
+                monsterDirectoryScanComplete = true
+                monsterEntities.getOrNull(selectedEntityIndex)?.let { updateMonsterActionControls(it) }
+            }
+        }, "dynamic-monster-library-scan").start()
     }
 
     private fun inspectHairLibrary() {
@@ -725,10 +763,16 @@ private fun updateWeaponFeatureOptions() {
         } ?: "原版 Race 无匹配动作表"
         val assetRequest = item.appearance?.let { MonsterAssetResolver.resolve(it) }
         val assetSummary = assetRequest?.let { asset ->
-            val libraryPresent = asset.libraryName?.let { libraryName ->
-                libraries.any { it.name.equals(libraryName, true) }
-            } ?: false
-            "${asset.relativeWilPath} ${if (libraryPresent) "已找到" else "缺失"} + offset=${asset.frameOffset}"
+            val assetState = if (asset.libraryName != null) {
+                if (libraries.any { it.name.equals(asset.libraryName, true) }) "已找到" else "缺失"
+            } else {
+                when {
+                    dynamicMonsterPairs.containsKey(asset.unitIndex) -> "动态库已找到"
+                    !monsterDirectoryScanComplete -> "动态库扫描中"
+                    else -> "动态库缺失"
+                }
+            }
+            "${asset.relativeWilPath} ($assetState) + offset=${asset.frameOffset}"
         } ?: "Appr 缺失/无效"
         status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；方向槽选择器为原版0..7诊断槽，不代表服务器0..3映射"
         updateMonsterActionControls(item)
@@ -938,8 +982,10 @@ private fun updateWeaponFeatureOptions() {
             MonsterActionResolver.resolve(item.race, item.appearance)
         } else null
         val asset = item.appearance?.let { MonsterAssetResolver.resolve(it) }
-        selectedMonsterLibraryPair = asset?.libraryName?.let { name ->
-            libraries.firstOrNull { it.name.equals(name, true) }
+        selectedMonsterLibraryPair = asset?.let { request ->
+            request.libraryName?.let { name ->
+                libraries.firstOrNull { it.name.equals(name, true) }
+            } ?: dynamicMonsterPairs[request.unitIndex]
         }
         monsterActionChoices = actionSet?.actions
             ?.filterValues { it.frame > 0 && it.ftimeMs > 0L }
