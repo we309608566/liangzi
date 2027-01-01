@@ -8,7 +8,7 @@ import java.nio.ByteOrder
 
 /**
  * WIL/WIX reader for the observed #ILIB/#INDX sample layout. It preserves the
- * primary client's DWORD row-layout rule where the physical record boundary
+ * auxiliary Delphi reference's DWORD row-layout rule where the physical record boundary
  * confirms it, and also handles the packed 8-bit sample variant without crossing
  * the next physical WIX record.
  */
