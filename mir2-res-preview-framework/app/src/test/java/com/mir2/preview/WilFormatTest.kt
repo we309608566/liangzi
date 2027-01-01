@@ -27,7 +27,9 @@ class WilFormatTest {
         assertEquals(4, WilFormat.resolveRowBytes(3, 2, 1, 8L))
         // 16-bit RGB565 source rows are DWORD aligned when the record contains that layout.
         assertEquals(8, WilFormat.resolveRowBytes(3, 2, 2, 16L))
-        assertEquals(6, WilFormat.resolveRowBytes(3, 2, 2, 12L))
+        assertThrows(IllegalArgumentException::class.java) {
+            WilFormat.resolveRowBytes(3, 2, 2, 12L)
+        }
         assertThrows(IllegalArgumentException::class.java) {
             WilFormat.resolveRowBytes(3, 2, 1, 5L)
         }
