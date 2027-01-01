@@ -22,6 +22,17 @@ The second-priority original client `lzxsz/MIR2`, pinned commit `98711dad31567d9
 - `MonsterDeathEffectAssetIndexTest` embeds the original primary-repository `Mon14.WIX` and `Mon12.WIX` index bytes and verifies that Mon14 indices 730–739 and Mon12 indices 1420–1439 are populated in the real 780-entry / 3,610-entry indexes. This validates index-slot availability only; pixel payload/header validation still uses the user's actual WIL files at runtime.
 - These are the only two actor-specific death overlays enabled so far. Other legacy `LoadSurface` implementations in `AxeMon.pas` are commented out in this pinned source and are not ported as active behavior.
 
+## Monster direction protocol (highest-priority Android port)
+
+Pinned highest-priority source: `we309608566/mir2-debug`, commit `a74dd05f0030015932fe78caea9d68f1c4ac635a`.
+
+- `references/mir2-client/GameOfMir/MirClient/Grobal2.pas:17-24` defines `DR_UP=0`, `DR_UPRIGHT=1`, `DR_RIGHT=2`, `DR_DOWNRIGHT=3`, `DR_DOWN=4`, `DR_DOWNLEFT=5`, `DR_LEFT=6`, `DR_UPLEFT=7`.
+- `ClFunc.pas:GetNextDirection` returns these eight direction constants.
+- `ClMain.pas` passes the low byte of the server's `msg.Series` through `PlayScene.SendMsg`; `PlayScn.pas:SendMsg` forwards that value to `TActor.SendMsg`; `Actor.pas:ReadyAction` assigns `msg.dir` directly to `m_btDir`.
+- `Actor.pas:CalcActorFrame` selects the action block with `start + m_btDir * (frame + skip)`. No 0..3 remapping or clamping appears in this client path.
+
+Therefore the simulator's monster direction input is the original 0..7 domain, not 0..3. `GameScheduler.setMonsterDirection` now clamps only to 0..7; the UI exposes all eight named directions; the client passes the same value to the sprite direction slot. Earlier 0..3 behavior was an incomplete simulation restriction and has been superseded by this higher-priority source evidence.
+
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
 The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority `we309608566/mir2` Android port: `MirMapRenderer.kt` and `VirtualJoystick.kt`. The original HA table's Walk (90 ms) and Run (120 ms, start 128) values are retained here only as source comparison; the active Android port overrides them with Walk (120 ms, start 64) and Run (72 ms, start 64). The remaining exposed Hum actions come from the second-priority original `lzxsz/MIR2` `Actor.pas:HA` table at commit `98711dad31567d9a7e272956f6c5a2487000848`; the auxiliary table is no longer used for Hum actions. The action frame index is relative to one 600-frame dress set:
