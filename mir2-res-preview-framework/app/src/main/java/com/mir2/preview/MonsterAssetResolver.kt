@@ -11,8 +11,9 @@ data class MonsterAssetRequest(
 )
 
 /**
- * Verified MShare.GetMonImg(Appr) component dispatch and Actor.GetOffset(Appr)
- * logic from the additional reference repository mir2-applem2, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
+ * Provisional MShare.GetMonImg(Appr) component dispatch and Actor.GetOffset(Appr)
+ * logic from the auxiliary repository mir2-applem2, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
+ * Not verified against the required highest-priority 10th-anniversary migration source.
  * Only file stems present in the inspected Data inventory are opened directly.
  * Other component names stay symbolic; no Graphics/Monster fallback is invented.
  */
