@@ -20,16 +20,18 @@ object AssetPathResolver {
         }
         if (!current.isFile || !current.extension.equals("wil", true)) return null
 
-        val wix = current.parentFile?.listFiles()?.firstOrNull {
+        val wixCandidates = current.parentFile?.listFiles()?.filter {
             it.isFile && it.nameWithoutExtension.equals(current.nameWithoutExtension, true) &&
                 it.extension.equals("wix", true)
-        } ?: return null
+        }.orEmpty()
+        val wix = wixCandidates.singleOrNull() ?: return null
         return current to wix
     }
 
     private fun findChild(parent: File, name: String): File? {
         val exact = File(parent, name)
         if (exact.exists()) return exact
-        return parent.listFiles()?.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        val matches = parent.listFiles()?.filter { it.name.equals(name, ignoreCase = true) }.orEmpty()
+        return matches.singleOrNull()
     }
 }
