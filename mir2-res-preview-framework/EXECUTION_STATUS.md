@@ -51,7 +51,7 @@
 - APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-c7ce4595ea80899dbc942f76f2a78e816ba2a4b0/app-debug.apk
 - SHA-256 文件：https://github.com/we309608566/liangzi/releases/download/preview-c7ce4595ea80899dbc942f76f2a78e816ba2a4b0/SHA256SUMS.txt
 - GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53170029151
-- Artifact：`mir2-res-preview-framework-debug`，ID `18413498990`，7 天保留。
+- Artifact：`mir2-res-preview-framework-debug`，ID `18414400276`，7 天保留。
 - Monster action dispatch 使用原版 `GetRaceByPM`；Monster asset 使用原版 `GetMonImg` Data/Graphics 路径模板。原版 `ClMain.dfm` 的二进制 `FileName` 属性进一步确认 WMon12Img→Data/Mon12.wil 与 WMon14Img→Data/Mon14.wil，故固定地刺类型 0/1 与 WMon12 死亡特效不再因库文件名未核验而禁用；运行时仍要求本机有真实配对 WIL/WIX 和完整帧范围。
 - 怪物素材路径测试覆盖原版 `GetMonImg` 的 Data/Mon{unit+1}、unit 80 Dragon、unit 90 Effect、Graphics/Monster 动态路径、0..9999 数组边界和负 Appr 的 Delphi div/mod 行为；WMon12/WMon14 固定效果组件另由原版 DFM 绑定验证。
 - MonsterDeathEffectAssetIndexTest 使用第一优先级仓库固定版本的真实 Mon12.WIX/Mon14.WIX 索引，验证 Mon12 1420–1439、Mon14 730–739 和 WMon14 固定效果 410–415 均为有效非空索引槽；像素 payload 仍由运行时用户本地 WIL 预检。
