@@ -160,3 +160,8 @@ The original Delphi client uses a strict greater-than time boundary, not a great
 - `magiceff.pas` `TNormalDrawEffect.Run` checks `GetTickCount - steptime > NextFrameTime`, advances one frame, then resets `steptime := GetTickCount`.
 
 Android `OriginalFrameClock` follows that strict boundary. Hum and monster previews advance at most one frame per due callback and reset their action timestamp to the current monotonic tick. `MagicEntity` retains per-entity frame/tick state and also advances one frame per due call. Choreographer is only the redraw scheduler; it does not define the animation frame number.
+
+
+## NPC race 50 is not part of the monster body preview path
+
+The original Actor.pas separates TNpcActor.CalcActorFrame from the monster TActor path. TNpcActor applies `m_btDir := m_btDir mod 3` and obtains its body base through `GetNpcOffset`, not `GetOffset`. Race 50 also has appearance-specific NPC effects. Therefore race 50 is excluded from MonsterPreviewResolver and the monster one-shot UI; it must be implemented later as a distinct NPC renderer. The monster direction selector remains a diagnostic original 0..7 slot and is not a conversion from the server's 0..3 domain.
