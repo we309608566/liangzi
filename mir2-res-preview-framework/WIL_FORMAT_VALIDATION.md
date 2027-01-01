@@ -151,3 +151,9 @@ Mon14 frames 410–415 (the fixed-effect type 0/1 sequence) are all populated an
 - Added a compact fixture extracted from the real Hum frame 0 (only WIL/WIX counts reduced to one; palette, frame bytes, offsets and header format retained) and an Android unit test that decodes it. Expected record: 60×71, anchor (8,-48), 8-byte record header, 60-byte row stride; a known opaque pixel is `0xffbda57b` and a known transparent pixel is zero.
 
 - Added a second compact fixture from actual Hum frame 604, retaining its 1×1 header and single palette-index byte. The Kotlin and Python tests require a one-byte row stride and verify the decoded palette colour, covering the case that cannot be distinguished by the 60-pixel-wide frame 0.
+
+### Kotlin regression fixtures for real monster WIL pixels
+
+- Added compact single-record fixtures extracted byte-for-byte from the full LFS files above: Mon14 frame 410, Mon14 frame 730, and Mon12 frame 1420. Only the fixture WIL/WIX index count and selected logical slot were reduced to one for a small deterministic unit test; original 1080-byte WIL header/palette and the complete physical record bytes are retained.
+- `RealMonsterWilPayloadTest` runs the production `WilLibrary` parser against those real records, verifies dimensions and hot offsets, and checks palette-decoded pixels: Mon14#410 `(10,10)=0xffa59484`; Mon14#730 `(18,17)=0xffcebd7b`; Mon12#1420 `(64,83)=0xff7722cc`.
+- The original full-file SHA-256 values remain the provenance anchors above. These fixtures supplement, but do not replace, the 3,610/780 full-record audit.
