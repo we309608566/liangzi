@@ -35,15 +35,11 @@ data class MonsterActionSet(
  * and matched exactly. Runtime Race/Appr dispatch below is ported only from
  * the original lzxsz/MIR2 GetRaceByPM implementation; auxiliary-only overrides
  * are intentionally disabled.
- * Additional ActAttack2..ActAttack5 fields are retained in source but are not
- * exposed by this seven-action preview UI.
+ * Additional ActAttack2..ActAttack5 fields remain raw source metadata and are
+ * not exposed. ActCritical has no original runtime dispatch; DIE_FINAL is a
+ * derived one-frame preview of the original SM_DEATH final-frame behavior.
  */
 object MonsterActionResolver {
-    private data class AppearanceRule(val first: Int, val last: Int, val table: Int) {
-        fun matches(value: Int) = value in first..last
-    }
-    private data class AppearanceOverride(val rules: List<AppearanceRule>, val fallbackTable: Int?)
-
     private val tables: Map<Int, Map<MonsterAction, MonsterActionSpec>> = mapOf(
         9 to mapOf(
             MonsterAction.STAND to MonsterActionSpec(0, 1, 7, 200L, 0),
