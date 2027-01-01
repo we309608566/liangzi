@@ -18,6 +18,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
@@ -409,7 +410,22 @@ class MainActivity : Activity() {
         controls.addView(nextButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 4 })
         page.addView(controls, LinearLayout.LayoutParams(-1, 60))
 
-        setContentView(page)
+        // Keep selectors scrollable while reserving a permanent sprite viewport
+        // and frame transport row, including on short portrait displays.
+        page.removeView(preview)
+        page.removeView(controls)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xff171512.toInt())
+        }
+        val panelScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(page, ScrollView.LayoutParams(-1, -2))
+        }
+        root.addView(panelScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(controls, LinearLayout.LayoutParams(-1, 60))
+        setContentView(root)
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
