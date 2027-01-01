@@ -53,6 +53,6 @@ Source: the same 10th-anniversary client repository, Resource Inspection Bundle 
 Binary inspection results:
 - Magic: #ILIB/#INDX, 4,010 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 564×472. All packed frame payloads fit within their next WIX boundary.
 - Magic2: #ILIB/#INDX, 1,410 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 999×997. All packed frame payloads fit within their next WIX boundary.
-- Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
+- Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. Frame 670 is 60×82 with px/py = -14/-46; frame 690 is 140×142 with px/py = -38/-117. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
 
 These samples confirm that the current 8-bit packed-row parser handles both Magic libraries' real headers and record boundaries. They do not validate any 16-bit WIL variant.
