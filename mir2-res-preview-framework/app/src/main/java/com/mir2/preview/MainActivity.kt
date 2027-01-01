@@ -169,7 +169,7 @@ class MainActivity : Activity() {
                 } else {
                     if (current.frameIndex != lastMagicFrameIndex) {
                         lastMagicFrameIndex = current.frameIndex
-                        renderFixedMagicFrame(current.entity.spec.library, current.frameIndex)
+                        renderFixedMagicFrame(current.entity.spec, current.frameIndex)
                     }
                     Choreographer.getInstance().postFrameCallback(this)
                     return
@@ -1430,8 +1430,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun renderFixedMagicFrame(library: MagicLibrary, index: Int) {
-        val pair = magicLibraryPair(library) ?: return
+    private fun renderFixedMagicFrame(spec: FixedMagicEffectSpec, index: Int) {
+        val pair = magicLibraryPair(spec.library) ?: return
         val sequence = ++currentLoadSequence
         frameDecodeExecutor.execute {
             if (sequence != currentLoadSequence) return@execute
@@ -1446,8 +1446,12 @@ class MainActivity : Activity() {
                         decoded.first.recycle()
                         return@runOnUiThread
                     }
-                    replacePreviewBitmaps(decoded, null)
-                    frameStatus.text = "${pair.name} 固定特效 · WIL 帧 $index · ${decoded.second.width}×${decoded.second.height}"
+                    val anchored = decoded.first to decoded.second.copy(
+                        drawX = decoded.second.drawX + spec.drawOffsetX,
+                        drawY = decoded.second.drawY + spec.drawOffsetY
+                    )
+                    replacePreviewBitmaps(anchored, null)
+                    frameStatus.text = "${pair.name} 固定特效 · WIL 帧 $index · ${decoded.second.width}×${decoded.second.height} · 原版锚点偏移(${spec.drawOffsetX},${spec.drawOffsetY})"
                 }
             } catch (error: Exception) {
                 runOnUiThread {
