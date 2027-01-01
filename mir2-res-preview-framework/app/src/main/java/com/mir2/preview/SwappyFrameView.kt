@@ -180,6 +180,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
 
                 var nextFrames: FrameSet? = null
                 var clearNow = false
+                var shouldExit = false
                 synchronized(frameLock) {
                     while (running && pendingFrames == null && !clearRequested && !redrawRequested) {
                         try {
@@ -189,13 +190,17 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                             running = false
                         }
                     }
-                    if (!running) break
-                    nextFrames = pendingFrames
-                    pendingFrames = null
-                    clearNow = clearRequested
-                    clearRequested = false
-                    redrawRequested = false
+                    if (!running) {
+                        shouldExit = true
+                    } else {
+                        nextFrames = pendingFrames
+                        pendingFrames = null
+                        clearNow = clearRequested
+                        clearRequested = false
+                        redrawRequested = false
+                    }
                 }
+                if (shouldExit) break
 
                 if (clearNow) {
                     deleteTexture(bodyTexture)
