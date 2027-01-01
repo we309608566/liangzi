@@ -26,12 +26,14 @@ This resolves an implementation inconsistency in the high-priority repository: i
 
 - Explicitly rejects `WILI` and `WIXI` signatures.
 - Uses the embedded RGBQUAD palette for indexed frames.
-- Uses 8-bit indexed pixels when color count is 256 or less; uses the existing RGB565 path for 16-bit assets.
+- Uses 8-bit indexed pixels when color count is 256 or less.
+- 16-bit decoding is explicitly gated off until a real 16-bit source sample proves its pixel format; no RGB565 assumption is rendered.
 - Streams one row at a time and enforces a decoded-frame byte limit.
-- Validates each frame payload against its own WIX boundary, not merely against the end of the WIL file.
+- Validates each frame payload against the next non-empty WIX boundary, skipping empty index slots, not merely against the end of the WIL file.
+- Decoded-frame cache is access-order LRU with a 32 MiB retained-bitmap byte budget; renderer receives private copies so GPU upload can recycle them safely.
 - Host validator: `tools/verify_wil_wix.py`.
 - Unit tests cover packed row pitch, WIX boundary arithmetic, and explicit WILI rejection.
 
 ## Still requiring a real sample
 
-The 16-bit RGB565 path has not yet been validated against a real 16-bit WIL/WIX pair. Keep that format marked as pending until a 16-bit sample is available; do not infer additional pixel formats from the 8-bit Hum sample.
+The 16-bit path has not yet been validated against a real 16-bit WIL/WIX pair and is therefore disabled at decode time. Do not infer RGB565, A4R4G4B4, A1R5G5B5, or any other 16-bit layout from the 8-bit Hum sample.
