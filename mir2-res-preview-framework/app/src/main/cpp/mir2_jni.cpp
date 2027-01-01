@@ -117,9 +117,15 @@ Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) 
             headerLength > fileSize || recordLength < 1 ||
             ((headerLength - 33) % 32) != 0 ||
             rows > maxRows) {
-            out << "DBF: not a supported dBASE file (header=0x"
-                << std::hex << static_cast<unsigned int>(version)
-                << std::dec << "); skipped safely";
+            if (version == 0x7A || version == 0xC8) {
+                out << "Paradox .DB signature detected (header=0x"
+                    << std::hex << static_cast<unsigned int>(version)
+                    << std::dec << "); libdbf/dBASE reader is not applicable, skipped safely";
+            } else {
+                out << "DBF: not a supported dBASE file (header=0x"
+                    << std::hex << static_cast<unsigned int>(version)
+                    << std::dec << "); skipped safely";
+            }
         } else {
             P_DBF* dbf = dbf_Open(path);
             if (dbf == nullptr) {
