@@ -426,7 +426,7 @@ class MainActivity : Activity() {
         }
         val panelScroll = ScrollView(this).apply {
             isFillViewport = true
-            addView(page, ScrollView.LayoutParams(-1, -2))
+            addView(page, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(panelScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
