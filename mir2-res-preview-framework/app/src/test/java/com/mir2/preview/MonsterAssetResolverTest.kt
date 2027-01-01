@@ -1,48 +1,42 @@
 package com.mir2.preview
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MonsterAssetResolverTest {
     @Test
-    fun usesOnlyOriginalDfmVerifiedMonsterComponentFileBindings() {
-        val mon1 = MonsterAssetResolver.resolve(0)!!
-        assertEquals(1, mon1.unitIndex)
-        assertEquals("WMonImg", mon1.componentName)
+    fun resolvesOriginalGetMonImgDataLibraryPatterns() {
+        val mon1 = MonsterAssetResolver.resolve(0)
+        assertEquals(0, mon1.unitIndex)
         assertEquals("Mon1", mon1.libraryName)
         assertEquals("Data/Mon1.wil", mon1.relativeWilPath)
 
-        val mon4 = MonsterAssetResolver.resolve(30)!!
-        assertEquals("WMon4Img", mon4.componentName)
+        val mon4 = MonsterAssetResolver.resolve(30)
+        assertEquals(3, mon4.unitIndex)
         assertEquals("Mon4", mon4.libraryName)
+        assertEquals("Data/Mon4.wil", mon4.relativeWilPath)
 
-        val mon7 = MonsterAssetResolver.resolve(60)!!
-        assertEquals("Mon7", mon7.libraryName)
-
-        val mon10 = MonsterAssetResolver.resolve(90)!!
-        assertEquals("Mon10", mon10.libraryName)
+        assertEquals("Mon7", MonsterAssetResolver.resolve(60).libraryName)
+        assertEquals("Mon10", MonsterAssetResolver.resolve(90).libraryName)
+        assertEquals("Mon19", MonsterAssetResolver.resolve(180).libraryName)
     }
 
     @Test
-    fun leavesUnverifiedOriginalComponentsDisabledAndKeepsOriginalDefault() {
-        val mon2 = MonsterAssetResolver.resolve(10)!!
-        assertEquals("WMon2Img", mon2.componentName)
-        assertNull(mon2.libraryName)
+    fun resolvesOriginalSpecialAndDynamicLibraryBranches() {
+        assertEquals("Dragon", MonsterAssetResolver.resolve(800).libraryName)
+        assertEquals("Data/Dragon.wil", MonsterAssetResolver.resolve(800).relativeWilPath)
+        assertEquals("Effect", MonsterAssetResolver.resolve(900).libraryName)
+        assertEquals("Data/Effect.wil", MonsterAssetResolver.resolve(900).relativeWilPath)
 
-        val mon13 = MonsterAssetResolver.resolve(120)!!
-        assertEquals("WMon13Img", mon13.componentName)
-        assertNull(mon13.libraryName)
+        val dynamic = MonsterAssetResolver.resolve(1000)
+        assertEquals(1000, dynamic.unitIndex)
+        assertEquals("1000", dynamic.libraryName)
+        assertEquals("Graphics/Monster/1000.wil", dynamic.relativeWilPath)
 
-        val effect = MonsterAssetResolver.resolve(900)!!
-        assertEquals("WEffectImg", effect.componentName)
-        assertNull(effect.libraryName)
-
-        // Unhandled Appr values, including >=1000, keep aGetMonImg's WMonImg default.
-        val fallback = MonsterAssetResolver.resolve(1000)!!
-        assertEquals("WMonImg", fallback.componentName)
-        assertEquals("Mon1", fallback.libraryName)
-        assertNull(MonsterAssetResolver.resolve(-1))
+        val overflow = MonsterAssetResolver.resolve(10000)
+        assertEquals(0, overflow.unitIndex)
+        assertEquals("Mon1", overflow.libraryName)
+        assertEquals("Data/Mon1.wil", overflow.relativeWilPath)
     }
 
     @Test
