@@ -49,7 +49,27 @@ jobs:
       - name: Verify committed Gradle wrapper
         run: ./gradlew --no-daemon --version
 
-      - name: Run unit tests
+      - name: Checkout pinned anniversary client WIL/WIX sample source
+        uses: actions/checkout@v4
+        with:
+          repository: we309608566/mir2
+          ref: 993e03bebfdbd3b75fa33cb532d10fbf617bce85
+          path: mir2-anniversary-source
+          lfs: false
+          fetch-depth: 1
+      - name: Pull only real Mon12 and Mon14 LFS payloads
+        run: |
+          set -euo pipefail
+          cd "${GITHUB_WORKSPACE}/mir2-anniversary-source"
+          git lfs install
+          git lfs pull --include="Data/Mon12.wil,Data/Mon14.wil" --exclude=""
+          test -s Data/Mon12.wil
+          test -s Data/Mon12.WIX
+          test -s Data/Mon14.wil
+          test -s Data/Mon14.WIX
+      - name: Run unit tests against real anniversary assets
+        env:
+          MIR2_REAL_SAMPLE_DIR: ${{ github.workspace }}/mir2-anniversary-source/Data
         run: ./gradlew --no-daemon testDebugUnitTest --stacktrace -PpreviewVersionCode="${GITHUB_RUN_NUMBER}"
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug --stacktrace -PpreviewVersionCode="${GITHUB_RUN_NUMBER}"
