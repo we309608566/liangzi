@@ -116,7 +116,7 @@ Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) 
         if (!isSupportedDbfVersion(version) || headerLength < 33 ||
             headerLength > fileSize || recordLength < 1 ||
             ((headerLength - 33) % 32) != 0 ||
-            rows > maxRows + 1) {
+            rows > maxRows) {
             out << "DBF: not a supported dBASE file (header=0x"
                 << std::hex << static_cast<unsigned int>(version)
                 << std::dec << "); skipped safely";
@@ -149,7 +149,7 @@ Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) 
                             const int fieldSize = dbf_ColumnSize(dbf, i);
                             if (fieldSize <= 0 || offset + fieldSize > recordLength) break;
                             std::string value(record.data() + offset, static_cast<size_t>(fieldSize));
-                            while (!value.empty() && (value.back() == '\\0' || value.back() == ' ')) value.pop_back();
+                            while (!value.empty() && (value.back() == '\0' || value.back() == ' ')) value.pop_back();
                             const char* fieldName = dbf_ColumnName(dbf, i);
                             std::string safeName = fieldName == nullptr ? "" : std::string(fieldName, 11);
                             while (!safeName.empty() && (safeName.back() == '\\0' || safeName.back() == ' ')) safeName.pop_back();
