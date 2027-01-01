@@ -22,9 +22,6 @@ class MonsterAssetResolverTest {
 
         val mon10 = MonsterAssetResolver.resolve(90)!!
         assertEquals("Mon10", mon10.libraryName)
-
-        val mon13 = MonsterAssetResolver.resolve(120)!!
-        assertEquals("Mon13", mon13.libraryName)
     }
 
     @Test
@@ -32,6 +29,11 @@ class MonsterAssetResolverTest {
         val mon2 = MonsterAssetResolver.resolve(10)!!
         assertEquals("WMon2Img", mon2.componentName)
         assertNull(mon2.libraryName)
+
+        val mon13 = MonsterAssetResolver.resolve(120)!!
+        assertEquals("WMon13Img", mon13.componentName)
+        assertNull(mon13.libraryName)
+
         val effect = MonsterAssetResolver.resolve(900)!!
         assertEquals("WEffectImg", effect.componentName)
         assertNull(effect.libraryName)
