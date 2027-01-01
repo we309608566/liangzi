@@ -1089,5 +1089,15 @@ object MonsterActionResolver {
         return directionBase + frameInAction
     }
 
+    /**
+     * ActCritical is retained in the raw MA table records, but the original
+     * Actor.pas has no runtime branch that selects it. Do not expose it as a
+     * playable business action until a primary/second-priority dispatch is found.
+     */
+    fun playableActions(actionSet: MonsterActionSet): List<MonsterAction> =
+        actionSet.actions.filter { (action, spec) ->
+            action != MonsterAction.CRITICAL && spec.frame > 0 && spec.ftimeMs > 0L
+        }.keys.toList()
+
     fun supportedTableIds(): Set<Int> = (originalRaceToTable.values + race50AppearanceToTable.values + 35).toSet()
 }
