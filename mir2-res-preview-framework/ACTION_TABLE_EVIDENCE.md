@@ -76,6 +76,8 @@ The original frame formula is start + directionSlot × (frame + skip) + frameInA
 
 Zero-frame action records are preserved as source data and return no frame index. Unknown Race values return no action table instead of being assigned a guessed default.
 
+Static cross-check against the pinned `Actor.pas` was run after import: all 36 referenced MA structures (MA9, MA10..MA12, MA14..MA46) match the seven action records field-for-field (`start/frame/skip/ftime/usetick`); all 68 explicit non-50 Race branches match the Kotlin Race→MA map; all 31 Race 50 Appr branches match the Kotlin appearance map. This is original-Delphi baseline verification, not a claim that the anniversary Android port implements these monster tables.
+
 
 ## Original-client weapon draw order
 
