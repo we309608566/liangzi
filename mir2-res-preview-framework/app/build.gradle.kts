@@ -8,6 +8,7 @@ android {
   ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   externalNativeBuild { cmake { cppFlags += "-std=c++17"; arguments += "-DANDROID_STL=c++_shared" } }
  }
+ buildFeatures { prefab = true }
  buildTypes { release { isMinifyEnabled = false } }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
@@ -16,5 +17,6 @@ android {
 dependencies {
  implementation("androidx.core:core-ktx:1.12.0")
  implementation("androidx.appcompat:appcompat:1.6.1")
- implementation("com.google.android.games:agdk-swappy:1.5.0")
+ // Official published AGDK Swappy artifact (Prefab package: games-frame-pacing).
+ implementation("androidx.games:games-frame-pacing:2.1.3")
 }
