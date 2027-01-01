@@ -832,7 +832,7 @@ class MainActivity : Activity() {
                         if (isHum) {
                             updateDressSelector(count)
                             updateAppearanceControls()
-                            status.text = "Hum：十周年客户端移植源码动作表；客户端按原版时钟解析帧；方向 0..7"
+                            status.text = "Hum：待机/行走/跑步使用十周年 Android 移植参数；扩展动作使用原版基线；按来源时钟解析帧；方向 0..7"
                             renderHumFrame(0)
                         } else {
                             status.text = "${pair.name}：索引项 ${count}，空槽位会跳过"
