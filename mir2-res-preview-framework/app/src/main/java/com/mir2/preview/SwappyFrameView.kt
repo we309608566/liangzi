@@ -53,6 +53,15 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     )
 
     private val frameLock = Object()
+    @Volatile private var userScale = 1.0f
+
+    fun setUserScale(value: Float) {
+        userScale = value.coerceIn(0.2f, 5.0f)
+        synchronized(frameLock) {
+            redrawRequested = true
+            frameLock.notifyAll()
+        }
+    }
     @Volatile private var running = false
     @Volatile private var viewportWidth = 1
     @Volatile private var viewportHeight = 1
@@ -376,7 +385,8 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         )
         val contentWidth = (maxX - minX).coerceAtLeast(1)
         val contentHeight = (maxY - minY).coerceAtLeast(1)
-        val scale = min(width.toFloat() / contentWidth, height.toFloat() / contentHeight).coerceAtMost(2f)
+        val fitScale = min(width.toFloat() / contentWidth, height.toFloat() / contentHeight).coerceAtMost(2f)
+        val scale = fitScale * userScale
         val originX = (width - contentWidth * scale) / 2f
         val originY = (height - contentHeight * scale) / 2f
         GLES30.glUseProgram(program)
