@@ -9,7 +9,7 @@ internal object WilFormat {
         return if (bytesPerPixel == 1) packed else dwordAlignedRowBytes(width, bytesPerPixel)
     }
 
-    /** Primary client WidthBytes(nBit, width): ((width * bpp * 8 + 31) shr 5) * 4. */
+    /** Auxiliary Delphi reference WidthBytes(nBit, width): ((width * bpp * 8 + 31) shr 5) * 4. */
     fun dwordAlignedRowBytes(width: Int, bytesPerPixel: Int): Int {
         require(width > 0) { "width must be positive" }
         require(bytesPerPixel == 1 || bytesPerPixel == 2) { "unsupported bytesPerPixel=$bytesPerPixel" }
