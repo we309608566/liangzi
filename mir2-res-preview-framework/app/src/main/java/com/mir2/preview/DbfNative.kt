@@ -7,4 +7,7 @@ object DbfNative {
     }
 
     external fun inspect(path: String): String
+
+    /** Returns DBF1 TSV with base64-encoded field bytes; no text encoding is guessed in JNI. */
+    external fun readTable(path: String): String
 }
