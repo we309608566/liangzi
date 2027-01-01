@@ -2,7 +2,7 @@
 
 ## Source priority (locked)
 
-1. **Highest priority — ten-anniversary client migration:** `we309608566/mir2`, branch `android-client-rebuild`, pinned commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`. Its Android migration implementation and real client Data/LFS assets take precedence.
+1. **Highest priority — ten-anniversary client migration:** `we309608566/mir2`, branch `android-client-rebuild`, pinned commit `1e306daad5c380ed41c20e3cb40b6f80bf9091c`. Its Android migration implementation and real client Data/LFS assets take precedence. The parser source blob and the WIX/LFS pointer blobs referenced below were checked against this pin; the same blobs are also present at the later sample-export commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`.
 2. **Second priority — original client source:** `lzxsz/MIR2`, pinned commit `98711dad31567d9a7e272956f6c5a2487000848`. Use only where the migration repository does not implement the relevant behavior; it cannot override conflicting migration behavior.
 3. **Lowest priority — later auxiliary repositories:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`. Cross-check only; never override either of the first two sources.
 
@@ -119,7 +119,7 @@ The resolver returns only the library and base frame. It does not infer frame co
 
 ## Frame-clock behavior
 
-The highest-priority 10th-anniversary Android port `we309608566/mir2` at commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160` defines the currently implemented Hum scene animation:
+The highest-priority 10th-anniversary Android port `we309608566/mir2` at pinned commit `1e306daad5c380ed41c20e3cb40b6f80bf9091c` defines the currently implemented Hum scene animation:
 - `MirMapRenderer.kt`: idle frame `direction*8+frame`; walk and run both use `64+direction*8+frame`, six frames per direction.
 - `VirtualJoystick.kt`: animation frame interval 120 ms walking and 72 ms running; movement step interval is separately 240 ms walking / 125 ms running. `MirMapRenderer.kt` advances by elapsed/frameDuration and idle uses 200 ms.
 - `PortFrameClock` follows elapsed-time catch-up; display refresh and Swappy do not determine animation frame numbers. Frame decoding runs on a single worker with one active decode and a one-entry pending queue; newer frame requests discard the oldest queued request so slow storage cannot accumulate an unbounded backlog of stale animation frames.
@@ -153,7 +153,7 @@ The unit test `WilLibraryPaletteFallbackTest` builds minimal real-format `#ILIB/
 
 ## Spider death-effect WIX index checks (index-only, not pixel decode)
 
-The two original WIX files are present in the highest-priority anniversary Android-port repository at pinned commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`. The pinned binary index data was copied into test resources and checked with the app's WIX reader:
+The two original WIX files are present in the highest-priority anniversary Android-port repository at pinned commit `1e306daad5c380ed41c20e3cb40b6f80bf9091c`; their Git blob SHAs match the later sample-export commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160` exactly. The pinned binary index data was copied into test resources and checked with the app's WIX reader:
 
 - `Data/Mon14.WIX`: 780 entries; indices 730..739 are all non-empty. These are the ten frames selected by Race 36 / MA table 32 ActDie (10 frames, 80 ms).
 - `Data/Mon12.WIX`: 3,610 entries; indices 1420..1439 are all non-empty. These are the twenty fixed-effect frames selected by Race 37.
