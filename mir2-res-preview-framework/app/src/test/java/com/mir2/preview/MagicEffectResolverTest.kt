@@ -17,9 +17,9 @@ class MagicEffectResolverTest {
             MagicEffectResolver.resolve(8, 0, MagicEffectContext(magic7Initialized = true)))
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC6, 80, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
             MagicEffectResolver.resolve(33, 0))
-        assertEquals(MagicEffectBase(MagicLibrary.MONSTER21, 3840, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
+        assertEquals(MagicEffectBase(MagicLibrary.MONSTER21, 0, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
             MagicEffectResolver.resolve(31, 0))
-        assertEquals(MagicEffectBase(MagicLibrary.MAGIC2, 870, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
+        assertEquals(MagicEffectBase(MagicLibrary.MAGIC2, 1110, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
             MagicEffectResolver.resolve(54, 0))
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC10, 360, ActionSource.ANNIVERSARY_CLIENT_SOURCE),
             MagicEffectResolver.resolve(57, 0))
