@@ -895,6 +895,22 @@ class MainActivity : Activity() {
                             val table = ParadoxDbReader.read(dbFile)
                             "Paradox v${table.fileVersion}; rows=${table.rows.size}/${table.declaredRecordCount}; fields=${table.fieldNames.joinToString(", ")}"
                         }
+                    } else if (format.startsWith("dBASE rows=")) {
+                        if (dbFile.name.equals("Monster.DB", true) && dbFile == primaryMonster) {
+                            val table = DbfTableCodec.parse(DbfNative.readTable(dbFile.absolutePath))
+                            loadedEntities = table.rows.mapIndexed { index, row ->
+                                EntityItem.fromDbfRow(index, row)
+                            }
+                            "dBASE rows=${table.rows.size}; fields=${table.columns.joinToString(", ") { it.name }}; codepage=0x${table.languageDriver.toString(16)}; selected for entity preview"
+                        } else if (dbFile.name.equals("Monster.DB", true)) {
+                            if (primaryMonster != null) {
+                                "dBASE Monster.DB candidate; not selected because another source candidate has precedence"
+                            } else {
+                                "dBASE Monster.DB candidate; not auto-selected because multiple server versions are ambiguous"
+                            }
+                        } else {
+                            format
+                        }
                     } else {
                         format
                     }
