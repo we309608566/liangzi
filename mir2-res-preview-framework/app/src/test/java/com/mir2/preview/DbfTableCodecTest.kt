@@ -41,7 +41,7 @@ class DbfTableCodecTest {
             "DBF1\\t87\\t2\\t1",
             b64("Name") + "\\tC\\t12\\t0",
             b64("Race") + "\\tN\\t3\\t0",
-            "\\t" + b64("36")
+            "-\\t" + b64("36")
         ).joinToString("\\n")
         val row = DbfTableCodec.parse(payload).rows.single()
         assertEquals(null, row["Name"])
