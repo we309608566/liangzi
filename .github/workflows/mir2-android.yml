@@ -42,6 +42,18 @@ jobs:
         run: gradle testDebugUnitTest --stacktrace
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
+      - name: Verify installable APK package, signature, alignment and ABIs
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          ZIPALIGN="$ANDROID_HOME/build-tools/34.0.0/zipalign"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.ybmir2.preview'"
+          "$AAPT" dump badging "$APK" | grep -F "application-label:'Mir2FramePreview'"
+          "$ZIPALIGN" -c -p 4 "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libmir2preview.so'
+          unzip -l "$APK" | grep -q 'lib/armeabi-v7a/libmir2preview.so'
       - uses: actions/upload-artifact@v4
         with:
           name: mir2-res-preview-framework-debug
@@ -57,7 +69,7 @@ jobs:
           name: Mir2 resource previewer - ${{ github.sha }}
           body: |
             Automated installable Debug APK from the ybmir2-preview-rebuild branch.
-            This is the local WIL/WIX frame browser; action-group playback remains gated on verified original action definitions.
+            Offline Mir2 resource preview. CI verifies unit tests, APK package metadata, signature, alignment and both native ABIs. Includes 8-bit indexed and 16-bit RGB565 WIL decoding, Hum dress/hair/base Weapon layers and source-backed monster one-shot actions. Server direction conversion, dynamic WeaponImageDir, complete Magic timing, full scheduler business commands and PAL fallback remain explicitly unverified.
           files: mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
           overwrite_files: true
