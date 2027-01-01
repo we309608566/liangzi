@@ -89,26 +89,15 @@ These are executable original source branches, not filename guesses from the loc
 
 The client actor direction domain is 0..7. The simulated server command retains its independent 0..3 domain; no mapping from 0..3 to 0..7 is inferred. Race 50 is an NPC path and is not routed through the monster body preview.
 
-## Magic effect resolution (auxiliary logic pending primary verification)
+## Magic effect resolution
 
-`MagicEffectResolver.kt` currently follows the auxiliary `mir2-applem2` `magiceff.pas:GetEffectBase` reference. These rules are provisional until checked against the first-priority migration repository:
-- The complete `EffectBase[0..58]` and `HitEffectBase[0..8]` arrays match the primary source.
-- mtype 0 covers Magic, Magic2, Magic6, Magic7, Magic10, Magic99, CboEffect, Dragon and selected `g_WMons` components.
-- mtype 1 retains the source hit-library branches and conditional Magic7 availability.
-- mtype 2 resolves the CboEffect branches; mag 8 selects Magic6 frame 510.
-- `MAGICEX_AMYOUNSUL=101` and `MAGICEX_AMYOUNSULGROUP=102`; the GetEffectBase cases correspond to mag 100 and 101, both Magic99 frame 588.
-- mtype 0 mag 80 and 81 depend on the local player's map coordinates. The resolver requires those coordinates and returns null if they are absent.
+`MagicEffectResolver.kt` now ports the active `GetEffectBase(mag,mtype)` implementation from the second-priority original `lzxsz/MIR2` source, `GameOfMir/MirClient/magiceff.pas`, pinned commit `98711dad31567d9a7e272956f6c5a2487000848`:
+- Active `mtype=0`: only `8,27,33..35,37..39,41..48` select `g_WMagic2Images`; all other values select `g_WMagicImages`. The active `EffectBase[0..30]` table supplies the base index only for values in that range; values outside it retain index 0.
+- Active `mtype=1`: values 0..4 use `HitEffectBase[0..4]` from `g_WMagicImages`; values >=5 select `g_WMagic2Images` with base index 0.
+- `mtype=2` has no branch in this source's `GetEffectBase`; it returns unresolved/null.
+- The extended 1.80 table and the Dragon/Monster-specific branches visible in the source are commented out and are not enabled.
 
-The resolver returns only a source library component and base frame. It does not invent frame count, frame time, movement, collision, target tracking or render layer. Component filenames not proven by the current Data inventory remain symbolic.
-
-Verified fixed-position `TNormalDrawEffect` call sites:
-- ClMain type 0: empty branch, no effect.
-- ClMain type 1: `g_WMons[14]`, base 410, 6 frames, 120 ms, non-blended.
-- ClMain type 2: `g_WMagic2Images`, base 670, 10 frames, 150 ms, non-blended.
-- ClMain type 3: `g_WMagic2Images`, base 690, 10 frames, 150 ms, non-blended.
-- AxeMon flying-spider death call: `g_WMons[12]`, base 1420, 20 frames, actor-supplied `m_dwFrameTime`, blended.
-
-These are fixed-position effects only. Flight, movement, collision and target tracking are outside the current MagicEntity scope.
+The resolver returns only the library and base frame. It does not infer frame count, timing, movement, collision, target tracking or layer. The separate fixed-position Magic2 sample preview is based on real local frame ranges 670–679 and 690–699; it is not presented as a complete Magic skill mapping.
 
 ## Frame-clock behavior
 
