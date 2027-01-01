@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(mir2preview LANGUAGES CXX)
+find_package(games-frame-pacing REQUIRED CONFIG)
 add_library(mir2preview SHARED mir2_jni.cpp)
 find_library(log-lib log)
-target_link_libraries(mir2preview ${log-lib})
+find_library(android-lib android)
+find_library(gles-lib GLESv3)
+target_link_libraries(mir2preview
+    games-frame-pacing::swappy_static
+    ${android-lib}
+    ${gles-lib}
+    ${log-lib}
+)
