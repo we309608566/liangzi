@@ -918,7 +918,7 @@ class MainActivity : Activity() {
         magicEffectControls.visibility = if (hasMonster14 || hasMagic2) View.VISIBLE else View.GONE
         magicEffectType0Button.text = "空分支 0（原版无效果）"
         magicEffectType1Button.text = if (hasMonster14) "地刺 1" else "地刺 1（库路径待核验）"
-        magicEffectType0Button.isEnabled = false
+        magicEffectType0Button.isEnabled = hasMonster14
         magicEffectType1Button.isEnabled = hasMonster14
         magicEffectType2Button.isEnabled = hasMagic2
         magicEffectType3Button.isEnabled = hasMagic2
