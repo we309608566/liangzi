@@ -50,4 +50,31 @@ class AssetPathResolverTest {
         assertNull(AssetPathResolver.resolveWilWix(root, "Data/Mon1.wil"))
     }
 
+    @Test
+    fun scansOnlyUniqueCompleteWilWixPairsAndReportsAmbiguities() {
+        val root = Files.createTempDirectory("mir2-pair-scan").toFile()
+        root.resolve("Mon1.wil").writeBytes(byteArrayOf(1))
+        root.resolve("Mon1.WIX").writeBytes(byteArrayOf(2))
+
+        root.resolve("Mon2.wil").writeBytes(byteArrayOf(3))
+        root.resolve("Mon3.wil").writeBytes(byteArrayOf(4))
+        root.resolve("mon3.WIL").writeBytes(byteArrayOf(5))
+        root.resolve("Mon3.wix").writeBytes(byteArrayOf(6))
+        root.resolve("Mon4.wil").writeBytes(byteArrayOf(7))
+        root.resolve("Mon4.wix").writeBytes(byteArrayOf(8))
+        root.resolve("mon4.WIX").writeBytes(byteArrayOf(9))
+        root.resolve("Mon5.wix").writeBytes(byteArrayOf(10))
+
+        val result = WilWixLibraryScanner.scan(root)
+        assertEquals(listOf("Mon1"), result.pairs.map { it.name })
+        assertEquals(listOf("mon2", "mon3", "mon4", "mon5"), result.skippedBases)
+    }
+
+    @Test
+    fun returnsEmptyScanForMissingDirectory() {
+        val root = Files.createTempDirectory("mir2-pair-scan-missing").toFile()
+        assertEquals(emptyList<WilWixLibraryScanner.LibraryPair>(), WilWixLibraryScanner.scan(root.resolve("missing")).pairs)
+        assertEquals(emptyList<String>(), WilWixLibraryScanner.scan(root.resolve("missing")).skippedBases)
+    }
+
 }
