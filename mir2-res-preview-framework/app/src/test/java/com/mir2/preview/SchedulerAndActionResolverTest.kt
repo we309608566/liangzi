@@ -73,17 +73,17 @@ class SchedulerAndActionResolverTest {
 
         assertEquals(64, walk.startOffset)
         assertEquals(6, walk.frameCount)
-        assertEquals(90L, walk.frameTimeMs)
+        assertEquals(120L, walk.frameTimeMs)
         assertEquals(2, walk.skip)
         assertEquals(ActionSource.ANDROID_PORT_SOURCE, walk.source)
 
-        assertEquals(128, run.startOffset)
+        assertEquals(64, run.startOffset)
         assertEquals(6, run.frameCount)
-        assertEquals(120L, run.frameTimeMs)
+        assertEquals(72L, run.frameTimeMs)
         assertEquals(2, run.skip)
         assertEquals(ActionSource.ANDROID_PORT_SOURCE, run.source)
         assertEquals(64 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.WALK, 7, 5))
-        assertEquals(128 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.RUN, 7, 5))
+        assertEquals(64 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.RUN, 7, 5))
         assertNull(MirActionResolver.humFrameIndex(HumAction.WALK, 8, 0))
     }
 
