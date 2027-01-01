@@ -25,16 +25,16 @@ When repositories disagree, the Android port wins. Original-client values are fa
 | Stand | 0 | 4 | 4 | 200 | — | Android port |
 | Walk | 64 | 6 | 2 | 120 | — | Android port |
 | Run | 64 | 6 | 2 | 72 | — | Android port |
-| RushLeft | 128 | 3 | 5 | 120 | 3 |
-| RushRight | 131 | 3 | 5 | 120 | 3 |
-| WarMode | 192 | 1 | 0 | 200 | 0 |
-| Hit | 200 | 6 | 2 | 85 | 0 |
-| HeavyHit | 264 | 6 | 2 | 90 | 0 |
-| BigHit | 328 | 8 | 0 | 70 | 0 |
-| Spell | 392 | 6 | 2 | 60 | 0 |
-| Sitdown | 456 | 2 | 0 | 300 | 0 |
-| Struck | 472 | 3 | 5 | 70 | 0 |
-| Die | 536 | 4 | 4 | 120 | 0 |
+| RushLeft | 128 | 3 | 5 | 120 | 3 | Original client fallback |
+| RushRight | 131 | 3 | 5 | 120 | 3 | Original client fallback |
+| WarMode | 192 | 1 | 0 | 200 | 0 | Original client fallback |
+| Hit | 200 | 6 | 2 | 85 | 0 | Original client fallback |
+| HeavyHit | 264 | 6 | 2 | 90 | 0 | Original client fallback |
+| BigHit | 328 | 8 | 0 | 70 | 0 | Original client fallback |
+| Spell | 392 | 6 | 2 | 60 | 0 | Original client fallback |
+| Sitdown | 456 | 2 | 0 | 300 | 0 | Original client fallback |
+| Struck | 472 | 3 | 5 | 70 | 0 | Original client fallback |
+| Die | 536 | 4 | 4 | 120 | 0 | Original client fallback |
 
 The action frame index is relative to a 600-frame dress set:
 `start + direction × (frame + skip) + frameInAction`.
@@ -53,7 +53,7 @@ GameScheduler sends SELECT_ENTITY(row), PLAY_ACTION(action), SET_MONSTER_DIRECTI
 - The 16-bit WIL decoder supports little-endian RGB565 and is validated against a real Weapon3 frame fixture from the anniversary client; other 16-bit encodings remain unsupported.
 
 
-## Primary-source monster action mapping
+## Original-client monster action mapping (fallback; Android port has no monster action path)
 
 `MonsterActionResolver.kt` is generated from the full primary-source `Actor.pas`:
 - 110 unique `TMonsterAction` records (MA9 through MA119, excluding absent IDs) are preserved for the seven common actions: Stand, Walk, Attack, Critical, Struck, Die, Death.
@@ -63,9 +63,9 @@ GameScheduler sends SELECT_ENTITY(row), PLAY_ACTION(action), SET_MONSTER_DIRECTI
 
 The direction frame formula is `start + directionSlot × (frame + skip) + frameInAction`. The preview only accepts an explicit original direction slot 0..7. The simulated server command still retains its independent 0..3 direction domain; no conversion is inferred.
 
-## Primary-source fixed-position Magic effect call sites
+## Original-client fixed-position Magic effect call sites
 
-Primary source: `we309608566/mir2-applem2`, `GameOfMir/MirClient/ClMain.pas`, commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`, the `case nType` branch around lines 12639–12645.
+Second-priority original-client source: `we309608566/mir2-applem2`, `GameOfMir/MirClient/ClMain.pas`, commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`, the `case nType` branch around lines 12639–12645.
 
 | nType | Source call | Frame start | Count | Interval | Blend | Preview |
 |---:|---|---:|---:|---:|---|---|
