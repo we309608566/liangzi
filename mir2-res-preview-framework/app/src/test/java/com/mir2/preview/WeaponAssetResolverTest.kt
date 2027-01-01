@@ -17,11 +17,11 @@ class WeaponAssetResolverTest {
     }
 
     @Test
-    fun keepsDynamicWeaponImageDirUnresolvedAndPreservesSexRelativeFrame() {
+    fun resolvesSourceVerifiedDynamicWeaponDirectoryAndSexRelativeFrame() {
         val request = WeaponAssetResolver.resolve(202, 0, 17)!!
         assertEquals(101, request.fileIndex)
         assertFalse(request.usesBaseWeaponLibrary)
-        assertNull(request.relativeWilPath)
+        assertEquals("Graphics/Weapon/101.wil", request.relativeWilPath)
         assertEquals(17, request.imageIndex)
 
         val female = WeaponAssetResolver.resolve(203, 1, 23)!!
