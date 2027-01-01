@@ -66,6 +66,7 @@ internal class BitmapFrameCache(
     fun entryCount(): Int = cache.size()
 
     @Synchronized
+    @Synchronized
     override fun close() {
         closed = true
         cache.close()
