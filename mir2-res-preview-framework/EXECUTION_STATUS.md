@@ -41,17 +41,16 @@
 
 ## 最近构建与交付
 
-- CI run：`53129342716`，最终结论 success。
-- Build commit：`5b551771dd8c5d1245e634a25d7621e8994d1c8d`
+- 最近 CI run：`53130740749`，最终结论 success；job `164526465951`。
+- Build commit：`959d4e012fd1125fae1146fcc3bced24687ed161`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1。
-- Debug unit tests：通过；`./gradlew --no-daemon testDebugUnitTest`，覆盖原版严格 ftime 边界、延迟 tick 不跳帧、时钟回拨、MagicEntity 单帧步进、Monster.DB/EntityItem、Data/Server DB 发现与版本歧义、WIL/WIX 格式与非单调物理偏移、RGB565、人物/怪物/武器图层、固定 Magic 特效实体清理。
+- Debug unit tests：通过；`./gradlew --no-daemon testDebugUnitTest`。
 - Debug APK：通过；`./gradlew --no-daemon assembleDebug`。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- 编译警告修复：JNI DBF 字段名 NUL 比较修正为真实 `'\\0'`；libdbf 的 unsigned-byte 字段名转换显式 cast；构建日志未再出现此前的 pointer-sign / multi-character / tautological-compare 警告。
-- APK 大小：5,280,444 bytes；SHA-256：`d1063abecd5833e6a3427da9aa579f4ec9a0f8d8bd6e7dc92ec53ad524f7a2cd`
-- Release tag：`preview-5b551771dd8c5d1245e634a25d7621e8994d1c8d`
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-5b551771dd8c5d1245e634a25d7621e8994d1c8d/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53129342716
+- APK 大小：5,280,444 bytes；GitHub Release asset SHA-256：`d5ed976cbf576791be16336e98b178d1cc4b8e8392c0e035c679c0e4275eac44`。
+- Release tag：`preview-959d4e012fd1125fae1146fcc3bced24687ed161`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-959d4e012fd1125fae1146fcc3bced24687ed161/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53130740749
 
 ## 尚未完成 / 不得冒充完成
 
