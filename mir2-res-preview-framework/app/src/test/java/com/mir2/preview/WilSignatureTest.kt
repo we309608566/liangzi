@@ -90,13 +90,14 @@ class WilSignatureTest {
             assertNotNull(wilFailure)
             assertTrue(wilFailure!!.message.orEmpty().contains("Unsupported WIL signature"))
 
-            "WEMA1".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
-            val standardHeader = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val standardWilBytes = ByteArray(1090)
+            "WEMA1".toByteArray(Charsets.US_ASCII).copyInto(standardWilBytes, 0)
+            val standardHeader = java.nio.ByteBuffer.wrap(standardWilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
             standardHeader.putInt(41, 1)
             standardHeader.putInt(45, 256)
             standardHeader.putInt(49, 1024)
             standardHeader.putInt(53, 1)
-            wil.writeBytes(wilBytes)
+            wil.writeBytes(standardWilBytes)
             "NOTWIX".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0, 0, 5)
             wix.writeBytes(wixBytes)
             val wixFailure = try {
