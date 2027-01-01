@@ -33,6 +33,8 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
 }
 
 /** Local client-side command receiver; asset/action resolution remains client-owned. */
+data class ActiveMagicFrame(val entity: MagicEntity, val frameIndex: Int)
+
 class PreviewClientState {
     var selectedEntityRowIndex: Int? = null
         private set
@@ -54,5 +56,21 @@ class PreviewClientState {
                 if (spec != null) magicEntities.add(MagicEntity(spec, command.mapX, command.mapY, nowMs))
             }
         }
+    }
+
+    /** Return current one-shot frames and discard effects only after their start time and end. */
+    fun activeMagicFramesAt(nowMs: Long): List<ActiveMagicFrame> {
+        val active = mutableListOf<ActiveMagicFrame>()
+        val iterator = magicEntities.iterator()
+        while (iterator.hasNext()) {
+            val entity = iterator.next()
+            val frame = entity.frameIndexAt(nowMs)
+            if (frame != null) {
+                active.add(ActiveMagicFrame(entity, frame))
+            } else if (nowMs >= entity.startTimeMs) {
+                iterator.remove()
+            }
+        }
+        return active
     }
 }
