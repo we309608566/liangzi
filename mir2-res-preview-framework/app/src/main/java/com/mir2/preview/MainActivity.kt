@@ -32,7 +32,8 @@ class MainActivity : Activity() {
 
     private val humModes = MirActionResolver.allActions.map { resolved ->
         val sourceLabel = when (resolved.spec.source) {
-            ActionSource.ANNIVERSARY_ANDROID_PORT -> "移植源码"
+            ActionSource.ANNIVERSARY_CLIENT_SOURCE -> "十周年客户端移植源码"
+            ActionSource.ANNIVERSARY_ANDROID_PORT -> "Android移植源码"
             ActionSource.ORIGINAL_DELPHI_BASELINE -> "原版基线"
         }
         HumMode(
@@ -1178,7 +1179,7 @@ private fun updateWeaponFeatureOptions() {
     private fun renderHumFrame(frameInAction: Int) {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         if (!pair.name.equals("Hum", true)) return
-        val frameInHumSet = currentHumAbsoluteIndex(frameInAction) - 1200
+        val frameInHumSet = currentHumAbsoluteIndex(frameInAction)
         val dress = dressSelector.selectedItemPosition.coerceAtLeast(0)
         val absoluteIndex = HumLayerResolver.bodyFrameIndex(dress, frameInHumSet, dressCount) ?: return
         val sequence = ++currentLoadSequence
