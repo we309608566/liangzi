@@ -118,12 +118,16 @@ These are fixed-position effects only. Flight, movement, collision and target tr
 
 ## Frame-clock behavior
 
-The primary Delphi actor and effect paths use strict `GetTickCount delta > ftime` checks, advance one frame, and reset the tick to the current time:
-- Hum actor: `Actor.pas` frame tick.
-- Monster actor: `Actor.pas` / `AxeMon.pas` action frame tick.
-- Fixed Magic effect: `magiceff.pas:TNormalDrawEffect.Run`.
+The highest-priority Android port's Hum renderer uses elapsed-time accumulation:
+- `MirMapRenderer.drawPlayer()` computes `steps = elapsed / frameDuration`, advances by all complete steps, and retains the accumulated timestamp.
+- `VirtualJoystick.WalkRunState` provides 120 ms walk and 72 ms run intervals; idle is 200 ms.
 
-`OriginalFrameClock` implements the strict boundary. Hum, monster and Magic playback use this stateful one-frame advancement; missed render callbacks do not synthesize skipped frames. Choreographer and Swappy schedule display opportunities only and do not determine animation frame numbers.
+`PortFrameClock` implements this for Hum idle/walk/run. For actions absent from the Android port, the second-priority original client uses strict `GetTickCount delta > ftime`, advances one frame, then resets the timestamp:
+- Additional Hum actions: `Actor.pas`.
+- Monster actions: `Actor.pas` / `AxeMon.pas`.
+- Fixed Magic effects: `magiceff.pas:TNormalDrawEffect.Run`.
+
+`OriginalFrameClock` implements that fallback boundary. Choreographer and Swappy schedule display opportunities only and do not determine animation frame numbers.
 
 ## WIL/WIX and compressed variant boundary
 
