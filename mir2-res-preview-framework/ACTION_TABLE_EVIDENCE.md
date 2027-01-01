@@ -142,7 +142,7 @@ MagicEntity advances from elapsed time and ends after one sequence. It has fixed
 
 ## Original monster asset selection by Appr
 
-MonsterAssetResolver.kt ports MShare.pas GetMonImg(nAppr) and Actor.pas GetOffset(nAppr):
+MonsterAssetResolver.kt ports Actor.pas `aGetMonImg(nAppr)` and `GetOffset(nAppr)`:
 - The original `aGetMonImg` starts with `WMonImg`, maps units 0–17 to `WMonImg`..`WMon18Img`, and maps unit 90 to `WEffectImg`.
 - The apparent unit 80→`WDragonImg` branch is inside a Delphi comment block and is inactive; it therefore keeps the default `WMonImg`. The `Appr >= 1000` custom `GetMonImg` override is also commented out, so it likewise keeps the default library rather than an invented `Graphics/Monster` path.
 - The Android filename mapping for the active image slots is `Data/Mon1.wil`..`Data/Mon18.wil`; unit 90 maps to `Data/Effect.wil`. The ten-anniversary repository contains these `Mon*.wil` pairs.
