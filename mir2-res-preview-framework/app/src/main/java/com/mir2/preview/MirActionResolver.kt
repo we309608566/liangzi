@@ -37,14 +37,14 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
 /**
  * Hum action constants follow the user-locked source priority.
  *
- * Higher-priority Android port source (we309608566/mir2):
+ * Second-priority original-repository Android port source (we309608566/mir2):
  * - MirMapRenderer.drawPlayer(): idle uses facing*8+frame; walk/run use
  *   64+facing*8+frame, six frames per direction.
  * - VirtualJoystick.WalkRunState: walk frame interval 120 ms; run 72 ms.
  * - Idle is four frames at 200 ms.
  *
  * Actions not implemented by that Android port remain explicit fallbacks from
- * the additional reference repository (we309608566/mir2-applem2, pinned commit
+ * the auxiliary reference repository (we309608566/mir2-applem2, pinned commit
  * 357777f8aaa35f3fb519d33e0105e5d6299e0ef1). The reference repository's version authenticity is not asserted; these
  * fallback records do not override the three Android-port actions above. ActFireHitReady is not exposed because
  * its execution branch is commented out in the source.
