@@ -259,10 +259,12 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (!suppressActionSelection && position in humModes.indices) {
                     humModeIndex = position
-                    gameScheduler.playAction(humModes[position].action)
                     humFrameIndex = 0
                     resetHumClock()
-                    if (isHumSelected()) renderHumFrame(0)
+                    if (isHumSelected()) {
+                        gameScheduler.playAction(humModes[position].action)
+                        renderHumFrame(0)
+                    }
                 }
             }
         }
@@ -460,7 +462,7 @@ class MainActivity : Activity() {
                         if (sequence != currentLoadSequence) return@runOnUiThread
                         selectedFrameCount = count
                         if (isHum) {
-                            status.text = "Hum：原版移植源码定义的待机/行走/跑步序列；方向 0..7"
+                            status.text = "Hum：移植源码优先、原版基线补充；客户端解析动作帧；方向 0..7"
                             renderHumFrame(0)
                         } else {
                             status.text = "${pair.name}：索引项 ${count}，空槽位会跳过"
