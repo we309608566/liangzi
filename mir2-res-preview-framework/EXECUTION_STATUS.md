@@ -24,7 +24,8 @@
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
-- 实体选择经本地模拟 `GameScheduler → SELECT_ENTITY → PreviewClientState` 传递；指令只含表记录游标，不携带 WIL/帧号/动画时序。当前没有依据实体记录自动猜测怪物素材映射。
+- 实体选择经本地模拟 `GameScheduler → SELECT_ENTITY → PreviewClientState` 传递；指令只含表记录游标，不携带 WIL/帧号/动画时序。
+- 怪物预览已接入原版 `GetRaceByPM` MA 动作表、`GetOffset` 与 `aGetMonImg` 活跃分支；依据仅来自固定提交的原版 Delphi 客户端，明确标记为原版基线，不冒充十周年 Android 移植端已验证。`Monster.DB` 的 Race 选 MA 表，Appr 选 WIL 库与帧偏移，RaceImg 保留但不擅自替代 Appr。可播放单次动作；服务器方向 0..3 到原版 0..7 的转换仍未核验。
 - 第三方许可证已放入 APK assets。
 
 ## WIL 实样本核验
@@ -46,7 +47,7 @@
 
 ## 尚未完成 / 不得冒充完成
 
-- 完整怪物动作表及种族/素材映射：等待十周年高优先级源码或实样本证据。
+- 怪物方向映射：服务端 0..3 到原版方向槽 0..7 尚无十周年高优先级证据，当前由独立诊断选择器直接选原版槽，不把服务端方向自动映射。
 - 武器、衣服、头发前后层及完整角色合成：目前只做身体与 Hair。
 - Magic/技能效果帧序列：Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令；当前只接通本地 SELECT_ENTITY 命令路径。
