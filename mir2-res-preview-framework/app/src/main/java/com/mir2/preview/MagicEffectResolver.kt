@@ -39,7 +39,7 @@ object MagicEffectResolver {
 
     fun resolve(mag: Int, mtype: Int, context: MagicEffectContext = MagicEffectContext()): MagicEffectBase? {
         if (mag < 0) return null
-        val source = ActionSource.ANNIVERSARY_CLIENT_SOURCE
+        val source = ActionSource.ANDROID_PORT_SOURCE
         return when (mtype) {
             MagicEffectType.NORMAL.value -> when {
                 mag in listOf(27, 34, 35, 37, 38, 39, 41, 42, 43, 44, 45, 47, 54, 55, 56) ->
