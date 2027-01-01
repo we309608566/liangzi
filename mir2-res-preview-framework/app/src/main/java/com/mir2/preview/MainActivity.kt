@@ -519,6 +519,7 @@ class MainActivity : Activity() {
             status.text = "未找到素材目录：${data.absolutePath}"
             libraries = emptyList()
             updateLibrarySelector()
+            inspectOptionalDbFiles()
             return
         }
         val files = data.listFiles()?.filter { it.isFile }.orEmpty()
