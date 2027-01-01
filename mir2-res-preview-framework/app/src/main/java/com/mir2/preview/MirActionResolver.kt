@@ -17,9 +17,8 @@ enum class HumAction(val label: String) {
 }
 
 enum class ActionSource {
-    ANNIVERSARY_CLIENT_SOURCE,
-    ANNIVERSARY_ANDROID_PORT,
-    ORIGINAL_DELPHI_BASELINE
+    ANDROID_PORT_SOURCE,
+    SECONDARY_REFERENCE_SOURCE
 }
 
 data class ActionFrameSpec(
@@ -38,16 +37,16 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
 /**
  * Hum action constants follow the user-locked source priority.
  *
- * Highest priority, the anniversary Android port (we309608566/mir2):
+ * Higher-priority Android port source (we309608566/mir2):
  * - MirMapRenderer.drawPlayer(): idle uses facing*8+frame; walk/run use
  *   64+facing*8+frame, six frames per direction.
  * - VirtualJoystick.WalkRunState: walk frame interval 120 ms; run 72 ms.
  * - Idle is four frames at 200 ms.
  *
  * Actions not implemented by that Android port remain explicit fallbacks from
- * the original Delphi client (we309608566/mir2-applem2, pinned commit
- * 357777f8aaa35f3fb519d33e0105e5d6299e0ef1). They must not override the
- * three port-verified actions above. ActFireHitReady is not exposed because
+ * the additional reference repository (we309608566/mir2-applem2, pinned commit
+ * 357777f8aaa35f3fb519d33e0105e5d6299e0ef1). The reference repository's version authenticity is not asserted; these
+ * fallback records do not override the three Android-port actions above. ActFireHitReady is not exposed because
  * its execution branch is commented out in the source.
  *
  * Returned frame indices are relative to one 600-frame dress set;
@@ -55,19 +54,19 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
  */
 object MirActionResolver {
     private val specs = linkedMapOf(
-        HumAction.STAND to ActionFrameSpec(0, 4, 200L, 4, null, ActionSource.ANNIVERSARY_ANDROID_PORT),
-        HumAction.WALK to ActionFrameSpec(64, 6, 120L, 2, null, ActionSource.ANNIVERSARY_ANDROID_PORT),
-        HumAction.RUN to ActionFrameSpec(64, 6, 72L, 2, null, ActionSource.ANNIVERSARY_ANDROID_PORT),
-        HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.HIT to ActionFrameSpec(200, 6, 85L, 2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.HEAVY_HIT to ActionFrameSpec(264, 6, 90L, 2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.BIG_HIT to ActionFrameSpec(328, 8, 70L, 0, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.SPELL to ActionFrameSpec(392, 6, 60L, 2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.SITDOWN to ActionFrameSpec(456, 2, 300L, 0, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
-        HumAction.DIE to ActionFrameSpec(536, 4, 120L, 4, 0, ActionSource.ORIGINAL_DELPHI_BASELINE)
+        HumAction.STAND to ActionFrameSpec(0, 4, 200L, 4, null, ActionSource.ANDROID_PORT_SOURCE),
+        HumAction.WALK to ActionFrameSpec(64, 6, 120L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
+        HumAction.RUN to ActionFrameSpec(64, 6, 72L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
+        HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.HIT to ActionFrameSpec(200, 6, 85L, 2, 0, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.HEAVY_HIT to ActionFrameSpec(264, 6, 90L, 2, 0, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.BIG_HIT to ActionFrameSpec(328, 8, 70L, 0, 0, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.SPELL to ActionFrameSpec(392, 6, 60L, 2, 0, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.SITDOWN to ActionFrameSpec(456, 2, 300L, 0, 0, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.SECONDARY_REFERENCE_SOURCE),
+        HumAction.DIE to ActionFrameSpec(536, 4, 120L, 4, 0, ActionSource.SECONDARY_REFERENCE_SOURCE)
     )
 
     val allActions: List<ResolvedHumAction>
