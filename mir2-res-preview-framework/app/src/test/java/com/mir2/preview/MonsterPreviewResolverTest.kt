@@ -24,8 +24,10 @@ class MonsterPreviewResolverTest {
     fun preservesOriginalDefaultLibraryAndRejectsUnknownRaceOrDirectionSlots() {
         assertNull(MonsterPreviewResolver.resolve(101, 0, MonsterAction.WALK, 0))
         assertNull(MonsterPreviewResolver.resolve(50, 23, MonsterAction.STAND, 0))
-        // Appr >= 1000 resolves to Graphics/Monster/{Appr}.wil, outside Data scan.
-        assertNull(MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0))
+        // The resolver emits the source-defined dynamic library label; UI enables it only if the matching pair is found.
+        val customLibrary = MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0)!!
+        assertEquals("Monster1000", customLibrary.libraryName)
+        assertEquals(64, customLibrary.frameStart)
         assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.WALK, 8))
         assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.CRITICAL, 0))
     }
