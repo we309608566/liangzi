@@ -27,7 +27,7 @@ This resolves an implementation inconsistency in the high-priority repository: i
 - Explicitly rejects `WILI` and `WIXI` signatures.
 - Uses the embedded RGBQUAD palette for indexed frames.
 - Uses 8-bit indexed pixels when color count is 256 or less.
-- 16-bit decoding is explicitly gated off until a real 16-bit source sample proves its pixel format; no RGB565 assumption is rendered.
+- 16-bit frames use the source-port-verified little-endian RGB565 layout; a real Weapon3 frame is included as a compact test fixture.
 - Streams one row at a time and enforces a decoded-frame byte limit.
 - Validates each frame payload against the next non-empty WIX boundary, skipping empty index slots, not merely against the end of the WIL file.
 - Decoded-frame cache is access-order LRU with a 32 MiB retained-bitmap byte budget; renderer receives private copies so GPU upload can recycle them safely.
@@ -76,7 +76,7 @@ All eight pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an
 
 Hum.WIX declares 14,400 entries, i.e. 24 × 600; the preview derives the dress selector count from this value and indexes body frames as `600 × dress + humFrame`. Hair.WIX declares 3,600 entries. The original hair count formula `ImageCount / 600 / 2` therefore yields exactly three hair styles. The preview now derives this count from Hair.WIX and computes hair frames using the original sex/style offset `600 × (hairStyle × 2 + sex) + humFrame`; style 0 means no hair. Body and hair retain their independent WIL px/py anchors in the GL renderer.
 
-Weapon.wil has exactly 45,600 entries, i.e. 76 × 600 frames. This matches the original `GetWWeaponImg` base-set index formula `600 × Weapon + currentHumFrame`; `Share.pas` identifies the base filename as `Data\\Weapon.wil`. The preview now renders this base set and applies the original per-sex WORDER table to place the weapon behind the body or in front of the hair. Dynamic weapon file indices (FileIdx ≥ 100) remain unresolved because the original `WeaponImageDir` mapping has not been established.
+Weapon.wil has exactly 45,600 entries, i.e. 76 × 600 frames. This matches the original `GetWWeaponImg` base-set index formula `600 × Weapon + currentHumFrame`; `Share.pas` identifies the base filename as `Data\\Weapon.wil`. The preview now renders this base set and applies the original per-sex WORDER table to place the weapon behind the body or in front of the hair. Dynamic weapon file indices (FileIdx ≥ 100) are source-mapped to `Graphics/Weapon/{FileIdx}.wil` by `ClMain.pas` `WeaponImageDir` and `GetWWeaponImg`; runtime playback is enabled only when a matching WIL/WIX pair is present. The inspected sample artifact contains Weapon/Weapon2/Weapon3 base libraries but no `Graphics/Weapon` dynamic pairs, so dynamic playback has not been validated against a real dynamic pair.
 
 
 ## Real 16-bit RGB565 samples
@@ -103,3 +103,7 @@ Important: WIX logical frame order is not always physical file-offset order. The
 The full inventory includes ChrSel, Effect, Hair, Hum, HumEffect, HumEffect2, Magic/Magic2, magic3–magic7, Magic8, Mon1/2/3/10, npc/npc2, Objects/Objects2–Objects10/Objects13/Objects14, Prguse/Prguse2/Prguse3, SmTiles, stateitem, Tiles, ui1, Weapon/Weapon2/Weapon3.
 
 The unit-test suite also exercises the standard (non-`#ILIB/#INDX`) WIL/WIX header branch with a synthetic 12-byte frame header and palette-end boundary, validates a 16-bit RGB565 frame header, checks RGB565 channel expansion/transparent zero, and rejects WILI/WIXI plus unvalidated color depths.
+
+## Real Weapon3 frame fixture
+
+The Resource Inspection Bundle (workflow run 52806278488, artifact `mir2-client-sample-assets`) contains `Data/Weapon3.wil` (9,988,064 bytes, SHA-256 `63bb83b6fe19c720a764948b9b790f3b9166f1f02a9aa39eb0c9963a335aecd7`) and `Data/Weapon3.wix` (24,048 bytes, SHA-256 `cbd651f992be6e85539f03e7958e788e5c4e24805bef4e926dd8e4e260bfdc44`). It declares 6,000 frames with colorCount=65,536. Frame 0 is 17×8 with draw offsets (33,-20), and its original physical record occupies [1080,1376). The repository test fixture stores only that real frame record plus the original header/palette and a one-entry WIX index; its fixture SHA-256 values are recorded in the test resources. This validates real RGB565 header/row-payload boundaries without checking in or altering the original full client library.
