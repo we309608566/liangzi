@@ -11,6 +11,9 @@ internal class BitmapFrameCache(
 ) : AutoCloseable {
     companion object {
         const val DEFAULT_MAX_BYTES = 32L * 1024L * 1024L
+        // TWMImages.GetCachedImage scans every 10s and frees entries idle >5min.
+        const val DEFAULT_EXPIRE_AFTER_ACCESS_MS = 5L * 60L * 1000L
+        const val DEFAULT_EXPIRY_SCAN_INTERVAL_MS = 10L * 1000L
     }
 
     private data class Entry(
@@ -23,7 +26,9 @@ internal class BitmapFrameCache(
     private val cache = ByteBudgetLruCache<String, Entry>(
         maxBytes = maxBytes,
         weightOf = { it.bitmap.allocationByteCount.toLong() },
-        onEvict = { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+        onEvict = { if (!it.bitmap.isRecycled) it.bitmap.recycle() },
+        expireAfterAccessMs = DEFAULT_EXPIRE_AFTER_ACCESS_MS,
+        scanIntervalMs = DEFAULT_EXPIRY_SCAN_INTERVAL_MS
     )
 
     init { require(maxBytes > 0L) { "maxBytes must be positive" } }
