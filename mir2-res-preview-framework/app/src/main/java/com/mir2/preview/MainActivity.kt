@@ -628,9 +628,9 @@ class MainActivity : Activity() {
             clipToPadding = true
             setBackgroundColor(0xee171512.toInt())
             isVerticalScrollBarEnabled = true
-            addView(page, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(page, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
         val topPanelHeight = (resources.displayMetrics.heightPixels * 0.42f).toInt()
