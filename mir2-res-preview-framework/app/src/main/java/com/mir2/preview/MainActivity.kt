@@ -882,7 +882,10 @@ class MainActivity : Activity() {
 
     private fun playMonsterActionOnce() {
         val item = monsterEntities.getOrNull(selectedEntityIndex) ?: return
-        val action = monsterActionChoices.getOrNull(monsterActionSelector.selectedItemPosition) ?: return
+        val selectedAction = monsterActionChoices.getOrNull(monsterActionSelector.selectedItemPosition) ?: return
+        // Simulated server sends only the semantic action; the client owns MA frame resolution.
+        gameScheduler.playMonsterAction(selectedAction)
+        val action = previewClientState.selectedMonsterAction ?: return
         val directionSlot = monsterDirectionSlotSelector.selectedItemPosition.coerceIn(0, 7)
         val spec = MonsterPreviewResolver.resolve(
             item.race ?: return,
