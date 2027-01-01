@@ -945,9 +945,13 @@ private fun updateWeaponFeatureOptions() {
             ?.filterValues { it.frame > 0 && it.ftimeMs > 0L }
             ?.keys?.toList() ?: emptyList()
         monsterActionSelector.adapter = whiteSpinnerAdapter(monsterActionChoices.map { it.name })
+        val isNpcRace = item.race == 50
         monsterActionControls.visibility =
-            if (selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()) View.VISIBLE else View.GONE
+            if (!isNpcRace && selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()) View.VISIBLE else View.GONE
         monsterDirectionControls.visibility = monsterActionControls.visibility
+        if (isNpcRace) {
+            frameStatus.text = "Race=50 属于 TNpcActor 路径，使用 GetNpcOffset 与 NPC 专用动作/特效；不按怪物 GetOffset 播放"
+        }
         monsterLibraryFrameCount = 0
         playMonsterActionButton.isEnabled = false
         val pair = selectedMonsterLibraryPair
