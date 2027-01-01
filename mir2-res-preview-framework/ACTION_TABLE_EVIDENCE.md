@@ -96,3 +96,14 @@ MagicEffectResolver.kt ports the pinned GetEffectBase(mag, mtype) lookup from ma
 - The original EffectBase[0..30] values are embedded exactly. IDs outside that array keep the source's zero base rather than receiving an inferred offset.
 
 This resolver returns only library and base frame. It deliberately does not invent frame count, frame time, target tracking, flight path, collision, or render layer. Those require the corresponding original effect-class branch and a verified asset pair before playback can be enabled.
+
+
+## Fixed-position MagicEntity subset
+
+MagicEntity.kt models only the original TNormalDrawEffect fixed-position call sites:
+- ClMain nType 0/1: WMon14Img base 410, 6 frames, 120 ms, non-blended.
+- ClMain nType 2: g_WMagic2Images base 670, 10 frames, 150 ms, non-blended.
+- ClMain nType 3: g_WMagic2Images base 690, 10 frames, 150 ms, non-blended.
+- AxeMon death: WMon12Img base 1420, 20 frames, actor-supplied ftime, blended.
+
+MagicEntity advances from elapsed time and ends after one sequence. It has fixed map coordinates only. The WMon14Img/WMon12Img asset filenames and their Data-directory mappings are still unresolved; no file path is guessed. Flying Magic effects and target-following/collision behavior remain out of this fixed-position subset.
