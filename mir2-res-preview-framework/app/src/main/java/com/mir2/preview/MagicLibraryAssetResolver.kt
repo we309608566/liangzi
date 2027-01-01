@@ -1,16 +1,16 @@
 package com.mir2.preview
 
 /**
- * Exact source component keys. Only Magic and Magic2 are returned as ordinary names because those exact stems
- * are present in the inspected Data inventory. All other component filenames stay
- * symbolic and cannot be accidentally matched to a guessed file.
+ * Exact DFM-bound component names. WMon12Img and WMon14Img are mapped only
+ * because the pinned original ClMain.dfm explicitly stores Data/Mon12.wil and
+ * Data/Mon14.wil; all unrelated components remain symbolic.
  */
 object MagicLibraryAssetResolver {
     fun dataLibraryName(library: MagicLibrary): String = when (library) {
         MagicLibrary.MAGIC -> "Magic"
         MagicLibrary.MAGIC2 -> "Magic2"
-        MagicLibrary.MONSTER14 -> "@WMon14Img"
-        MagicLibrary.MONSTER12 -> "@WMon12Img"
+        MagicLibrary.MONSTER14 -> "Mon14"
+        MagicLibrary.MONSTER12 -> "Mon12"
         MagicLibrary.DRAGON -> "@g_WDragonImages"
         MagicLibrary.MONSTER21 -> "@g_WMons[21]"
         MagicLibrary.MONSTER22 -> "@g_WMons[22]"
