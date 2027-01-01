@@ -876,22 +876,25 @@ private fun updateWeaponFeatureOptions() {
         if (!humPlaying && !magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
     }
 
-    private fun magicLibraryName(library: MagicLibrary): String = when (library) {
+    private fun magicLibraryName(library: MagicLibrary): String? = when (library) {
         MagicLibrary.MAGIC -> "Magic"
         MagicLibrary.MAGIC2 -> "Magic2"
-        MagicLibrary.MONSTER14 -> "Mon14"
-        MagicLibrary.MONSTER12 -> "Mon12"
+        // WMon14Img/WMon12Img are Delphi components, but their Data file paths
+        // are not established by the anniversary port or the inspected DFM.
+        MagicLibrary.MONSTER14, MagicLibrary.MONSTER12 -> null
     }
 
     private fun magicLibraryPair(library: MagicLibrary): LibraryPair? {
-        val name = magicLibraryName(library)
+        val name = magicLibraryName(library) ?: return null
         return libraries.firstOrNull { it.name.equals(name, true) }
     }
 
     private fun updateMagicEffectControls() {
-        val hasMonster14 = libraries.any { it.name.equals("Mon14", true) }
-        val hasMagic2 = libraries.any { it.name.equals("Magic2", true) }
+        val hasMonster14 = magicLibraryPair(MagicLibrary.MONSTER14) != null
+        val hasMagic2 = magicLibraryPair(MagicLibrary.MAGIC2) != null
         magicEffectControls.visibility = if (hasMonster14 || hasMagic2) View.VISIBLE else View.GONE
+        magicEffectType0Button.text = if (hasMonster14) "地刺 0" else "地刺 0（库路径待核验）"
+        magicEffectType1Button.text = if (hasMonster14) "地刺 1" else "地刺 1（库路径待核验）"
         magicEffectType0Button.isEnabled = hasMonster14
         magicEffectType1Button.isEnabled = hasMonster14
         magicEffectType2Button.isEnabled = hasMagic2
@@ -902,7 +905,12 @@ private fun updateWeaponFeatureOptions() {
         val spec = FixedMagicEffectResolver.resolveClMainType(effectType) ?: return
         val pair = magicLibraryPair(spec.library)
         if (pair == null) {
-            frameStatus.text = "缺少原版特效库：${magicLibraryName(spec.library)}.wil/.wix"
+            val libraryName = magicLibraryName(spec.library)
+            frameStatus.text = if (libraryName == null) {
+                "原版特效库 ${spec.library} 的 Data 文件路径未核验；保持禁用，不猜测 Mon*.wil 名称"
+            } else {
+                "缺少原版特效库：$libraryName.wil/.wix"
+            }
             return
         }
         val frameCount = try {
