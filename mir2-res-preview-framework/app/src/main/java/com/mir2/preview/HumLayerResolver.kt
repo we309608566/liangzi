@@ -1,6 +1,6 @@
 package com.mir2.preview
 
-/** Original MShare.GetWHumImg and THumActor hair indexing from the primary client. */
+/** Original MShare.GetWHumImg and THumActor hair indexing from mir2-applem2 Actor/MShare.pas, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1. */
 object HumLayerResolver {
     const val FRAMES_PER_DIRECTION_SET = 600
     const val HAIR_FRAMES_PER_STYLE = 920
