@@ -1054,6 +1054,11 @@ class MainActivity : Activity() {
             stopHumPlayback()
         } else {
             val mode = humModes.getOrNull(humModeIndex) ?: return
+            // A completed one-shot action restarts from its first frame on replay.
+            if (!mode.spec.loops && humFrameIndex >= mode.frameCount - 1) {
+                humFrameIndex = 0
+                renderHumFrame(humFrameIndex)
+            }
             val requestedAction = mode.action
             val level = humLevelInput.text.toString().trim().toIntOrNull()
             val frameTime = MirActionResolver.resolveFrameTimeMs(requestedAction, level)
