@@ -124,14 +124,20 @@ The resolver returns only source library component and base frame. It deliberate
 
 The ClMain subset uses fixed map coordinates only. `TNormalDrawEffect.Run` advances one frame only when `GetTickCount - steptime > NextFrameTime`, then resets the tick to the current time. Flying effects, movement, collision, target tracking, and other Magic IDs remain outside this subset.
 
-## Original frame-clock boundary
+## Frame-clock precedence
 
-The original Delphi client uses a strict greater-than time boundary, not a greater-than-or-equal boundary:
+The highest-priority Android port's Hum renderer uses elapsed-time accumulation:
+- `MirMapRenderer.drawPlayer()` computes `steps = elapsed / frameDuration`, advances by all complete steps, and retains the accumulated frame timestamp.
+- `VirtualJoystick.WalkRunState` supplies 120 ms walk and 72 ms run animation intervals; idle is 200 ms.
+
+Android `PortFrameClock` follows that behavior for the port-implemented Hum idle/walk/run subset. It advances at the exact elapsed boundary and catches up missed intervals without using Choreographer callback count.
+
+For behavior absent from the Android port, the second-priority original Delphi client uses a strict greater-than boundary:
 - `Actor.pas` actor frame progression checks `GetTickCount - m_dwStartTime > m_dwFrameTimetime`, advances one frame, then resets `m_dwStartTime := GetTickCount`.
 - `AxeMon.pas` monster Run implementations use the same strict comparison and reset behavior.
 - `magiceff.pas` `TNormalDrawEffect.Run` checks `GetTickCount - steptime > NextFrameTime`, advances one frame, then resets `steptime := GetTickCount`.
 
-Android `OriginalFrameClock` follows that strict boundary. Hum and monster previews advance at most one frame per due callback and reset their action timestamp to the current monotonic tick. `MagicEntity` retains per-entity frame/tick state and also advances one frame per due call. Choreographer is only the redraw scheduler; it does not define the animation frame number.
+Android `OriginalFrameClock` follows this strict boundary for original-client fallback Hum actions, monster actions and fixed Magic effects. Choreographer is only the redraw scheduler; it does not define the animation frame number.
 
 
 ## NPC race 50 is not part of the monster body preview path
