@@ -1,0 +1,62 @@
+package com.mir2.preview
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class OptionalDbDiscoveryTest {
+    @Test
+    fun discoversOptionalDbFilesInDataAndVersionedServerTrees() {
+        val root = Files.createTempDirectory("mir2-db-discovery").toFile()
+        try {
+            val dataMonster = File(root, "Data/Monster.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(1))
+            }
+            val serverMagic = File(root, "Server/1.80/Mud2/DB/Magic.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(2))
+            }
+            val found = OptionalDbDiscovery.discover(root)
+            assertEquals(setOf(dataMonster.canonicalFile, serverMagic.canonicalFile), found.map { it.canonicalFile }.toSet())
+            assertEquals(dataMonster.canonicalFile, OptionalDbDiscovery.selectMonsterTable(root, found)?.canonicalFile)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun refusesToGuessBetweenMultipleServerMonsterTables() {
+        val root = Files.createTempDirectory("mir2-db-ambiguous").toFile()
+        try {
+            val first = File(root, "Server/1.76/Mud2/DB/Monster.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(1))
+            }
+            val second = File(root, "Server/1.85/Mud2/DB/Monster.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(2))
+            }
+            val found = OptionalDbDiscovery.discover(root)
+            assertNull(OptionalDbDiscovery.selectMonsterTable(root, found))
+            assertTrue(found.contains(first))
+            assertTrue(found.contains(second))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun missingOptionalDbFilesAreNotAnError() {
+        val root = Files.createTempDirectory("mir2-db-empty").toFile()
+        try {
+            assertTrue(OptionalDbDiscovery.discover(root).isEmpty())
+            assertNull(OptionalDbDiscovery.selectMonsterTable(root, emptyList()))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+}
