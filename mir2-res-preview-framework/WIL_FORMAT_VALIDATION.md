@@ -20,7 +20,7 @@ Real binary sample source: the second-priority original client repository `we309
 - For every frame, `offset + 8 + width × height` equals the next WIX offset (or the WIL file end for the final frame).
 - Applying BMP/DIB four-byte row alignment would cross the next WIX record boundary for 552 frames. Example: frame 604 is 1×1 and has exactly one pixel byte after its 8-byte record header; a four-byte padded row would overrun the next frame.
 
-Auxiliary-source cross-check only: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL.pas` defines `WidthBytes(nBit, nWidth) = (((nWidth * nBit) + 31) shr 5) * 4`, and `wmM2Def.pas` uses that DWORD-aligned stride for both 8-bit and 16-bit rows. The actual LFS samples from the second-priority `we309608566/mir2` artifact, however, contain tightly packed 8-bit records: for the affected frames, `8-byte header + width × height` equals the next physical WIX boundary, while the DWORD-aligned payload would cross it.
+Auxiliary-source cross-check only: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL.pas` defines `WidthBytes(nBit, nWidth) = (((nWidth * nBit) + 31) shr 5) * 4`, and `wmM2Def.pas` uses that DWORD-aligned stride for both 8-bit and 16-bit rows. The actual LFS samples from the highest-priority `we309608566/mir2` artifact, however, contain tightly packed 8-bit records: for the affected frames, `8-byte header + width × height` equals the next physical WIX boundary, while the DWORD-aligned payload would cross it.
 
 `WilLibrary` now resolves row stride per frame from the actual available payload bytes between the frame pixel offset and the next physical record boundary. Exact packed and exact DWORD-aligned layouts are both accepted; if a record has extra trailing space and both layouts fit, the auxiliary reference's DWORD-aligned layout is preferred. This retains the primary-source behavior while decoding the observed packed 8-bit samples without reading across a record boundary. A matching binary sample from the user's highest-priority 10th-anniversary migration repository (exact URL not yet recovered) is still needed to determine which header/layout variant the phone's actual client data uses.
 
@@ -29,7 +29,7 @@ Auxiliary-source cross-check only: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL
 - Explicitly rejects `WILI` and `WIXI` signatures.
 - Prefers the embedded RGBQUAD palette for indexed frames; when absent, accepts only a same-stem external `.PAL` file of exactly 768-byte RGB or 1,024-byte RGBQUAD.
 - Uses 8-bit indexed pixels when color count is 256 or less.
-- 16-bit frames use the second-priority `we309608566/mir2` Android port's little-endian RGB565 input layout; a real Weapon3 frame is included as a compact test fixture.
+- 16-bit frames use the highest-priority `we309608566/mir2` Android port's little-endian RGB565 input layout; a real Weapon3 frame is included as a compact test fixture.
 - Streams one row at a time and enforces a decoded-frame byte limit.
 - Validates each frame payload against the next non-empty WIX boundary, skipping empty index slots, not merely against the end of the WIL file.
 - Decoded-frame cache is access-order LRU with a 32 MiB retained-bitmap byte budget; renderer receives private copies so GPU upload can recycle them safely.
@@ -84,7 +84,7 @@ Auxiliary `GetWWeaponImg` reference selects `g_WWeapons[0]` for features 0..75, 
 
 ## Real 16-bit RGB565 samples
 
-The same second-priority original-client artifact contains seven `colorCount=65536` libraries. The auxiliary `mir2-applem2` WIL source uses `WidthBytes(16, width)` for these records and converts 16-bit source words to the A1R5G5B5 texture format; the Android preview currently validates little-endian RGB565 expansion and selects DWORD-aligned rows when the physical record boundary confirms that layout. The following actual files were inspected; every packed and aligned payload remained within its next WIX offset, while the aligned payload size exactly matched the next offset for the indicated number of frames.
+The same highest-priority anniversary-client artifact contains seven `colorCount=65536` libraries. The auxiliary `mir2-applem2` WIL source uses `WidthBytes(16, width)` for these records and converts 16-bit source words to the A1R5G5B5 texture format; the Android preview currently validates little-endian RGB565 expansion and selects DWORD-aligned rows when the physical record boundary confirms that layout. The following actual files were inspected; every packed and aligned payload remained within its next WIX offset, while the aligned payload size exactly matched the next offset for the indicated number of frames.
 
 | Pair | WIL bytes | WIL SHA-256 | WIX SHA-256 | Frames | Max dimensions | DWORD-aligned exact frames |
 |---|---:|---|---|---:|---:|---:|
