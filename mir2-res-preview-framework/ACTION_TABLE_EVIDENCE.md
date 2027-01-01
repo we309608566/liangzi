@@ -79,6 +79,19 @@ Zero-frame action records are preserved as source data and return no frame index
 Static cross-check against the pinned `Actor.pas` was run after import: all 36 referenced MA structures (MA9, MA10..MA12, MA14..MA46) match the seven action records field-for-field (`start/frame/skip/ftime/usetick`); all 68 explicit non-50 Race branches match the Kotlin Race→MA map; all 31 Race 50 Appr branches match the Kotlin appearance map. This is original-Delphi baseline verification, not a claim that the anniversary Android port implements these monster tables.
 
 
+## Original-client fixed-position Magic effects
+
+`ClMain.pas:6705–6710` creates four `TNormalDrawEffect` cases:
+
+| Business type | Library | Frame start | Frame count | Frame interval | Blend |
+|---:|---|---:|---:|---:|---|
+| 0 | `WMon14Img` (`Data/Mon14.wil`, confirmed by `ClMain.dfm`) | 410 | 6 | 120 ms | false |
+| 1 | `WMon14Img` (`Data/Mon14.wil`, confirmed by `ClMain.dfm`) | 410 | 6 | 120 ms | false |
+| 2 | `g_WMagic2Images` (`Magic2.wil`) | 670 | 10 | 150 ms | false |
+| 3 | `g_WMagic2Images` (`Magic2.wil`) | 690 | 10 | 150 ms | false |
+
+`TNormalDrawEffect.Create` sets `start=0`, `frame=nX`, and `NextFrameTime=frmTime`; `Run` advances from elapsed tick time and ends after `frame` frames. `DrawEff` uses the supplied fixed map coordinate and WIL px/py offsets. The Android preview now selects the exact source library per type and plays these four one-shot fixed-position sequences. It does not add flight, movement, collision, target tracking, or invented effect timing for other IDs.
+
 ## Original-client monster direction domain
 
 `AxeMon.pas` checks `m_btDir in [0..7]` and computes action frame starts as `start + m_btDir × (frame + skip)` (e.g. the stand/walk/attack paths). This proves the Delphi client actor's direction domain is eight slots. It does **not** prove how the simulated server's 0..3 direction values map to those eight client slots, nor whether every target monster WIL exposes all eight. `GameScheduler` therefore retains the agreed 0..3 business-direction domain and does not invent a 0..7 conversion; the preview's raw direction slot remains diagnostic until an authoritative mapping sample is found.
