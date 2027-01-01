@@ -39,6 +39,10 @@ class MainActivity : Activity() {
 
     private lateinit var status: TextView
     private lateinit var selector: Spinner
+    private lateinit var entitySelector: Spinner
+    private lateinit var entityControls: LinearLayout
+    private lateinit var previousEntityButton: Button
+    private lateinit var nextEntityButton: Button
     private lateinit var actionModeSelector: Spinner
     private lateinit var directionSelector: Spinner
     private lateinit var actionControls: LinearLayout
@@ -49,6 +53,8 @@ class MainActivity : Activity() {
     private lateinit var playButton: Button
 
     private var libraries: List<LibraryPair> = emptyList()
+    private var monsterEntities: List<EntityItem> = emptyList()
+    private var selectedEntityIndex = -1
     private var selectedLibrary = -1
     private var selectedFrame = 0
     private var selectedFrameCount = 0
@@ -56,6 +62,7 @@ class MainActivity : Activity() {
     private var dbInspectSequence = 0
     private var suppressSelection = false
     private var suppressActionSelection = false
+    private var suppressEntitySelection = false
     private var permissionRequestLaunched = false
 
     private var humModeIndex = 0
@@ -153,6 +160,26 @@ class MainActivity : Activity() {
         }
         page.addView(selector, LinearLayout.LayoutParams(-1, 48))
 
+        entityControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        entitySelector = Spinner(this)
+        previousEntityButton = Button(this).apply {
+            text = "上一实体"
+            isEnabled = false
+            setOnClickListener { stepEntity(-1) }
+        }
+        nextEntityButton = Button(this).apply {
+            text = "下一实体"
+            isEnabled = false
+            setOnClickListener { stepEntity(1) }
+        }
+        entityControls.addView(entitySelector, LinearLayout.LayoutParams(0, 48, 2f).apply { marginEnd = 4 })
+        entityControls.addView(previousEntityButton, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4; marginEnd = 4 })
+        entityControls.addView(nextEntityButton, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
+        page.addView(entityControls, LinearLayout.LayoutParams(-1, 48))
+
         actionControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             visibility = View.GONE
@@ -210,6 +237,12 @@ class MainActivity : Activity() {
                     selectedFrame = 0
                     inspectSelectedLibrary()
                 }
+            }
+        }
+        entitySelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!suppressEntitySelection && position in monsterEntities.indices) selectEntity(position)
             }
         }
         actionModeSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -292,19 +325,25 @@ class MainActivity : Activity() {
     }
 
     private fun inspectOptionalDbFiles(data: File, names: List<String>) {
+        monsterEntities = emptyList()
+        selectedEntityIndex = -1
+        entityControls.visibility = View.GONE
         if (names.isEmpty()) return
         val sequence = ++dbInspectSequence
         Thread({
+            var loadedEntities: List<EntityItem> = emptyList()
             val summaries = names.map { name ->
                 val dbFile = File(data, name)
                 val result = try {
                     val format = DbfNative.inspect(dbFile.absolutePath)
                     if (format.startsWith("Paradox .DB table detected")) {
-                        try {
-                            ParadoxDbReader.inspect(dbFile)
-                        } catch (paradoxError: Exception) {
-                            "Paradox header recognized; record parse failed: ${paradoxError.message}"
+                        val table = ParadoxDbReader.read(dbFile)
+                        if (name.equals("Monster.DB", true)) {
+                            loadedEntities = table.rows.mapIndexed { index, row ->
+                                EntityItem.fromParadoxRow(index, row)
+                            }
                         }
+                        "Paradox v${table.fileVersion}; rows=${table.rows.size}/${table.declaredRecordCount}; fields=${table.fieldNames.joinToString(", ")}"
                     } else {
                         format
                     }
@@ -315,10 +354,50 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 if (sequence == dbInspectSequence) {
+                    if (loadedEntities.isNotEmpty()) {
+                        monsterEntities = loadedEntities
+                        updateEntitySelector()
+                    }
                     status.text = (status.text.toString() + "\n" + summaries.joinToString(" | ")).take(900)
                 }
             }
-        }, "optional-dbf-inspection").start()
+        }, "optional-db-inspection").start()
+    }
+
+    private fun updateEntitySelector() {
+        if (monsterEntities.isEmpty()) {
+            entityControls.visibility = View.GONE
+            selectedEntityIndex = -1
+            previousEntityButton.isEnabled = false
+            nextEntityButton.isEnabled = false
+            return
+        }
+        entityControls.visibility = View.VISIBLE
+        entitySelector.adapter = whiteSpinnerAdapter(monsterEntities.mapIndexed { index, item ->
+            "${index + 1}. ${item.name ?: "未命名实体"}"
+        })
+        suppressEntitySelection = true
+        entitySelector.setSelection(0)
+        suppressEntitySelection = false
+        selectEntity(0)
+    }
+
+    private fun selectEntity(index: Int) {
+        if (index !in monsterEntities.indices) return
+        selectedEntityIndex = index
+        val item = monsterEntities[index]
+        previousEntityButton.isEnabled = index > 0
+        nextEntityButton.isEnabled = index < monsterEntities.lastIndex
+        status.text = "Monster.DB 实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；素材映射未核验，不自动切换帧"
+    }
+
+    private fun stepEntity(delta: Int) {
+        if (monsterEntities.isEmpty()) return
+        val target = (selectedEntityIndex + delta).coerceIn(0, monsterEntities.lastIndex)
+        suppressEntitySelection = true
+        entitySelector.setSelection(target)
+        suppressEntitySelection = false
+        selectEntity(target)
     }
 
     private fun updateLibrarySelector() {
