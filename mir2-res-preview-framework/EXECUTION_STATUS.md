@@ -117,3 +117,11 @@ Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` 
 - CI run `53196378686` passed Python validator tests, all Android unit tests (including the new reader-cache and Turkish-locale tests), Debug APK build, package/signature/zipalign/permission/ES3.0/ABI verification, artifact upload and Release publication.
 - Release `preview-d5565bf86d63bbb91b0553121902c1f48cb03545`; direct APK `https://github.com/we309608566/liangzi/releases/download/preview-d5565bf86d63bbb91b0553121902c1f48cb03545/app-debug.apk`; API-reported APK SHA-256 `d943f8abca7e6ea33320600b2438412f0f5d07e59e7759e1ae0eb3e899c8ec15`.
 - Android 11 emulator smoke run `53196378695` has installed/build steps ready and is currently executing the app-launch test after a successful explicit emulator-package preinstall. It is checking the app's empty-Data startup path and fatal process logs; no result is claimed until the job completes.
+
+## 2027-01-01 current reproducible build
+
+- Source commit built: `ebfd68c84d917b054a8e1152454e851a453900a5`.
+- Workflow run `53201066143` completed successfully: Python WIL/WIX validator, Gradle wrapper verification, complete Android unit-test suite, Debug APK build, package/permission/ES3.0/ABI/signature/zipalign verification, artifact upload and GitHub Release publication all succeeded.
+- APK release asset: `https://github.com/we309608566/liangzi/releases/download/preview-ebfd68c84d917b054a8e1152454e851a453900a5/app-debug.apk`.
+- APK size: 6,208,832 bytes. SHA-256: `2560a7c6690a980029b5ee2d50f76004b07f1bdcf450f053730aace6f661eafd`. The independently downloaded Actions artifact ZIP was extracted and its APK hash matched the published release asset digest exactly.
+- Android 11 emulator startup smoke run `53201066080` is separate and must complete before marking emulator launch validation passed. This does not replace testing on the user's physical device.
