@@ -52,6 +52,9 @@ class MainActivity : Activity() {
     private lateinit var actionModeSelector: Spinner
     private lateinit var directionSelector: Spinner
     private lateinit var actionControls: LinearLayout
+    private lateinit var magicEffectControls: LinearLayout
+    private lateinit var magicEffectType2Button: Button
+    private lateinit var magicEffectType3Button: Button
     private lateinit var frameStatus: TextView
     private lateinit var preview: SwappyFrameView
     private lateinit var previousButton: Button
@@ -77,13 +80,36 @@ class MainActivity : Activity() {
     private var humFrameIndex = 0
     private var humFrameStartedAt = 0L
     private var humPlaying = false
+    private var magicPlaying = false
+    private var lastMagicFrameIndex = -1
     private val previewClientState = PreviewClientState()
-    private val gameScheduler = GameScheduler { command -> previewClientState.receive(command) }
+    private val gameScheduler = GameScheduler { command ->
+        previewClientState.receive(command, SystemClock.uptimeMillis())
+    }
 
     private val animationCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
-            if (!humPlaying) return
             val now = SystemClock.uptimeMillis()
+            if (magicPlaying) {
+                val current = previewClientState.activeMagicFramesAt(now).lastOrNull()
+                if (current == null) {
+                    magicPlaying = false
+                    lastMagicFrameIndex = -1
+                    if (!humPlaying) {
+                        Choreographer.getInstance().removeFrameCallback(this)
+                        showFrame(selectedFrame)
+                        return
+                    }
+                } else {
+                    if (current.frameIndex != lastMagicFrameIndex) {
+                        lastMagicFrameIndex = current.frameIndex
+                        renderFixedMagicFrame(current.frameIndex)
+                    }
+                    Choreographer.getInstance().postFrameCallback(this)
+                    return
+                }
+            }
+            if (!humPlaying) return
             val mode = humModes[humModeIndex]
             val elapsed = (now - humFrameStartedAt).coerceAtLeast(0L)
             val steps = elapsed / mode.frameTimeMs
@@ -198,6 +224,24 @@ class MainActivity : Activity() {
         actionControls.addView(actionModeSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 6 })
         actionControls.addView(directionSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
         page.addView(actionControls, LinearLayout.LayoutParams(-1, 48))
+
+        magicEffectControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        magicEffectType2Button = Button(this).apply {
+            text = "Magic2 固定特效 A"
+            isEnabled = false
+            setOnClickListener { playFixedMagicEffect(2) }
+        }
+        magicEffectType3Button = Button(this).apply {
+            text = "Magic2 固定特效 B"
+            isEnabled = false
+            setOnClickListener { playFixedMagicEffect(3) }
+        }
+        magicEffectControls.addView(magicEffectType2Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 4 })
+        magicEffectControls.addView(magicEffectType3Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
+        page.addView(magicEffectControls, LinearLayout.LayoutParams(-1, 48))
 
         frameStatus = TextView(this).apply {
             text = "帧：—"
@@ -444,11 +488,16 @@ class MainActivity : Activity() {
 
     private fun inspectSelectedLibrary() {
         stopHumPlayback()
+        stopMagicPlayback()
         currentLoadSequence++
         releaseCurrentBitmaps()
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         val isHum = pair.name.equals("Hum", true)
+        val isMagic2 = pair.name.equals("Magic2", true)
         actionControls.visibility = if (isHum) View.VISIBLE else View.GONE
+        magicEffectControls.visibility = if (isMagic2) View.VISIBLE else View.GONE
+        magicEffectType2Button.isEnabled = false
+        magicEffectType3Button.isEnabled = false
         playButton.isEnabled = isHum
         if (isHum) {
             humModeIndex = 0
@@ -469,6 +518,10 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         if (sequence != currentLoadSequence) return@runOnUiThread
                         selectedFrameCount = count
+                        if (isMagic2) {
+                            magicEffectType2Button.isEnabled = count >= 680
+                            magicEffectType3Button.isEnabled = count >= 700
+                        }
                         if (isHum) {
                             status.text = "Hum：移植源码优先、原版基线补充；客户端解析动作帧；方向 0..7"
                             renderHumFrame(0)
@@ -511,6 +564,7 @@ class MainActivity : Activity() {
         if (humPlaying) {
             stopHumPlayback()
         } else {
+            stopMagicPlayback()
             humPlaying = true
             humFrameStartedAt = SystemClock.uptimeMillis()
             playButton.text = "暂停"
@@ -519,12 +573,63 @@ class MainActivity : Activity() {
     }
 
     private fun stopHumPlayback() {
-        if (humPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
         humPlaying = false
+        if (!magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
         if (::playButton.isInitialized) playButton.text = "播放"
     }
 
+    private fun stopMagicPlayback() {
+        magicPlaying = false
+        lastMagicFrameIndex = -1
+        if (!humPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
+    }
+
+    private fun playFixedMagicEffect(effectType: Int) {
+        val pair = libraries.getOrNull(selectedLibrary) ?: return
+        if (!pair.name.equals("Magic2", true)) return
+        val spec = FixedMagicEffectResolver.resolveClMainType(effectType) ?: return
+        if (spec.frameStart + spec.frameCount > selectedFrameCount) {
+            frameStatus.text = "Magic2 特效帧范围超出索引：${spec.frameStart}+${spec.frameCount} / $selectedFrameCount"
+            return
+        }
+        stopHumPlayback()
+        stopMagicPlayback()
+        magicPlaying = true
+        lastMagicFrameIndex = -1
+        gameScheduler.spawnFixedMagicEffect(effectType, mapX = 0, mapY = 0)
+        frameStatus.text = "Magic2 固定位置特效 · 起始帧 ${spec.frameStart} · ${spec.frameCount}帧 · ${spec.frameTimeMs}ms"
+        Choreographer.getInstance().postFrameCallback(animationCallback)
+    }
+
+    private fun renderFixedMagicFrame(index: Int) {
+        val pair = libraries.getOrNull(selectedLibrary) ?: return
+        if (!pair.name.equals("Magic2", true)) return
+        val sequence = ++currentLoadSequence
+        Thread({
+            try {
+                val decoded = decodeCachedFrame(pair, index, 16L * 1024L * 1024L)
+                runOnUiThread {
+                    if (sequence != currentLoadSequence || !magicPlaying) {
+                        decoded.first.recycle()
+                        return@runOnUiThread
+                    }
+                    replacePreviewBitmaps(decoded, null)
+                    frameStatus.text = "Magic2 固定特效 · WIL 帧 $index · ${decoded.second.width}×${decoded.second.height}"
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    if (sequence == currentLoadSequence) {
+                        magicPlaying = false
+                        lastMagicFrameIndex = -1
+                        frameStatus.text = "Magic2 固定特效解码失败：${error.message}"
+                    }
+                }
+            }
+        }, "magic2-effect-decode").start()
+    }
+
     private fun stepFrame(delta: Int) {
+        stopMagicPlayback()
         if (isHumSelected()) {
             val count = humModes[humModeIndex].frameCount
             humFrameIndex = (humFrameIndex + delta + count) % count
@@ -666,6 +771,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stopHumPlayback()
+        stopMagicPlayback()
         currentLoadSequence++
         releaseCurrentBitmaps()
         frameCache.close()
