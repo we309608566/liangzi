@@ -1,0 +1,76 @@
+name: Mir2 Android emulator startup smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mir2-res-preview-framework/app/**"
+      - "mir2-res-preview-framework/gradle.properties"
+      - "mir2-res-preview-framework/settings.gradle.kts"
+      - "mir2-res-preview-framework/build.gradle.kts"
+      - ".github/workflows/mir2-emulator-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mir2-emulator-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  startup-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.2.1"
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "12266719"
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;26.1.10909125 cmake;3.22.1"
+          accept-android-sdk-licenses: true
+      - name: Prepare preview signing key
+        working-directory: mir2-res-preview-framework
+        run: |
+          base64 --decode app/preview-debug.keystore.b64 > app/preview-debug.keystore
+          ./gradlew --no-daemon assembleDebug
+      - name: Run installed app on Android 11 emulator
+        timeout-minutes: 30
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 4096 -cores 4 -partition-size 2048
+          script: |
+            set -euxo pipefail
+            APK="mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk"
+            adb install -r "$APK"
+            adb shell mkdir -p /sdcard/mir2/Data
+            adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
+            adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
+            sleep 8
+            adb shell pidof com.ybmir2.preview
+            adb shell dumpsys activity activities | grep -F "com.mir2.preview.MainActivity"
+            mkdir -p mir2-emulator-smoke
+            adb exec-out screencap -p > mir2-emulator-smoke/empty-data-startup.png
+            adb logcat -d -t 3000 > mir2-emulator-smoke/logcat.txt
+            ! grep -E "FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt
+      - name: Upload emulator startup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mir2-emulator-startup-smoke
+          path: mir2-emulator-smoke/
+          if-no-files-found: warn
+          retention-days: 7
