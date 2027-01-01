@@ -1,6 +1,7 @@
 package com.mir2.preview
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MagicLibraryAssetResolverTest {
@@ -17,11 +18,11 @@ class MagicLibraryAssetResolverTest {
         // Data/Mon14.WIX = 3,168 bytes => 780 offset entries.
         val groundSpike = FixedMagicEffectResolver.resolveClMainType(0)!!
         assertEquals(MagicLibrary.MONSTER14, groundSpike.library)
-        assert(groundSpike.frameStart + groundSpike.frameCount <= 780)
+        assertTrue(groundSpike.frameStart + groundSpike.frameCount <= 780)
 
         // Data/Mon12.WIX = 14,488 bytes => 3,610 offset entries.
         val death = FixedMagicEffectResolver.resolveMonsterDeath(120L)!!
         assertEquals(MagicLibrary.MONSTER12, death.library)
-        assert(death.frameStart + death.frameCount <= 3610)
+        assertTrue(death.frameStart + death.frameCount <= 3610)
     }
 }
