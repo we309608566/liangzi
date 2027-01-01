@@ -59,7 +59,9 @@ class MainActivity : Activity() {
     private lateinit var weaponControls: LinearLayout
     private lateinit var weaponFeatureSelector: Spinner
     private lateinit var monsterActionControls: LinearLayout
+    private lateinit var monsterDirectionControls: LinearLayout
     private lateinit var monsterActionSelector: Spinner
+    private lateinit var monsterServerDirectionSelector: Spinner
     private lateinit var monsterDirectionSlotSelector: Spinner
     private lateinit var playMonsterActionButton: Button
     private lateinit var magicEffectControls: LinearLayout
@@ -271,16 +273,28 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         monsterActionSelector = Spinner(this)
-        monsterDirectionSlotSelector = Spinner(this)
         playMonsterActionButton = Button(this).apply {
             text = "播放怪物动作（单次）"
             isEnabled = false
             setOnClickListener { playMonsterActionOnce() }
         }
-        monsterActionControls.addView(monsterActionSelector, LinearLayout.LayoutParams(0, 48, 0.48f).apply { marginEnd = 3 })
-        monsterActionControls.addView(monsterDirectionSlotSelector, LinearLayout.LayoutParams(0, 48, 0.24f).apply { marginStart = 3; marginEnd = 3 })
-        monsterActionControls.addView(playMonsterActionButton, LinearLayout.LayoutParams(0, 48, 0.28f).apply { marginStart = 3 })
+        monsterActionControls.addView(monsterActionSelector, LinearLayout.LayoutParams(0, 48, 0.68f).apply { marginEnd = 3 })
+        monsterActionControls.addView(playMonsterActionButton, LinearLayout.LayoutParams(0, 48, 0.32f).apply { marginStart = 3 })
         page.addView(monsterActionControls, LinearLayout.LayoutParams(-1, 48))
+
+        monsterDirectionControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        monsterServerDirectionSelector = Spinner(this).apply {
+            adapter = whiteSpinnerAdapter((0..3).map { "服务端方向 $it" })
+        }
+        monsterDirectionSlotSelector = Spinner(this).apply {
+            adapter = whiteSpinnerAdapter((0..7).map { "原版方向槽 $it" })
+        }
+        monsterDirectionControls.addView(monsterServerDirectionSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 4 })
+        monsterDirectionControls.addView(monsterDirectionSlotSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
+        page.addView(monsterDirectionControls, LinearLayout.LayoutParams(-1, 48))
 
         actionControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -391,6 +405,12 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (!suppressEntitySelection && position in monsterEntities.indices) selectEntity(position)
+            }
+        }
+        monsterServerDirectionSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                gameScheduler.setMonsterDirection(position)
             }
         }
         actionModeSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -858,12 +878,9 @@ class MainActivity : Activity() {
             this, android.R.layout.simple_spinner_dropdown_item,
             monsterActionChoices.map { it.name }
         )
-        monsterDirectionSlotSelector.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_dropdown_item,
-            (0..7).map { "原版槽$it" }
-        )
         monsterActionControls.visibility =
             if (selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()) View.VISIBLE else View.GONE
+        monsterDirectionControls.visibility = monsterActionControls.visibility
         monsterLibraryFrameCount = 0
         playMonsterActionButton.isEnabled = false
         val pair = selectedMonsterLibraryPair
@@ -914,7 +931,7 @@ class MainActivity : Activity() {
         monsterStartedAt = SystemClock.uptimeMillis()
         lastMonsterFrameIndex = -1
         monsterPlaying = true
-        frameStatus.text = "怪物单次动作：${spec.libraryName} · MA动作 ${spec.action} · 原版方向槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
+        frameStatus.text = "怪物单次动作：${spec.libraryName} · MA动作 ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
