@@ -2,7 +2,7 @@
 
 ## Source priority (corrected)
 
-1. **Highest priority:** `we309608566/mir2-debug`, pinned Android168 baseline commit `a74dd05f0030015932fe78caea9d68f1c4ac635a` (branch `scene-engine-foundation` later advanced to `3bc72fb4748de1f4c8f25d2bf87f9bb2fa3cbf6c`). Its Android port code and actual client Data/LFS samples take precedence.
+1. **Highest priority:** `we309608566/mir2`, the 10th-anniversary Android client migration repository (branch `main`, `android/` project and original Data/LFS assets). Its Android port code and actual client Data/LFS samples take precedence.
 2. **Second priority:** `lzxsz/MIR2` — the original client repository/source reference.
 3. **Last priority / auxiliary only:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`, plus additional cross-checks such as `pyq0109/mirgo`, `zrzppp/mir2-heroes`, `etorth/mir2x`, and `DwBeta/MirClient`. These may locate hypotheses or cross-check details but cannot override the first two repositories.
 
@@ -12,7 +12,7 @@ When sources disagree, the first-priority migration repository wins, then the or
 
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
-The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority Android168 client port `we309608566/mir2-debug` at commit `a74dd05f`. The remaining exposed Hum actions come from the second-priority original `lzxsz/MIR2` `Actor.pas:HA` table at commit `98711dad31567d9a7e272956f6c5a2487000848`; the auxiliary table is no longer used for Hum actions. The action frame index is relative to one 600-frame dress set:
+The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority `we309608566/mir2` Android port: `MirMapRenderer.kt` and `VirtualJoystick.kt`. The remaining exposed Hum actions come from the second-priority original `lzxsz/MIR2` `Actor.pas:HA` table at commit `98711dad31567d9a7e272956f6c5a2487000848`; the auxiliary table is no longer used for Hum actions. The action frame index is relative to one 600-frame dress set:
 
 `start + direction × (frame + skip) + frameInAction`
 
@@ -95,16 +95,17 @@ The resolver returns only the library and base frame. It does not infer frame co
 
 ## Frame-clock behavior
 
-The highest-priority Android168 source `we309608566/mir2-debug` at commit `a74dd05f` uses elapsed-time accumulation in `NativeEngine.cpp`:
-- `drawActor()` selects idle `direction*8+frame`, walk `64+direction*8+frame`, and run `128+direction*8+frame`.
-- `beginStep()` sets walk frame interval 90 ms and run interval 120 ms; `updateActor()` advances by elapsed intervals and carries the step timestamp forward. Idle advances every 200 ms.
-- `PortFrameClock` implements elapsed-time catch-up for those three actions. Swappy and Choreographer do not determine animation frame numbers.
+The highest-priority 10th-anniversary Android port `we309608566/mir2` defines the currently implemented Hum scene animation:
+- `MirMapRenderer.kt`: idle frame `direction*8+frame`; walk and run both use `64+direction*8+frame`, six frames per direction.
+- `VirtualJoystick.kt`: walk interval 120 ms; run interval 72 ms. `MirMapRenderer.kt` advances by elapsed/frameDuration and idle uses 200 ms.
+- `PortFrameClock` follows elapsed-time catch-up; display refresh and Swappy do not determine animation frame numbers.
 
-For actions absent from the Android port, the second-priority original client uses strict `GetTickCount delta > ftime`, advances one frame, then resets the timestamp:
-- Additional Hum actions and monster actions: `Actor.pas` / `AxeMon.pas`.
-- Fixed Magic effects: `magiceff.pas:TNormalDrawEffect.Run`.
+For actions absent from the primary Android port, the second-priority original client uses its `Actor.pas` HA table and per-actor `GetTickCount` timing:
+- `SM_STRUCK` overrides HA `ftime` with `max(80, 200 - Level*5)`; the UI requires an explicit character level.
+- `SM_SPELL` normally uses HA ftime 60 ms, but EffectNumber 26 halves it. Without a verified EffectNumber command, the preview retains the base interval.
+- Fixed Magic effects use strict `GetTickCount delta > ftime`, advance one frame and reset the timestamp in `magiceff.pas:TNormalDrawEffect.Run`.
 
-`OriginalFrameClock` implements that fallback boundary. Fixed Magic callsites are from original `ClMain.pas:6696-6710` (types 0 and 1 use WMon14Img frame 410, 6 frames, 120 ms; types 2 and 3 use Magic2 frames 670/690, 10 frames, 150 ms) and `AxeMon.pas:1824-1828` (WMon12Img frame 1420, 20 frames, actor-provided interval, blend enabled). WMon12/WMon14 file bindings remain unresolved, so those two effects stay disabled until the component's actual WIL filename is proven. Choreographer and Swappy schedule display opportunities only.
+Fixed Magic callsites are from original `ClMain.pas:6696-6710` (types 0 and 1 use WMon14Img frame 410, 6 frames, 120 ms; types 2 and 3 use Magic2 frames 670/690, 10 frames, 150 ms) and `AxeMon.pas:1824-1828` (WMon12Img frame 1420, 20 frames, actor-provided interval, blend enabled). WMon12/WMon14 file bindings remain unresolved, so those two effects stay disabled until the component's actual WIL filename is proven. Choreographer and Swappy schedule display opportunities only.
 
 ## WIL/WIX and compressed variant boundary
 
