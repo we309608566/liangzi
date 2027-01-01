@@ -61,7 +61,6 @@ adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
 adb logcat -d -t 6000 > mir2-emulator-smoke/logcat.txt
 
 python3 - <<'PY'
-import re
 import xml.etree.ElementTree as ET
 root = ET.parse("mir2-emulator-smoke/window.xml").getroot()
 texts = [node.attrib.get("text", "") for node in root.iter()]
@@ -70,6 +69,8 @@ assert any("Hum 待机" in value for value in texts), texts
 # reported as data only and must not be used as a client animation mapping.
 assert any("下一实体" in value for value in texts), texts
 assert any("SELECT_ENTITY" in value for value in texts), texts
+PY
+
 read -r PLAY_X PLAY_Y < <(python3 - <<'PY'
 import re
 import xml.etree.ElementTree as ET
@@ -99,6 +100,7 @@ before = hum_frame("mir2-emulator-smoke/window.xml")
 after = hum_frame("mir2-emulator-smoke/window-after.xml")
 assert after != before, {"before": before, "after": after}
 PY
+
 if grep -Eq "ANR in com.ybmir2.preview|FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt; then
   echo "App ANR or fatal Android process error detected" >&2
   exit 1
