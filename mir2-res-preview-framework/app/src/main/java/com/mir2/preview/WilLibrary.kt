@@ -96,17 +96,26 @@ class WilLibrary(
                 "Invalid WIL image count: $wilImageCount"
             }
             require(colorCount == 256 || colorCount == 65536) { "Unsupported WIL color count: $colorCount; only indexed-8 and RGB565-16 are validated" }
-            require(paletteOffset + 1024L <= file.length()) { "Truncated WIL palette" }
-    
-            file.seek(paletteOffset)
-            val rawPalette = ByteArray(1024)
-            file.readFully(rawPalette)
-            palette = IntArray(256) { i ->
-                val p = i * 4
-                val b = rawPalette[p].toInt() and 255
-                val g = rawPalette[p + 1].toInt() and 255
-                val r = rawPalette[p + 2].toInt() and 255
-                ((if (i == 0) 0 else 255) shl 24) or (r shl 16) or (g shl 8) or b
+            dataStart = maxOf(1080L, paletteOffset + maxOf(paletteBytes, 1024).toLong())
+            require(dataStart <= file.length()) { "WIL palette/header area is truncated" }
+
+            palette = if (colorCount == 256) {
+                val embeddedAvailable = paletteBytes in setOf(768, 1024) &&
+                    paletteOffset + paletteBytes.toLong() <= file.length()
+                if (embeddedAvailable) {
+                    file.seek(paletteOffset)
+                    val rawPalette = ByteArray(paletteBytes)
+                    file.readFully(rawPalette)
+                    WilPalette.decode(rawPalette)
+                } else {
+                    val palFile = externalPaletteFile?.takeIf { it.isFile } ?: findSiblingPalette()
+                    require(palFile != null && palFile.isFile) {
+                        "8-bit WIL has no valid embedded palette; expected sibling .PAL with 768 RGB or 1024 RGBQUAD bytes"
+                    }
+                    WilPalette.decode(palFile.readBytes())
+                }
+            } else {
+                IntArray(256)
             }
     
             RandomAccessFile(wix, "r").use { idx ->
