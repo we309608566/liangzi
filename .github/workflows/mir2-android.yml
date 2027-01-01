@@ -22,6 +22,20 @@ jobs:
         working-directory: mir2-res-preview-framework
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout anniversary client source assets
+        uses: actions/checkout@v4
+        with:
+          repository: we309608566/mir2
+          ref: main
+          path: anniversary-client
+          lfs: false
+      - name: Fetch and validate real monster WIL/WIX samples
+        run: |
+          git -C ../anniversary-client lfs install
+          git -C ../anniversary-client lfs pull --include="Data/Mon1.wil,Data/Mon1.WIX,Data/Mon2.wil,Data/Mon2.WIX,Data/Mon18.wil,Data/Mon18.WIX,Data/Effect.wil,Data/Effect.WIX"
+          for name in Mon1 Mon2 Mon18 Effect; do
+            python3 tools/verify_wil_wix.py "../anniversary-client/Data/$name.wil" "../anniversary-client/Data/$name.WIX"
+          done
       - name: Validate WIL/WIX validator syntax
         run: python3 -m py_compile tools/verify_wil_wix.py
       - uses: actions/setup-java@v4
