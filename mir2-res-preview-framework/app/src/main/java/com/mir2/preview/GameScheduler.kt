@@ -32,7 +32,7 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
         dispatchToClient(GameCommand.PlayMonsterAction(action))
     }
 
-    /** Local simulated server currently accepts the verified four monster direction slots only. */
+    /** Local simulator follows the user-locked 0..3 input range; this is not proof of the real server's full direction domain. */
     fun setMonsterDirection(direction: Int) {
         dispatchToClient(GameCommand.SetMonsterDirection(direction.coerceIn(0, 3)))
     }
