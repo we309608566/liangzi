@@ -9,8 +9,8 @@ data class WeaponAssetRequest(
 
 /**
  * Original GetWWeaponImg(Weapon, sex, currentHumFrame) indexing.
- * The base library path is source-confirmed. Dynamic WeaponImageDir is unresolved,
- * so dynamic requests carry no guessed path and remain non-loadable.
+ * Base and dynamic library paths follow the original GetWWeaponImg implementation;
+ * dynamic WeaponImageDir is confirmed as .\\Graphics\\Weapon\\ in ClMain.pas.
  */
 object WeaponAssetResolver {
     fun resolve(weaponFeature: Int, sex: Int, frameInHumSet: Int): WeaponAssetRequest? {
@@ -29,7 +29,7 @@ object WeaponAssetResolver {
             WeaponAssetRequest(
                 fileIndex = fileIndex,
                 usesBaseWeaponLibrary = false,
-                relativeWilPath = null,
+                relativeWilPath = "Graphics/Weapon/$fileIndex.wil",
                 imageIndex = 600 * sex + frameInHumSet
             )
         }
