@@ -9,8 +9,8 @@ class MagicLibraryAssetResolverTest {
     fun resolvesOnlyObservedDataLibraryStemsAndKeepsOtherSourceComponentsSymbolic() {
         assertEquals("Magic", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC))
         assertEquals("Magic2", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC2))
-        assertEquals("Mon14", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER14))
-        assertEquals("Mon12", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER12))
+        assertEquals("@g_WMons[14]", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER14))
+        assertEquals("@g_WMons[12]", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER12))
         assertEquals("@g_WMagic7Images", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC7))
         assertEquals("@g_WMons[21]", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER21))
     }
