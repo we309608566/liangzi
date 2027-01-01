@@ -147,3 +147,10 @@ Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` 
 
 - Emulator run `53207345743` booted Android 11, installed the APK successfully, then stopped before app launch because the smoke script's embedded Python had one extra closing parenthesis while writing the WIX fixture. This was a harness syntax error, not an app/build failure.
 - Corrected `.github/scripts/mir2-emulator-smoke.sh` in commit `f7f28598ea0e179505f984da1e4958083da25d48`. Replacement smoke run `53208309845` is in progress; no emulator result is claimed until it completes.
+
+## 2027-01-01 Magic dispatch regression and Android build
+
+- Rechecked the original `magiceff.pas:GetEffectBase` dispatch: mtype 0 explicitly selects `Magic2` for IDs 33–48, while the active 1.5–1.76 `EffectBase` array only covers 0–30 and the extended 1.80 table is commented out. For those explicit Magic2 IDs, the original initializes `idx=0` and leaves it at zero. `MagicEffectResolver` now preserves that exact active fallback rather than rejecting the Magic2 branch or enabling commented offsets.
+- Regression suite now passes. CI run `53209594711` completed successfully: WIL/WIX sample validator, Gradle unit tests, Debug APK build, package metadata, target/min SDK, MANAGE_EXTERNAL_STORAGE, ES 3.0 declaration, both ARM ABIs, APK signature verification, zipalign, artifact upload and GitHub Release publication.
+- APK release tag: `preview-6ffb95893f0269efbb3e30142c4f4a7793407120`; asset SHA-256 reported by GitHub: `dbbc009dc495e1658ddef29b62d62d33a78a96219ced82d9e04bd0a731653f2f`.
+- Android 11 emulator startup smoke for the same commit is still running as CI run `53209594724`; its result and captured screen/log evidence are not yet available.
