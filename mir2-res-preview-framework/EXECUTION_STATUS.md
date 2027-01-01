@@ -41,7 +41,7 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53151795957`，最终结论 success；job `164596472253`。
+- 最近 CI run：`53151795957`，最终结论 success；job `164592461338`。
 - Build commit：`dc69118c27ae5044b7f3936937493bf174ec5a2f`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1。
 - Debug unit tests：通过；包含大小写不敏感的原版相对路径解析、WIL/WIX 配对、路径穿越拒绝、大小写冲突歧义拒绝，以及固定 Magic 0.5×/2×播放时序测试。
