@@ -16,21 +16,36 @@ jobs:
   verify-real-lfs-pairs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      MIR2_SOURCE_TOKEN: ${{ secrets.MIR2_READ_TOKEN || secrets.MIR2_SOURCE_TOKEN || secrets.MIR2_PAT || secrets.GITHUB_PAT || secrets.GH_PAT || secrets.GH_TOKEN }}
     steps:
       - name: Checkout preview project
         uses: actions/checkout@v4
 
+      - name: Check private source access
+        id: source-access
+        shell: bash
+        run: |
+          if [ -n "${MIR2_SOURCE_TOKEN}" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Private anniversary source token is not configured; previously exported real LFS sample artifacts remain the validated source evidence."
+          fi
+
       - name: Checkout pinned ten-anniversary client source (LFS pointers only)
+        if: steps.source-access.outputs.available == 'true'
         uses: actions/checkout@v4
         with:
           repository: we309608566/mir2
           ref: 01043bc8557d29cdc2fb4d520bdaf6c7e752e160
           path: source-anniversary
           lfs: false
-          token: ${{ secrets.MIR2_READ_TOKEN || secrets.MIR2_SOURCE_TOKEN || secrets.MIR2_PAT || secrets.GITHUB_PAT || secrets.GH_PAT || secrets.GH_TOKEN || github.token }}
+          token: ${{ env.MIR2_SOURCE_TOKEN }}
           persist-credentials: true
 
       - name: Pull only required real WIL LFS objects
+        if: steps.source-access.outputs.available == 'true'
         working-directory: source-anniversary
         shell: bash
         run: |
@@ -49,6 +64,7 @@ jobs:
           done
 
       - name: Validate six real anniversary WIL/WIX pairs
+        if: steps.source-access.outputs.available == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -65,6 +81,7 @@ jobs:
           done
 
       - name: Upload real LFS validation report
+        if: steps.source-access.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: anniversary-lfs-wil-wix-validation
