@@ -10,7 +10,7 @@ data class MonsterAssetRequest(
 )
 
 /**
- * Original aGetMonImg(nAppr) + GetOffset(nAppr) mapping from Actor.pas.
+ * Active TActor.LoadSurface -> MShare.GetMonImg(nAppr) + GetOffset(nAppr) mapping.
  * The library file names and per-appearance frame offsets are source-derived;
  * no RaceImg-based guesses or external action tables are used.
  */
