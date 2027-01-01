@@ -76,6 +76,12 @@ class WilLibraryRealFrameTest {
                                 library.hasValidFrame(frameIndex)
                             )
                         }
+                        val decoded = library.decode(spec.frameStart).first
+                        try {
+                            assertTrue(decoded.width > 0 && decoded.height > 0)
+                        } finally {
+                            decoded.recycle()
+                        }
                     }
                 }
             }
