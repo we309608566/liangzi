@@ -35,6 +35,11 @@ data class MagicEntity(
         if (currentFrameOffset >= spec.frameCount) return null
         return spec.frameStart + currentFrameOffset
     }
+
+    @Synchronized
+    fun resetClock(nowMs: Long) {
+        lastFrameAtMs = nowMs
+    }
 }
 
 /**
