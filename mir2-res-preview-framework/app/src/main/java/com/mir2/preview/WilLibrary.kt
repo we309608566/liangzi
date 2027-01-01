@@ -72,6 +72,9 @@ class WilLibrary(
             require(!signature.startsWith("WILI")) {
                 "Unsupported WILI signature; only standard WIL/WIX or #ILIB/#INDX are accepted"
             }
+            require(signature == "#ILIB" || signature == "WEMA1") {
+                "Unsupported WIL signature: $signature; expected #ILIB or WEMA1"
+            }
             val isILib = signature == "#ILIB"
     
             val wilImageCount: Int
@@ -131,6 +134,9 @@ class WilLibrary(
                 val wixSignature = String(wixMagic, Charsets.US_ASCII)
                 require(!wixSignature.startsWith("WIXI")) {
                     "Unsupported WIXI signature; only standard WIX or #INDX are accepted"
+                }
+                require(wixSignature == "#INDX" || wixSignature == "WEMA1") {
+                    "Unsupported WIX signature: $wixSignature; expected #INDX or WEMA1"
                 }
                 val isIIdx = wixSignature == "#INDX"
                 if (isIIdx) {
