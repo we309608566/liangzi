@@ -43,7 +43,7 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
  *
  * Highest-priority 10th-anniversary Android client port source `we309608566/mir2`,
  * branch `android-client-rebuild`, pinned commit
- * `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`:
+ * `1e306daad5c380ed41c20e3cb40b6f80bf9091c`:
  * - MirMapRenderer.kt: idle uses direction*8+frame; walk and run both use
  *   64+direction*8+frame, with six frames per direction.
  * - VirtualJoystick.kt: animation frame interval is 120 ms walking and 72 ms
