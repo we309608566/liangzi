@@ -230,10 +230,6 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
             while (running && nativeSurface.isValid) {
-                GLES30.glViewport(0, 0, viewportWidth, viewportHeight)
-                GLES30.glClearColor(0.16f, 0.145f, 0.12f, 1f)
-                GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-
                 var nextFrames: FrameSet? = null
                 var clearNow = false
                 var shouldExit = false
@@ -257,6 +253,13 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                     }
                 }
                 if (shouldExit) break
+
+                // Do not clear the Surface buffer while waiting for new work.
+                // SurfaceView buffers are recycled by the producer queue; clearing
+                // before wait can expose an empty frame while the render thread sleeps.
+                GLES30.glViewport(0, 0, viewportWidth, viewportHeight)
+                GLES30.glClearColor(0.16f, 0.145f, 0.12f, 1f)
+                GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
 
                 if (clearNow) {
                     deleteTexture(bodyTexture)
