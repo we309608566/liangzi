@@ -418,7 +418,7 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         monsterServerDirectionSelector = Spinner(this).apply {
-            adapter = whiteSpinnerAdapter((0..3).map { "服务端方向 $it" })
+            adapter = whiteSpinnerAdapter(listOf("0 上", "1 右上", "2 右", "3 右下", "4 下", "5 左下", "6 左", "7 左上"))
         }
         monsterDirectionControls.addView(monsterServerDirectionSelector, LinearLayout.LayoutParams(-1, 48))
         page.addView(monsterDirectionControls, LinearLayout.LayoutParams(-1, 48))
@@ -1266,7 +1266,7 @@ class MainActivity : Activity() {
         gameScheduler.playMonsterAction(selectedAction)
         val action = previewClientState.selectedMonsterAction ?: return
         // Original TActor copies msg.dir to m_btDir and uses it directly in the frame stride.
-        // The local simulated server currently exposes 0..3, so the same value is the sprite slot.
+        // The original protocol carries the eight-way direction unchanged; this value is the sprite slot.
         val spec = MonsterPreviewResolver.resolve(race, appearance, action, previewClientState.monsterDirection) ?: return
         val pair = selectedMonsterLibraryPair ?: return
         if (spec.frameStart < 0 || spec.frameStart + spec.frameCount > monsterLibraryFrameCount) {
