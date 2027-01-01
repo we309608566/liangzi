@@ -72,8 +72,20 @@ jobs:
           name: Mir2 resource previewer - ${{ github.sha }}
           body: |
             Automated installable Debug APK from the ybmir2-preview-rebuild branch.
-            Offline Mir2 resource preview. CI verifies the committed Gradle 8.2.1 wrapper, unit tests, APK package metadata, signature, alignment and both native ABIs. Includes 8-bit indexed and 16-bit RGB565 WIL decoding, 32 MiB bitmap budget, Hum dress/hair/Weapon layers, source-backed monster one-shot actions, runtime scans for source-defined Graphics/Weapon and Graphics/Monster pairs, optional Monster.DB/Magic.DB discovery under Data and versioned Server directories, and verified Magic2 fixed effects.
-            Still unresolved: server direction 0..3 to original 0..7 slot mapping, WMon14Img/WMon12Img Data asset paths, full Magic skill mapping, movement/target-attack protocol commands and external PAL fallback. Dynamic library paths are source-derived; playback is enabled only when matching WIL/WIX pairs actually exist.
+
+            Implemented from the highest-priority anniversary client source:
+            - Hum HA action records and strict source-clock frame advancement.
+            - Monster Race/Appr action tables, GetMonImg component dispatch and GetOffset table.
+            - Observed standard WIL/WIX decoding, embedded palettes, packed/DWORD row-stride selection, indexed pixels and validated RGB565 input.
+            - Hum body/hair indexing, exact WORDER weapon layer order, and GetWWeaponImg slot ranges for observed Weapon/Weapon2/Weapon3 pairs.
+            - Optional local Paradox DB discovery, entity selection commands, OpenGL ES 3.0 rendering and Swappy frame pacing.
+
+            Remaining validation limits:
+            - Separate compressed WIL/WZX format is not implemented; inspected Data inventory contains WIL/WIX pairs and no WZX.
+            - Unobserved source component filenames (Dragon, NPC, Ride, higher WMon, Magic libraries and g_WWeapons[3]) remain symbolic and are not guessed.
+            - Only complete Hum/Hair/Weapon frame sets present in the inspected Data pairs are exposed.
+            - Server direction 0..3 to client direction slot 0..7 mapping remains unresolved.
+            - Complete per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
           files: mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
           overwrite_files: true
