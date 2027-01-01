@@ -37,7 +37,7 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
 /**
  * Hum action constants follow the user-locked source priority.
  *
- * Second-priority original-repository Android port source (we309608566/mir2):
+ * Highest-priority 10th-anniversary Android client port source (we309608566/mir2):
  * - MirMapRenderer.drawPlayer(): idle uses facing*8+frame; walk/run use
  *   64+facing*8+frame, six frames per direction.
  * - VirtualJoystick.WalkRunState: walk frame interval 120 ms; run 72 ms.
