@@ -55,7 +55,7 @@ GameScheduler sends SELECT_ENTITY(row), PLAY_ACTION(action), SET_MONSTER_DIRECTI
 
 - The anniversary Android port currently has no monster action table or Race→MA implementation. Monster action data below is explicitly an original-Delphi fallback; the server 0..3 direction-to-original 0..7 slot mapping remains unresolved.
 - Weapon/equipment layers and their per-frame ordering require source evidence from the higher-priority Android port or the pinned Delphi source.
-- The 16-bit WIL decoder remains disabled pending a real 16-bit asset sample.
+- The 16-bit WIL decoder supports little-endian RGB565 and is validated against a real Weapon3 frame fixture from the anniversary client; other 16-bit encodings remain unsupported.
 
 
 ## Original-client monster mapping
