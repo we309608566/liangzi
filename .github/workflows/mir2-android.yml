@@ -98,7 +98,7 @@ jobs:
             - Separate compressed WIL/WZX format is not implemented; inspected Data inventory contains WIL/WIX pairs and no WZX.
             - Fixed-position effects from original ClMain types 0/1 use DFM-verified WMon14Img → Data/Mon14.wil; AxeMon's WMon12Img death effect uses DFM-verified Data/Mon12.wil. They play only when the local matching WIL/WIX pair and required frame range exist.
             - Only complete Hum/Hair/Weapon frame sets present in the inspected Data pairs or exact original dynamic paths are exposed.
-            - The original client copies the received monster message dir unchanged to m_btDir and uses it directly for the frame stride; no 0..7 remapping is applied. The local simulated server currently accepts 0..3, while the real server message value range is not established by the client source.
+            - The second-priority original client defines eight directions (0..7), copies the received monster message dir unchanged to m_btDir and uses it directly for the frame stride; no direction remapping is applied. The local simulated server exposes all eight original directions. The ten-anniversary migration port does not implement this ordinary-monster message path.
             - Complete per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
 
           files: |
