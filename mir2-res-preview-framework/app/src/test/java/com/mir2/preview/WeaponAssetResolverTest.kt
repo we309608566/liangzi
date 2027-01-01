@@ -12,7 +12,7 @@ class WeaponAssetResolverTest {
         val request = WeaponAssetResolver.resolve(4, 0, 17)!!
         assertEquals(2, request.fileIndex)
         assertTrue(request.usesBaseWeaponLibrary)
-        assertNull(request.relativeWilPath)
+        assertEquals("Data/Weapon.wil", request.relativeWilPath)
         assertEquals(600 * 4 + 17, request.imageIndex)
     }
 
@@ -21,7 +21,7 @@ class WeaponAssetResolverTest {
         val request = WeaponAssetResolver.resolve(202, 0, 17)!!
         assertEquals(101, request.fileIndex)
         assertFalse(request.usesBaseWeaponLibrary)
-        assertEquals("Graphics/Weapon/101.wil", request.relativeWilPath)
+        assertNull(request.relativeWilPath)
         assertEquals(17, request.imageIndex)
 
         val female = WeaponAssetResolver.resolve(203, 1, 23)!!

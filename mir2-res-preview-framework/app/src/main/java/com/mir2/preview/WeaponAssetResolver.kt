@@ -22,14 +22,14 @@ object WeaponAssetResolver {
             WeaponAssetRequest(
                 fileIndex = fileIndex,
                 usesBaseWeaponLibrary = true,
-                relativeWilPath = null,
+                relativeWilPath = "Data/Weapon.wil",
                 imageIndex = 600 * weaponFeature + frameInHumSet
             )
         } else {
             WeaponAssetRequest(
                 fileIndex = fileIndex,
                 usesBaseWeaponLibrary = false,
-                relativeWilPath = "Graphics/Weapon/$fileIndex.wil",
+                relativeWilPath = null,
                 imageIndex = 600 * sex + frameInHumSet
             )
         }
