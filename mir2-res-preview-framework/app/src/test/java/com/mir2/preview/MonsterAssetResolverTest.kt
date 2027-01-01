@@ -43,12 +43,12 @@ class MonsterAssetResolverTest {
         assertEquals("1000", dynamic.libraryName)
         assertEquals("Graphics/Monster/1000.wil", dynamic.relativeWilPath)
 
-        val maxArrayUnit = MonsterAssetResolver.resolve(99999)
+        val maxArrayUnit = MonsterAssetResolver.resolve(9999)
         assertEquals(9999, maxArrayUnit.unitIndex)
         assertEquals("9999", maxArrayUnit.libraryName)
         assertEquals("Graphics/Monster/9999.wil", maxArrayUnit.relativeWilPath)
 
-        val overflow = MonsterAssetResolver.resolve(100000)
+        val overflow = MonsterAssetResolver.resolve(10000)
         assertEquals(0, overflow.unitIndex)
         assertEquals("Mon1", overflow.libraryName)
         assertEquals("Data/Mon1.wil", overflow.relativeWilPath)
