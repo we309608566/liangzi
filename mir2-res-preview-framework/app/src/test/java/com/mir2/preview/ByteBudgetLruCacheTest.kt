@@ -54,4 +54,9 @@ class ByteBudgetLruCacheTest {
         assertEquals("new", cache.get("same")?.first)
         assertEquals(listOf("old"), evicted)
     }
+    @Test
+    fun decodedFrameCacheUsesThirtyTwoMiBDefaultBudget() {
+        assertEquals(32L * 1024L * 1024L, BitmapFrameCache.DEFAULT_MAX_BYTES)
+    }
+
 }
