@@ -40,4 +40,14 @@ class AssetPathResolverTest {
         assertNull(AssetPathResolver.resolveWilWix(root, "data/Mon1.wil"))
     }
 
+    @Test
+    fun rejectsAmbiguousWixSiblings() {
+        val root = Files.createTempDirectory("mir2-assets-wix-ambiguous").toFile()
+        val dir = root.resolve("Data").apply { mkdirs() }
+        dir.resolve("Mon1.wil").writeBytes(byteArrayOf(1))
+        dir.resolve("Mon1.wix").writeBytes(byteArrayOf(2))
+        dir.resolve("mon1.WIX").writeBytes(byteArrayOf(3))
+        assertNull(AssetPathResolver.resolveWilWix(root, "Data/Mon1.wil"))
+    }
+
 }
