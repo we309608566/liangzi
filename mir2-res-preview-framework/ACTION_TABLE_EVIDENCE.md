@@ -56,3 +56,22 @@ GameScheduler sends only SELECT_ENTITY(row) and PLAY_ACTION(action) business com
 - Monster action tables and the Race / RaceImg / appearance-to-library mapping are not filled from assumptions.
 - Weapon/equipment layers and their per-frame ordering require source evidence from the higher-priority Android port or the pinned Delphi source.
 - The 16-bit WIL decoder remains disabled pending a real 16-bit asset sample.
+
+
+## Original-client monster mapping
+
+The original GetRaceByPM(race, Appr) mapping is implemented in MonsterActionResolver.kt using the pinned Actor.pas source. It resolves these Race groups to their MA table IDs:
+
+- 9→MA9; 10→MA10; 11→MA11; 12/24→MA12.
+- 13/14/17/18/23→MA14; 15/22→MA15; 16→MA16.
+- 19/20/21/37/40/45/52/53/64–69/73/74/79→MA19.
+- 30/31→MA17; 32→MA24; 33→MA25; 34/90→MA30; 35→MA31; 36→MA32.
+- 41/42→MA20; 43→MA21; 47→MA22; 48/49→MA23.
+- 54→MA28; 55→MA29; 60/61/62/70/71/72→MA33; 63→MA34.
+- 75/77→MA39; 76→MA38; 78→MA40; 80→MA42; 81→MA43.
+- 83→MA44; 84–89→MA45; 98→MA27; 99→MA26.
+- Race 50 is selected by Appr: 23→MA36; 24/25/27/32→MA37; 26/28/29/30/31/33/34/51→MA35; 35–41/48–50/52/53→MA41; 42–47→MA46; otherwise the original source defaults to MA35.
+
+The original frame formula is start + directionSlot × (frame + skip) + frameInAction. The resolver exposes this only for an already-resolved 0..7 direction slot. It does not convert the scheduler's 0..3 monster direction values; that mapping remains explicitly pending.
+
+Zero-frame action records are preserved as source data and return no frame index. Unknown Race values return no action table instead of being assigned a guessed default.
