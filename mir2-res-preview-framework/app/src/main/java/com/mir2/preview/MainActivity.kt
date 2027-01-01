@@ -129,7 +129,7 @@ class MainActivity : Activity() {
         }
         val previewScroll = ScrollView(this).apply {
             isFillViewport = true
-            addView(preview, ScrollView.LayoutParams(-1, -1))
+            addView(preview, android.widget.FrameLayout.LayoutParams(-1, -1))
         }
         page.addView(previewScroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
