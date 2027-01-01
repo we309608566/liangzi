@@ -87,6 +87,7 @@ jobs:
             - Observed standard WIL/WIX decoding, embedded palettes, record-boundary-validated packed/DWORD row-stride selection, indexed pixels and validated RGB565 input.
             - Hum body/hair indexing, original WORDER weapon layer order, and original GetWWeaponImg Data/Graphics/Weapon path dispatch. Weapon2/Weapon3 remain independent browser libraries, not substituted into the original weapon action path.
             - Optional local Paradox DB discovery, entity selection commands, OpenGL ES 3.0 rendering and Swappy frame pacing.
+            - Stable preview-only APK signing identity and monotonically increasing CI versionCode; the first upgrade from older runner-signed APKs requires one uninstall.
 
             Remaining validation limits:
             - Separate compressed WIL/WZX format is not implemented; inspected Data inventory contains WIL/WIX pairs and no WZX.
