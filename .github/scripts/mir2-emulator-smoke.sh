@@ -54,7 +54,7 @@ adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
 adb logcat -d -t 6000 > mir2-emulator-smoke/logcat.txt
 
 grep -F "60×71" mir2-emulator-smoke/window.xml
-grep -E "ANR in com.ybmir2.preview|FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt && {
+if grep -Eq "ANR in com.ybmir2.preview|FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt; then
   echo "App ANR or fatal Android process error detected" >&2
   exit 1
-} || true
+fi
