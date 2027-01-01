@@ -1,6 +1,8 @@
 package com.mir2.preview
 
 import java.io.File
+import java.io.ByteArrayInputStream
+import java.util.zip.InflaterInputStream
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -8,6 +10,50 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WilSignatureTest {
+    @Test
+    fun decodesExactRealAnniversaryHumFrameWithEightByteRecordHeader() {
+        // Extracted unchanged from we309608566/mir2 Actions artifact
+        // mir2-hum-lfs-real-sample (Data/Hum.wil + Data/Hum.WIX).
+        // Only the WIL/WIX counts were reduced to one to make a small fixture.
+        val wilCompressed = javaClass.getResourceAsStream("/hum-anniversary-real-frame.wil.zlib.b64")!!
+            .bufferedReader().use { it.readText().trim() }
+        val wixBase64 = javaClass.getResourceAsStream("/hum-anniversary-real-frame.wix.b64")!!
+            .bufferedReader().use { it.readText().trim() }
+        val wilBytes = InflaterInputStream(
+            ByteArrayInputStream(java.util.Base64.getDecoder().decode(wilCompressed))
+        ).use { it.readBytes() }
+        val wixBytes = java.util.Base64.getDecoder().decode(wixBase64)
+        val wil = File.createTempFile("mir2-hum-anniversary-real-", ".wil")
+        val wix = File.createTempFile("mir2-hum-anniversary-real-", ".wix")
+        try {
+            assertEquals(5348, wilBytes.size)
+            assertEquals(52, wixBytes.size)
+            wil.writeBytes(wilBytes)
+            wix.writeBytes(wixBytes)
+            WilLibrary(wil, wix).use { library ->
+                assertEquals(1, library.indexEntryCount)
+                assertTrue(library.hasValidFrame(0))
+                val info = library.frameInfo(0)
+                assertEquals(60, info.width)
+                assertEquals(71, info.height)
+                assertEquals(8, info.drawX)
+                assertEquals(-48, info.drawY)
+                assertEquals(60, info.rowStrideBytes)
+                assertEquals(1, info.bytesPerPixel)
+                val (bitmap, _) = library.decode(0)
+                try {
+                    assertEquals(0xffbda57b.toInt(), bitmap.getPixel(20, 70))
+                    assertEquals(0, bitmap.getPixel(0, 70))
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
     @Test
     fun rejectsWiliSignatureBeforeParsingStandardWilHeader() {
         val wil = File.createTempFile("mir2-wili-", ".wil")
