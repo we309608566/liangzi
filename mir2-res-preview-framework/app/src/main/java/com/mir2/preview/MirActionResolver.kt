@@ -28,7 +28,8 @@ data class ActionFrameSpec(
     val frameTimeMs: Long,
     val skip: Int,
     val useTick: Int?,
-    val source: ActionSource
+    val source: ActionSource,
+    val requiresCharacterLevel: Boolean = false
 ) {
     val directionStride: Int get() = frameCount + skip
 }
@@ -66,7 +67,7 @@ object MirActionResolver {
         HumAction.BIG_HIT to ActionFrameSpec(328, 8, 70L, 0, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
         HumAction.SPELL to ActionFrameSpec(392, 6, 60L, 2, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
         HumAction.SITDOWN to ActionFrameSpec(456, 2, 300L, 0, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
-        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+        HumAction.STRUCK to ActionFrameSpec(472, 3, 70L, 5, 0, ActionSource.ORIGINAL_CLIENT_SOURCE, requiresCharacterLevel = true),
         HumAction.DIE to ActionFrameSpec(536, 4, 120L, 4, 0, ActionSource.ORIGINAL_CLIENT_SOURCE)
     )
 
@@ -74,6 +75,18 @@ object MirActionResolver {
         get() = specs.map { (action, spec) -> ResolvedHumAction(action, spec) }
 
     fun resolve(action: HumAction): ActionFrameSpec? = specs[action]
+
+    /**
+     * Original Actor.pas overrides HA.ActStruck.ftime with max(80, 200 - Level*5)
+     * when SM_STRUCK arrives. No level is guessed; the action remains blocked until
+     * a non-negative character level is supplied.
+     */
+    fun resolveFrameTimeMs(action: HumAction, characterLevel: Int? = null): Long? {
+        val spec = resolve(action) ?: return null
+        if (!spec.requiresCharacterLevel) return spec.frameTimeMs.takeIf { it > 0L }
+        val level = characterLevel?.takeIf { it >= 0 } ?: return null
+        return maxOf(80L, 200L - level.toLong() * 5L)
+    }
 
     /** Returns the frame within a 600-frame dress set, not an absolute WIL index. */
     fun humFrameIndex(action: HumAction, direction: Int, frameInAction: Int): Int? {
