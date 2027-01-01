@@ -147,23 +147,26 @@ class SchedulerAndActionResolverTest {
         assertEquals(200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
     }
     @Test
-    fun schedulerClampsMonsterDirectionAndOriginalClientUsesItWithoutRemapping() {
+    fun schedulerPreservesAllEightOriginalMonsterDirectionsWithoutRemapping() {
         val commands = mutableListOf<GameCommand>()
         val scheduler = GameScheduler { commands.add(it) }
         val client = PreviewClientState()
 
         scheduler.setMonsterDirection(-4)
-        scheduler.setMonsterDirection(7)
-        assertEquals(GameCommand.SetMonsterDirection(0), commands[0])
-        assertEquals(GameCommand.SetMonsterDirection(3), commands[1])
-        client.receive(commands[1])
-        assertEquals(3, client.monsterDirection)
+        for (direction in 0..7) scheduler.setMonsterDirection(direction)
+        scheduler.setMonsterDirection(9)
+        assertEquals(GameCommand.SetMonsterDirection(0), commands.first())
+        assertEquals(GameCommand.SetMonsterDirection(0), commands[1])
+        assertEquals(GameCommand.SetMonsterDirection(7), commands[8])
+        assertEquals(GameCommand.SetMonsterDirection(7), commands.last())
+        client.receive(commands[8])
+        assertEquals(7, client.monsterDirection)
 
-        // Original TActor uses msg.dir as m_btDir; the simulator's value 3
-        // therefore selects sprite direction slot 3, not a converted slot.
+        // The pinned anniversary Android-port Actor.pas copies msg.dir to m_btDir.
+        // The original direction enum and GetNextDirection define all eight values.
         val preview = MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, client.monsterDirection)!!
-        assertEquals(3, preview.directionSlot)
-        assertEquals(88, preview.frameStart)
+        assertEquals(7, preview.directionSlot)
+        assertEquals(120, preview.frameStart)
     }
 
     @Test
