@@ -20,7 +20,7 @@
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
 - WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 帧解码、帧偏移和 WIX 记录边界检查；16-bit 像素解码目前明确禁用，显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表，帧号由客户端动作时钟计算。
-- Hum 身体与 Hair 双层预览；Hair.WIX 实样本为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型；UI 提供发型与性别选择，头发帧按原版 `600 × (hairStyle × 2 + sex) + humFrame` 解析。单层/双层解码预算限制，逐行解码。
+- Hum 身体与 Hair 双层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型，UI 提供发型与性别选择，头发帧按 `600 × (hairStyle × 2 + sex) + humFrame` 解析。单层/双层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
