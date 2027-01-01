@@ -6,7 +6,7 @@ package com.mir2.preview
  * separate allocations and must not be allowed to multiply without a bound.
  */
 internal object ActiveFrameSetBudget {
-    const val MAX_BYTES = 32L * 1024L * 1024L
+    const val MAX_BYTES = BitmapFrameCache.DEFAULT_MAX_BYTES
 
     data class Selection(
         val keepHair: Boolean,
