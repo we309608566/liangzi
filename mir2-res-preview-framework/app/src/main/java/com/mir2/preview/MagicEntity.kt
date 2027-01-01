@@ -52,9 +52,9 @@ object FixedMagicEffectResolver {
     fun resolveClMainType(type: Int): FixedMagicEffectSpec? {
         val source = ActionSource.ORIGINAL_CLIENT_SOURCE
         return when (type) {
-            0, 1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source)
-            2 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 670, 10, 150L, false, source)
-            3 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 690, 10, 150L, false, source)
+            0, 1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source, drawOffsetX = -24, drawOffsetY = -16)
+            2 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 670, 10, 150L, false, source, drawOffsetX = -24, drawOffsetY = -16)
+            3 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 690, 10, 150L, false, source, drawOffsetX = -24, drawOffsetY = -16)
             else -> null
         }
     }
