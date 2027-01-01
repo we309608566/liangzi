@@ -5,12 +5,20 @@ import com.khubla.pdxreader.db.DBTableFile
 import com.khubla.pdxreader.db.DBTableHeader
 import com.khubla.pdxreader.db.DBTableValue
 import java.io.File
+import java.util.LinkedHashMap
 
-/** Read-only Paradox .DB table inspector backed by BSD-3-Clause paradoxReader core. */
+data class ParadoxTable(
+    val fileVersion: Int,
+    val declaredRecordCount: Long,
+    val fieldNames: List<String>,
+    val rows: List<Map<String, String?>>
+)
+
+/** Read-only Paradox .DB table reader backed by BSD-3-Clause paradoxReader core. */
 object ParadoxDbReader {
-    fun inspect(file: File): String {
+    fun read(file: File): ParadoxTable {
         var header: DBTableHeader? = null
-        var firstRecord: List<String>? = null
+        val rows = ArrayList<Map<String, String?>>()
         val listener = object : PDXTableListener {
             override fun start(filename: String) = Unit
 
@@ -19,11 +27,12 @@ object ParadoxDbReader {
             }
 
             override fun record(values: List<DBTableValue>) {
-                if (firstRecord == null) {
-                    firstRecord = values.take(12).map { value ->
-                        value.value.orEmpty().replace('\n', ' ').replace('\r', ' ').take(80)
-                    }
+                val fields = header?.fields.orEmpty()
+                val row = LinkedHashMap<String, String?>()
+                fields.forEachIndexed { index, field ->
+                    row[field.name] = values.getOrNull(index)?.value
                 }
+                rows.add(row)
             }
 
             override fun finish() = Unit
@@ -31,8 +40,20 @@ object ParadoxDbReader {
 
         DBTableFile().read(file, listener)
         val parsedHeader = header ?: error("Paradox reader did not return a table header")
-        val fieldNames = parsedHeader.fields.orEmpty().take(16).joinToString(", ") { it.name }
-        val sample = firstRecord?.joinToString(" | ") ?: "no records"
-        return "Paradox v${parsedHeader.fileVersion}; rows=${parsedHeader.numberRecords}; fields=${parsedHeader.numberFields}; schema=$fieldNames; first=$sample"
+        return ParadoxTable(
+            fileVersion = parsedHeader.fileVersion,
+            declaredRecordCount = parsedHeader.numberRecords,
+            fieldNames = parsedHeader.fields.orEmpty().map { it.name },
+            rows = rows
+        )
+    }
+
+    fun inspect(file: File): String {
+        val table = read(file)
+        val schema = table.fieldNames.take(16).joinToString(", ")
+        val first = table.rows.firstOrNull()?.entries?.take(12)
+            ?.joinToString(" | ") { (key, value) -> "$key=${value.orEmpty().replace('\n', ' ').replace('\r', ' ').take(80)}" }
+            ?: "no records"
+        return "Paradox v${table.fileVersion}; rows=${table.declaredRecordCount}; fields=${table.fieldNames.size}; schema=$schema; first=$first"
     }
 }
