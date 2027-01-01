@@ -7,6 +7,7 @@ import org.junit.Test
 class MagicLibraryAssetResolverTest {
     @Test
     fun resolvesOnlyObservedDataLibraryStemsAndKeepsOtherSourceComponentsSymbolic() {
+        // Fixed effects retain their exact component identifiers; filenames remain unresolved.
         assertEquals("Magic", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC))
         assertEquals("Magic2", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC2))
         assertEquals("@WMon14Img", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER14))
