@@ -12,4 +12,18 @@ internal object WilFormat {
         if (pixelOffset < 0L || pixelLength < 0L || recordEnd < pixelOffset) return false
         return pixelLength <= recordEnd - pixelOffset
     }
+
+    /** Finds the next non-empty WIX record boundary, skipping zero/empty slots. */
+    fun nextRecordEnd(offsets: LongArray, index: Int, fileLength: Long): Long? {
+        if (index !in offsets.indices || fileLength < 0L) return null
+        val current = offsets[index]
+        if (current < 1080L || current >= fileLength) return null
+        for (nextIndex in index + 1 until offsets.size) {
+            val next = offsets[nextIndex]
+            if (next < 1080L) continue
+            if (next <= current || next > fileLength) return null
+            return next
+        }
+        return fileLength
+    }
 }
