@@ -20,7 +20,7 @@
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
 - WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按像素格式分别计算行跨度、排序后的物理 WIX 偏移边界检查（已覆盖 42 组真实素材，其中 4 个库存在非单调逻辑偏移）；显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表。扩展 Hum 动作使用原版 `Actor.pas:HA` 表；受击动作虽记录 HA ftime=70，但 `SM_STRUCK` 实际按角色等级计算 `max(80, 200 - Level×5)`，UI 增加明确等级输入，未输入时阻止播放，不使用默认等级。按最高优先级 `we309608566/mir2` 的 `MirMapRenderer.kt`/`VirtualJoystick.kt` 核验：待机 start=0/4帧/200ms，行走 start=64/6帧/120ms，跑步 start=64/6帧/72ms，方向步长均为 8；Hum 按 elapsed/frameDuration 计算完整步数并保留时间戳（`PortFrameClock`）；移植端未实现的扩展动作、怪物与固定 Magic 效果按原版 `GetTickCount delta > ftime` 严格边界单步推进并重置时间戳（`OriginalFrameClock`）。Choreographer 只提供重绘机会，不决定帧号。
-- Hum 身体、Hair 与 Weapon 分层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，原版 `HUMHAIRANFRAME=920`，正常非坐骑/非Cbo路径按 `920 × hairFeature + currentHumFrame` 取帧，style 0 无头发，实样本支持三个完整槽位（0..2），性别不参与头发索引；Weapon 按第二优先级原版 `ClMain.pas:GetWWeaponImg`：`FileIdx=(Weapon-sex) div 2`；FileIdx<100 使用 `Data/Weapon.wil` 和 `600×Weapon+nFrame`；FileIdx>=100 使用 `Graphics/Weapon/FileIdx.wil` 和 `600×sex+nFrame`。当前 Data/Weapon 样本 45,600 帧，仅开放通过完整 600 帧槽位检查的特征 0..75；Weapon2/Weapon3 可单独浏览，但不属于该原版函数的活动映射。真实动态 Graphics/Weapon WIL/WIX 配对存在时才开放高特征。原版 WORDER 表按性别/当前帧决定身体前后层，1,200 值已逐项比对。单层/多层解码预算限制，逐行解码。
+- Hum 身体、Hair 与 Weapon 分层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，原版按 `600 × (hairStyle×2 + sex) + currentHumFrame` 取帧，style 0 无头发，实样本支持三个发型槽位（0..2）及男女各自 600 帧区段；主移植端的 `1200+frame` 对应 style1/sex0。Weapon 按第二优先级原版 `ClMain.pas:GetWWeaponImg`：`FileIdx=(Weapon-sex) div 2`；FileIdx<100 使用 `Data/Weapon.wil` 和 `600×Weapon+nFrame`；FileIdx>=100 使用 `Graphics/Weapon/FileIdx.wil` 和 `600×sex+nFrame`。当前 Data/Weapon 样本 45,600 帧，仅开放通过完整 600 帧槽位检查的特征 0..75；Weapon2/Weapon3 可单独浏览，但不属于该原版函数的活动映射。真实动态 Graphics/Weapon WIL/WIX 配对存在时才开放高特征。原版 WORDER 表按性别/当前帧决定身体前后层，1,200 值已逐项比对。单层/多层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。`OptionalDbDiscovery` 扫描 Data 与版本化 Server 目录；唯一 Server Monster.DB 优先于 Data 副本；多 Server 版本同时存在时拒绝猜测；Data 缺失也不会阻止可选 DB 扫描。
@@ -55,7 +55,7 @@
 ## 尚未完成 / 不得冒充完成
 
 - 怪物方向映射：`AxeMon.pas` 已确认原版客户端 `m_btDir` 使用 0..7；服务端 0..3 到原版 0..7 的转换仍无十周年高优先级证据，当前由独立诊断选择器直接选原版槽，不把服务端方向自动映射。
-- 武器原版分支已核验；当前真实 Data/Weapon 对完整特征 0..75 开放。`Graphics/Weapon/{FileIdx}.wil/.wix` 是原版 `ClMain.pas` 明示的动态路径，但当前设备数据是否包含这些高特征配对仍未核验，未发现前保持禁用。Weapon2/Weapon3 只作为独立资源浏览，不冒充原版 `GetWWeaponImg` 映射。原版 WORDER 两行 1,200 值已逐项比对。Hum 24 个衣装槽按 `600 × dress` 选择；Hair 按 `920 × hairFeature` 独立索引。
+- 武器原版分支已核验；当前真实 Data/Weapon 对完整特征 0..75 开放。`Graphics/Weapon/{FileIdx}.wil/.wix` 是原版 `ClMain.pas` 明示的动态路径，但当前设备数据是否包含这些高特征配对仍未核验，未发现前保持禁用。Weapon2/Weapon3 只作为独立资源浏览，不冒充原版 `GetWWeaponImg` 映射。原版 WORDER 两行 1,200 值已逐项比对。Hum 24 个衣装槽按 `600 × dress` 选择；Hair 按原版 `600 × (hairStyle×2 + sex)` 独立索引。
 - Magic/技能效果帧序列：目前仅实现真实样本核验的 Magic2 固定位置两组效果；Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令：当前已接通实体选择、人物/怪物动作、怪物方向与固定 Magic 效果语义命令；移动、目标攻击及更多技能协议字段仍需十周年高优先级源码/样本确认，未编造命令结构。
 - PAL fallback 验证；当前所有已验证样本均有内嵌 1024-byte RGBQUAD palette。
