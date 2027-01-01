@@ -120,3 +120,13 @@ The pinned high-priority source `android/app/src/main/java/com/mir2/android/MirS
 - `Prguse` (1,770 entries): frame 65 is 800×600; server panel frame 256 is 308×450; button frames 66/67 are 76×33, 68 is 44×21, 69/70 are 120×21, and 72 is 56×20.
 
 All listed WIX slots are populated and every referenced WIL record header/pixel payload remains within its next physical WIX record boundary. Actual pixel payloads for `ChrSel#22`, `ChrSel#40`, `ChrSel#80`, `Prguse#65` and `Prguse#256` were also decoded with the embedded RGBQUAD palette and bottom-up row order and visually inspected; the background, server panel and two character sprites are real, non-empty assets. The primary migration port's `MirSceneView` asset references therefore match real source data; this verifies these assets and dimensions, not a full visual comparison of the scene layout or an implementation claim about the current preview UI.
+## Real Mon12 and Mon14 LFS payload verification
+
+These two previously missing LFS payloads were fetched in an isolated workflow on branch `asset-fetch-mon12-mon14-20270101`, run `53192869003`, artifact `mir2-mon12-mon14-real-lfs-samples` (artifact SHA-256 `6ba904e6de88214b6adca8259528fd38c0d15ab727fb3991ce8743b1ebd5cfa2`). The workflow pulled only the two WIL objects from the same highest-priority repository and validated every frame against the corresponding WIX physical boundaries.
+
+| Pair | WIL bytes | WIL SHA-256 | WIX bytes | WIX SHA-256 | Frames | Colors | Invalid frames |
+|---|---:|---|---:|---|---:|---:|---:|
+| Mon12 | 26,538,688 | `14451b341cd6f2c39d8b1b4d4e420f8f14f6b1d36457bd5b9ca60309de3af2c8` | 14,488 | `8ae2e55aa7074586bd8843cec0f4063905d11664df616d35a8cfec5ef6337f28` | 3,610 | 256 | 0 |
+| Mon14 | 12,226,640 | `18c277042a2d84cd4b002ebe67b1434565e68cbabd5998490153e2bc7d3aaeb2` | 3,168 | `4484ce8f3488b811a74bf3c4a725680f01c3749f426c22015d0787f5c0d13a7c` | 780 | 256 | 0 |
+
+Mon14 frames 410–415 (the fixed-effect type 0/1 sequence) are all populated and valid: dimensions range from 40×41 to 56×69, with their original per-frame hot offsets preserved. Mon12 frames 1420–1439 (the Race 36/37 death-effect sequence) are all structurally valid; frames 1420–1431 contain the large animated effect frames (128×167 up to 240×242), while frames 1432–1439 are 4×1 records. The 4×1 tail is real source data and is not silently trimmed from the original 20-frame sequence. Representative Mon14#410, Mon12#1420, Mon12#1431 and Mon12#1432 pixel payloads were decoded and visually inspected.
