@@ -64,6 +64,7 @@ jobs:
           printf '%s\n' "$BADGING" | grep -F "sdkVersion:'24'"
           printf '%s\n' "$BADGING" | grep -F "targetSdkVersion:'34'"
           printf '%s\n' "$BADGING" | grep -F "uses-permission: name='android.permission.MANAGE_EXTERNAL_STORAGE'"
+          printf '%s\n' "$BADGING" | grep -F "uses-gl-es: '0x00030000'"
           "$ZIPALIGN" -c -p 4 "$APK"
           sha256sum "$APK" > app/build/outputs/apk/debug/SHA256SUMS.txt
           "$APKSIGNER" verify --verbose "$APK"
