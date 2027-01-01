@@ -28,6 +28,7 @@ class WilLibrary(
 
     private val file = RandomAccessFile(wil, "r")
     private val offsets: LongArray
+    private val sortedRecordOffsets: LongArray
     private val palette: IntArray
     private val colorCount: Int
     private val btVersion: Int
@@ -121,6 +122,7 @@ class WilLibrary(
                 offsets = LongArray(indexCount) {
                     readIntLE(idx).toLong() and 0xffffffffL
                 }
+                sortedRecordOffsets = WilFormat.sortedRecordOffsets(offsets)
             }
         
         } catch (error: Throwable) {
@@ -140,7 +142,7 @@ class WilLibrary(
         require(index in offsets.indices) { "Image index out of range: $index" }
         val offset = offsets[index]
         val recordHeaderSize = if (btVersion == 0) 12L else 8L
-        val recordEnd = WilFormat.nextRecordEnd(offsets, index, file.length())
+        val recordEnd = WilFormat.nextRecordEnd(sortedRecordOffsets, offset, file.length())
             ?: error("Invalid WIL record boundary for image $index: offset=$offset")
         require(offset + recordHeaderSize <= recordEnd) {
             "Invalid WIL record boundary for image $index: offset=$offset end=$recordEnd"

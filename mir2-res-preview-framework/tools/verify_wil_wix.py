@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only WIL/WIX structural validator for the 10th-anniversary format."""
 import argparse
+import bisect
 import struct
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         record_header = 12 if bt_version == 0 else 8
         palette_offset = 53 if bt_version == 1 else 57
 
-    if colors < 1 or colors > 65536:
+    if colors not in (256, 65536):
         raise ValueError(f'unsupported color count: {colors}')
     if palette_offset + 1024 > len(wil):
         raise ValueError('truncated embedded palette')
@@ -50,10 +51,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         raise ValueError('truncated WIX offset table')
     offsets = struct.unpack_from('<' + 'I' * count, wix, offset_table)
     data_start = max(1080, palette_offset + palette_bytes)
-    valid_offsets = [(i, offset) for i, offset in enumerate(offsets) if offset >= data_start]
-    if any(a[1] >= b[1] for a, b in zip(valid_offsets, valid_offsets[1:])):
-        raise ValueError('non-empty WIX offsets are not strictly increasing')
-    if any(offset > len(wil) for _, offset in valid_offsets):
+    valid_offsets = sorted(set(offset for offset in offsets if offset >= data_start))
+    if any(offset > len(wil) for offset in valid_offsets):
         raise ValueError('WIX offset points beyond end of WIL')
 
     bpp = 2 if colors > 256 else 1
@@ -65,7 +64,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         if offset < data_start:
             empty_slots += 1
             continue
-        end = next((next_offset for _, next_offset in valid_offsets if next_offset > offset), len(wil))
+        next_position = bisect.bisect_right(valid_offsets, offset)
+        end = valid_offsets[next_position] if next_position < len(valid_offsets) else len(wil)
         if offset + record_header > end:
             raise ValueError(f'bad record header boundary at frame {i}')
         width, height, _hot_x, _hot_y = struct.unpack_from('<hhhh', wil, offset)
@@ -73,14 +73,17 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
             raise ValueError(f'bad dimensions at frame {i}: {width}x{height}')
         max_w, max_h = max(max_w, width), max(max_h, height)
         packed_end = offset + record_header + width * height * bpp
-        padded_stride = ((width * bpp + 3) // 4) * 4
-        padded_end = offset + record_header + padded_stride * height
-        if packed_end > end:
-            raise ValueError(f'packed payload crosses next WIX offset at frame {i}')
+        row_stride = width if bpp == 1 else ((width * 2 + 3) // 4) * 4
+        payload_end = offset + record_header + row_stride * height
+        if payload_end > end:
+            raise ValueError(f'pixel payload crosses next physical WIX offset at frame {i}')
         if packed_end == end:
             exact += 1
-        if padded_end > end:
-            padded_crossings += 1
+        if bpp == 1:
+            padded_stride = ((width + 3) // 4) * 4
+            padded_end = offset + record_header + padded_stride * height
+            if padded_end > end:
+                padded_crossings += 1
 
     return {
         'signature': signature.decode('ascii', errors='replace'),

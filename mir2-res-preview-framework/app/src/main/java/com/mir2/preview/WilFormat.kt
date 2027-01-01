@@ -26,17 +26,18 @@ internal object WilFormat {
         return pixelLength <= recordEnd - pixelOffset
     }
 
-    /** Finds the next non-empty WIX record boundary, skipping zero/empty slots. */
-    fun nextRecordEnd(offsets: LongArray, index: Int, fileLength: Long): Long? {
-        if (index !in offsets.indices || fileLength < 0L) return null
-        val current = offsets[index]
-        if (current < 1080L || current >= fileLength) return null
-        for (nextIndex in index + 1 until offsets.size) {
-            val next = offsets[nextIndex]
-            if (next < 1080L) continue
-            if (next <= current || next > fileLength) return null
-            return next
-        }
-        return fileLength
+    /** Sort physical record offsets; WIX logical frame order is not always file-offset order. */
+    fun sortedRecordOffsets(offsets: LongArray): LongArray =
+        offsets.filter { it >= 1080L }.distinct().sorted().toLongArray()
+
+    /** Finds the next physical record boundary, independent of WIX logical frame ordering. */
+    fun nextRecordEnd(sortedOffsets: LongArray, currentOffset: Long, fileLength: Long): Long? {
+        if (currentOffset < 1080L || currentOffset >= fileLength || fileLength < 0L) return null
+        val position = sortedOffsets.binarySearch(currentOffset)
+        if (position < 0) return null
+        val nextPosition = position + 1
+        val end = if (nextPosition < sortedOffsets.size) sortedOffsets[nextPosition] else fileLength
+        if (end <= currentOffset || end > fileLength) return null
+        return end
     }
 }

@@ -31,18 +31,20 @@ class WilFormatTest {
         assertFalse(WilFormat.payloadFits(1088L, 4L, 1091L))
     }
     @Test
-    fun nextRecordBoundarySkipsEmptyWixSlots() {
-        val offsets = longArrayOf(1080L, 0L, 0L, 1100L, 0L, 1150L)
-        assertEquals(1100L, WilFormat.nextRecordEnd(offsets, 0, 1200L))
-        assertEquals(1150L, WilFormat.nextRecordEnd(offsets, 3, 1200L))
-        assertEquals(1200L, WilFormat.nextRecordEnd(offsets, 5, 1200L))
-        assertEquals(null, WilFormat.nextRecordEnd(offsets, 1, 1200L))
+    fun findsPhysicalBoundaryAcrossEmptyAndUnsortedWixOffsets() {
+        val wixOffsets = longArrayOf(31737208L, 0L, 5520L, 31738368L, 5532L)
+        val sorted = WilFormat.sortedRecordOffsets(wixOffsets)
+        assertEquals(31738368L, WilFormat.nextRecordEnd(sorted, 31737208L, 32000000L))
+        assertEquals(5532L, WilFormat.nextRecordEnd(sorted, 5520L, 32000000L))
+        assertEquals(32000000L, WilFormat.nextRecordEnd(sorted, 31738368L, 32000000L))
+        assertEquals(null, WilFormat.nextRecordEnd(sorted, 0L, 32000000L))
     }
 
     @Test
-    fun rejectsNonMonotonicOrOutOfFileWixOffsets() {
-        assertEquals(null, WilFormat.nextRecordEnd(longArrayOf(1100L, 1090L), 0, 1200L))
-        assertEquals(null, WilFormat.nextRecordEnd(longArrayOf(1300L), 0, 1200L))
+    fun rejectsUnknownOrOutOfFileRecordOffsets() {
+        val sorted = WilFormat.sortedRecordOffsets(longArrayOf(1080L, 1100L))
+        assertEquals(null, WilFormat.nextRecordEnd(sorted, 1090L, 1200L))
+        assertEquals(null, WilFormat.nextRecordEnd(sorted, 1300L, 1200L))
     }
 
 }
