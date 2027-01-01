@@ -6,43 +6,48 @@ import org.junit.Test
 
 class WeaponAssetResolverTest {
     @Test
-    fun resolvesPrimaryWeaponLibrarySlotsAndFrameRanges() {
-        val first = WeaponAssetResolver.resolve(4, 17)!!
-        assertEquals(0, first.librarySlot)
-        assertEquals("Weapon", first.libraryName)
-        assertEquals("Data/Weapon.wil", first.relativeWilPath)
-        assertEquals(600 * 4 + 17, first.imageIndex)
+    fun resolvesOriginalSharedWeaponLibraryWithFeatureIndexedFrames() {
+        val male = WeaponAssetResolver.resolve(4, 0, 17)!!
+        assertEquals(0, male.librarySlot)
+        assertEquals("Weapon", male.libraryName)
+        assertEquals("Data/Weapon.wil", male.relativeWilPath)
+        assertEquals(600 * 4 + 17, male.imageIndex)
 
-        val second = WeaponAssetResolver.resolve(76, 17)!!
-        assertEquals(1, second.librarySlot)
-        assertEquals("Weapon2", second.libraryName)
-        assertEquals("Data/Weapon2.wil", second.relativeWilPath)
-        assertEquals(17, second.imageIndex)
+        val female = WeaponAssetResolver.resolve(4, 1, 17)!!
+        assertEquals(0, female.librarySlot)
+        assertEquals("Weapon", female.libraryName)
+        assertEquals(600 * 4 + 17, female.imageIndex)
 
-        val third = WeaponAssetResolver.resolve(118, 17)!!
-        assertEquals(2, third.librarySlot)
-        assertEquals("Weapon3", third.libraryName)
-        assertEquals("Data/Weapon3.wil", third.relativeWilPath)
-        assertEquals(17, third.imageIndex)
-
-        val fourth = WeaponAssetResolver.resolve(200, 17)!!
-        assertEquals(3, fourth.librarySlot)
-        assertEquals("@g_WWeapons[3]", fourth.libraryName)
-        assertEquals(17, fourth.imageIndex)
+        // Original source uses the Weapon feature directly for the shared file;
+        // sex only changes FileIdx for the dynamic-file branch.
+        assertEquals(17, WeaponAssetResolver.resolve(0, 1, 17)!!.imageIndex)
+        assertEquals(617, WeaponAssetResolver.resolve(1, 0, 17)!!.imageIndex)
     }
 
     @Test
-    fun preservesSourceRangesEvenWhenCurrentDataPairIsShorter() {
-        assertEquals(600 * (103 - 76) + 5, WeaponAssetResolver.resolve(103, 5)!!.imageIndex)
-        assertEquals(600 * (117 - 76) + 5, WeaponAssetResolver.resolve(117, 5)!!.imageIndex)
-        assertEquals(600 * (127 - 118) + 5, WeaponAssetResolver.resolve(127, 5)!!.imageIndex)
-        assertEquals(600 * (199 - 118) + 5, WeaponAssetResolver.resolve(199, 5)!!.imageIndex)
+    fun resolvesDynamicGraphicsWeaponFilesBySexSpecificFrameRange() {
+        val male = WeaponAssetResolver.resolve(200, 0, 17)!!
+        assertEquals(100, male.librarySlot)
+        assertEquals("100", male.libraryName)
+        assertEquals("Graphics/Weapon/100.wil", male.relativeWilPath)
+        assertEquals(17, male.imageIndex)
+
+        val female = WeaponAssetResolver.resolve(201, 1, 17)!!
+        assertEquals(100, female.librarySlot)
+        assertEquals("Graphics/Weapon/100.wil", female.relativeWilPath)
+        assertEquals(617, female.imageIndex)
+
+        val high = WeaponAssetResolver.resolve(255, 1, 5)!!
+        assertEquals(127, high.librarySlot)
+        assertEquals("Graphics/Weapon/127.wil", high.relativeWilPath)
+        assertEquals(605, high.imageIndex)
     }
 
     @Test
-    fun rejectsInvalidWeaponFeatureAndFrame() {
-        assertNull(WeaponAssetResolver.resolve(-1, 0))
-        assertNull(WeaponAssetResolver.resolve(256, 0))
-        assertNull(WeaponAssetResolver.resolve(4, 600))
+    fun rejectsInvalidWeaponFeatureSexAndFrame() {
+        assertNull(WeaponAssetResolver.resolve(-1, 0, 0))
+        assertNull(WeaponAssetResolver.resolve(256, 0, 0))
+        assertNull(WeaponAssetResolver.resolve(4, 2, 0))
+        assertNull(WeaponAssetResolver.resolve(4, 0, 600))
     }
 }
