@@ -6,7 +6,7 @@ object HumLayerResolver {
     const val HAIR_FRAMES_PER_STYLE = 920
     const val FIRST_HUM_LIBRARY_DRESS_COUNT = 24
 
-    /** Data/Hum.wil is g_WHums[0]: only Dress 0..23 are present in the verified sample. */
+    /** The observed Data/Hum.wil pair is the g_WHums[0] candidate by stem and 24 × 600 entry count; only Dress 0..23 are exposed. */
     fun bodyFrameIndex(dress: Int, frameInHumSet: Int, dressCount: Int): Int? {
         if (dress !in 0 until minOf(dressCount, FIRST_HUM_LIBRARY_DRESS_COUNT)) return null
         if (frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
