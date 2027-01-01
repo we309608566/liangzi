@@ -24,8 +24,11 @@ class MagicLibraryAssetResolverTest {
         assertTrue(groundSpike.frameStart + groundSpike.frameCount <= 780)
 
         // Data/Mon12.WIX = 14,488 bytes => 3,610 offset entries.
-        val death = FixedMagicEffectResolver.resolveMonsterDeath(120L)!!
+        val dieAction = MonsterActionSpec(start = 0, frame = 10, skip = 0, ftimeMs = 120L, useTick = 0)
+        val death = MonsterDeathEffectResolver.resolve(37, dieAction)!!.effect
         assertEquals(MagicLibrary.MONSTER12, death.library)
+        assertEquals(-24, death.drawOffsetX)
+        assertEquals(-16, death.drawOffsetY)
         assertTrue(death.frameStart + death.frameCount <= 3610)
     }
 }
