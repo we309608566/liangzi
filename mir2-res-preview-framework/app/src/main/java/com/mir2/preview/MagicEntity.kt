@@ -33,15 +33,16 @@ data class MagicEntity(
 }
 
 /**
- * Fixed-position TNormalDrawEffect call sites from mir2-applem2 ClMain/AxeMon.pas,
- * commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
+ * Fixed-position TNormalDrawEffect call sites from the second-priority original
+ * lzxsz/MIR2 source: ClMain.pas:6696-6710 and AxeMon.pas:1824-1828,
+ * pinned commit 98711dad31567d9a7e272956f6c5a2487000848.
  * No flight, movement, collision, target tracking, or server-provided frame data.
  */
 object FixedMagicEffectResolver {
     fun resolveClMainType(type: Int): FixedMagicEffectSpec? {
-        val source = ActionSource.ANDROID_PORT_SOURCE
+        val source = ActionSource.ORIGINAL_CLIENT_SOURCE
         return when (type) {
-            1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source)
+            0, 1 -> FixedMagicEffectSpec(MagicLibrary.MONSTER14, 410, 6, 120L, false, source)
             2 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 670, 10, 150L, false, source)
             3 -> FixedMagicEffectSpec(MagicLibrary.MAGIC2, 690, 10, 150L, false, source)
             else -> null
@@ -57,7 +58,7 @@ object FixedMagicEffectResolver {
             frameCount = 20,
             frameTimeMs = frameTimeMs,
             alphaBlend = true,
-            source = ActionSource.ANDROID_PORT_SOURCE
+            source = ActionSource.ORIGINAL_CLIENT_SOURCE
         )
     }
 }
