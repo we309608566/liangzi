@@ -80,15 +80,15 @@ class SchedulerAndActionResolverTest {
         assertEquals(6, hit.frameCount)
         assertEquals(85L, hit.frameTimeMs)
         assertEquals(2, hit.skip)
-        assertEquals(ActionSource.SECONDARY_REFERENCE_SOURCE, hit.source)
+        assertEquals(ActionSource.AUXILIARY_REFERENCE_SOURCE, hit.source)
 
-        assertEquals(ActionSource.SECONDARY_REFERENCE_SOURCE, spell.source)
+        assertEquals(ActionSource.AUXILIARY_REFERENCE_SOURCE, spell.source)
         assertEquals(392, spell.startOffset)
         assertEquals(6, spell.frameCount)
         assertEquals(60L, spell.frameTimeMs)
         assertEquals(2, spell.skip)
 
-        assertEquals(ActionSource.SECONDARY_REFERENCE_SOURCE, death.source)
+        assertEquals(ActionSource.AUXILIARY_REFERENCE_SOURCE, death.source)
         assertEquals(536, death.startOffset)
         assertEquals(4, death.frameCount)
         assertEquals(120L, death.frameTimeMs)
