@@ -41,16 +41,16 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53153486164`，最终结论 success；job `164597747858`。
-- Build commit：`d54514aaea8916705709b1d0a62617e96b805bcd`。
+- 最近 CI run：`53153797952`，最终结论 success；job `164598749514`。
+- Build commit：`94ad92cf8c85c4f2626402c9d310288d1ff9e619`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1；JDK 17、Android SDK 34、NDK 26.1.10909125、CMake 3.22.1 初始化成功。
-- Debug unit tests：77 项全部通过。此前一轮 77 项中 1 项失败，原因是 `MagicLibraryAssetResolverTest` 仍断言旧的符号名称 `@g_WMons[14]/[12]`；已修正为当前解析器实际返回的原版组件名 `@WMon14Img/@WMon12Img`，没有更改业务解析逻辑来绕过测试。
+- Debug unit tests：77 项全部通过；包括大小写不敏感的原版相对路径解析、WIL/WIX 配对、路径穿越拒绝、大小写冲突歧义拒绝、固定 Magic 0.5×/2×播放时序，以及 WMon12Img/WMon14Img 原版组件名断言。
 - Debug APK：`assembleDebug` 成功；arm64-v8a 与 armeabi-v7a 两个 ABI 的 CMake native build 均通过。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK v2 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- APK 大小：6,103,012 bytes；Release asset SHA-256：`62c8615cd91b94a9699f9c471504d59930f165688e1e5bc8cb27d8b00b66a8c4`。
-- Release tag：`preview-d54514aaea8916705709b1d0a62617e96b805bcd`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-d54514aaea8916705709b1d0a62617e96b805bcd/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53153486164
+- APK 大小：6,103,012 bytes；Release asset SHA-256：`545fb0bfc4509c4b6e06e65dbc6906a5881b81c6114e28d4f7b24ba0ccb2001e`。
+- Release tag：`preview-94ad92cf8c85c4f2626402c9d310288d1ff9e619`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-94ad92cf8c85c4f2626402c9d310288d1ff9e619/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53153797952
 
 ## 尚未完成 / 不得冒充完成
 
