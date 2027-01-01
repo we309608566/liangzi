@@ -164,11 +164,13 @@ class WilLibrary(
 
         val bytesPerPixel = if (colorCount > 256) 2 else 1
         val pixelOffset = offset + recordHeaderSize
-        val pixelLength = rowBytes(width, bytesPerPixel).toLong() * height
+        val availablePixelBytes = recordEnd - pixelOffset
+        val stride = WilFormat.resolveRowBytes(width, height, bytesPerPixel, availablePixelBytes)
+        val pixelLength = stride.toLong() * height
         require(WilFormat.payloadFits(pixelOffset, pixelLength, recordEnd)) {
             "Truncated image $index: payloadEnd=${pixelOffset + pixelLength} recordEnd=$recordEnd"
         }
-        return FrameInfo(width, height, x, y, offset)
+        return FrameInfo(width, height, x, y, offset, stride, bytesPerPixel)
     }
 
     @Synchronized
@@ -178,8 +180,8 @@ class WilLibrary(
         require(decodedBytes <= maxDecodedFrameBytes) {
             "Decoded frame exceeds memory limit: ${decodedBytes} bytes > ${maxDecodedFrameBytes} bytes"
         }
-        val bytesPerPixel = if (colorCount > 256) 2 else 1
-        val stride = rowBytes(info.width, bytesPerPixel)
+        val bytesPerPixel = info.bytesPerPixel
+        val stride = info.rowStrideBytes
         val headerBytes = if (btVersion == 0) 12L else 8L
         file.seek(info.offset + headerBytes)
         val rawRow = ByteArray(stride)
