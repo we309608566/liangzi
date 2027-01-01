@@ -33,7 +33,8 @@ data class MagicEntity(
 }
 
 /**
- * Fixed-position TNormalDrawEffect call sites from the pinned original client.
+ * Fixed-position TNormalDrawEffect call sites from mir2-applem2 ClMain/AxeMon.pas,
+ * commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
  * No flight, movement, collision, target tracking, or server-provided frame data.
  */
 object FixedMagicEffectResolver {
