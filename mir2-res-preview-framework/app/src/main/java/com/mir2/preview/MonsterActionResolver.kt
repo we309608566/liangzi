@@ -382,7 +382,8 @@ object MonsterActionResolver {
             MonsterAction.STRUCK to MonsterActionSpec(240, 2, 0, 100L, 0),
             MonsterAction.DIE to MonsterActionSpec(524, 6, 0, 200L, 0),
             MonsterAction.DEATH to MonsterActionSpec(524, 6, 0, 200L, 0)
-        ),
+        )
+    )
 
     // Exact dispatch from the second-priority original client repository
     // lzxsz/MIR2, GameOfMir/MirClient/Actor.pas:GetRaceByPM at pinned commit
