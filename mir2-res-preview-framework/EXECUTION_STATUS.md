@@ -25,7 +25,7 @@
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
 - 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
-- 怪物预览已接入原版 `GetRaceByPM` MA 动作表、`GetOffset` 与 `aGetMonImg` 活跃分支；依据仅来自固定提交的原版 Delphi 客户端，明确标记为原版基线，不冒充十周年 Android 移植端已验证。`Monster.DB` 的 Race 选 MA 表，Appr 选 WIL 库与帧偏移，RaceImg 保留但不擅自替代 Appr。可播放单次动作；UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
+- 怪物预览已接入原版 `GetRaceByPM` MA 动作表、`GetOffset` 与实际调用链 `TActor.LoadSurface → MShare.GetMonImg`；依据仅来自固定提交的原版 Delphi 客户端，明确标记为原版基线，不冒充十周年 Android 移植端已验证。`Monster.DB` 的 Race 选 MA 表，Appr 选 WIL 库与帧偏移，RaceImg 保留但不擅自替代 Appr；Race 50 按原版 NPC 路径排除。除 Data 内 Mon/Dragon/Effect 库外，已按原版 `Graphics/Monster/{FileIdx}.wil` 扫描 1000..9999 动态 WIL/WIX 配对，仅对实际存在且索引有效的库启用单次动作。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
 - 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；`Magic2` 帧 670–679、690–699 已由真实样本核验并可单次播放。原版地刺 `WMon14Img` 与怪物死亡 `WMon12Img` 的 Delphi 调用时序已记录，但 Data 文件路径未被十周年仓库/DFM 证实，相关 UI 控件保持禁用，不猜 `Mon14.wil`/`Mon12.wil`。
 - 第三方许可证已放入 APK assets。
 
