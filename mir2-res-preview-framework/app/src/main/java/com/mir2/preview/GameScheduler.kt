@@ -1,11 +1,15 @@
 package com.mir2.preview
 
 /** Business command boundary: no sprite index, frame index, timing or WIL data is carried. */
+enum class EntityKind { HUM, MONSTER }
+enum class EntityState { IDLE, MOVING, RUNNING, ATTACKING, STRUCK, DYING, DEAD, SKELETON }
+
 sealed interface GameCommand {
     data class SpawnEntity(val uid: Long, val appearance: Int) : GameCommand
     data class SelectEntity(val uid: Long) : GameCommand
     data class MoveHum(val direction: Int, val running: Boolean) : GameCommand
     data class MoveMonster(val uid: Long, val direction: Int) : GameCommand
+    data class SetEntityState(val uid: Long, val kind: EntityKind, val state: EntityState) : GameCommand
     data class PlayAction(val action: HumAction) : GameCommand
     data class SetHumDirection(val direction: Int) : GameCommand
     data class PlayMonsterAction(val action: MonsterAction) : GameCommand
@@ -36,6 +40,12 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
     fun moveMonster(uid: Long, direction: Int) {
         require(uid > 0L) { "uid must be positive" }
         dispatchToClient(GameCommand.MoveMonster(uid, direction.coerceIn(0, 3)))
+    }
+
+    /** Entity state is semantic; the client maps it to its locally verified action definition. */
+    fun setEntityState(uid: Long, kind: EntityKind, state: EntityState) {
+        require(if (kind == EntityKind.HUM) uid >= 0L else uid > 0L) { "invalid entity uid" }
+        dispatchToClient(GameCommand.SetEntityState(uid, kind, state))
     }
 
     /** Send semantic action intent only; the client resolves its local frame sequence. */
@@ -106,6 +116,33 @@ class PreviewClientState {
                 if (selectedEntityUid == command.uid) {
                     monsterDirection = command.direction
                     selectedMonsterAction = MonsterAction.WALK
+                }
+            }
+            is GameCommand.SetEntityState -> {
+                when (command.kind) {
+                    EntityKind.HUM -> {
+                        if (command.uid == 0L) selectedAction = when (command.state) {
+                            EntityState.IDLE -> HumAction.STAND
+                            EntityState.MOVING -> HumAction.WALK
+                            EntityState.RUNNING -> HumAction.RUN
+                            EntityState.ATTACKING -> HumAction.HIT
+                            EntityState.STRUCK -> HumAction.STRUCK
+                            EntityState.DYING, EntityState.DEAD -> HumAction.DIE
+                            EntityState.SKELETON -> null
+                        }
+                    }
+                    EntityKind.MONSTER -> {
+                        if (selectedEntityUid == command.uid) selectedMonsterAction = when (command.state) {
+                            EntityState.IDLE -> MonsterAction.STAND
+                            EntityState.MOVING -> MonsterAction.WALK
+                            EntityState.RUNNING -> null
+                            EntityState.ATTACKING -> MonsterAction.ATTACK
+                            EntityState.STRUCK -> MonsterAction.STRUCK
+                            EntityState.DYING -> MonsterAction.DIE
+                            EntityState.DEAD -> MonsterAction.DIE_FINAL
+                            EntityState.SKELETON -> MonsterAction.DEATH
+                        }
+                    }
                 }
             }
             is GameCommand.PlayAction -> selectedAction = command.action
