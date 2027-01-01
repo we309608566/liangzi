@@ -26,7 +26,7 @@
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。`OptionalDbDiscovery` 扫描 Data 与版本化 Server 目录；唯一 Server Monster.DB 优先于 Data 副本；多 Server 版本同时存在时拒绝猜测；Data 缺失也不会阻止可选 DB 扫描。
 - 本地双端命令边界已接通：`SELECT_ENTITY`、人物 `PLAY_ACTION`、怪物 `PLAY_MONSTER_ACTION`、怪物 `SET_MONSTER_DIRECTION(0..3)`、固定位置 `SPAWN_MAGIC_EFFECT`；客户端 `PreviewClientState` 接收语义命令，再自行查动作表和帧时钟。命令对象不携带 WIL 路径、素材索引、帧号或帧时序。
 - 怪物预览的 Race→MA dispatch 与 Appr→WIL component/offset 已改按第二优先级原版仓库 `lzxsz/MIR2` 的 `Actor.pas`/`ClMain.dfm` 核验：GetRaceByPM 的 36 个实际分发表项启用；38 个原版 MA 表定义与辅助仓库 `mir2-applem2` 对应表逐字段比较一致；仅 Race 50 有 Appr 特殊分支。MShare.pas:GetMonImg 与 Share.pas 的文件模板已确认完整分支：Appr<1000 使用 Data/Mon{unit+1}.wil；unit 80→Data/Dragon.wil；unit 90→Data/Effect.wil；Appr>=1000 使用 Graphics/Monster/{unit}.wil；unit 超出 0..9999 回退到 unit 0。此为原版源码明示路径，不代表本机文件存在；缺少配对 WIL/WIX 时不绘制。GetOffset 仅采用原版仓库明示的 0..27、80、90 分支，GetOffset 在 Appr>=1000 返回零，但 GetMonImg 仍按原版动态文件模板加载 Graphics/Monster/{Appr}.wil。Race 50 按 NPC 路径排除；RaceImg 保留但不替代 Appr。UI 将服务端方向 0..3 与原版诊断槽 0..7 分开呈现，绝不自动猜测映射。
-- 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；`Magic2` 帧 670–679、690–699 已由真实样本核验并可单次播放。辅助仓库中的地刺 `WMon14Img` 与怪物死亡 `WMon12Img` Delphi 调用时序已记录，但 Data 文件路径未被十周年仓库/DFM 证实，相关 UI 控件保持禁用，不猜 `Mon14.wil`/`Mon12.wil`。
+- 固定位置 Magic 特效已接入 `MagicEntity` 与本地 `SPAWN_MAGIC_EFFECT` 命令；`Magic2` 帧 670–679、690–699 已由真实样本核验并可单次播放。第二优先级原版 `lzxsz/MIR2` 的 `ClMain.pas` 已确认 Magic type 0/1 都调用 `WMon14Img` frame 410/6帧/120ms，type 2/3 调用 Magic2 frame 670/690、各10帧/150ms；`AxeMon.pas` 确认 `WMon12Img` 死亡效果 frame1420/20帧/Actor提供时长/混合绘制。WMon12Img/WMon14Img 的组件实际 WIL 文件名仍未由原版组件资源无歧义核验，因此这两类控件继续禁用，不猜 `Mon12.wil`/`Mon14.wil`。
 - 第三方许可证已放入 APK assets。
 
 ## WIL 实样本核验
