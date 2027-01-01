@@ -898,7 +898,7 @@ private fun updateWeaponFeatureOptions() {
 
     private fun isHumSelected(): Boolean = libraries.getOrNull(selectedLibrary)?.name.equals("Hum", true)
 
-    private fun currentHumAbsoluteIndex(frameInAction: Int): Int {
+    private fun currentHumFrameIndex(frameInAction: Int): Int {
         val mode = humModes[humModeIndex]
         return MirActionResolver.humFrameIndex(mode.action, humDirection, frameInAction)
             ?: error("Hum action frame out of range: action=${mode.action}, dir=$humDirection, frame=$frameInAction")
@@ -1242,7 +1242,7 @@ private fun updateWeaponFeatureOptions() {
                         return@runOnUiThread
                     }
                     replacePreviewBitmaps(body!!, hair, weapon, weaponLayer)
-                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · 源码帧索引：1200 + start + dir×8 + frame"
+                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame"
                 }
             } catch (error: Exception) {
                 body?.first?.recycle()
