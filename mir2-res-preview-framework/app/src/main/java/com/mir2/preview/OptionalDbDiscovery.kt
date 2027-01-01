@@ -37,10 +37,11 @@ object OptionalDbDiscovery {
     fun selectMonsterTable(clientRoot: File, candidates: List<File>): File? {
         val monsters = candidates.filter { it.name.equals("Monster.DB", ignoreCase = true) }
         if (monsters.isEmpty()) return null
-        val dataMonster = File(File(clientRoot, "Data"), "Monster.DB")
+        val dataDirectory = File(clientRoot, "Data")
+        val dataDirectoryPath = try { dataDirectory.canonicalPath } catch (_: Exception) { dataDirectory.absolutePath }
         return monsters.firstOrNull {
-            try { it.canonicalFile == dataMonster.canonicalFile }
-            catch (_: Exception) { it.absoluteFile == dataMonster.absoluteFile }
+            val parentPath = try { it.parentFile?.canonicalPath } catch (_: Exception) { it.parentFile?.absolutePath }
+            parentPath == dataDirectoryPath
         } ?: monsters.singleOrNull()
     }
 }
