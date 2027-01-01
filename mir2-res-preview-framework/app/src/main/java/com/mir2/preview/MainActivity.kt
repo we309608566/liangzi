@@ -1352,7 +1352,7 @@ class MainActivity : Activity() {
             try {
                 decodedBody = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 if (sequence != currentLoadSequence) {
-                    decodedBody?.first?.recycle()
+                    decodedBody.first.recycle()
                     return@execute
                 }
                 if (effectFrameIndex != null && effectPair != null) {
@@ -1363,7 +1363,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (sequence != currentLoadSequence) {
-                    decodedBody?.first?.recycle()
+                    decodedBody.first.recycle()
                     decodedOverlay?.first?.recycle()
                     return@execute
                 }
@@ -1518,7 +1518,7 @@ class MainActivity : Activity() {
             try {
                 body = decodeCachedFrame(bodyPair, bodyRequest.imageIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 if (sequence != currentLoadSequence) {
-                    body?.first?.recycle()
+                    body.first.recycle()
                     return@execute
                 }
                 if (hairPair != null && hairIndex != null && hairPair.wil.length() > 1080L) {
@@ -1529,7 +1529,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (sequence != currentLoadSequence) {
-                    body?.first?.recycle()
+                    body.first.recycle()
                     hair?.first?.recycle()
                     return@execute
                 }
@@ -1541,7 +1541,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (sequence != currentLoadSequence) {
-                    body?.first?.recycle()
+                    body.first.recycle()
                     hair?.first?.recycle()
                     weapon?.first?.recycle()
                     return@execute
