@@ -145,7 +145,7 @@ MagicEntity advances from elapsed time and ends after one sequence. It has fixed
 MonsterAssetResolver.kt follows the active `TActor.LoadSurface -> MShare.GetMonImg(m_wAppearance)` path in the pinned Delphi source, not the separate `aGetMonImg` helper:
 - For Appr < 1000, library unit = Appr div 10; otherwise unit = Appr.
 - Unit 80 selects `Data/Dragon.wil`; unit 90 selects `Data/Effect.wil`; all other in-range units below 1000 select `Data/Mon{unit+1}.wil`.
-- Units >= 1000 select `Graphics/Monster/{unit}.wil`. These files are outside the fixed Data-root scan and are deliberately not treated as a Data library pair.
+- Units >= 1000 select `Graphics/Monster/{unit}.wil`. The Android app scans this sibling directory separately, accepts only numeric FileIdx 1000..9999 with a matching WIX and a nonzero WIL index count, and enables one-shot preview only when that pair exists.
 - The source library cache is `g_WMonImagesArr[0..9999]`; out-of-range units fall back to unit 0 before file-name selection.
 - The exact GetOffset table for Appr units 0–27, 80 and 90 is embedded. For Appr >= 1000, GetOffset returns zero.
 - The active actor path chooses the monster WIL library from Appr, not the DB RaceImg field. Race selects the MA action table; Appr selects the WIL library and base frame offset.
