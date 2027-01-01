@@ -2,17 +2,17 @@
 
 ## Source priority (corrected)
 
-1. **Highest priority:** the user's 10th-anniversary Android client migration/port repository. Its exact repository URL/full name has not yet been recovered in this workspace. No other repository may be promoted to this tier by assumption. Once identified, its source and binary samples take precedence.
-2. **Second priority:** original client repository `we309608566/mir2`. Its Android port source and real LFS sample assets are used as the original-repository reference; they do not override the missing higher-priority migration source.
-3. **Last priority / auxiliary only:** `we309608566/mir2-applem2`, `we309608566/mir2-heroes`, `pyq0109/mirgo`, and `lzxsz/MIR2`. These may be used to locate hypotheses or cross-check details, but their implementation is not confirmed original behavior and must not overwrite higher-priority evidence.
+1. **Highest priority:** `we309608566/mir2` — the user's 10th-anniversary client migration/Android port repository and its actual client Data/LFS samples. Its Android port code and binary assets take precedence.
+2. **Second priority:** `lzxsz/MIR2` — the original client repository/source reference.
+3. **Last priority / auxiliary only:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`, plus additional cross-checks such as `pyq0109/mirgo`, `zrzppp/mir2-heroes`, `etorth/mir2x`, and `DwBeta/MirClient`. These may locate hypotheses or cross-check details but cannot override the first two repositories.
 
-**Important correction:** the MA/HA tables, `GetMonImg`, `GetOffset`, `WORDER`, and `GetEffectBase` excerpts currently recorded below were extracted from `we309608566/mir2-applem2` (auxiliary tier), not from the required 10th-anniversary migration repository. Treat them as provisional reference data only. Runtime use must remain visibly marked as secondary/unverified until cross-checked against priority 1 or the original repository. The `we309608566/mir2` Data inventory and LFS binary samples remain valid evidence for file presence and binary format only.
+**Important correction:** the MA/HA tables, `GetMonImg`, `GetOffset`, `WORDER`, and `GetEffectBase` excerpts currently recorded below were extracted from `we309608566/mir2-applem2` (auxiliary tier), not from the highest-priority `we309608566/mir2` Android port. Treat them as provisional reference data only. Runtime use must remain visibly marked as secondary/unverified until cross-checked against `we309608566/mir2` or `lzxsz/MIR2`. The real LFS samples and Android port code from `we309608566/mir2` are first-priority evidence for the files and behavior they directly demonstrate.
 
 When sources disagree, the first-priority migration repository wins, then the original repository. Auxiliary source material never overrides either. Real binary samples validate only the specific file layout and availability they actually demonstrate.
 
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
-The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the Android implementation in the second-priority original repository `we309608566/mir2`. Other Hum actions remain auxiliary fallbacks from `mir2-applem2`; their exact values are not verified against the missing first-priority 10th-anniversary migration repository. The action frame index is relative to one 600-frame dress set:
+The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority Android client port `we309608566/mir2`. Other Hum actions remain auxiliary fallbacks from `mir2-applem2`; their exact values are not verified against the missing first-priority 10th-anniversary migration repository. The action frame index is relative to one 600-frame dress set:
 
 `start + direction × (frame + skip) + frameInAction`
 
