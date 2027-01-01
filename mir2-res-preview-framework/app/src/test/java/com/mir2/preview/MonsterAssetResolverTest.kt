@@ -22,6 +22,16 @@ class MonsterAssetResolverTest {
     }
 
     @Test
+    fun resolvesAllEighteenDfmBoundMonsterComponentsWithoutOffByOneErrors() {
+        for (unit in 0..17) {
+            val asset = MonsterAssetResolver.resolve(unit * 10)
+            assertEquals(unit, asset.unitIndex)
+            assertEquals("Mon${unit + 1}", asset.libraryName)
+            assertEquals("Data/Mon${unit + 1}.wil", asset.relativeWilPath)
+        }
+    }
+
+    @Test
     fun resolvesOriginalSpecialAndDynamicLibraryBranches() {
         assertEquals("Dragon", MonsterAssetResolver.resolve(800).libraryName)
         assertEquals("Data/Dragon.wil", MonsterAssetResolver.resolve(800).relativeWilPath)
