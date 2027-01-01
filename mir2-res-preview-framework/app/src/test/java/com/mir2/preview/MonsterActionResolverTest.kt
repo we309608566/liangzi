@@ -35,8 +35,8 @@ class MonsterActionResolverTest {
         assertEquals(14, MonsterActionResolver.resolve(23, 810)!!.tableId)
         assertEquals(19, MonsterActionResolver.resolve(45, 523)!!.tableId)
         assertEquals(22, MonsterActionResolver.resolve(47, 221)!!.tableId)
-        assertNull(MonsterActionResolver.resolve(85, 1200))
-        assertNull(MonsterActionResolver.resolve(86, 223))
+        assertEquals(45, MonsterActionResolver.resolve(85, 1200)!!.tableId)
+        assertEquals(45, MonsterActionResolver.resolve(86, 223)!!.tableId)
     }
 
     @Test
