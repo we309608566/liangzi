@@ -96,7 +96,11 @@ class WilLibrary(
             require(idx.length() >= 48L) { "WIX file is too small" }
             val wixMagic = ByteArray(5)
             idx.readFully(wixMagic)
-            val isIIdx = String(wixMagic, Charsets.US_ASCII) == "#INDX"
+            val wixSignature = String(wixMagic, Charsets.US_ASCII)
+            require(!wixSignature.startsWith("WIXI")) {
+                "Unsupported WIXI signature; only standard WIX or #INDX are accepted"
+            }
+            val isIIdx = wixSignature == "#INDX"
             if (isIIdx) {
                 idx.seek(44L)
             } else {
