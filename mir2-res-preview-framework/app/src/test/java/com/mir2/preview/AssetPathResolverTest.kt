@@ -30,4 +30,14 @@ class AssetPathResolverTest {
         dir.resolve("Mon1.wil").writeBytes(byteArrayOf(1))
         assertNull(AssetPathResolver.resolveWilWix(root, "Data/Mon1.wil"))
     }
+    @Test
+    fun rejectsAmbiguousCaseInsensitiveNamesInsteadOfPickingArbitrarily() {
+        val root = Files.createTempDirectory("mir2-assets-ambiguous").toFile()
+        val dir = root.resolve("Data").apply { mkdirs() }
+        dir.resolve("MON1.wil").writeBytes(byteArrayOf(1))
+        dir.resolve("mon1.WIL").writeBytes(byteArrayOf(2))
+        dir.resolve("Mon1.wix").writeBytes(byteArrayOf(3))
+        assertNull(AssetPathResolver.resolveWilWix(root, "data/Mon1.wil"))
+    }
+
 }
