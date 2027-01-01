@@ -53,7 +53,7 @@ object MonsterAssetResolver {
 
     /** Exact original Actor.GetOffset(Appr); Appr>=1000 exits with zero. */
     fun getOffset(appearance: Int): Int {
-        if (appearance < 0 || appearance >= 1000) return 0
+        if (appearance >= 1000) return 0
         val race = appearance / 10
         val pos = appearance % 10
         return when (race) {
