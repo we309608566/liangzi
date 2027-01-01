@@ -1,12 +1,10 @@
 package com.mir2.preview
 
 import android.graphics.Bitmap
-import java.util.LinkedHashMap
 
 /**
- * Access-order decoded-frame cache with a strict byte budget.
- * Cached bitmaps are never handed to the renderer: callers receive a private copy
- * so the GL upload thread can recycle its copy without invalidating cache entries.
+ * Decoded-frame cache with a strict byte budget. Cached bitmaps are never handed
+ * to the renderer: callers receive private copies that the GL thread may recycle.
  */
 internal class BitmapFrameCache(
     private val maxBytes: Long = DEFAULT_MAX_BYTES
@@ -17,64 +15,53 @@ internal class BitmapFrameCache(
 
     private data class Entry(
         val bitmap: Bitmap,
-        val info: WilLibrary.FrameInfo,
-        val bytes: Long
+        val info: WilLibrary.FrameInfo
     )
 
-    private val entries = object : LinkedHashMap<String, Entry>(16, 0.75f, true) {}
-    private var usedBytes = 0L
+    private val cache = ByteBudgetLruCache<String, Entry>(
+        maxBytes = maxBytes,
+        weightOf = { it.bitmap.allocationByteCount.toLong() },
+        onEvict = { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+    )
 
-    init {
-        require(maxBytes > 0L) { "maxBytes must be positive" }
-    }
+    init { require(maxBytes > 0L) { "maxBytes must be positive" } }
 
     @Synchronized
     fun getOrLoadCopy(
         key: String,
         loader: () -> Pair<Bitmap, WilLibrary.FrameInfo>
     ): Pair<Bitmap, WilLibrary.FrameInfo> {
-        entries[key]?.let { cached ->
+        cache.get(key)?.let { cached ->
             val copy = cached.bitmap.copy(Bitmap.Config.ARGB_8888, false)
                 ?: error("Unable to copy cached bitmap")
             return copy to cached.info
         }
 
         val (decoded, info) = loader()
-        val weight = decoded.allocationByteCount.toLong()
-        if (weight > maxBytes) return decoded to info
-
         val copy = decoded.copy(Bitmap.Config.ARGB_8888, false)
         if (copy == null) {
             decoded.recycle()
             error("Unable to create renderer bitmap copy")
         }
 
-        entries.put(key, Entry(decoded, info, weight))?.let { old ->
-            usedBytes -= old.bytes
-            if (!old.bitmap.isRecycled) old.bitmap.recycle()
-        }
-        usedBytes += weight
-
-        val iterator = entries.entries.iterator()
-        while (usedBytes > maxBytes && iterator.hasNext()) {
-            val eldest = iterator.next().value
-            iterator.remove()
-            usedBytes -= eldest.bytes
-            if (!eldest.bitmap.isRecycled) eldest.bitmap.recycle()
+        if (decoded.allocationByteCount.toLong() <= maxBytes) {
+            if (!cache.put(key, Entry(decoded, info))) {
+                decoded.recycle()
+            }
+        } else {
+            // Oversized frames bypass the cache; ownership transfers to the renderer.
+            decoded.recycle()
+            return copy to info
         }
         return copy to info
     }
 
     @Synchronized
-    fun bytesUsed(): Long = usedBytes
+    fun bytesUsed(): Long = cache.bytesUsed()
 
     @Synchronized
-    fun entryCount(): Int = entries.size
+    fun entryCount(): Int = cache.size()
 
     @Synchronized
-    override fun close() {
-        entries.values.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
-        entries.clear()
-        usedBytes = 0L
-    }
+    override fun close() = cache.close()
 }
