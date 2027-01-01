@@ -337,7 +337,7 @@ class MainActivity : Activity() {
         }
         humLevelInput = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            singleLine = true
+            setSingleLine(true)
             hint = "输入等级"
             textSize = 14f
             setTextColor(0xffffffff.toInt())
