@@ -25,9 +25,21 @@ pathlib.Path("/tmp/Test.wix").write_bytes(base64.b64decode(
     (resources / "hum-anniversary-real-frame.wix.b64").read_text().strip()
 ))
 PY
+# Push the real server-side Paradox DB fixtures as optional runtime inputs.
+# The client must still start if either file is absent; this smoke includes both
+# to exercise native detection, Kotlin table decoding and the entity selector.
+python3 - <<'PY'
+import base64
+import pathlib
+resources = pathlib.Path("mir2-res-preview-framework/app/src/test/resources")
+pathlib.Path("/tmp/Monster.DB").write_bytes(base64.b64decode((resources / "Monster.DB.b64").read_text()))
+pathlib.Path("/tmp/Magic.DB").write_bytes(base64.b64decode((resources / "Magic.DB.b64").read_text()))
+PY
 adb shell mkdir -p /sdcard/mir2/Data
 adb push /tmp/Test.wil /sdcard/mir2/Data/Test.wil
 adb push /tmp/Test.wix /sdcard/mir2/Data/Test.wix
+adb push /tmp/Monster.DB /sdcard/mir2/Data/Monster.DB
+adb push /tmp/Magic.DB /sdcard/mir2/Data/Magic.DB
 adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
 adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
 sleep 12
@@ -58,6 +70,10 @@ import xml.etree.ElementTree as ET
 root = ET.parse("mir2-emulator-smoke/window.xml").getroot()
 texts = [node.attrib.get("text", "") for node in root.iter()]
 assert any("60×71" in value for value in texts), texts
+# A decoded Monster.DB must expose entity navigation controls. Magic.DB is
+# reported as data only and must not be used as a client animation mapping.
+assert any("下一实体" in value for value in texts), texts
+assert any("SELECT_ENTITY" in value for value in texts), texts
 PY
 if grep -Eq "ANR in com.ybmir2.preview|FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt; then
   echo "App ANR or fatal Android process error detected" >&2
