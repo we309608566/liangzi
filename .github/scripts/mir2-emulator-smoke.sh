@@ -32,8 +32,8 @@ python3 - <<'PY'
 import base64
 import pathlib
 resources = pathlib.Path("mir2-res-preview-framework/app/src/test/resources")
-pathlib.Path("/tmp/Monster.DB").write_bytes(base64.b64decode((resources / "Monster.DB.b64").read_text()))
-pathlib.Path("/tmp/Magic.DB").write_bytes(base64.b64decode((resources / "Magic.DB.b64").read_text()))
+pathlib.Path("/tmp/Monster.DB").write_bytes(base64.b64decode((resources / "mir2-repository-Monster.DB.b64").read_text()))
+pathlib.Path("/tmp/Magic.DB").write_bytes(base64.b64decode((resources / "mir2-repository-Magic.DB.b64").read_text()))
 PY
 adb shell mkdir -p /sdcard/mir2/Data
 adb push /tmp/Test.wil /sdcard/mir2/Data/Test.wil
