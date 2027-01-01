@@ -1,6 +1,7 @@
 import base64
 import sys
 import tempfile
+import zlib
 import unittest
 from pathlib import Path
 
@@ -54,6 +55,32 @@ class WilWixValidatorTest(unittest.TestCase):
             wix.write_bytes(wix_bytes)
             with self.assertRaisesRegex(ValueError, "unsupported WIX signature"):
                 inspect(wil, wix)
+
+    def test_validates_exact_real_anniversary_hum_frame_fixture(self):
+        resources = Path(__file__).parent.parent / "app" / "src" / "test" / "resources"
+        wil_bytes = zlib.decompress(base64.b64decode(
+            (resources / "hum-anniversary-real-frame.wil.zlib.b64").read_text().strip()
+        ))
+        wix_bytes = base64.b64decode(
+            (resources / "hum-anniversary-real-frame.wix.b64").read_text().strip()
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            wil = Path(directory) / "Hum.wil"
+            wix = Path(directory) / "Hum.wix"
+            wil.write_bytes(wil_bytes)
+            wix.write_bytes(wix_bytes)
+            result = inspect(wil, wix)
+        self.assertEqual("#ILIB", result["signature"])
+        self.assertEqual("#INDX", result["wix_signature"])
+        self.assertEqual(4209961, result["version_flag"])
+        self.assertEqual(1, result["bt_version"])
+        self.assertEqual(8, result["record_header_bytes"])
+        self.assertEqual(1, result["frames"])
+        self.assertEqual(256, result["colors"])
+        self.assertEqual(60, result["max_width"])
+        self.assertEqual(71, result["max_height"])
+        self.assertEqual(1, result["packed_row_frames"])
+        self.assertEqual(0, result["dword_aligned_row_frames"])
 
     def test_validates_real_anniversary_weapon3_rgb565_pair(self):
         resources = Path(__file__).parent.parent / "app" / "src" / "test" / "resources"
