@@ -224,6 +224,31 @@ class WilLibrary(
         return FrameInfo(width, height, x, y, offset, stride, bytesPerPixel)
     }
 
+    private fun pixelColor(rawRow: ByteArray, x: Int, bytesPerPixel: Int): Int =
+        if (bytesPerPixel == 1) {
+            palette[rawRow[x].toInt() and 255]
+        } else {
+            val lo = rawRow[x * 2].toInt() and 255
+            val hi = rawRow[x * 2 + 1].toInt() and 255
+            WilFormat.rgb565ToArgb(lo or (hi shl 8))
+        }
+
+    /** Reads one decoded output pixel; shares the exact palette/RGB565 conversion used by decode(). */
+    @Synchronized
+    internal fun pixelArgbAt(index: Int, x: Int, y: Int): Int {
+        val info = frameInfo(index)
+        require(x in 0 until info.width && y in 0 until info.height) {
+            "Pixel coordinate outside frame: ($x,$y) in ${info.width}x${info.height}"
+        }
+        val headerBytes = if (btVersion == 0) 12L else 8L
+        val sourceY = info.height - 1 - y
+        val rowOffset = info.offset + headerBytes + sourceY.toLong() * info.rowStrideBytes
+        file.seek(rowOffset)
+        val rawRow = ByteArray(info.rowStrideBytes)
+        file.readFully(rawRow)
+        return pixelColor(rawRow, x, info.bytesPerPixel)
+    }
+
     @Synchronized
     fun decode(index: Int): Pair<Bitmap, FrameInfo> {
         val info = frameInfo(index)
@@ -244,13 +269,7 @@ class WilLibrary(
             for (y in 0 until info.height) {
                 file.readFully(rawRow)
                 for (x in 0 until info.width) {
-                    rowColors[x] = if (bytesPerPixel == 1) {
-                        palette[rawRow[x].toInt() and 255]
-                    } else {
-                        val lo = rawRow[x * 2].toInt() and 255
-                        val hi = rawRow[x * 2 + 1].toInt() and 255
-                        WilFormat.rgb565ToArgb(lo or (hi shl 8))
-                    }
+                    rowColors[x] = pixelColor(rawRow, x, bytesPerPixel)
                 }
                 bitmap.setPixels(rowColors, 0, info.width, 0, info.height - 1 - y, info.width, 1)
             }
