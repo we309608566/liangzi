@@ -10,7 +10,7 @@ data class MonsterAssetRequest(
 )
 
 /**
- * Original GetMonImg(nAppr) + GetOffset(nAppr) mapping.
+ * Original aGetMonImg(nAppr) + GetOffset(nAppr) mapping from Actor.pas.
  * The library file names and per-appearance frame offsets are source-derived;
  * no RaceImg-based guesses or external action tables are used.
  */
