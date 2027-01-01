@@ -25,6 +25,14 @@ class MonsterDeathEffectAssetIndexTest {
             assertEquals(10, effect.effect.frameCount)
             assertTrue((effect.effect.frameStart until effect.effect.frameStart + effect.effect.frameCount)
                 .all(library::hasImage))
+
+            // ClMain.GetEffectBase mtype 0/1 fixed effect also uses WMon14 frame 410..415.
+            for (type in 0..1) {
+                val fixed = FixedMagicEffectResolver.resolveClMainType(type)!!
+                assertEquals(410, fixed.frameStart)
+                assertEquals(6, fixed.frameCount)
+                assertTrue((fixed.frameStart until fixed.frameStart + fixed.frameCount).all(library::hasImage))
+            }
         }
     }
 
