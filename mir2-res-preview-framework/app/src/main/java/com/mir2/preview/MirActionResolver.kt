@@ -29,7 +29,9 @@ data class ActionFrameSpec(
     val skip: Int,
     val useTick: Int?,
     val source: ActionSource,
-    val requiresCharacterLevel: Boolean = false
+    val requiresCharacterLevel: Boolean = false,
+    /** Continuous locomotion/idle loops; original action commands are one-shot. */
+    val loops: Boolean = false
 ) {
     val directionStride: Int get() = frameCount + skip
 }
@@ -59,9 +61,9 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
  */
 object MirActionResolver {
     private val specs = linkedMapOf(
-        HumAction.STAND to ActionFrameSpec(0, 4, 200L, 4, null, ActionSource.ANDROID_PORT_SOURCE),
-        HumAction.WALK to ActionFrameSpec(64, 6, 120L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
-        HumAction.RUN to ActionFrameSpec(64, 6, 72L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
+        HumAction.STAND to ActionFrameSpec(0, 4, 200L, 4, null, ActionSource.ANDROID_PORT_SOURCE, loops = true),
+        HumAction.WALK to ActionFrameSpec(64, 6, 120L, 2, null, ActionSource.ANDROID_PORT_SOURCE, loops = true),
+        HumAction.RUN to ActionFrameSpec(64, 6, 72L, 2, null, ActionSource.ANDROID_PORT_SOURCE, loops = true),
         HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.ORIGINAL_CLIENT_SOURCE),
         HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.ORIGINAL_CLIENT_SOURCE),
         HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
