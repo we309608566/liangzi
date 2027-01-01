@@ -19,7 +19,7 @@ data class MagicEffectBase(
 )
 
 /**
- * Exact GetEffectBase(mag, mtype) dispatch from the primary anniversary client.
+ * Exact GetEffectBase(mag, mtype) dispatch from `we309608566/mir2-applem2`, `GameOfMir/MirClient/magiceff.pas`, commit `357777f8aaa35f3fb519d33e0105e5d6299e0ef1`.
  * Dynamic map-coordinate branches return null until their required coordinates
  * are supplied. This resolves only library and base frame; no timing, frame count,
  * movement, collision, target tracking or layer is inferred.
