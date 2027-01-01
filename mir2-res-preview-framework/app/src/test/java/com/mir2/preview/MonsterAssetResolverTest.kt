@@ -11,6 +11,7 @@ class MonsterAssetResolverTest {
         assertEquals(1, mon1.unitIndex)
         assertEquals("Mon1", mon1.libraryName)
         assertEquals("Data/Mon1.wil", mon1.relativeWilPath)
+        assertEquals(ActionSource.ORIGINAL_DELPHI_BASELINE, mon1.source)
 
         val mon2 = MonsterAssetResolver.resolve(11)!!
         assertEquals(2, mon2.unitIndex)
