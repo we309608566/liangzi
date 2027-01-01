@@ -9,8 +9,11 @@ data class WeaponAssetRequest(
 )
 
 /**
- * Exact primary MShare.GetWWeaponImg(Weapon, sex, nFrame) index dispatch.
+ * Exact primary MShare.GetWWeaponImg(Weapon, sex, nFrame) index dispatch from
+ * mir2-applem2 MShare.pas, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
  * The sex argument is intentionally absent: the source function does not use it.
+ * Data/Weapon, Weapon2 and Weapon3 are paired by the observed stems and counts;
+ * g_WWeapons[3] remains unresolved and is never redirected to a guessed path.
  */
 object WeaponAssetResolver {
     private data class Mapping(
