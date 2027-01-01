@@ -72,23 +72,23 @@ The preview exposes only feature slots whose complete 600-frame sets exist in th
 
 ## Monster action and asset resolution
 
-`MonsterActionResolver.kt` is generated from the primary `Actor.pas`:
-- 110 unique MA tables are retained, with seven common action records (Stand, Walk, Attack, Critical, Struck, Die, Death).
-- `GetRaceByPM(race, Appr)` dispatch is copied, including appearance-specific overrides for Race 10, 19, 23, 45, 47, 50, 85 and 86.
+`MonsterActionResolver.kt` uses the original `lzxsz/MIR2` `Actor.pas:GetRaceByPM` dispatch at pinned commit `98711dad31567d9a7e272956f6c5a2487000848`:
+- The original source defines 38 MA tables; all 38 shared table definitions in the auxiliary `mir2-applem2` copy were compared field-by-field for ActStand, ActWalk, ActAttack, ActCritical, ActStruck, ActDie and ActDeath and matched exactly.
+- The original GetRaceByPM dispatch uses 36 unique MA table IDs. Only its direct Race mappings and its Race 50 Appr-specific branch are enabled; extra auxiliary-only Race/Appr overrides are disabled.
 - Race 50 follows the NPC action path and is excluded from the monster body preview.
 - Zero-frame actions remain source data but cannot produce a frame index.
 - Direction slot frame indexing is `start + directionSlot × (frame + skip) + frameInAction`.
 
-Primary `MShare.GetMonImg(Appr)` selects a component with `nUnit = Appr div 10 + 1`:
-- nUnit 111..151: `g_WRideImages`.
-- nUnit 81: Appr final digit 0..2 selects `g_WDragonImages`; digit 8 selects `g_WNpcs[1]`; other digits select `g_WNpcs[0]`.
-- nUnit 82: `g_WKuLouImages`.
-- nUnit 91: final digit 0..3 selects `g_WEffectImages`; other digits select `g_WMons[34]`.
-- Other in-range units select `g_WMons[nUnit]`; out-of-range values retain the source default `g_WMons[1]`.
+Original `Actor.pas:aGetMonImg(Appr)` selects by `Appr div 10`: values 0..17 select WMonImg/WMon2Img..WMon18Img; value 90 selects WEffectImg; other values retain WMonImg as the default. The source's Dragon and WMon19..28 branches are commented out, as is its dynamic Appr>=1000 loader. Original `ClMain.dfm` confirms these direct file bindings:
+- WMonImg → `Data/Mon1.wil`
+- WMon4Img → `Data/Mon4.wil`
+- WMon7Img → `Data/Mon7.wil`
+- WMon10Img → `Data/Mon10.wil`
+- WMon13Img → `Data/Mon13.wil`
 
-Only filename stems supported by observed Data inventory are used for direct pair matching. NPC, Ride, KuLou and higher-numbered WMon component bindings remain symbolic until their file bindings are proven.
+Only those five DFM-proven file bindings are opened directly. WMon2/3/5/6/8/9/11/12/14..18 and WEffectImg remain symbolic because their file bindings were not found in this DFM; similarly named files in the Data inventory are not substituted. Unmatched Appr values use the original WMonImg default. Race selects the MA action table; Appr selects the component and base frame offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
 
-Primary `Actor.GetOffset(Appr)` is ported across its explicit branches, including the later 32..56, 80, 81, 90, 100 and 110..150 ranges. Unlisted positions in special cases return zero; the function-level default is `(Appr mod 10) × 360`. Race selects the MA action table; Appr selects the monster image component and base offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
+Original `Actor.GetOffset(Appr)` is ported exactly for the source's explicit 0..27, 80 and 90 branches; Appr>=1000 returns zero. Unlisted special-case positions return zero. The auxiliary source's additional later-race offsets are not applied.
 
 The client actor direction domain is 0..7. The simulated server command retains its independent 0..3 domain; no mapping from 0..3 to 0..7 is inferred. Race 50 is an NPC path and is not routed through the monster body preview.
 
