@@ -1079,7 +1079,14 @@ object MonsterActionResolver {
         if (directionSlot !in 0..7) return null
         val spec = actionSet.actions[action] ?: return null
         if (spec.frame <= 0 || frameInAction !in 0 until spec.frame) return null
-        return spec.start + directionSlot * spec.directionStride + frameInAction
+        // Original Actor.pas: SM_SKELETON (ActDeath) addresses start + dir,
+        // unlike SM_TURN/WALK/HIT/STRUCK/SM_NOWDEATH which use frame+skip stride.
+        val directionBase = if (action == MonsterAction.DEATH) {
+            spec.start + directionSlot
+        } else {
+            spec.start + directionSlot * spec.directionStride
+        }
+        return directionBase + frameInAction
     }
 
     fun supportedTableIds(): Set<Int> = (originalRaceToTable.values + race50AppearanceToTable.values + 35).toSet()
