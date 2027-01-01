@@ -55,6 +55,8 @@ class MainActivity : Activity() {
     private lateinit var appearanceControls: LinearLayout
     private lateinit var hairStyleSelector: Spinner
     private lateinit var sexSelector: Spinner
+    private lateinit var weaponControls: LinearLayout
+    private lateinit var weaponFeatureSelector: Spinner
     private lateinit var monsterActionControls: LinearLayout
     private lateinit var monsterActionSelector: Spinner
     private lateinit var monsterDirectionSlotSelector: Spinner
@@ -83,6 +85,9 @@ class MainActivity : Activity() {
     private var permissionRequestLaunched = false
     private var hairStyleCount = 0
     private var hairInspectSequence = 0
+    private var weaponFeatureCount = 0
+    private var weaponInspectSequence = 0
+    private var suppressWeaponSelection = false
     private var suppressAppearanceSelection = false
 
     private var humModeIndex = 0
@@ -294,6 +299,16 @@ class MainActivity : Activity() {
         appearanceControls.addView(sexSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
         page.addView(appearanceControls, LinearLayout.LayoutParams(-1, 48))
 
+        weaponControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        weaponFeatureSelector = Spinner(this).apply {
+            adapter = whiteSpinnerAdapter(listOf("无武器"))
+        }
+        weaponControls.addView(weaponFeatureSelector, LinearLayout.LayoutParams(-1, 48))
+        page.addView(weaponControls, LinearLayout.LayoutParams(-1, 48))
+
         magicEffectControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             visibility = View.GONE
@@ -393,6 +408,12 @@ class MainActivity : Activity() {
                 if (!suppressAppearanceSelection && isHumSelected()) renderHumFrame(humFrameIndex)
             }
         }
+        weaponFeatureSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!suppressWeaponSelection && isHumSelected()) renderHumFrame(humFrameIndex)
+            }
+        }
         directionSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -460,6 +481,7 @@ class MainActivity : Activity() {
         }
         status.text = "Data 素材库配对：${libraries.size} 组    可选 DB：${if (optionalDb.isEmpty()) "未发现（正常跳过）" else optionalDb.joinToString()}"
         inspectHairLibrary()
+        inspectWeaponLibrary()
         updateLibrarySelector()
         inspectOptionalDbFiles(data, optionalDb)
     }
@@ -498,6 +520,41 @@ class MainActivity : Activity() {
     private fun updateAppearanceControls() {
         appearanceControls.visibility =
             if (isHumSelected() && hairStyleCount > 0) View.VISIBLE else View.GONE
+        updateWeaponControls()
+    }
+
+    private fun inspectWeaponLibrary() {
+        val pair = libraries.firstOrNull { it.name.equals("Weapon", true) }
+        val sequence = ++weaponInspectSequence
+        if (pair == null) {
+            weaponFeatureCount = 0
+            updateWeaponControls()
+            return
+        }
+        Thread({
+            val count = try {
+                WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
+            } catch (_: Exception) {
+                0
+            }
+            runOnUiThread {
+                if (sequence != weaponInspectSequence) return@runOnUiThread
+                weaponFeatureCount = count / 600
+                suppressWeaponSelection = true
+                weaponFeatureSelector.adapter = whiteSpinnerAdapter(
+                    (listOf("无武器") + (2 until weaponFeatureCount).map { "武器特征 $it" })
+                )
+                weaponFeatureSelector.setSelection(0)
+                suppressWeaponSelection = false
+                updateWeaponControls()
+                if (isHumSelected()) renderHumFrame(humFrameIndex)
+            }
+        }, "weapon-index-inspection").start()
+    }
+
+    private fun updateWeaponControls() {
+        weaponControls.visibility =
+            if (isHumSelected() && weaponFeatureCount > 2) View.VISIBLE else View.GONE
     }
 
     private fun inspectOptionalDbFiles(data: File, names: List<String>) {
@@ -901,9 +958,17 @@ class MainActivity : Activity() {
         val frameInHumSet = absoluteIndex - 1200
         val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, sex, frameInHumSet, hairStyleCount)
         val hairPair = if (hairIndex != null) libraries.firstOrNull { it.name.equals("Hair", true) } else null
+        val weaponSelection = weaponFeatureSelector.selectedItemPosition
+        val weaponFeature = if (weaponSelection > 0) weaponSelection + 1 else null
+        val weaponRequest = weaponFeature?.let { WeaponAssetResolver.resolve(it, sex, frameInHumSet) }
+        val weaponPair = if (weaponRequest?.usesBaseWeaponLibrary == true) {
+            libraries.firstOrNull { it.name.equals("Weapon", true) }
+        } else null
+        val weaponLayer = if (weaponRequest != null) WeaponLayerOrder.layer(sex, frameInHumSet) else null
         Thread({
             var body: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
+            var weapon: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             try {
                 body = decodeCachedFrame(pair, absoluteIndex, 16L * 1024L * 1024L)
                 if (hairPair != null && hairIndex != null && hairPair.wil.length() > 1080L) {
@@ -913,18 +978,27 @@ class MainActivity : Activity() {
                         hair = null
                     }
                 }
+                if (weaponPair != null && weaponRequest != null && weaponLayer != null && weaponPair.wil.length() > 1080L) {
+                    try {
+                        weapon = decodeCachedFrame(weaponPair, weaponRequest.imageIndex, 16L * 1024L * 1024L)
+                    } catch (_: Exception) {
+                        weapon = null
+                    }
+                }
                 runOnUiThread {
                     if (sequence != currentLoadSequence) {
                         body?.first?.recycle()
                         hair?.first?.recycle()
+                        weapon?.first?.recycle()
                         return@runOnUiThread
                     }
-                    replacePreviewBitmaps(body!!, hair)
-                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 源码帧索引：1200 + start + dir×8 + frame"
+                    replacePreviewBitmaps(body!!, hair, weapon, weaponLayer)
+                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · 源码帧索引：1200 + start + dir×8 + frame"
                 }
             } catch (error: Exception) {
                 body?.first?.recycle()
                 hair?.first?.recycle()
+                weapon?.first?.recycle()
                 runOnUiThread {
                     if (sequence == currentLoadSequence) {
                         frameStatus.text = "Hum 帧解码失败：${error.message}"
@@ -937,10 +1011,12 @@ class MainActivity : Activity() {
 
     private fun replacePreviewBitmaps(
         body: Pair<Bitmap, WilLibrary.FrameInfo>,
-        hair: Pair<Bitmap, WilLibrary.FrameInfo>?
+        hair: Pair<Bitmap, WilLibrary.FrameInfo>?,
+        weapon: Pair<Bitmap, WilLibrary.FrameInfo>? = null,
+        weaponLayer: WeaponDrawLayer? = null
     ) {
         // Ownership transfers to SwappyFrameView; it recycles bitmaps after GPU upload.
-        preview.setFrames(body.first, body.second, hair?.first, hair?.second)
+        preview.setFrames(body.first, body.second, hair?.first, hair?.second, weapon?.first, weapon?.second, weaponLayer)
     }
 
     private fun releaseCurrentBitmaps() {
