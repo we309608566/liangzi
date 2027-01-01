@@ -32,7 +32,7 @@ object DbfTableCodec {
         }
         val lines = payload.trimEnd('\n', '\r').split('\n')
         require(lines.isNotEmpty()) { "Empty DBF table payload" }
-        val header = lines[0].split('\t')
+        val header = splitTabs(lines[0])
         require(header.size == 4 && header[0] == "DBF1") { "Invalid DBF1 header" }
         val languageDriver = header[1].toIntOrNull() ?: error("Invalid DBF language-driver ID")
         val columnCount = header[2].toIntOrNull()?.takeIf { it in 1..256 }
@@ -45,7 +45,7 @@ object DbfTableCodec {
 
         val charset = charsetFor(languageDriver)
         val columns = (0 until columnCount).map { index ->
-            val parts = lines[index + 1].split('\t')
+            val parts = splitTabs(lines[index + 1])
             require(parts.size == 4) { "Invalid DBF column descriptor $index" }
             val name = decode(DbfBase64.decode(parts[0]), StandardCharsets.US_ASCII)
             require(name.isNotBlank()) { "Empty DBF column name at index $index" }
@@ -59,7 +59,7 @@ object DbfTableCodec {
 
         val rows = ArrayList<Map<String, String?>>(rowCount)
         for (rowIndex in 0 until rowCount) {
-            val values = lines[1 + columnCount + rowIndex].split('\t')
+            val values = splitTabs(lines[1 + columnCount + rowIndex])
             require(values.size == columnCount) { "DBF row $rowIndex has ${values.size} values, expected $columnCount" }
             val row = LinkedHashMap<String, String?>(columnCount)
             columns.forEachIndexed { columnIndex, column ->
@@ -70,6 +70,20 @@ object DbfTableCodec {
             rows += row
         }
         return DbfTable(languageDriver, columns, rows)
+    }
+
+    private fun splitTabs(line: String): List<String> {
+        val parts = ArrayList<String>()
+        var start = 0
+        while (true) {
+            val end = line.indexOf('\t', start)
+            if (end < 0) {
+                parts += line.substring(start)
+                return parts
+            }
+            parts += line.substring(start, end)
+            start = end + 1
+        }
     }
 
     private fun decode(bytes: ByteArray, charset: Charset): String {
