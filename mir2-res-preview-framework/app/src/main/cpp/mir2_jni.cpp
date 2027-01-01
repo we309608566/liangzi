@@ -11,6 +11,7 @@ extern "C" {
 #include <cstring>
 #include <sstream>
 #include <string>
+#include <vector>
 #include <sys/stat.h>
 
 namespace {
@@ -137,6 +138,23 @@ Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) 
                         << ", decimals=" << dbf_ColumnDecimals(dbf, i) << "]";
                 }
                 if (numCols > limit) out << "\n…";
+                const int recordLength = dbf_RecordLength(dbf);
+                if (numRows > 0 && recordLength > 0 && recordLength <= 65536) {
+                    std::vector<char> record(static_cast<size_t>(recordLength));
+                    if (dbf_ReadRecord(dbf, record.data(), recordLength) >= 0 && record[0] != '*') {
+                        out << "\nfirst record:";
+                        int offset = 1;
+                        const int valueLimit = numCols < 8 ? numCols : 8;
+                        for (int i = 0; i < valueLimit; ++i) {
+                            const int fieldSize = dbf_ColumnSize(dbf, i);
+                            if (fieldSize <= 0 || offset + fieldSize > recordLength) break;
+                            std::string value(record.data() + offset, static_cast<size_t>(fieldSize));
+                            while (!value.empty() && (value.back() == '\\0' || value.back() == ' ')) value.pop_back();
+                            out << "\n  " << dbf_ColumnName(dbf, i) << "=" << value;
+                            offset += fieldSize;
+                        }
+                    }
+                }
                 dbf_Close(dbf);
             }
         }
