@@ -1,6 +1,7 @@
 package com.mir2.preview
 
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -56,6 +57,42 @@ class WilSignatureTest {
             }
             assertNotNull(failure)
             assertTrue(failure!!.message.orEmpty().contains("WIXI"))
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
+    @Test
+    fun treatsOutOfFileAndTruncatedRecordOffsetsAsEmptySlots() {
+        val wil = File.createTempFile("mir2-invalid-offset-", ".wil")
+        val wix = File.createTempFile("mir2-invalid-offset-", ".wix")
+        try {
+            val wilBytes = ByteArray(1080)
+            "#ILIB".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
+            val header = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            header.putInt(40, 1)
+            header.putInt(44, 1)
+            header.putInt(48, 256)
+            header.putInt(52, 1024)
+            wil.writeBytes(wilBytes)
+
+            val wixBytes = ByteArray(52)
+            "#INDX".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0)
+            val index = java.nio.ByteBuffer.wrap(wixBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            index.putInt(44, 1)
+            index.putInt(48, 0xffffffff.toInt())
+            wix.writeBytes(wixBytes)
+            WilLibrary(wil, wix).use { library ->
+                assertFalse(library.hasImage(0))
+            }
+
+            // Offset points at the first byte after the header/palette, but no record header remains.
+            index.putInt(48, 1080)
+            wix.writeBytes(wixBytes)
+            WilLibrary(wil, wix).use { library ->
+                assertFalse(library.hasImage(0))
+            }
         } finally {
             wil.delete()
             wix.delete()
