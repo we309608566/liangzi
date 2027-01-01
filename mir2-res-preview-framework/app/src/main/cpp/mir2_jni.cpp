@@ -3,6 +3,13 @@
 #include <android/native_window_jni.h>
 #include <EGL/egl.h>
 #include <swappy/swappyGL.h>
+#include <libdbf/libdbf.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <sstream>
+#include <string>
+#include <sys/stat.h>
 
 namespace {
 ANativeWindow* g_swappyWindow = nullptr;
@@ -55,4 +62,83 @@ Java_com_mir2_preview_SwappyFrameView_nativeDestroySwappy(JNIEnv*, jobject) {
         ANativeWindow_release(g_swappyWindow);
         g_swappyWindow = nullptr;
     }
+}
+
+
+namespace {
+uint16_t readLe16(const unsigned char* p) {
+    return static_cast<uint16_t>(p[0] | (static_cast<uint16_t>(p[1]) << 8));
+}
+uint32_t readLe32(const unsigned char* p) {
+    return static_cast<uint32_t>(p[0]) |
+           (static_cast<uint32_t>(p[1]) << 8) |
+           (static_cast<uint32_t>(p[2]) << 16) |
+           (static_cast<uint32_t>(p[3]) << 24);
+}
+bool isSupportedDbfVersion(unsigned char version) {
+    switch (version) {
+        case 0x02: case 0x03: case 0x04: case 0x05:
+        case 0x30: case 0x83: case 0x8B: case 0x8E: case 0xF5:
+            return true;
+        default:
+            return false;
+    }
+}
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) {
+    if (javaPath == nullptr) return env->NewStringUTF("DBF: empty path");
+    const char* path = env->GetStringUTFChars(javaPath, nullptr);
+    if (path == nullptr) return env->NewStringUTF("DBF: path encoding failed");
+
+    std::ostringstream out;
+    struct stat st {};
+    unsigned char header[32] = {};
+    FILE* file = std::fopen(path, "rb");
+    if (file == nullptr || std::fread(header, 1, sizeof(header), file) != sizeof(header) ||
+        ::stat(path, &st) != 0) {
+        if (file != nullptr) std::fclose(file);
+        out << "DBF: unreadable or shorter than 32-byte dBASE header";
+    } else {
+        std::fclose(file);
+        const unsigned char version = header[0];
+        const uint32_t rows = readLe32(header + 4);
+        const uint16_t headerLength = readLe16(header + 8);
+        const uint16_t recordLength = readLe16(header + 10);
+        const uint64_t fileSize = static_cast<uint64_t>(st.st_size);
+        const uint64_t maxRows = recordLength == 0 || fileSize < headerLength
+            ? 0 : (fileSize - headerLength) / recordLength;
+
+        if (!isSupportedDbfVersion(version) || headerLength < 33 ||
+            headerLength > fileSize || recordLength < 1 ||
+            ((headerLength - 33) % 32) != 0 ||
+            rows > maxRows + 1) {
+            out << "DBF: not a supported dBASE file (header=0x"
+                << std::hex << static_cast<unsigned int>(version)
+                << std::dec << "); skipped safely";
+        } else {
+            P_DBF* dbf = dbf_Open(path);
+            if (dbf == nullptr) {
+                out << "DBF: dBASE header recognized, but libdbf rejected the file";
+            } else {
+                const int numRows = dbf_NumRows(dbf);
+                const int numCols = dbf_NumCols(dbf);
+                out << "dBASE rows=" << numRows << ", columns=" << numCols;
+                const int limit = numCols < 16 ? numCols : 16;
+                for (int i = 0; i < limit; ++i) {
+                    const char* rawName = dbf_ColumnName(dbf, i);
+                    std::string name = rawName == nullptr ? "" : std::string(rawName, 11);
+                    while (!name.empty() && (name.back() == '\0' || name.back() == ' ')) name.pop_back();
+                    out << "\n" << name << " [" << dbf_ColumnType(dbf, i)
+                        << ", " << dbf_ColumnSize(dbf, i)
+                        << ", decimals=" << dbf_ColumnDecimals(dbf, i) << "]";
+                }
+                if (numCols > limit) out << "\n…";
+                dbf_Close(dbf);
+            }
+        }
+    }
+    env->ReleaseStringUTFChars(javaPath, path);
+    return env->NewStringUTF(out.str().c_str());
 }
