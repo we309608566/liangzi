@@ -20,11 +20,12 @@ data class MonsterActionSet(
 )
 
 /**
- * Exact seven core action records and Race/Appr dispatch from the highest-priority
- * anniversary client migration repository.
- * Source: we309608566/mir2-applem2, GameOfMir/MirClient/Actor.pas,
- * commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
- * Additional ActAttack2..ActAttack5 fields are retained in source but are not yet
+ * Original-client fallback action records and Race/Appr dispatch.
+ * The higher-priority anniversary Android port does not implement monster
+ * actions, so this resolver uses the second-priority original client source:
+ * we309608566/mir2-applem2, GameOfMir/MirClient/Actor.pas, commit
+ * 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
+ * Additional ActAttack2..ActAttack5 fields are retained in source but are not
  * exposed by this seven-action preview UI.
  */
 object MonsterActionResolver {
