@@ -61,7 +61,7 @@ These samples confirm that the per-record row-stride selector handles both Magic
 
 ## Real monster, hair and effect samples
 
-Source: the 10th-anniversary client Data repository `we309608566/mir2`, Resource Inspection Bundle workflow run `52806278488`, artifact `mir2-client-sample-assets`. The actual LFS files were extracted and checked read-only with the same WIL/WIX structural validator.
+Source: the 10th-anniversary client Data repository `we309608566/mir2`, Resource Inspection Bundle workflow run `52806278488`, artifact `mir2-client-sample-assets` (artifact SHA-256 `74357f449914b24669baff3f31375f3e0be908e5e27f0ba6b190f6d7e2ddf222`). The actual LFS files were extracted and checked read-only with the same WIL/WIX structural validator. The artifact's 104-file `SHA256SUMS.txt` manifest was independently checked; all 104 hashes match the extracted files.
 
 | Pair | WIL bytes | WIL SHA-256 | WIX SHA-256 | Frames | Max dimensions | 4-byte padded rows crossing next record |
 |---|---:|---|---|---:|---:|---:|
