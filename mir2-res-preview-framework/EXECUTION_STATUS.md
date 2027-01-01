@@ -142,3 +142,8 @@ Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` 
 - CI run `53207345841` completed unit tests, Debug APK build, package/permission/ES3.0/ABI/signature/zipalign checks, artifact upload and Release publication successfully.
 - Release `preview-fc69c1c889ad7f129ded7dcf0c22422873ef41b4`; direct APK `https://github.com/we309608566/liangzi/releases/download/preview-fc69c1c889ad7f129ded7dcf0c22422873ef41b4/app-debug.apk`; APK SHA-256 `1446a47dcb2577dec9612b707b227e1eab33e36e96fc033001083e3695d08cc4`. The downloaded Actions artifact APK independently matched the published asset digest and contains both `arm64-v8a` and `armeabi-v7a` native libraries.
 - Android 11 emulator startup smoke run `53207345743` is still in progress; no emulator pass is claimed until its UI-dump/frame-dimension assertions complete.
+
+## Emulator smoke harness correction
+
+- Emulator run `53207345743` booted Android 11, installed the APK successfully, then stopped before app launch because the smoke script's embedded Python had one extra closing parenthesis while writing the WIX fixture. This was a harness syntax error, not an app/build failure.
+- Corrected `.github/scripts/mir2-emulator-smoke.sh` in commit `f7f28598ea0e179505f984da1e4958083da25d48`. Replacement smoke run `53208309845` is in progress; no emulator result is claimed until it completes.
