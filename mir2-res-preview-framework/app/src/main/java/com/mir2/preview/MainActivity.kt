@@ -1010,11 +1010,12 @@ private fun updateWeaponFeatureOptions() {
             MonsterActionResolver.resolve(item.race, item.appearance)
         } else null
         val asset = item.appearance?.let { MonsterAssetResolver.resolve(it) }
-        selectedMonsterLibraryPair = asset?.let { request ->
-            request.libraryName?.let { name ->
-                libraries.firstOrNull { it.name.equals(name, true) }
-            } ?: dynamicMonsterPairs[request.unitIndex]
-        }
+        // Only filenames verified from the client Data inventory are opened.
+        // Symbolic WMon/Ride/NPC components stay unresolved; do not guess a
+        // Graphics/Monster path from the component's numeric array index.
+        selectedMonsterLibraryPair = asset?.libraryName
+            ?.takeUnless { it.startsWith("@") }
+            ?.let { name -> libraries.firstOrNull { it.name.equals(name, true) } }
         monsterActionChoices = actionSet?.actions
             ?.filterValues { it.frame > 0 && it.ftimeMs > 0L }
             ?.keys?.toList() ?: emptyList()
