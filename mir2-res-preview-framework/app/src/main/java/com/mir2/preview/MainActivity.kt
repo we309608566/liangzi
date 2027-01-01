@@ -118,6 +118,10 @@ class MainActivity : Activity() {
     private var humPlaying = false
     private var magicPlaying = false
     private var monsterPlaying = false
+    private var monsterEffectPlaying = false
+    private var activeMonsterDeathEffect: MagicEntity? = null
+    private var activeMonsterDeathEffectPair: LibraryPair? = null
+    private var lastMonsterEffectFrameIndex = -1
     private var lastMagicFrameIndex = -1
     private var lastMonsterFrameIndex = -1
     private var monsterActionChoices: List<MonsterAction> = emptyList()
@@ -157,34 +161,62 @@ class MainActivity : Activity() {
                     return
                 }
             }
-            if (monsterPlaying) {
-                if (lastMonsterFrameIndex < monsterFrameStart) {
-                    lastMonsterFrameIndex = monsterFrameStart
-                    renderMonsterFrame(lastMonsterFrameIndex)
-                } else if (monsterFrameTimeMs <= 0L) {
-                    // Original ActDeath rows with frame=1, ftime=0 are one-tick
-                    // skeleton poses: render once, then leave that pose on screen.
-                    monsterPlaying = false
+            if (monsterPlaying || monsterEffectPlaying) {
+                var shouldRender = false
+                var bodyFrame = lastMonsterFrameIndex
+                var effectFrame: Int? = lastMonsterEffectFrameIndex.takeIf { it >= 0 }
+
+                if (monsterPlaying) {
+                    if (lastMonsterFrameIndex < monsterFrameStart) {
+                        lastMonsterFrameIndex = monsterFrameStart
+                        bodyFrame = monsterFrameStart
+                        shouldRender = true
+                    } else if (monsterFrameTimeMs <= 0L) {
+                        // Original ActDeath rows with frame=1, ftime=0 are one-tick poses.
+                        monsterPlaying = false
+                    } else if (OriginalFrameClock.isFrameDue(now, monsterStartedAt, monsterFrameTimeMs)) {
+                        monsterStartedAt = now
+                        val nextFrame = lastMonsterFrameIndex + 1
+                        if (nextFrame >= monsterFrameStart + monsterFrameCount) {
+                            // The last body frame remains visible while a longer
+                            // actor-owned death overlay (e.g. FlyingSpider) completes.
+                            monsterPlaying = false
+                        } else {
+                            lastMonsterFrameIndex = nextFrame
+                            bodyFrame = nextFrame
+                            shouldRender = true
+                        }
+                    }
+                }
+
+                if (monsterEffectPlaying) {
+                    val nextEffectFrame = activeMonsterDeathEffect?.frameIndexAt(now, playbackSpeed)
+                    if (nextEffectFrame == null) {
+                        monsterEffectPlaying = false
+                        activeMonsterDeathEffect = null
+                        activeMonsterDeathEffectPair = null
+                        lastMonsterEffectFrameIndex = -1
+                        effectFrame = null
+                        shouldRender = true
+                    } else if (nextEffectFrame != lastMonsterEffectFrameIndex) {
+                        lastMonsterEffectFrameIndex = nextEffectFrame
+                        effectFrame = nextEffectFrame
+                        shouldRender = true
+                    }
+                }
+
+                if (shouldRender && bodyFrame >= monsterFrameStart) {
+                    renderMonsterFrame(bodyFrame, effectFrame)
+                }
+                if (!monsterPlaying && !monsterEffectPlaying) {
                     if (!humPlaying && !magicPlaying) {
                         Choreographer.getInstance().removeFrameCallback(this)
                         return
                     }
-                } else if (OriginalFrameClock.isFrameDue(now, monsterStartedAt, monsterFrameTimeMs)) {
-                    monsterStartedAt = now
-                    val nextFrame = lastMonsterFrameIndex + 1
-                    if (nextFrame >= monsterFrameStart + monsterFrameCount) {
-                        monsterPlaying = false
-                        if (!humPlaying && !magicPlaying) {
-                            Choreographer.getInstance().removeFrameCallback(this)
-                            return
-                        }
-                    } else {
-                        lastMonsterFrameIndex = nextFrame
-                        renderMonsterFrame(nextFrame)
-                    }
+                } else {
+                    Choreographer.getInstance().postFrameCallback(this)
+                    return
                 }
-                Choreographer.getInstance().postFrameCallback(this)
-                return
             }
             if (!humPlaying) return
             val mode = humModes[humModeIndex]
