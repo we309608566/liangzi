@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private data class LibraryPair(val name: String, val wil: File, val wix: File)
@@ -91,7 +92,10 @@ class MainActivity : Activity() {
     private var selectedLibrary = -1
     private var selectedFrame = 0
     private var selectedFrameCount = 0
-    private var currentLoadSequence = 0
+    @Volatile private var currentLoadSequence = 0
+    private val frameDecodeExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "mir2-frame-decode").apply { isDaemon = true }
+    }
     private var dbInspectSequence = 0
     private var suppressSelection = false
     private var suppressActionSelection = false
@@ -1329,11 +1333,17 @@ class MainActivity : Activity() {
         val effectOffsetX = effectSpec?.drawOffsetX ?: 0
         val effectOffsetY = effectSpec?.drawOffsetY ?: 0
         val sequence = ++currentLoadSequence
-        Thread({
+        frameDecodeExecutor.execute {
+            if (sequence != currentLoadSequence) return@execute
+            var decodedBody: Pair<Bitmap, WilLibrary.FrameInfo>? = null
+            var decodedOverlay: Pair<Bitmap, WilLibrary.FrameInfo>? = null
+            var overlayIssue: String? = null
             try {
-                val decodedBody = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
-                var decodedOverlay: Pair<Bitmap, WilLibrary.FrameInfo>? = null
-                var overlayIssue: String? = null
+                decodedBody = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                if (sequence != currentLoadSequence) {
+                    decodedBody?.first?.recycle()
+                    return@execute
+                }
                 if (effectFrameIndex != null && effectPair != null) {
                     try {
                         decodedOverlay = decodeCachedFrame(effectPair, effectFrameIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
@@ -1341,33 +1351,42 @@ class MainActivity : Activity() {
                         overlayIssue = error.message ?: error.javaClass.simpleName
                     }
                 }
+                if (sequence != currentLoadSequence) {
+                    decodedBody?.first?.recycle()
+                    decodedOverlay?.first?.recycle()
+                    return@execute
+                }
+                val body = requireNotNull(decodedBody)
+                val overlay = decodedOverlay
                 runOnUiThread {
                     if (sequence != currentLoadSequence ||
                         lastMonsterFrameIndex != index ||
                         (effectFrameIndex ?: -1) != lastMonsterEffectFrameIndex
                     ) {
-                        decodedBody.first.recycle()
-                        decodedOverlay?.first?.recycle()
+                        body.first.recycle()
+                        overlay?.first?.recycle()
                         return@runOnUiThread
                     }
                     replacePreviewBitmaps(
-                        decodedBody,
+                        body,
                         null,
-                        overlay = decodedOverlay,
+                        overlay = overlay,
                         overlayOffsetX = effectOffsetX,
                         overlayOffsetY = effectOffsetY
                     )
-                    if (effectFrameIndex != null && decodedOverlay == null) {
+                    if (effectFrameIndex != null && overlay == null) {
                         monsterEffectPlaying = false
                         activeMonsterDeathEffect = null
                         activeMonsterDeathEffectPair = null
                         lastMonsterEffectFrameIndex = -1
                     }
-                    val overlayLabel = if (decodedOverlay != null) " · 叠加 ${effectPair?.name} #$effectFrameIndex" else ""
-                    frameStatus.text = "怪物动作帧 · ${pair.name} #$index · ${decodedBody.second.width}×${decodedBody.second.height}$overlayLabel" +
+                    val overlayLabel = if (overlay != null) " · 叠加 ${effectPair?.name} #$effectFrameIndex" else ""
+                    frameStatus.text = "怪物动作帧 · ${pair.name} #$index · ${body.second.width}×${body.second.height}$overlayLabel" +
                         (overlayIssue?.let { " · 特效解码失败：$it" } ?: "")
                 }
             } catch (error: Exception) {
+                decodedBody?.first?.recycle()
+                decodedOverlay?.first?.recycle()
                 runOnUiThread {
                     if (sequence == currentLoadSequence) {
                         monsterPlaying = false
@@ -1381,15 +1400,20 @@ class MainActivity : Activity() {
                     }
                 }
             }
-        }, "monster-action-decode").start()
+        }
     }
 
     private fun renderFixedMagicFrame(library: MagicLibrary, index: Int) {
         val pair = magicLibraryPair(library) ?: return
         val sequence = ++currentLoadSequence
-        Thread({
+        frameDecodeExecutor.execute {
+            if (sequence != currentLoadSequence) return@execute
             try {
                 val decoded = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                if (sequence != currentLoadSequence) {
+                    decoded.first.recycle()
+                    return@execute
+                }
                 runOnUiThread {
                     if (sequence != currentLoadSequence || !magicPlaying) {
                         decoded.first.recycle()
@@ -1407,7 +1431,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-        }, "${pair.name.lowercase(Locale.ROOT)}-effect-decode").start()
+        }
     }
 
     private fun stepFrame(delta: Int) {
@@ -1465,7 +1489,7 @@ class MainActivity : Activity() {
         val bodyRequest = HumBodyAssetResolver.resolve(dress, sex, frameInHumSet) ?: return
         val bodyPair = humBodyLibraryPairs[bodyRequest.librarySlot] ?: return
         val sequence = ++currentLoadSequence
-        frameStatus.text = "Hum ${humModes[humModeIndex].label} · 衣装 ${dress} · 方向 ${humDirection} · ${bodyRequest.relativeWilPath} #${bodyRequest.imageIndex}"
+        frameStatus.text = "Hum ${humModes[humModeIndex].label} · 衣装 $dress · 方向 $humDirection · ${bodyRequest.relativeWilPath} #${bodyRequest.imageIndex}"
         updateFrameButtons()
         val hairStyle = hairStyleSelector.selectedItemPosition.coerceAtLeast(0)
         val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, sex, frameInHumSet, hairStyleCount)
@@ -1473,22 +1497,30 @@ class MainActivity : Activity() {
         val weaponSelection = weaponFeatureSelector.selectedItemPosition
         val weaponFeature = if (weaponSelection > 0) weaponFeatureOptions.getOrNull(weaponSelection - 1) else null
         val weaponRequest = weaponFeature?.let { WeaponAssetResolver.resolve(it, sex, frameInHumSet) }
-        val weaponPair = weaponRequest?.let { request ->
-            weaponLibraryPairs[request.librarySlot]
-        }
+        val weaponPair = weaponRequest?.let { request -> weaponLibraryPairs[request.librarySlot] }
         val weaponLayer = if (weaponPair != null) WeaponLayerOrder.layer(sex, frameInHumSet) else null
-        Thread({
+        frameDecodeExecutor.execute {
+            if (sequence != currentLoadSequence) return@execute
             var body: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var weapon: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             try {
                 body = decodeCachedFrame(bodyPair, bodyRequest.imageIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                if (sequence != currentLoadSequence) {
+                    body?.first?.recycle()
+                    return@execute
+                }
                 if (hairPair != null && hairIndex != null && hairPair.wil.length() > 1080L) {
                     try {
                         hair = decodeCachedFrame(hairPair, hairIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                     } catch (_: Exception) {
                         hair = null
                     }
+                }
+                if (sequence != currentLoadSequence) {
+                    body?.first?.recycle()
+                    hair?.first?.recycle()
+                    return@execute
                 }
                 if (weaponPair != null && weaponLayer != null && weaponPair.wil.length() > 1080L) {
                     try {
@@ -1497,14 +1529,23 @@ class MainActivity : Activity() {
                         weapon = null
                     }
                 }
+                if (sequence != currentLoadSequence) {
+                    body?.first?.recycle()
+                    hair?.first?.recycle()
+                    weapon?.first?.recycle()
+                    return@execute
+                }
+                val bodyFrame = requireNotNull(body)
+                val hairFrame = hair
+                val weaponFrame = weapon
                 runOnUiThread {
                     if (sequence != currentLoadSequence) {
-                        body.first.recycle()
-                        hair?.first?.recycle()
-                        weapon?.first?.recycle()
+                        bodyFrame.first.recycle()
+                        hairFrame?.first?.recycle()
+                        weaponFrame?.first?.recycle()
                         return@runOnUiThread
                     }
-                    replacePreviewBitmaps(requireNotNull(body), hair, weapon, weaponLayer)
+                    replacePreviewBitmaps(bodyFrame, hairFrame, weaponFrame, weaponLayer)
                     status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame；武器按 g_WWeapons[slot] 分库"
                 }
             } catch (error: Exception) {
@@ -1518,7 +1559,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-        }, "hum-frame-decode").start()
+        }
     }
 
     private fun replacePreviewBitmaps(
@@ -1548,7 +1589,8 @@ class MainActivity : Activity() {
         val sequence = ++currentLoadSequence
         frameStatus.text = "正在解码帧 $target / ${selectedFrameCount - 1}…"
         updateFrameButtons()
-        Thread({
+        frameDecodeExecutor.execute {
+            if (sequence != currentLoadSequence) return@execute
             try {
                 WilLibrary(pair.wil, pair.wix).use { library ->
                     if (!library.hasImage(target)) {
@@ -1560,9 +1602,14 @@ class MainActivity : Activity() {
                                 updateFrameButtons()
                             }
                         }
-                        return@Thread
+                        return@execute
                     }
+                    if (sequence != currentLoadSequence) return@execute
                     val decoded = decodeCachedFrame(pair, target)
+                    if (sequence != currentLoadSequence) {
+                        decoded.first.recycle()
+                        return@execute
+                    }
                     runOnUiThread {
                         if (sequence != currentLoadSequence) {
                             decoded.first.recycle()
@@ -1582,7 +1629,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-        }, "wil-frame-decode").start()
+        }
     }
 
     override fun onDestroy() {
@@ -1591,6 +1638,7 @@ class MainActivity : Activity() {
         stopMonsterPlayback()
         currentLoadSequence++
         releaseCurrentBitmaps()
+        frameDecodeExecutor.shutdownNow()
         frameCache.close()
         super.onDestroy()
     }
