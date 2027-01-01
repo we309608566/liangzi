@@ -79,6 +79,10 @@ Zero-frame action records are preserved as source data and return no frame index
 Static cross-check against the pinned `Actor.pas` was run after import: all 36 referenced MA structures (MA9, MA10..MA12, MA14..MA46) match the seven action records field-for-field (`start/frame/skip/ftime/usetick`); all 68 explicit non-50 Race branches match the Kotlin Race→MA map; all 31 Race 50 Appr branches match the Kotlin appearance map. This is original-Delphi baseline verification, not a claim that the anniversary Android port implements these monster tables.
 
 
+## Original-client monster direction domain
+
+`AxeMon.pas` checks `m_btDir in [0..7]` and computes action frame starts as `start + m_btDir × (frame + skip)` (e.g. the stand/walk/attack paths). This proves the Delphi client actor's direction domain is eight slots. It does **not** prove how the simulated server's 0..3 direction values map to those eight client slots, nor whether every target monster WIL exposes all eight. `GameScheduler` therefore retains the agreed 0..3 business-direction domain and does not invent a 0..7 conversion; the preview's raw direction slot remains diagnostic until an authoritative mapping sample is found.
+
 ## Original-client Hum dress/body indexing
 
 `THumActor` sets `m_nBodyOffset = 600 × m_btDress`; `GetWHumImg` reads the base `Data/Hum.wil` at `600 × Dress + currentHumFrame` while `(Dress - sex) / 2 < 50`. The real Hum.WIX sample contains 14,400 entries, giving 24 complete 600-frame dress slots. The preview derives the dress selector range from Hum.WIX and uses `HumLayerResolver.bodyFrameIndex`; the default selector starts at dress slot 2, matching the previous preview baseline, but all available slots can be selected. No human dress names are inferred from slot numbers.
