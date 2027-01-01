@@ -3,17 +3,34 @@ package com.mir2.preview
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class WilFormatTest {
     @Test
-    fun keepsIndexedRowsPackedAndAlignsRgb565RowsToDword() {
+    fun preservesPackedAndDwordAlignedRowCalculations() {
         assertEquals(1, WilFormat.rowBytes(1, 1))
         assertEquals(3, WilFormat.rowBytes(3, 1))
         assertEquals(4, WilFormat.rowBytes(1, 2))
         assertEquals(8, WilFormat.rowBytes(3, 2))
         assertEquals(8, WilFormat.rowBytes(4, 2))
         assertEquals(12, WilFormat.rowBytes(5, 2))
+        assertEquals(4, WilFormat.dwordAlignedRowBytes(1, 1))
+        assertEquals(4, WilFormat.dwordAlignedRowBytes(3, 1))
+    }
+
+    @Test
+    fun selectsRowLayoutFromPhysicalRecordPayloadLength() {
+        // The packed 8-bit sample records have no row padding.
+        assertEquals(3, WilFormat.resolveRowBytes(3, 2, 1, 6L))
+        // The primary Delphi WidthBytes path uses DWORD-aligned 8-bit rows.
+        assertEquals(4, WilFormat.resolveRowBytes(3, 2, 1, 8L))
+        // 16-bit RGB565 source rows are DWORD aligned when the record contains that layout.
+        assertEquals(8, WilFormat.resolveRowBytes(3, 2, 2, 16L))
+        assertEquals(6, WilFormat.resolveRowBytes(3, 2, 2, 12L))
+        assertThrows(IllegalArgumentException::class.java) {
+            WilFormat.resolveRowBytes(3, 2, 1, 5L)
+        }
     }
 
     @Test
@@ -30,6 +47,7 @@ class WilFormatTest {
         assertTrue(WilFormat.payloadFits(1088L, 6L, 1094L))
         assertFalse(WilFormat.payloadFits(1088L, 4L, 1091L))
     }
+
     @Test
     fun findsPhysicalBoundaryAcrossEmptyAndUnsortedWixOffsets() {
         val wixOffsets = longArrayOf(31737208L, 0L, 5520L, 31738368L, 5532L)
@@ -46,5 +64,4 @@ class WilFormatTest {
         assertEquals(null, WilFormat.nextRecordEnd(sorted, 1090L, 1200L))
         assertEquals(null, WilFormat.nextRecordEnd(sorted, 1300L, 1200L))
     }
-
 }
