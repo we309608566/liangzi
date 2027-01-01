@@ -27,8 +27,8 @@ internal object WilFormat {
     }
 
     /** Sort physical record offsets; WIX logical frame order is not always file-offset order. */
-    fun sortedRecordOffsets(offsets: LongArray): LongArray =
-        offsets.filter { it >= 1080L }.distinct().sorted().toLongArray()
+    fun sortedRecordOffsets(offsets: LongArray, minimumOffset: Long = 1080L): LongArray =
+        offsets.filter { it >= minimumOffset }.distinct().sorted().toLongArray()
 
     /** Finds the next physical record boundary, independent of WIX logical frame ordering. */
     fun nextRecordEnd(sortedOffsets: LongArray, currentOffset: Long, fileLength: Long): Long? {

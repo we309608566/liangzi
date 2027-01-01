@@ -62,6 +62,43 @@ class WilSignatureTest {
     }
 
     @Test
+    fun readsStandardWilWixHeadersAndPaletteEnd() {
+        val wil = File.createTempFile("mir2-standard-", ".wil")
+        val wix = File.createTempFile("mir2-standard-", ".wix")
+        try {
+            val wilBytes = ByteArray(1094)
+            "WEMA1".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
+            val header = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            header.putInt(41, 1)
+            header.putInt(45, 256)
+            header.putInt(49, 1024)
+            header.putInt(53, 1)
+            header.putShort(1081, 1)
+            header.putShort(1083, 1)
+            header.putShort(1085, 0)
+            header.putShort(1087, 0)
+            wil.writeBytes(wilBytes)
+
+            val wixBytes = ByteArray(53)
+            "WEMA1".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0)
+            val index = java.nio.ByteBuffer.wrap(wixBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            index.putInt(41, 1)
+            index.putInt(45, 1)
+            index.putInt(49, 1081)
+            wix.writeBytes(wixBytes)
+
+            WilLibrary(wil, wix).use { library ->
+                assertTrue(library.hasImage(0))
+                val info = library.frameInfo(0)
+                assertTrue(info.width == 1 && info.height == 1)
+            }
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
+    @Test
     fun acceptsValidatedRgb565FrameHeaderAndAlignedPayload() {
         val wil = File.createTempFile("mir2-rgb565-", ".wil")
         val wix = File.createTempFile("mir2-rgb565-", ".wix")

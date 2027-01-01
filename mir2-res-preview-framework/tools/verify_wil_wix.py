@@ -44,7 +44,7 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
     else:
         wix_count = u32(wix, 41)
         wix_version_flag = u32(wix, 45)
-        offset_table = 49 if bt_version == 1 else 53
+        offset_table = 45 if bt_version == 1 else 49
     if wix_count != count:
         raise ValueError(f'WIX/WIL count mismatch: {wix_count} != {count}')
     if offset_table + count * 4 > len(wix):

@@ -28,6 +28,7 @@ class WilLibrary(
 
     private val file = RandomAccessFile(wil, "r")
     private val offsets: LongArray
+    private val dataStart: Long
     private val sortedRecordOffsets: LongArray
     private val palette: IntArray
     private val colorCount: Int
@@ -55,13 +56,14 @@ class WilLibrary(
     
             val wilImageCount: Int
             val paletteOffset: Long
+            val paletteBytes: Int
             if (isILib) {
                 // #ILIB: version flag, image count, color count, palette size at byte 40.
                 file.seek(40L)
                 val versionFlag = readIntLE(file)
                 wilImageCount = readIntLE(file)
                 colorCount = readIntLE(file)
-                readIntLE(file) // palette size
+                paletteBytes = readIntLE(file)
                 btVersion = if (versionFlag == 0) 0 else 1
                 paletteOffset = 56L
             } else {
@@ -69,7 +71,7 @@ class WilLibrary(
                 file.seek(5L + 36L)
                 wilImageCount = readIntLE(file)
                 colorCount = readIntLE(file)
-                readIntLE(file) // palette size
+                paletteBytes = readIntLE(file)
                 val versionFlag = readIntLE(file)
                 btVersion = if (versionFlag == 0) 1 else 0
                 if (btVersion == 1) file.seek(file.filePointer - 4L)
@@ -122,7 +124,7 @@ class WilLibrary(
                 offsets = LongArray(indexCount) {
                     readIntLE(idx).toLong() and 0xffffffffL
                 }
-                sortedRecordOffsets = WilFormat.sortedRecordOffsets(offsets)
+                sortedRecordOffsets = WilFormat.sortedRecordOffsets(offsets, dataStart)
             }
         
         } catch (error: Throwable) {
@@ -134,7 +136,7 @@ class WilLibrary(
     val indexEntryCount: Int get() = offsets.size
 
     /** True when the WIX slot points at a real image record rather than an empty frame. */
-    fun hasImage(index: Int): Boolean = index in offsets.indices && offsets[index] >= 1080L
+    fun hasImage(index: Int): Boolean = index in offsets.indices && offsets[index] >= dataStart
 
     private fun rowBytes(width: Int, bytesPerPixel: Int): Int = WilFormat.rowBytes(width, bytesPerPixel)
 
