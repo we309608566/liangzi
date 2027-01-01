@@ -73,17 +73,18 @@ jobs:
           body: |
             Automated installable Debug APK from the ybmir2-preview-rebuild branch.
 
-            Implemented from the highest-priority anniversary client source:
-            - Hum HA action records and strict source-clock frame advancement.
-            - Monster Race/Appr action tables, GetMonImg component dispatch and GetOffset table.
-            - Observed standard WIL/WIX decoding, embedded palettes, packed/DWORD row-stride selection, indexed pixels and validated RGB565 input.
-            - Hum body/hair indexing, exact WORDER weapon layer order, and GetWWeaponImg slot ranges for observed Weapon/Weapon2/Weapon3 pairs.
+            Implemented from the highest-priority anniversary Android port and second-priority original client source:
+            - Hum Stand/Walk/Run frame selection and elapsed-time animation clock from the anniversary Android port; original-client extended Hum actions.
+            - Adjustable 0.25x–4.00x preview speed for Hum, monster and fixed Magic playback without mutating source action constants; playback stops when the Activity leaves foreground.
+            - Original Monster Race/Appr action dispatch, GetMonImg Data/Graphics path templates and GetOffset table; case-insensitive local WIL/WIX pair resolution rejects ambiguous matches.
+            - Observed standard WIL/WIX decoding, embedded palettes, record-boundary-validated packed/DWORD row-stride selection, indexed pixels and validated RGB565 input.
+            - Hum body/hair indexing, original WORDER weapon layer order, and original GetWWeaponImg Data/Graphics/Weapon path dispatch. Weapon2/Weapon3 remain independent browser libraries, not substituted into the original weapon action path.
             - Optional local Paradox DB discovery, entity selection commands, OpenGL ES 3.0 rendering and Swappy frame pacing.
 
             Remaining validation limits:
             - Separate compressed WIL/WZX format is not implemented; inspected Data inventory contains WIL/WIX pairs and no WZX.
-            - Unobserved source component filenames (Dragon, NPC, Ride, higher WMon, Magic libraries and g_WWeapons[3]) remain symbolic and are not guessed.
-            - Only complete Hum/Hair/Weapon frame sets present in the inspected Data pairs are exposed.
+            - Original WMon12/WMon14 fixed-effect component filenames and additional Magic component bindings remain unresolved and disabled rather than guessed.
+            - Only complete Hum/Hair/Weapon frame sets present in the inspected Data pairs or exact original dynamic paths are exposed.
             - Server direction 0..3 to client direction slot 0..7 mapping remains unresolved.
             - Complete per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
           files: mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk
