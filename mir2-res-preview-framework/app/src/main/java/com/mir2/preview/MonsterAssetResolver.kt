@@ -2,50 +2,48 @@ package com.mir2.preview
 
 data class MonsterAssetRequest(
     val appearance: Int,
-    /** nUnit = Appr div 10 + 1, matching the original aGetMonImg case selector. */
+    /** Original MShare.GetMonImg nUnit after its 0..9999 bounds check. */
     val unitIndex: Int,
-    val componentName: String,
-    /** Null means the original component exists in source but its file binding is not verified. */
-    val libraryName: String?,
+    val libraryName: String,
     val relativeWilPath: String,
     val frameOffset: Int,
     val source: ActionSource
 )
 
 /**
- * Original aGetMonImg(Appr) and GetOffset(Appr) from
- * lzxsz/MIR2 GameOfMir/MirClient/Actor.pas, pinned commit
- * 98711dad31567d9a7e272956f6c5a2487000848.
- *
- * ClMain.dfm confirms only WMonImg->Data/Mon1.wil, WMon4Img->Data/Mon4.wil,
- * WMon7Img->Data/Mon7.wil, WMon10Img->Data/Mon10.wil and
- * WMon13Img->Data/Mon13.wil. Other component bindings are deliberately not
- * inferred from similarly named files in the Data directory.
+ * Exact original MShare.GetMonImg(Appr) file dispatch and Actor.GetOffset(Appr)
+ * from lzxsz/MIR2, pinned commit 98711dad31567d9a7e272956f6c5a2487000848.
+ * File patterns are defined in Share.pas; the dynamic array bound is declared
+ * in MShare.pas as g_WMonImagesArr[0..9999].
  */
 object MonsterAssetResolver {
-    private val verifiedBindings = mapOf(
-        "WMonImg" to "Mon1",
-        "WMon4Img" to "Mon4",
-        "WMon7Img" to "Mon7",
-        "WMon10Img" to "Mon10",
-    )
+    fun resolve(appearance: Int): MonsterAssetRequest {
+        var unit = if (appearance < 1000) appearance / 10 else appearance
+        if (unit !in 0..9999) unit = 0
 
-    fun resolve(appearance: Int): MonsterAssetRequest? {
-        if (appearance < 0) return null
-        val sourceUnit = appearance / 10
-        val unitIndex = sourceUnit + 1
-        val componentName = when {
-            sourceUnit in 0..17 -> if (sourceUnit == 0) "WMonImg" else "WMon${sourceUnit + 1}Img"
-            sourceUnit == 90 -> "WEffectImg"
-            else -> "WMonImg" // original function's initialized default; Appr>=1000 dynamic branch is commented out
+        val libraryName: String
+        val relativePath: String
+        when {
+            unit == 80 -> {
+                libraryName = "Dragon"
+                relativePath = "Data/Dragon.wil"
+            }
+            unit == 90 -> {
+                libraryName = "Effect"
+                relativePath = "Data/Effect.wil"
+            }
+            unit >= 1000 -> {
+                libraryName = unit.toString()
+                relativePath = "Graphics/Monster/$unit.wil"
+            }
+            else -> {
+                libraryName = "Mon${unit + 1}"
+                relativePath = "Data/$libraryName.wil"
+            }
         }
-        val libraryName = verifiedBindings[componentName]
-        val relativePath = libraryName?.let { "Data/$it.wil" }
-            ?: "$componentName (filename binding not verified in original ClMain.dfm)"
         return MonsterAssetRequest(
             appearance = appearance,
-            unitIndex = unitIndex,
-            componentName = componentName,
+            unitIndex = unit,
             libraryName = libraryName,
             relativeWilPath = relativePath,
             frameOffset = getOffset(appearance),
@@ -53,7 +51,7 @@ object MonsterAssetResolver {
         )
     }
 
-    /** Exact original Actor.GetOffset(Appr); values outside listed cases stay zero. */
+    /** Exact original Actor.GetOffset(Appr); Appr>=1000 exits with zero. */
     fun getOffset(appearance: Int): Int {
         if (appearance < 0 || appearance >= 1000) return 0
         val race = appearance / 10
