@@ -1,14 +1,14 @@
 # Mir2 action, asset and render evidence
 
-## Source priority (corrected)
+## Source priority (locked)
 
-1. **Highest priority:** `we309608566/mir2` at pinned primary Android-port commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160` (branch `android-client-rebuild`, `android/` project). The repository's original Data/LFS assets are the real binary sample source. Its Android port code and actual client Data/LFS samples take precedence.
-2. **Second priority:** `lzxsz/MIR2` — the original client repository/source reference.
-3. **Last priority / auxiliary only:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`, plus additional cross-checks such as `pyq0109/mirgo`, `zrzppp/mir2-heroes`, `etorth/mir2x`, and `DwBeta/MirClient`. These may locate hypotheses or cross-check details but cannot override the first two repositories.
+1. **Highest priority — ten-anniversary Android migration:** `we309608566/mir2-debug`, Android168 baseline commit `a74dd05f0030015932fe78caea9d68f1c4ac635a`. Its Android engine and read-only `references/mir2-client` source tree are the first authority for ported behavior.
+2. **Second priority — original client source:** `lzxsz/MIR2`, pinned commit `98711dad31567d9a7e272956f6c5a2487000848`. Use only where the migration repository does not implement the relevant behavior; it cannot override conflicting migration behavior.
+3. **Lowest priority — later auxiliary repositories:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`. Cross-check only; never override either of the first two sources.
 
-**Source-tier correction:** Hum Stand/Walk/Run and the WIL/WIX reader behavior are grounded in the highest-priority 10th-anniversary Android port `we309608566/mir2`. The current reader preserves that port's palette, row order and RGB565 behavior, while adding record-boundary validation and support for packed rows when the real WIX record boundary proves that layout. Monster Race→MA dispatch, `GetMonImg`, `GetWHumImg`, `GetWWeaponImg`, `WORDER`, `Actor.GetOffset` and Magic effect dispatch are grounded in the second-priority original `lzxsz/MIR2` source. Auxiliary repositories are cross-check only and are not used as runtime mapping sources.
+`we309608566/mir2` has previously supplied real Data/LFS sample bytes for format/index validation only. Those samples do not make its implementation a higher-priority behavior authority.
 
-When sources disagree, the first-priority migration repository wins, then the original repository. Auxiliary source material never overrides either. Real binary samples validate only the specific file layout and availability they actually demonstrate.
+When sources disagree, the Android migration repository wins, then the original client source. The two auxiliary repositories never override either.
 
 
 ## Actor-specific monster death overlays (active original source branches)
