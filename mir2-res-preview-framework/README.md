@@ -27,8 +27,8 @@ APK output:
 The app reads existing client resources without modifying source files.
 
 - Core sprite libraries: `/storage/emulated/0/mir2/Data`
-- Monster libraries: only source-component names with verified `Data/` filename bindings are opened; unresolved `g_WMons[]`, Ride, NPC and KuLou component filenames remain disabled rather than probing an assumed directory.
-- Weapon libraries: `Data/Weapon.wil`, `Weapon2.wil`, and `Weapon3.wil` are selected by the verified feature ranges; the `g_WWeapons[3]` filename remains unresolved and no dynamic path is guessed.
+- Monster libraries: original `GetMonImg` paths are followed (`Data/Mon{unit+1}.wil`, `Data/Dragon.wil`, `Data/Effect.wil`, and `Graphics/Monster/{unit}.wil` for units ≥1000); a real matching WIL/WIX pair is required before rendering.
+- Weapon libraries: original `GetWWeaponImg` selects `Data/Weapon.wil` for FileIdx<100 and `Graphics/Weapon/{FileIdx}.wil` for FileIdx≥100. `Weapon2.wil` and `Weapon3.wil` are independently browsable only; they are not substituted into that original action path.
 - Optional DB tables: `Data/` and versioned `Server/` trees below `/storage/emulated/0/mir2`
 
 Grant Android's “All files access” permission when prompted. WIL/WIX pairs are scanned locally. Missing `Monster.DB` and `Magic.DB` files do not block startup. A unique server-version `Monster.DB` is selected ahead of a Data copy; multiple server-version candidates remain ambiguous and are not guessed.
