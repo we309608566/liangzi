@@ -32,6 +32,18 @@ class SchedulerAndActionResolverTest {
     }
 
     @Test
+    fun schedulerSendsMonsterActionIntentWithoutFrameOrTimingData() {
+        val commands = mutableListOf<GameCommand>()
+        val scheduler = GameScheduler { commands.add(it) }
+        val client = PreviewClientState()
+
+        scheduler.playMonsterAction(MonsterAction.WALK)
+        assertEquals(GameCommand.PlayMonsterAction(MonsterAction.WALK), commands.single())
+        client.receive(commands.single())
+        assertEquals(MonsterAction.WALK, client.selectedMonsterAction)
+    }
+
+    @Test
     fun anniversaryPortActionsTakePrecedenceOverOriginalBaselineDifferences() {
         val stand = MirActionResolver.resolve(HumAction.STAND)!!
         val walk = MirActionResolver.resolve(HumAction.WALK)!!
