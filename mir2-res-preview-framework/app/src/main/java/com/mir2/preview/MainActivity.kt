@@ -418,7 +418,7 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         monsterServerDirectionSelector = Spinner(this).apply {
-            adapter = whiteSpinnerAdapter(listOf("0 上", "1 右上", "2 右", "3 右下", "4 下", "5 左下", "6 左", "7 左上"))
+            adapter = whiteSpinnerAdapter((0..3).map { "方向值 $it" })
         }
         monsterDirectionControls.addView(monsterServerDirectionSelector, LinearLayout.LayoutParams(-1, 48))
         page.addView(monsterDirectionControls, LinearLayout.LayoutParams(-1, 48))
