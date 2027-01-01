@@ -1,6 +1,14 @@
 package com.mir2.preview
 
-enum class MonsterAction { STAND, WALK, ATTACK, CRITICAL, STRUCK, DIE, DEATH }
+enum class MonsterAction(val label: String) {
+    STAND("待机"),
+    WALK("行走"),
+    ATTACK("攻击"),
+    CRITICAL("暴击（原版无调用分支）"),
+    STRUCK("受击"),
+    DIE("死亡动画（SM_NOWDEATH）"),
+    DEATH("骨架动作（SM_SKELETON）")
+}
 
 data class MonsterActionSpec(
     val start: Int,
