@@ -59,4 +59,23 @@ class OptionalDbDiscoveryTest {
             root.deleteRecursively()
         }
     }
+    @Test
+    fun prefersSingleServerMonsterTableOverDataCopy() {
+        val root = Files.createTempDirectory("mir2-db-precedence").toFile()
+        try {
+            File(root, "Data/Monster.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(1))
+            }
+            val serverMonster = File(root, "Server/1.85/Mud2/DB/Monster.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(2))
+            }
+            val found = OptionalDbDiscovery.discover(root)
+            assertEquals(serverMonster.canonicalFile, OptionalDbDiscovery.selectMonsterTable(root, found)?.canonicalFile)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
 }
