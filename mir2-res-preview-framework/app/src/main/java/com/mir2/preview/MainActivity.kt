@@ -1266,7 +1266,7 @@ class MainActivity : Activity() {
         gameScheduler.playMonsterAction(selectedAction)
         val action = previewClientState.selectedMonsterAction ?: return
         // Original TActor copies msg.dir to m_btDir and uses it directly in the frame stride.
-        // The original protocol carries the eight-way direction unchanged; this value is the sprite slot.
+        // The original client consumes msg.dir unchanged. This local simulator supplies only its user-locked 0..3 range.
         val spec = MonsterPreviewResolver.resolve(race, appearance, action, previewClientState.monsterDirection) ?: return
         val pair = selectedMonsterLibraryPair ?: return
         if (spec.frameStart < 0 || spec.frameStart + spec.frameCount > monsterLibraryFrameCount) {
@@ -1297,7 +1297,11 @@ class MainActivity : Activity() {
         val deathEffect = MonsterDeathEffectResolver.resolve(race, dieAction)
         var deathEffectPair: LibraryPair? = null
         var deathEffectIssue: String? = null
-        if (deathEffect != null) {
+        if (deathEffect != null && deathEffect.effect.alphaBlend) {
+            // Original boC8=true calls DrawBlend(..., 1); its blend equation is not yet
+            // verified, so do not silently substitute ordinary GL source-alpha blending.
+            deathEffectIssue = "原版 DrawBlend(...,1) 混合模式尚未核验，暂不绘制该叠加特效"
+        } else if (deathEffect != null) {
             val candidate = magicLibraryPair(deathEffect.effect.library)
             if (candidate == null) {
                 deathEffectIssue = "死亡叠加特效库缺失：${MagicLibraryAssetResolver.dataLibraryName(deathEffect.effect.library)}.wil/.wix"
