@@ -126,7 +126,7 @@ object MonsterActionResolver {
             MonsterAction.STAND to MonsterActionSpec(0, 4, 6, 200L, 0),
             MonsterAction.WALK to MonsterActionSpec(80, 6, 4, 160L, 3),
             MonsterAction.ATTACK to MonsterActionSpec(160, 6, 4, 100L, 0),
-            MonsterAction.CRITICAL to MonsterActionSpec(340, 6, 4, 100L, 0),
+            MonsterAction.CRITICAL to MonsterActionSpec(0, 0, 0, 0L, 0),
             MonsterAction.STRUCK to MonsterActionSpec(240, 2, 0, 100L, 0),
             MonsterAction.DIE to MonsterActionSpec(260, 10, 0, 140L, 0),
             MonsterAction.DEATH to MonsterActionSpec(340, 1, 0, 140L, 0)
