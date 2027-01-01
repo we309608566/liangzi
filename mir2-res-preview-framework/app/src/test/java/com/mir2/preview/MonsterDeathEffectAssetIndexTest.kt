@@ -17,12 +17,12 @@ import org.junit.Test
  */
 class MonsterDeathEffectAssetIndexTest {
     @Test
-    fun originalMon14IndexContainsAllSixExplosionSpiderOverlayFrames() {
+    fun originalMon14IndexContainsAllTenExplosionSpiderOverlayFrames() {
         withRealIndex("/mon14-real.wix.b64") { library ->
             assertEquals(780, library.indexEntryCount)
             val effect = MonsterDeathEffectResolver.resolve(36, MonsterActionResolver.resolve(36, 0)!!.actions[MonsterAction.DIE]!!)!!
             assertEquals(730, effect.effect.frameStart)
-            assertEquals(6, effect.effect.frameCount)
+            assertEquals(10, effect.effect.frameCount)
             assertTrue((effect.effect.frameStart until effect.effect.frameStart + effect.effect.frameCount)
                 .all(library::hasImage))
         }
