@@ -10,6 +10,25 @@ def u32(data: bytes, offset: int) -> int:
     return struct.unpack_from('<I', data, offset)[0]
 
 
+def resolve_row_stride(width: int, height: int, bpp: int, available: int) -> tuple[int, str]:
+    """Match the Android reader's physical-record-bounded row-layout decision."""
+    if width <= 0 or height <= 0 or bpp not in (1, 2) or available < 0:
+        raise ValueError('invalid dimensions, pixel size or record payload length')
+    packed_stride = width * bpp
+    aligned_stride = ((packed_stride + 3) // 4) * 4
+    packed_size = packed_stride * height
+    aligned_size = aligned_stride * height
+    if available == packed_size:
+        return packed_stride, 'packed'
+    if available == aligned_size:
+        return aligned_stride, 'aligned'
+    if available < packed_size:
+        raise ValueError(f'pixel payload too small: available={available} packed={packed_size}')
+    if available < aligned_size:
+        return packed_stride, 'packed'
+    return aligned_stride, 'aligned'
+
+
 def inspect(wil_path: Path, wix_path: Path) -> dict:
     wil = wil_path.read_bytes()
     wix = wix_path.read_bytes()
@@ -57,8 +76,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
 
     bpp = 2 if colors > 256 else 1
     max_w = max_h = 0
-    exact = 0
-    padded_crossings = 0
+    packed_frames = 0
+    aligned_frames = 0
     empty_slots = 0
     for i, offset in enumerate(offsets):
         if offset < data_start:
@@ -72,18 +91,15 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         if not (1 <= width <= 4096 and 1 <= height <= 4096):
             raise ValueError(f'bad dimensions at frame {i}: {width}x{height}')
         max_w, max_h = max(max_w, width), max(max_h, height)
-        packed_end = offset + record_header + width * height * bpp
-        row_stride = width if bpp == 1 else ((width * 2 + 3) // 4) * 4
+        available = end - (offset + record_header)
+        row_stride, layout = resolve_row_stride(width, height, bpp, available)
         payload_end = offset + record_header + row_stride * height
         if payload_end > end:
             raise ValueError(f'pixel payload crosses next physical WIX offset at frame {i}')
-        if packed_end == end:
-            exact += 1
-        if bpp == 1:
-            padded_stride = ((width + 3) // 4) * 4
-            padded_end = offset + record_header + padded_stride * height
-            if padded_end > end:
-                padded_crossings += 1
+        if layout == 'packed':
+            packed_frames += 1
+        else:
+            aligned_frames += 1
 
     return {
         'signature': signature.decode('ascii', errors='replace'),
@@ -98,8 +114,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         'bytes_per_pixel': bpp,
         'max_width': max_w,
         'max_height': max_h,
-        'packed_payloads_ending_at_next_offset': exact,
-        'four_byte_padded_payloads_crossing_next_offset': padded_crossings,
+        'packed_row_frames': packed_frames,
+        'dword_aligned_row_frames': aligned_frames,
     }
 
 
