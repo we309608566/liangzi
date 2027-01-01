@@ -73,7 +73,6 @@ class MainActivity : Activity() {
     private lateinit var monsterDirectionControls: LinearLayout
     private lateinit var monsterActionSelector: Spinner
     private lateinit var monsterServerDirectionSelector: Spinner
-    private lateinit var monsterDirectionSlotSelector: Spinner
     private lateinit var playMonsterActionButton: Button
     private lateinit var magicEffectControls: LinearLayout
     private lateinit var magicEffectType0Button: Button
@@ -421,11 +420,7 @@ class MainActivity : Activity() {
         monsterServerDirectionSelector = Spinner(this).apply {
             adapter = whiteSpinnerAdapter((0..3).map { "服务端方向 $it" })
         }
-        monsterDirectionSlotSelector = Spinner(this).apply {
-            adapter = whiteSpinnerAdapter((0..7).map { "原版方向槽 $it" })
-        }
-        monsterDirectionControls.addView(monsterServerDirectionSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 4 })
-        monsterDirectionControls.addView(monsterDirectionSlotSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
+        monsterDirectionControls.addView(monsterServerDirectionSelector, LinearLayout.LayoutParams(-1, 48))
         page.addView(monsterDirectionControls, LinearLayout.LayoutParams(-1, 48))
 
         actionControls = LinearLayout(this).apply {
@@ -975,7 +970,7 @@ class MainActivity : Activity() {
             val assetState = if (resolveMonsterLibraryPair(asset) != null) "已找到" else "缺失"
             "${asset.relativeWilPath} ($assetState) + offset=${asset.frameOffset}"
         } ?: "Appr 缺失/无效"
-        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；方向槽选择器为原版0..7诊断槽，不代表服务器0..3映射"
+        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；原版普通怪物客户端将消息 dir 原值用作 m_btDir 和动作方向槽，不做 0..7 重映射"
         updateMonsterActionControls(item)
     }
 
@@ -1270,8 +1265,9 @@ class MainActivity : Activity() {
         // Simulated server sends only the semantic action; the client owns MA frame resolution.
         gameScheduler.playMonsterAction(selectedAction)
         val action = previewClientState.selectedMonsterAction ?: return
-        val directionSlot = monsterDirectionSlotSelector.selectedItemPosition.coerceIn(0, 7)
-        val spec = MonsterPreviewResolver.resolve(race, appearance, action, directionSlot) ?: return
+        // Original TActor copies msg.dir to m_btDir and uses it directly in the frame stride.
+        // The local simulated server currently exposes 0..3, so the same value is the sprite slot.
+        val spec = MonsterPreviewResolver.resolve(race, appearance, action, previewClientState.monsterDirection) ?: return
         val pair = selectedMonsterLibraryPair ?: return
         if (spec.frameStart < 0 || spec.frameStart + spec.frameCount > monsterLibraryFrameCount) {
             frameStatus.text = "怪物动作帧范围无效：${spec.frameStart}+${spec.frameCount} / ${monsterLibraryFrameCount}"
@@ -1349,7 +1345,7 @@ class MainActivity : Activity() {
             deathEffectIssue != null -> " · $deathEffectIssue"
             else -> ""
         }
-        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action.label} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms · 速度${"%.2f".format(Locale.ROOT, playbackSpeed)}×$effectStatus"
+        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action.label} · 服务端 dir ${previewClientState.monsterDirection}（原版客户端直接作为方向槽 ${spec.directionSlot}） · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms · 速度${"%.2f".format(Locale.ROOT, playbackSpeed)}×$effectStatus"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
