@@ -130,3 +130,14 @@ These two previously missing LFS payloads were fetched in an isolated workflow o
 | Mon14 | 12,226,640 | `18c277042a2d84cd4b002ebe67b1434565e68cbabd5998490153e2bc7d3aaeb2` | 3,168 | `4484ce8f3488b811a74bf3c4a725680f01c3749f426c22015d0787f5c0d13a7c` | 780 | 256 | 0 |
 
 Mon14 frames 410–415 (the fixed-effect type 0/1 sequence) are all populated and valid: dimensions range from 40×41 to 56×69, with their original per-frame hot offsets preserved. Mon12 frames 1420–1439 (the Race 36/37 death-effect sequence) are all structurally valid; frames 1420–1431 contain the large animated effect frames (128×167 up to 240×242), while frames 1432–1439 are 4×1 records. The 4×1 tail is real source data and is not silently trimmed from the original 20-frame sequence. Representative Mon14#410, Mon12#1420, Mon12#1431 and Mon12#1432 pixel payloads were decoded and visually inspected.
+## Real anniversary LFS samples checked 2027-01-01
+
+- Source repository: `we309608566/mir2`, pinned asset-fetch snapshot `993e03bebfdbd3b75fa33cb532d10fbf617bce85`; the successful source workflow run is `53192869003`, artifact `mir2-mon12-mon14-real-lfs-samples`.
+- Exact sample hashes:
+  - `Data/Mon12.wil`: `14451b341cd6f2c39d8b1b4d4e420f8f14f6b1d36457bd5b9ca60309de3af2c8`
+  - `Data/Mon12.WIX`: `8ae2e55aa7074586bd8843cec0f4063905d11664df616d35a8cfec5ef6337f28`
+  - `Data/Mon14.wil`: `18c277042a2d84cd4b002ebe67b1434565e68cbabd5998490153e2bc7d3aaeb2`
+  - `Data/Mon14.WIX`: `4484ce8f3488b811a74bf3c4a725680f01c3749f426c22015d0787f5c0d13a7c`
+- Both libraries have `#ILIB` headers, both indexes have `#INDX`, both use the 256-colour/1024-byte embedded palette layout and 8-byte frame records. WIL/WIX frame counts match: Mon12=3610, Mon14=780.
+- Independent full-file physical-boundary audit: Mon12 3610/3610 valid frame payloads; Mon14 780/780 valid frame payloads. For MA12 (Mon12) and MA14 (Mon14), all 8 directions were checked for Stand, Walk, Attack, Struck, Die, Die-final and Death frame ranges: 56 direction/action checks per library, zero invalid or truncated frames.
+- This is a real-file format/action-range audit performed against the downloaded LFS bytes. It does not yet constitute an Android-device playback test or a Kotlin instrumentation test against the full 38 MB source pair.
