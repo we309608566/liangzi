@@ -147,7 +147,7 @@ class MainActivity : Activity() {
                 if (current == null) {
                     magicPlaying = false
                     lastMagicFrameIndex = -1
-                    if (!humPlaying && !monsterPlaying) {
+                    if (!humPlaying && !monsterPlaying && !monsterEffectPlaying) {
                         Choreographer.getInstance().removeFrameCallback(this)
                         showFrame(selectedFrame)
                         return
@@ -236,7 +236,7 @@ class MainActivity : Activity() {
                     if (!mode.spec.loops && next >= mode.frameCount) {
                         humPlaying = false
                         playButton.text = "播放"
-                        if (!magicPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(this)
+                        if (!magicPlaying && !monsterPlaying && !monsterEffectPlaying) Choreographer.getInstance().removeFrameCallback(this)
                         return
                     }
                 }
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
                     renderHumFrame(humFrameIndex)
                     humPlaying = false
                     playButton.text = "播放"
-                    if (!magicPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(this)
+                    if (!magicPlaying && !monsterPlaying && !monsterEffectPlaying) Choreographer.getInstance().removeFrameCallback(this)
                     return
                 }
                 humFrameIndex = if (mode.spec.loops) next % mode.frameCount else next
@@ -1064,6 +1064,7 @@ class MainActivity : Activity() {
             monsterFrameTimeMs = scaledFrameTimeMs(monsterBaseFrameTimeMs)
             monsterStartedAt = SystemClock.uptimeMillis()
         }
+        activeMonsterDeathEffect?.resetClock(SystemClock.uptimeMillis())
     }
 
     private fun resetHumClock() {
@@ -1115,7 +1116,7 @@ class MainActivity : Activity() {
     private fun stopHumPlayback() {
         currentLoadSequence++
         humPlaying = false
-        if (!magicPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
+        if (!magicPlaying && !monsterPlaying && !monsterEffectPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
         if (::playButton.isInitialized) playButton.text = "播放"
     }
 
@@ -1124,12 +1125,16 @@ class MainActivity : Activity() {
         previewClientState.clearMagicEffects()
         magicPlaying = false
         lastMagicFrameIndex = -1
-        if (!humPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
+        if (!humPlaying && !monsterPlaying && !monsterEffectPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
     }
 
     private fun stopMonsterPlayback() {
         currentLoadSequence++
         monsterPlaying = false
+        monsterEffectPlaying = false
+        activeMonsterDeathEffect = null
+        activeMonsterDeathEffectPair = null
+        lastMonsterEffectFrameIndex = -1
         lastMonsterFrameIndex = -1
         if (!humPlaying && !magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
     }
