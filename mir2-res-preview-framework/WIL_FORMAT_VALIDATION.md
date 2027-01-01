@@ -27,7 +27,7 @@ Primary-source cross-check: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL.pas` d
 ## Current implementation safeguards
 
 - Explicitly rejects `WILI` and `WIXI` signatures.
-- Uses the embedded RGBQUAD palette for indexed frames.
+- Prefers the embedded RGBQUAD palette for indexed frames; when absent, accepts only a same-stem external `.PAL` file of exactly 768-byte RGB or 1,024-byte RGBQUAD.
 - Uses 8-bit indexed pixels when color count is 256 or less.
 - 16-bit frames use the primary-source little-endian RGB565 input layout; a real Weapon3 frame is included as a compact test fixture.
 - Streams one row at a time and enforces a decoded-frame byte limit.
@@ -105,7 +105,7 @@ Important: WIX logical frame order is not always physical file-offset order. The
 
 The full inventory includes ChrSel, Effect, Hair, Hum, HumEffect, HumEffect2, Magic/Magic2, magic3–magic7, Magic8, Mon1/2/3/10, npc/npc2, Objects/Objects2–Objects10/Objects13/Objects14, Prguse/Prguse2/Prguse3, SmTiles, stateitem, Tiles, ui1, Weapon/Weapon2/Weapon3.
 
-The unit-test suite also exercises the standard (non-`#ILIB/#INDX`) WIL/WIX header branch with a synthetic 12-byte frame header and palette-end boundary, validates a 16-bit RGB565 frame header, checks RGB565 channel expansion/transparent zero, and rejects WILI/WIXI plus unvalidated color depths.
+The unit-test suite also exercises the standard (non-`#ILIB/#INDX`) WIL/WIX header branch with a synthetic 12-byte frame header and palette-end boundary, validates 768-byte RGB and 1,024-byte RGBQUAD sibling PAL fallback (and rejects every other size), verifies embedded palette precedence, validates a 16-bit RGB565 frame header, checks RGB565 channel expansion/transparent zero, and rejects WILI/WIXI plus unvalidated color depths.
 
 ## Real Weapon3 frame fixture
 
