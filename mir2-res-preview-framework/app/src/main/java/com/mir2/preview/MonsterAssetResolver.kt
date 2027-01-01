@@ -3,7 +3,7 @@ package com.mir2.preview
 data class MonsterAssetRequest(
     val appearance: Int,
     val unitIndex: Int,
-    val libraryName: String,
+    val libraryName: String?,
     val relativeWilPath: String,
     val frameOffset: Int,
     val source: ActionSource
@@ -17,17 +17,19 @@ data class MonsterAssetRequest(
 object MonsterAssetResolver {
     fun resolve(appearance: Int): MonsterAssetRequest? {
         if (appearance < 0) return null
-        val unitIndex = appearance / 10
-
-        // aGetMonImg initializes to WMonImg. Only 0..17 and 90 override it.
-        // The apparent Dragon (80) and custom-file (>=1000) branches are commented
-        // out in the pinned original client, so they must not be enabled here.
-        val libraryName = when (unitIndex) {
-            in 0..17 -> "Mon${unitIndex + 1}"
-            90 -> "Effect"
-            else -> "Mon1"
+        val unitIndex = if (appearance < 1000) appearance / 10 else appearance
+        // Active TActor.LoadSurface calls MShare.GetMonImg, not the unused
+        // aGetMonImg helper. Preserve GetMonImg's Dragon/Effect/custom branches.
+        val libraryName = when {
+            unitIndex == 80 -> "Dragon"
+            unitIndex == 90 -> "Effect"
+            unitIndex >= 1000 -> null // custom Graphics/Monster file, outside Data scan
+            else -> "Mon${unitIndex + 1}"
         }
-        val relativePath = "Data/$libraryName.wil"
+        val relativePath = when {
+            unitIndex >= 1000 -> "Graphics/Monster/$unitIndex.wil"
+            else -> "Data/$libraryName.wil"
+        }
         return MonsterAssetRequest(
             appearance = appearance,
             unitIndex = unitIndex,
