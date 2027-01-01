@@ -937,16 +937,11 @@ private fun updateWeaponFeatureOptions() {
         if (!humPlaying && !magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
     }
 
-    private fun magicLibraryName(library: MagicLibrary): String? = when (library) {
-        MagicLibrary.MAGIC -> "Magic"
-        MagicLibrary.MAGIC2 -> "Magic2"
-        // WMon14Img/WMon12Img are Delphi components, but their Data file paths
-        // are not established by the anniversary port or the inspected DFM.
-        MagicLibrary.MONSTER14, MagicLibrary.MONSTER12 -> null
-    }
+    private fun magicLibraryName(library: MagicLibrary): String =
+        MagicLibraryAssetResolver.dataLibraryName(library)
 
     private fun magicLibraryPair(library: MagicLibrary): LibraryPair? {
-        val name = magicLibraryName(library) ?: return null
+        val name = magicLibraryName(library)
         return libraries.firstOrNull { it.name.equals(name, true) }
     }
 
