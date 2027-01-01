@@ -2,7 +2,7 @@
 
 ## Real sample used
 
-Real binary sample source: the second-priority original client repository `we309608566/mir2`, workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
+Real binary sample source: the highest-priority 10th-anniversary client Android port repository `we309608566/mir2`, workflow run [52845517524](https://github.com/we309608566/mir2/actions/runs/52845517524), artifact `mir2-hum-lfs-real-sample`.
 
 | File | Size | SHA-256 |
 |---|---:|---|
@@ -22,7 +22,7 @@ Real binary sample source: the second-priority original client repository `we309
 
 Auxiliary-source cross-check only: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL.pas` defines `WidthBytes(nBit, nWidth) = (((nWidth * nBit) + 31) shr 5) * 4`, and `wmM2Def.pas` uses that DWORD-aligned stride for both 8-bit and 16-bit rows. The actual LFS samples from the highest-priority `we309608566/mir2` artifact, however, contain tightly packed 8-bit records: for the affected frames, `8-byte header + width × height` equals the next physical WIX boundary, while the DWORD-aligned payload would cross it.
 
-`WilLibrary` now resolves row stride per frame from the actual available payload bytes between the frame pixel offset and the next physical record boundary. Exact packed and exact DWORD-aligned layouts are both accepted; if a record has extra trailing space and both layouts fit, the auxiliary reference's DWORD-aligned layout is preferred. This retains the primary-source behavior while decoding the observed packed 8-bit samples without reading across a record boundary. A matching binary sample from the user's highest-priority 10th-anniversary migration repository (exact URL not yet recovered) is still needed to determine which header/layout variant the phone's actual client data uses.
+`WilLibrary` now resolves row stride per frame from the actual available payload bytes between the frame pixel offset and the next physical record boundary. Exact packed and exact DWORD-aligned layouts are both accepted; if a record has extra trailing space and both layouts fit, the auxiliary reference's DWORD-aligned layout is preferred. This retains the auxiliary-reference row preference when both layouts fit while decoding the observed packed 8-bit samples without reading across a record boundary. The highest-priority repository's real Hum, Magic, Magic2, monster, weapon and 16-bit sample sets have been inspected. The parser's observed #ILIB/#INDX path is validated against those samples; any different phone-local file variant must still be checked by its own signature and record boundaries.
 
 ## Current implementation safeguards
 
