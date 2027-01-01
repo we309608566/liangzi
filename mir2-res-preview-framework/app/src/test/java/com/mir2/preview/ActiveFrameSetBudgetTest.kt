@@ -34,7 +34,7 @@ class ActiveFrameSetBudgetTest {
     @Test
     fun bodyAlwaysSurvivesWhenOptionalLayersAreTooLarge() {
         val selected = ActiveFrameSetBudget.select(
-            bodyBytes = 16L * 1024L * 1024L,
+            bodyBytes = 20L * 1024L * 1024L,
             hairBytes = 16L * 1024L * 1024L,
             weaponBytes = 16L * 1024L * 1024L,
             overlayBytes = 16L * 1024L * 1024L
