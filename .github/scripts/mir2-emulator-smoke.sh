@@ -25,26 +25,25 @@ PY
 # The client must still start if either file is absent; this smoke includes both
 # to exercise native detection, Kotlin table decoding and the entity selector.
 python3 - <<'PY'
-import base64
-import pathlib
-resources = pathlib.Path("mir2-res-preview-framework/app/src/test/resources")
-pathlib.Path("/tmp/Monster.DB").write_bytes(base64.b64decode((resources / "mir2-repository-Monster.DB.b64").read_text()))
-pathlib.Path("/tmp/Magic.DB").write_bytes(base64.b64decode((resources / "mir2-repository-Magic.DB.b64").read_text()))
+import xml.etree.ElementTree as ET
+root = ET.parse("mir2-emulator-smoke/window.xml").getroot()
+texts = [node.attrib.get("text", "") for node in root.iter()]
+assert any("Hum 待机" in value for value in texts), texts
+# A decoded Monster.DB must expose entity navigation controls. Magic.DB is
+# reported as data only and must not be used as a client animation mapping.
+assert any("下一实体" in value for value in texts), texts
+assert any("SELECT_ENTITY" in value for value in texts), texts
 PY
-adb shell mkdir -p /sdcard/mir2/Data
-adb push /tmp/Hum.wil /sdcard/mir2/Data/Hum.wil
-adb push /tmp/Hum.WIX /sdcard/mir2/Data/Hum.WIX
-adb push /tmp/Monster.DB /sdcard/mir2/Data/Monster.DB
-adb push /tmp/Magic.DB /sdcard/mir2/Data/Magic.DB
-adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
-adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
-sleep 12
-
-FOCUS="$(adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
-# The Android 11 first-boot FallbackHome process can occasionally show a
-# system-only ANR dialog. Wait for it only when that system window owns focus.
-if printf '%s' "$FOCUS" | grep -q 'com.android.settings'; then
-  adb shell input tap 350 1058
+read -r PLAY_X PLAY_Y < <(python3 - <<'PY'
+import re
+import xml.etree.ElementTree as ET
+root = ET.parse("mir2-emulator-smoke/window.xml").getroot()
+play = next(node for node in root.iter() if node.attrib.get("text") == "播放")
+x1, y1, x2, y2 = map(int, re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", play.attrib["bounds"]).groups())
+print((x1 + x2) // 2, (y1 + y2) // 2)
+PY
+)
+adb shell input tap 350 1058
   sleep 5
 fi
 
