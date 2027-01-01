@@ -30,6 +30,15 @@ internal object WilFormat {
         val aligned = dwordAlignedRowBytes(width, bytesPerPixel)
         val packedSize = Math.multiplyExact(packed.toLong(), height.toLong())
         val alignedSize = Math.multiplyExact(aligned.toLong(), height.toLong())
+        if (bytesPerPixel == 2) {
+            // The original anniversary decoder's 16-bit path uses WidthBytes
+            // (DWORD-aligned rows). Do not infer a packed RGB565 variant from
+            // an offset gap; no real source sample has validated that variant.
+            require(availablePixelBytes >= alignedSize) {
+                "16-bit DWORD-aligned payload too small: available=$availablePixelBytes aligned=$alignedSize"
+            }
+            return aligned
+        }
         return when {
             availablePixelBytes == packedSize -> packed
             availablePixelBytes == alignedSize -> aligned
