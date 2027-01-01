@@ -6,7 +6,7 @@ import org.junit.Test
 
 class MonsterPreviewResolverTest {
     @Test
-    fun combinesOriginalRaceActionAndDfmVerifiedAppearanceLibrary() {
+    fun combinesOriginalRaceActionAndGetMonImgAppearanceLibrary() {
         val walk = MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, 3)!!
         assertEquals("Mon4", walk.libraryName)
         assertEquals(88, walk.frameStart) // MA10 walk start 64 + direction 3 * stride 8
@@ -23,7 +23,7 @@ class MonsterPreviewResolverTest {
     }
 
     @Test
-    fun appliesOriginalDefaultLibraryAndRejectsUnknownRaceOrDirection() {
+    fun appliesOriginalDynamicLibraryAndRejectsUnknownRaceOrDirection() {
         val defaultLibrary = MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0)!!
         assertEquals("1000", defaultLibrary.libraryName)
         assertEquals("Graphics/Monster/1000.wil", MonsterAssetResolver.resolve(1000).relativeWilPath)
