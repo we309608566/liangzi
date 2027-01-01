@@ -70,6 +70,8 @@ class MainActivity : Activity() {
     private var humFrameIndex = 0
     private var humFrameStartedAt = 0L
     private var humPlaying = false
+    private val previewClientState = PreviewClientState()
+    private val gameScheduler = GameScheduler { command -> previewClientState.receive(command) }
 
     private val animationCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -386,9 +388,10 @@ class MainActivity : Activity() {
         if (index !in monsterEntities.indices) return
         selectedEntityIndex = index
         val item = monsterEntities[index]
+        gameScheduler.selectEntity(item.recordIndex)
         previousEntityButton.isEnabled = index > 0
         nextEntityButton.isEnabled = index < monsterEntities.lastIndex
-        status.text = "Monster.DB 实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；素材映射未核验，不自动切换帧"
+        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；素材映射未核验，不自动切换帧"
     }
 
     private fun stepEntity(delta: Int) {
