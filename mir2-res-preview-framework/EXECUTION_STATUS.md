@@ -6,7 +6,7 @@
 
 ## 证据优先级与边界
 
-1. `we309608566/mir2` 十周年客户端 Android 移植仓库（branch `android-client-rebuild`，pinned commit `01043bc8557d29cdc2fb4d520bdaf6c7e752e160`，最高优先级）
+1. `we309608566/mir2` 十周年客户端 Android 移植仓库（branch `android-client-rebuild`，pinned commit `1e306daad5c380ed41c20e3cb40b6f80bf9091c`，最高优先级）
 2. `lzxsz/MIR2` 原版客户端源码（pinned commit `98711dad31567d9a7e272956f6c5a2487000848`）
 3. `we309608566/mir2-heroes`、`we309608566/mir2-applem2`（只用于交叉检查，不覆盖前两者）。另：`we309608566/mir2-debug@a74dd05f` 是 Android168 C++/JNI/Kotlin 架构基线，不替代上述行为证据优先级
 
