@@ -97,10 +97,6 @@ class MainActivity : Activity() {
     private var weaponFeatureOptions: List<Int> = emptyList()
     private var dynamicWeaponPairs: Map<Int, LibraryPair> = emptyMap()
     private var dynamicWeaponFrameCounts: Map<Int, Int> = emptyMap()
-    private var dynamicMonsterPairs: Map<Int, LibraryPair> = emptyMap()
-    private var dynamicMonsterFrameCounts: Map<Int, Int> = emptyMap()
-    private var monsterDirectoryInspectSequence = 0
-    private var monsterDirectoryScanComplete = false
     private var weaponInspectSequence = 0
     private var suppressWeaponSelection = false
     private var suppressAppearanceSelection = false
@@ -552,44 +548,10 @@ class MainActivity : Activity() {
             .toList()
 
         status.text = "Data 素材库配对：${libraries.size} 组    Server/版本目录中的 Monster.DB、Magic.DB 正在按可选文件扫描"
-        inspectDynamicMonsterLibraryDirectory()
         inspectHairLibrary()
         inspectWeaponLibrary()
         updateLibrarySelector()
         inspectOptionalDbFiles()
-    }
-
-    private fun inspectDynamicMonsterLibraryDirectory() {
-        val sequence = ++monsterDirectoryInspectSequence
-        val dynamicDirectory = File(dataDirectory.parentFile, "Graphics/Monster")
-        Thread({
-            val files = dynamicDirectory.listFiles()?.filter { it.isFile }.orEmpty()
-            val wixByBase = files.filter { it.extension.equals("wix", true) }
-                .associateBy { it.nameWithoutExtension.lowercase(Locale.ROOT) }
-            val pairs = files.asSequence()
-                .filter { it.extension.equals("wil", true) }
-                .mapNotNull { wil ->
-                    val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@mapNotNull null
-                    if (fileIndex < 1000 || fileIndex > 9999) return@mapNotNull null
-                    val wix = wixByBase[wil.nameWithoutExtension.lowercase(Locale.ROOT)] ?: return@mapNotNull null
-                    fileIndex to LibraryPair("Monster$fileIndex", wil, wix)
-                }.toMap()
-            val counts = pairs.mapNotNull { (fileIndex, pair) ->
-                val count = try {
-                    WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
-                } catch (_: Exception) {
-                    0
-                }
-                if (count > 0) fileIndex to count else null
-            }.toMap()
-            runOnUiThread {
-                if (sequence != monsterDirectoryInspectSequence) return@runOnUiThread
-                dynamicMonsterPairs = pairs.filterKeys { it in counts.keys }
-                dynamicMonsterFrameCounts = counts
-                monsterDirectoryScanComplete = true
-                monsterEntities.getOrNull(selectedEntityIndex)?.let { updateMonsterActionControls(it) }
-            }
-        }, "dynamic-monster-library-scan").start()
     }
 
     private fun inspectHairLibrary() {
@@ -801,9 +763,7 @@ private fun updateWeaponFeatureOptions() {
                 asset.libraryName?.startsWith("@") == true -> "原版组件已定位，文件名未核验"
                 asset.libraryName != null && libraries.any { it.name.equals(asset.libraryName, true) } -> "已找到"
                 asset.libraryName != null -> "缺失"
-                dynamicMonsterPairs.containsKey(asset.unitIndex) -> "动态库已找到"
-                !monsterDirectoryScanComplete -> "动态库扫描中"
-                else -> "动态库缺失"
+                else -> "该原版组件的实际文件名未核验，保持禁用"
             }
             "${asset.relativeWilPath} ($assetState) + offset=${asset.frameOffset}"
         } ?: "Appr 缺失/无效"
