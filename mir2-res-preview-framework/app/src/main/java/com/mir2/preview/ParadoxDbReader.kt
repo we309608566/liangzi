@@ -9,6 +9,8 @@ import java.util.LinkedHashMap
 
 data class ParadoxTable(
     val fileVersion: Int,
+    val codePage: Int,
+    val charsetName: String,
     val declaredRecordCount: Long,
     val fieldNames: List<String>,
     val rows: List<Map<String, String?>>
@@ -19,6 +21,7 @@ object ParadoxDbReader {
     fun read(file: File): ParadoxTable {
         var header: DBTableHeader? = null
         val rows = ArrayList<Map<String, String?>>()
+        val encoding = ParadoxCodePage.detect(file)
         val listener = object : PDXTableListener {
             override fun start(filename: String) = Unit
 
@@ -30,7 +33,11 @@ object ParadoxDbReader {
                 val fields = header?.fields.orEmpty()
                 val row = LinkedHashMap<String, String?>()
                 fields.forEachIndexed { index, field ->
-                    row[field.name] = values.getOrNull(index)?.value
+                    val value = values.getOrNull(index)
+                    val rawValue = value?.value
+                    row[field.name] = if (value?.type?.name == "A" && rawValue != null) {
+                        ParadoxCodePage.decodeLegacyReaderString(rawValue, encoding.charset)
+                    } else rawValue
                 }
                 rows.add(row)
             }
@@ -42,6 +49,8 @@ object ParadoxDbReader {
         val parsedHeader = header ?: error("Paradox reader did not return a table header")
         return ParadoxTable(
             fileVersion = parsedHeader.fileVersion,
+            codePage = encoding.codePage,
+            charsetName = encoding.charset.name(),
             declaredRecordCount = parsedHeader.numberRecords,
             fieldNames = parsedHeader.fields.orEmpty().map { it.name },
             rows = rows
@@ -54,6 +63,6 @@ object ParadoxDbReader {
         val first = table.rows.firstOrNull()?.entries?.take(12)
             ?.joinToString(" | ") { (key, value) -> "$key=${value.orEmpty().replace('\n', ' ').replace('\r', ' ').take(80)}" }
             ?: "no records"
-        return "Paradox v${table.fileVersion}; rows=${table.declaredRecordCount}; fields=${table.fieldNames.size}; schema=$schema; first=$first"
+        return "Paradox v${table.fileVersion}; codePage=${table.codePage}/${table.charsetName}; rows=${table.declaredRecordCount}; fields=${table.fieldNames.size}; schema=$schema; first=$first"
     }
 }
