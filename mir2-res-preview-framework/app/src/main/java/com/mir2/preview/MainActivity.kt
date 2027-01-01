@@ -150,8 +150,11 @@ class MainActivity : Activity() {
     private var monsterLibraryFrameCount = 0
     private var monsterAssetInspectSequence = 0
     private val previewClientState = PreviewClientState()
+    private val localNetBus = LocalNetBus { command, nowMs ->
+        previewClientState.receive(command, nowMs)
+    }
     private val gameScheduler = GameScheduler { command ->
-        previewClientState.receive(command, SystemClock.uptimeMillis())
+        localNetBus.send(command, SystemClock.uptimeMillis())
     }
 
     private val animationCallback = object : Choreographer.FrameCallback {
@@ -609,7 +612,12 @@ class MainActivity : Activity() {
                     }
                     resetHumClock()
                     if (isHumSelected()) {
-                        gameScheduler.playAction(humModes[position].action)
+                        val action = humModes[position].action
+                        if (action == HumAction.WALK || action == HumAction.RUN) {
+                            gameScheduler.moveHum(humDirection, action == HumAction.RUN)
+                        } else {
+                            gameScheduler.playAction(action)
+                        }
                         renderHumFrame(0)
                     }
                 }
@@ -957,7 +965,9 @@ class MainActivity : Activity() {
         stopMonsterPlayback()
         selectedEntityIndex = index
         val item = monsterEntities[index]
-        gameScheduler.selectEntity(item.recordIndex)
+        val uid = item.recordIndex.toLong() + 1L
+        item.appearance?.let { gameScheduler.spawnEntity(uid, it) }
+        gameScheduler.selectEntity(uid)
         previousEntityButton.isEnabled = index > 0
         nextEntityButton.isEnabled = index < monsterEntities.lastIndex
         val actionSet = if (item.race != null && item.appearance != null) {
@@ -1264,7 +1274,11 @@ class MainActivity : Activity() {
         val appearance = item.appearance ?: return
         val selectedAction = monsterActionChoices.getOrNull(monsterActionSelector.selectedItemPosition) ?: return
         // Simulated server sends only the semantic action; the client owns MA frame resolution.
-        gameScheduler.playMonsterAction(selectedAction)
+        if (selectedAction == MonsterAction.WALK) {
+            gameScheduler.moveMonster(item.recordIndex.toLong() + 1L, previewClientState.monsterDirection)
+        } else {
+            gameScheduler.playMonsterAction(selectedAction)
+        }
         val action = previewClientState.selectedMonsterAction ?: return
         // Original TActor copies msg.dir to m_btDir and uses it directly in the frame stride.
         // The original client consumes msg.dir unchanged. This local simulator supplies only its user-locked 0..3 range.
