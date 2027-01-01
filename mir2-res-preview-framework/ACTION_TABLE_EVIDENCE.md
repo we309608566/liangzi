@@ -2,17 +2,17 @@
 
 ## Source priority (corrected)
 
-1. **Highest priority:** `we309608566/mir2` — the user's 10th-anniversary client migration/Android port repository and its actual client Data/LFS samples. Its Android port code and binary assets take precedence.
+1. **Highest priority:** `we309608566/mir2-debug`, pinned Android168 baseline commit `a74dd05f0030015932fe78caea9d68f1c4ac635a` (branch `scene-engine-foundation` later advanced to `3bc72fb4748de1f4c8f25d2bf87f9bb2fa3cbf6c`). Its Android port code and actual client Data/LFS samples take precedence.
 2. **Second priority:** `lzxsz/MIR2` — the original client repository/source reference.
 3. **Last priority / auxiliary only:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`, plus additional cross-checks such as `pyq0109/mirgo`, `zrzppp/mir2-heroes`, `etorth/mir2x`, and `DwBeta/MirClient`. These may locate hypotheses or cross-check details but cannot override the first two repositories.
 
-**Important correction:** the MA/HA tables, `GetMonImg`, `GetOffset`, `WORDER`, and `GetEffectBase` excerpts currently recorded below were extracted from `we309608566/mir2-applem2` (auxiliary tier), not from the highest-priority `we309608566/mir2` Android port. Treat them as provisional reference data only. Runtime use must remain visibly marked as secondary/unverified until cross-checked against `we309608566/mir2` or `lzxsz/MIR2`. The real LFS samples and Android port code from `we309608566/mir2` are first-priority evidence for the files and behavior they directly demonstrate.
+**Source-tier correction:** Hum Stand/Walk/Run and the native WIL decoder baseline are grounded in the highest-priority `we309608566/mir2-debug` Android168 source. Monster Race→MA dispatch, `MShare.GetMonImg`, `Share` filename templates and `Actor.GetOffset` are grounded in the second-priority original `lzxsz/MIR2` source. The MA action table records were cross-compared with the auxiliary copy; this comparison does not elevate the auxiliary repository. Magic effect mapping still comes from the auxiliary `mir2-applem2` reference and remains provisional until verified against the highest-priority source.
 
 When sources disagree, the first-priority migration repository wins, then the original repository. Auxiliary source material never overrides either. Real binary samples validate only the specific file layout and availability they actually demonstrate.
 
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
-The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority Android client port `we309608566/mir2`. Other Hum actions remain auxiliary fallbacks from `mir2-applem2`; their exact values are not verified against the missing first-priority 10th-anniversary migration repository. The action frame index is relative to one 600-frame dress set:
+The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority Android168 client port `we309608566/mir2-debug` at commit `a74dd05f`. Other Hum actions remain auxiliary fallbacks from `mir2-applem2`; their exact values are not verified against the missing first-priority 10th-anniversary migration repository. The action frame index is relative to one 600-frame dress set:
 
 `start + direction × (frame + skip) + frameInAction`
 
@@ -34,7 +34,7 @@ The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come fro
 
 `GetWHumImg` adds the per-library dress offset when resolving the WIL index. `ActFireHitReady` is declared but the corresponding `SM_READYFIREHIT` execution branch is commented out, so it is not exposed as a playable action.
 
-## Hum body and hair libraries (auxiliary component mapping)
+## Hum body and hair libraries (original source mapping, pending priority-port binary confirmation)
 
 The `MShare.GetWHumImg` component-selection rule below is from the auxiliary `mir2-applem2` source and remains provisional until checked against the first-priority migration repository. The observed `Hum.WIX` count is from the second-priority original repository's real sample:
 - Dress 0..23: `g_WHums[0]`, image-set index = Dress.
