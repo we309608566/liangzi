@@ -42,14 +42,20 @@
 
 ## 最近构建与交付
 
-- 最新 CI run：`53165020952`，head commit `bec4e2ffa8c6e81ea0f85145ac05937e8efdee97`，最终结论 `success`；job `164633993843`。
-- CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、固定 Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/versionCode/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
-- APK package=`com.ybmir2.preview`，label=`Mir2FramePreview`，versionCode/versionName 以该提交构建的 manifest 为准；APK 大小 6,111,420 bytes；SHA-256 `22578f79d0b943f88e9497d62204a4e5f92388c44fe0085498fda3a13f91cb94`。
-- Release tag：`preview-bec4e2ffa8c6e81ea0f85145ac05937e8efdee97`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-bec4e2ffa8c6e81ea0f85145ac05937e8efdee97/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53165020952
-- Artifact：`mir2-res-preview-framework-debug`，ID `18410614501`，7 天保留。
-- APK v2 签名、zipalign 和 arm64-v8a / armeabi-v7a 两个 ABI 检查均由该 run 的验证步骤通过。
+- 最新已完成 CI run：`53165487156`，最终结论 `success`；job `164635439266`；Build commit `a414cbff0a090a0d143d62cb8e603d8f64a07e4c`。
+- CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、固定 Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/minSdk/targetSdk/全文件权限/versionCode/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
+- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，minSdk=`24`，targetSdk=`34`，versionCode=`518`，versionName=`0.1.518`；APK 6,111,420 bytes；SHA-256 `7ab842ae1baf549b2655fed30282d1870483f0f2f5dcbd7229b13cf5c06bd924`；签名 SHA-256 fingerprint `3A:6E:92:73:73:17:42:61:CF:54:02:E3:C8:93:F2:C8:CB:71:2F:96:31:4D:B0:D0:FF:46:AC:B2:AB:EF:5E:C9`。
+- APK 签名使用稳定的 preview-only JKS key（alias `mir2preview`）；此前由临时 runner debug key 签署的旧 APK 需要卸载一次再安装本版本。此 key 仅用于预览测试，不可用于正式发布。
+- APK v2 签名校验、zipalign 校验通过；APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`；Manifest 全文件访问权限已由 AAPT 实际验证。
+- Release tag：`preview-a414cbff0a090a0d143d62cb8e603d8f64a07e4c`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-a414cbff0a090a0d143d62cb8e603d8f64a07e4c/app-debug.apk
+- SHA-256 文件：https://github.com/we309608566/liangzi/releases/download/preview-a414cbff0a090a0d143d62cb8e603d8f64a07e4c/SHA256SUMS.txt
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53165487156
+- Artifact：`mir2-res-preview-framework-debug`，ID `18412645478`，7 天保留。
+- Monster action dispatch 使用原版 `GetRaceByPM`；Monster asset 使用原版 `GetMonImg` Data/Graphics 路径模板。原版 `ClMain.dfm` 的二进制 `FileName` 属性进一步确认 WMon12Img→Data/Mon12.wil 与 WMon14Img→Data/Mon14.wil，故固定地刺类型 0/1 与 WMon12 死亡特效不再因库文件名未核验而禁用；运行时仍要求本机有真实配对 WIL/WIX 和完整帧范围。
+- 怪物素材路径测试覆盖原版 `GetMonImg` 的 Data/Mon{unit+1}、unit 80 Dragon、unit 90 Effect、Graphics/Monster 动态路径与 0..9999 越界回退；WMon12/WMon14 固定效果组件另由原版 DFM 绑定验证。
+- WIL/WIX 无效槽位检查现在会拒绝超出文件范围及不完整 record header 的 offset，避免将损坏索引作为可播放帧。
+- Kotlin 编译警告已清理；当前 CI 仅有 Android SDK XML schema 版本提示（SDK tooling 环境提示），不影响构建/测试。
 
 ## 尚未完成 / 不得冒充完成
 
