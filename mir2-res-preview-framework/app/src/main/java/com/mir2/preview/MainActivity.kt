@@ -631,19 +631,13 @@ class MainActivity : Activity() {
             inspectOptionalDbFiles()
             return
         }
-        val files = data.listFiles()?.filter { it.isFile }.orEmpty()
-        val wixByBase = files.filter { it.extension.equals("wix", true) }
-            .associateBy { it.nameWithoutExtension.lowercase(Locale.ROOT) }
-        libraries = files.asSequence()
-            .filter { it.extension.equals("wil", true) }
-            .mapNotNull { wil ->
-                val wix = wixByBase[wil.nameWithoutExtension.lowercase(Locale.ROOT)] ?: return@mapNotNull null
-                LibraryPair(wil.nameWithoutExtension, wil, wix)
-            }
-            .sortedBy { it.name.lowercase(Locale.ROOT) }
-            .toList()
+        val pairScan = WilWixLibraryScanner.scan(data)
+        libraries = pairScan.pairs.map { LibraryPair(it.name, it.wil, it.wix) }
+        val skippedSummary = pairScan.skippedBases.take(8).joinToString(", ")
+        val skippedText = if (pairScan.skippedBases.isEmpty()) "" else
+            "；不完整/歧义配对已跳过 ${pairScan.skippedBases.size} 组：${skippedSummary}"
 
-        status.text = "Data 素材库配对：${libraries.size} 组    Server/版本目录中的 Monster.DB、Magic.DB 正在按可选文件扫描"
+        status.text = "Data 素材库配对：${libraries.size} 组${skippedText}；Server/版本目录中的 Monster.DB、Magic.DB 按可选文件扫描"
         inspectHairLibrary()
         inspectWeaponLibrary()
         updateLibrarySelector()
@@ -1132,7 +1126,8 @@ class MainActivity : Activity() {
     }
 
     private fun resolveMonsterLibraryPair(asset: MonsterAssetRequest): LibraryPair? {
-        libraries.firstOrNull { it.name.equals(asset.libraryName, true) }?.let { return it }
+        // Follow the exact original GetMonImg relative path first; a same-named
+        // Data library must never override a Graphics/Monster dynamic component.
         val root = dataDirectory.parentFile ?: return null
         val pair = AssetPathResolver.resolveWilWix(root, asset.relativeWilPath) ?: return null
         return LibraryPair(asset.libraryName, pair.first, pair.second)
