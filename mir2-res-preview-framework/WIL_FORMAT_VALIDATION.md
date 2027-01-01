@@ -78,4 +78,19 @@ Hum.WIX declares 14,400 entries, i.e. 24 × 600; the preview derives the dress s
 
 Weapon.wil has exactly 45,600 entries, i.e. 76 × 600 frames. This matches the original `GetWWeaponImg` base-set index formula `600 × Weapon + currentHumFrame`; `Share.pas` identifies the base filename as `Data\\Weapon.wil`. The preview now renders this base set and applies the original per-sex WORDER table to place the weapon behind the body or in front of the hair. Dynamic weapon file indices (FileIdx ≥ 100) remain unresolved because the original `WeaponImageDir` mapping has not been established.
 
-These samples still do not establish any 16-bit pixel format. No RGB565 or other 16-bit decoder is enabled.
+
+## Real 16-bit RGB565 samples
+
+The same anniversary client artifact contains seven `colorCount=65536` libraries. The high-priority Android port's `WilLibrary.kt` decodes these as little-endian RGB565 (zero word transparent) and uses DWORD-aligned 16-bit row stride. The following actual files were inspected; every packed and aligned payload remained within its next WIX offset, while the aligned payload size exactly matched the next offset for the indicated number of frames.
+
+| Pair | WIL bytes | WIL SHA-256 | WIX SHA-256 | Frames | Max dimensions | DWORD-aligned exact frames |
+|---|---:|---|---|---:|---:|---:|
+| HumEffect2 | 88,027,700 | `b856d63a813c557b4b3ceec455086f8bf45c13fad2ca3746920f74ec2f357586` | `c73589bd2b091b5f8c42af74263afb418e64a72a02b10fa2fd814126985e3aec` | 8,400 | 202×207 | 5,633 |
+| magic7 | 28,648,488 | `432966a5b8588ac4cf24000f60d21b7276f27062c8456cb21535dddaa61a8f3e` | `dc3e149cdfad96b4d0cc9e254d15aacace5fea07f98805c4f48db7275c5193f0` | 890 | 800×997 | 890 |
+| Magic8 | 78,344,664 | `4cd1cda1b8e993f94ee13eb1cbdc60ffee989cb5df2bbb62a76d948cfa7d9180` | `e164fd858e3fb37bfd38217fddde46f4f82f9334e682b294c267202441d8a919` | 2,510 | 485×825 | 2,510 |
+| npc2 | 2,601,472 | `4db1dfea9047077dbdb73dfd3defdce86b9019edaf429b332a12aabd368a1db4` | `43707057a8ed9cb537e07d481c0ec652813b33e64e02c7536ef884aab34a49e6` | 640 | 120×141 | 640 |
+| Weapon3 | 9,988,064 | `63bb83b6fe19c720a764948b9b790f3b9166f1f02a9aa39eb0c9963a335aecd7` | `cbd651f992be6e85539f03e7958e788e5c4e24805bef4e926dd8e4e260bfdc44` | 6,000 | 103×103 | 2,888 |
+| stateitem | 4,811,144 | `4f42efc1beea2d4e44f74096b30f4c648b341996949312720faa13eef1dc0078` | `8ff73e91d4230422e9b9aa7453fc800376fa6cc72a776066ea0806cdad91717d` | 2,550 | 168×231 | 1,893 |
+| ui1 | 67,335,116 | `89f201fe93edb3f7ea524bb3ecadf5558f62ce734411cf83d0f8bde47a91d21b` | `593c6f02a602618d825fbb7d5676351b9422a6d44730237c8160500ab48c6308` | 1,690 | 800×600 | 1,053 |
+
+The decoder now selects 1 byte/pixel for 256-color indexed libraries and 2 bytes/pixel for 65,536-color libraries. Indexed rows remain tightly packed (confirmed by 8-bit samples where DWORD padding would cross the next record); 16-bit RGB565 rows use the source-port DWORD stride. RGB565 expands 5/6/5 channels to ARGB8888 and treats a zero word as transparent. No other 16-bit encoding is inferred.
