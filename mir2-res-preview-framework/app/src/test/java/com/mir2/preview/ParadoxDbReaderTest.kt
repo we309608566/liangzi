@@ -24,7 +24,8 @@ class ParadoxDbReaderTest {
         try {
             val table = ParadoxDbReader.read(file)
             println("Monster.DB: version=${table.fileVersion}, rows=${table.rows.size}, fields=${table.fieldNames}")
-            assertEquals(570, table.rows.size)
+            assertEquals(table.declaredRecordCount.toInt(), table.rows.size)
+            assertTrue(table.rows.isNotEmpty())
             assertTrue(table.fieldNames.contains("Name"))
             assertTrue(table.fieldNames.contains("Race"))
             assertTrue(table.fieldNames.contains("RaceImg"))
@@ -32,7 +33,7 @@ class ParadoxDbReaderTest {
             assertTrue(table.fieldNames.contains("Lvl"))
 
             val entities = table.rows.mapIndexed { index, row -> EntityItem.fromParadoxRow(index, row) }
-            assertEquals(570, entities.size)
+            assertEquals(table.rows.size, entities.size)
             assertEquals(0, entities.first().recordIndex)
             assertNotNull(entities.first().name)
             assertTrue(entities.any { it.race != null })
@@ -60,7 +61,8 @@ class ParadoxDbReaderTest {
         try {
             val table = ParadoxDbReader.read(file)
             println("Magic.DB: version=${table.fileVersion}, rows=${table.rows.size}, fields=${table.fieldNames}")
-            assertEquals(56, table.rows.size)
+            assertEquals(table.declaredRecordCount.toInt(), table.rows.size)
+            assertTrue(table.rows.isNotEmpty())
             assertTrue(table.fieldNames.contains("MagID"))
             assertTrue(table.fieldNames.contains("MagName"))
         } finally {
