@@ -11,7 +11,7 @@
 When sources disagree, the ten-anniversary migration repository wins, then the original client source. The two auxiliary repositories never override either.
 
 
-## Actor-specific monster death overlays (active original source branches)
+## Actor-specific monster death overlay source mapping (rendering blend still blocked)
 
 The second-priority original client `lzxsz/MIR2`, pinned commit `98711dad31567d9a7e272956f6c5a2487000848`, has two active actor-specific death effects that are not represented by the common MA action record:
 
@@ -20,7 +20,7 @@ The second-priority original client `lzxsz/MIR2`, pinned commit `98711dad31567d9
 - Race 37, `AxeMon.pas:TFlyingSpider.CalcActorFrame`: on `SM_NOWDEATH`, it creates `TNormalDrawEffect(m_nCurrX,m_nCurrY,WMon12Img,1420,20,m_dwFrameTime,True)`. This is a separate 20-frame effect clock, so the Android preview lets it continue after the body's ActDie frames finish. `magiceff.pas:TNormalDrawEffect.DrawEff` converts the map tile to screen coordinates, subtracts `UNITX/2` and `UNITY/2`, then adds the WIL frame's `px/py`; the preview carries the fixed tile-center offset (-24,-16) and the frame's own WIL offsets separately.
 - `ClMain.dfm` binary component properties verify `WMon14Img → Data/Mon14.wil` and `WMon12Img → Data/Mon12.wil`. Both use local WIL/WIX pairs only after the complete requested frame range is preflighted.
 - `MonsterDeathEffectAssetIndexTest` embeds the original primary-repository `Mon14.WIX` and `Mon12.WIX` index bytes and verifies that Mon14 indices 730–739 and Mon12 indices 1420–1439 are populated in the real 780-entry / 3,610-entry indexes. This validates index-slot availability only; pixel payload/header validation still uses the user's actual WIL files at runtime.
-- These are the only two actor-specific death overlays enabled so far. Other legacy `LoadSurface` implementations in `AxeMon.pas` are commented out in this pinned source and are not ported as active behavior.
+- These are the only two actor-specific death overlay source mappings found. Both active call paths use `DrawBlend(..., 1)` rather than the ordinary transparent `surface.Draw(..., TRUE)` path. The exact `DrawBlend` blend equation is not established by the available source, so the Android renderer now deliberately skips these overlays and displays a clear status warning instead of substituting ordinary GL alpha blending. Other legacy `LoadSurface` implementations in `AxeMon.pas` are commented out and are not ported.
 
 ## Original-client monster direction protocol (migration-source gap)
 
@@ -129,7 +129,7 @@ For actions absent from the primary Android port, the second-priority original c
 - `SM_SPELL` normally uses HA ftime 60 ms, but EffectNumber 26 halves it. Without a verified EffectNumber command, the preview retains the base interval.
 - Fixed Magic effects use strict `GetTickCount delta > ftime`, advance one frame and reset the timestamp in `magiceff.pas:TNormalDrawEffect.Run`.
 
-Fixed Magic callsites are from original `ClMain.pas:6696-6710` (types 0 and 1 use WMon14Img / `Data/Mon14.wil` frame 410, 6 frames, 120 ms; types 2 and 3 use Magic2 frames 670/690, 10 frames, 150 ms) and `AxeMon.pas:1824-1828` (WMon12Img / `Data/Mon12.wil` frame 1420, 20 frames, actor-provided interval, blend enabled). Both WMon12 and WMon14 bindings are proven by the DFM component FileName values; the app now enables these fixed effects when the local WIL/WIX pairs are present. Choreographer and Swappy schedule display opportunities only.
+Fixed Magic callsites are from original `ClMain.pas:6696-6710` (types 0 and 1 use WMon14Img / `Data/Mon14.wil` frame 410, 6 frames, 120 ms; types 2 and 3 use Magic2 frames 670/690, 10 frames, 150 ms) and `AxeMon.pas:1824-1828` (WMon12Img / `Data/Mon12.wil` frame 1420, 20 frames, actor-provided interval, `boC8=True` → `DrawBlend(...,1)`). Both WMon12 and WMon14 bindings are proven by the DFM component FileName values. The ordinary ClMain fixed effects use `boC8=False` and remain renderable with the standard transparent draw path; the AxeMon death overlay is withheld until the original `DrawBlend` equation is verified. Choreographer and Swappy schedule display opportunities only.
 
 ## WIL/WIX and compressed variant boundary
 
