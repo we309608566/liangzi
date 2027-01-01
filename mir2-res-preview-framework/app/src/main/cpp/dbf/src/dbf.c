@@ -349,7 +349,7 @@ const char *dbf_ColumnName(P_DBF *p_dbf, int column)
 		return "invalid";
 	}
 
-	return p_dbf->fields[column].field_name;
+	return (const char *)p_dbf->fields[column].field_name;
 }
 /* }}} */
 
@@ -407,7 +407,7 @@ int dbf_SetField(DB_FIELD *field, int type, const char *name, int len, int dec)
 {
 	memset(field, 0, sizeof(DB_FIELD));
 	field->field_type = type;
-	strncpy(field->field_name, name, 11);
+	strncpy((char *)field->field_name, name, 11);
 	field->field_length = len;
 	field->field_decimals = dec;
 	return 0;
