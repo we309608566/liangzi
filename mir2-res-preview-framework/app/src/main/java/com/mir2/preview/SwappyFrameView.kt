@@ -202,7 +202,9 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                 .order(ByteOrder.nativeOrder()).asFloatBuffer()
             GLES30.glViewport(0, 0, viewportWidth, viewportHeight)
             GLES30.glEnable(GLES30.GL_BLEND)
-            GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+            // Android ARGB_8888 bitmaps are premultiplied before GLUtils uploads them.
+            // Use premultiplied-alpha blending to avoid dark fringes around WIL sprites.
+            GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
             while (running && nativeSurface.isValid) {
                 GLES30.glViewport(0, 0, viewportWidth, viewportHeight)
