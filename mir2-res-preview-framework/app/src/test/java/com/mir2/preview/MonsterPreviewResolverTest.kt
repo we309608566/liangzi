@@ -21,9 +21,11 @@ class MonsterPreviewResolverTest {
     }
 
     @Test
-    fun refusesUnknownRaceDynamicLibraryAndUnverifiedDirectionSlots() {
+    fun preservesOriginalDefaultLibraryAndRejectsUnknownRaceOrDirectionSlots() {
         assertNull(MonsterPreviewResolver.resolve(101, 0, MonsterAction.WALK, 0))
-        assertNull(MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0))
+        val defaultLibrary = MonsterPreviewResolver.resolve(10, 1000, MonsterAction.WALK, 0)!!
+        assertEquals("Mon1", defaultLibrary.libraryName)
+        assertEquals(64, defaultLibrary.frameStart)
         assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.WALK, 8))
         assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.CRITICAL, 0))
     }
