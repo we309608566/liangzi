@@ -13,9 +13,11 @@ import android.provider.Settings
 import android.net.Uri
 import android.view.Choreographer
 import android.view.Gravity
+import android.text.InputType
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.ScrollView
@@ -37,8 +39,9 @@ class MainActivity : Activity() {
             ActionSource.ORIGINAL_CLIENT_SOURCE -> "原版客户端仓库源码"
             ActionSource.AUXILIARY_REFERENCE_SOURCE -> "辅助参照源码（版本未核验）"
         }
+        val timingLabel = if (resolved.spec.requiresCharacterLevel) "等级决定时长" else "${resolved.spec.frameTimeMs}ms"
         HumMode(
-            "${resolved.action.label} · ${resolved.spec.frameCount}帧 · ${resolved.spec.frameTimeMs}ms · $sourceLabel",
+            "${resolved.action.label} · ${resolved.spec.frameCount}帧 · $timingLabel · $sourceLabel",
             resolved.action,
             resolved.spec
         )
@@ -54,6 +57,8 @@ class MainActivity : Activity() {
     private lateinit var actionModeSelector: Spinner
     private lateinit var directionSelector: Spinner
     private lateinit var actionControls: LinearLayout
+    private lateinit var humLevelControls: LinearLayout
+    private lateinit var humLevelInput: EditText
     private lateinit var appearanceControls: LinearLayout
     private lateinit var dressSelector: Spinner
     private lateinit var hairStyleSelector: Spinner
@@ -104,6 +109,7 @@ class MainActivity : Activity() {
     private var humDirection = 0
     private var humFrameIndex = 0
     private var humFrameStartedAt = 0L
+    private var humPlaybackFrameTimeMs = 0L
     private var humPlaying = false
     private var magicPlaying = false
     private var monsterPlaying = false
@@ -172,13 +178,13 @@ class MainActivity : Activity() {
             if (mode.spec.source == ActionSource.ANDROID_PORT_SOURCE) {
                 // Match MirMapRenderer.drawPlayer(): retain the previous tick and
                 // advance every complete interval, including missed render callbacks.
-                val steps = PortFrameClock.stepsDue(now, humFrameStartedAt, mode.frameTimeMs)
+                val steps = PortFrameClock.stepsDue(now, humFrameStartedAt, humPlaybackFrameTimeMs)
                 if (steps > 0L) {
                     humFrameIndex = ((humFrameIndex + steps) % mode.frameCount).toInt()
-                    humFrameStartedAt += steps * mode.frameTimeMs
+                    humFrameStartedAt += steps * humPlaybackFrameTimeMs
                     renderHumFrame(humFrameIndex)
                 }
-            } else if (OriginalFrameClock.isFrameDue(now, humFrameStartedAt, mode.frameTimeMs)) {
+            } else if (OriginalFrameClock.isFrameDue(now, humFrameStartedAt, humPlaybackFrameTimeMs)) {
                 // Original-client fallback actions reset the tick and advance one frame.
                 humFrameStartedAt = now
                 humFrameIndex = (humFrameIndex + 1) % mode.frameCount
@@ -318,6 +324,28 @@ class MainActivity : Activity() {
         actionControls.addView(actionModeSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 6 })
         actionControls.addView(directionSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
         page.addView(actionControls, LinearLayout.LayoutParams(-1, 48))
+
+        humLevelControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        val humLevelLabel = TextView(this).apply {
+            text = "受击角色等级"
+            textSize = 14f
+            setTextColor(0xffe0d8c8.toInt())
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        humLevelInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            singleLine = true
+            hint = "输入等级"
+            textSize = 14f
+            setTextColor(0xffffffff.toInt())
+            setHintTextColor(0xff9e9a92.toInt())
+        }
+        humLevelControls.addView(humLevelLabel, LinearLayout.LayoutParams(0, 48, 1f))
+        humLevelControls.addView(humLevelInput, LinearLayout.LayoutParams(0, 48, 1f))
+        page.addView(humLevelControls, LinearLayout.LayoutParams(-1, 48))
 
         appearanceControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -459,6 +487,17 @@ class MainActivity : Activity() {
                 if (!suppressActionSelection && position in humModes.indices) {
                     humModeIndex = position
                     humFrameIndex = 0
+                    updateHumLevelControls()
+                    if (humPlaying) {
+                        val level = humLevelInput.text.toString().trim().toIntOrNull()
+                        val interval = MirActionResolver.resolveFrameTimeMs(humModes[position].action, level)
+                        if (interval == null) {
+                            stopHumPlayback()
+                            frameStatus.text = "原版受击时长由角色等级计算：max(80, 200 - 等级×5)ms；请先输入等级。"
+                        } else {
+                            humPlaybackFrameTimeMs = interval
+                        }
+                    }
                     resetHumClock()
                     if (isHumSelected()) {
                         gameScheduler.playAction(humModes[position].action)
@@ -863,12 +902,26 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateHumLevelControls() {
+        if (!::humLevelControls.isInitialized) return
+        val needsLevel = humModes.getOrNull(humModeIndex)?.spec?.requiresCharacterLevel == true
+        humLevelControls.visibility = if (isHumSelected() && needsLevel) View.VISIBLE else View.GONE
+    }
+
     private fun toggleHumPlayback() {
         if (!isHumSelected()) return
         if (humPlaying) {
             stopHumPlayback()
         } else {
-            val requestedAction = humModes.getOrNull(humModeIndex)?.action ?: return
+            val mode = humModes.getOrNull(humModeIndex) ?: return
+            val requestedAction = mode.action
+            val level = humLevelInput.text.toString().trim().toIntOrNull()
+            val frameTime = MirActionResolver.resolveFrameTimeMs(requestedAction, level)
+            if (frameTime == null) {
+                frameStatus.text = "原版受击时长由角色等级计算：max(80, 200 - 等级×5)ms；请先输入非负等级。"
+                return
+            }
+            humPlaybackFrameTimeMs = frameTime
             gameScheduler.playAction(requestedAction)
             val clientAction = previewClientState.selectedAction ?: return
             val clientModeIndex = humModes.indexOfFirst { it.action == clientAction }
