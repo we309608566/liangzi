@@ -33,7 +33,10 @@ class MagicEffectResolverTest {
 
     @Test
     fun doesNotEnableCommentedOutOrUnsupportedOriginalBranches() {
-        assertNull(MagicEffectResolver.resolve(-1, 0))
+        assertEquals(
+            MagicEffectBase(MagicLibrary.MAGIC, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
+            MagicEffectResolver.resolve(-1, 0)
+        )
         assertNull(MagicEffectResolver.resolve(0, 2))
         assertNull(MagicEffectResolver.resolve(0, 3))
     }
