@@ -59,6 +59,9 @@ class MonsterActionResolverTest {
         assertTrue(tableWithCritical.actions[MonsterAction.CRITICAL]!!.frame > 0)
         assertTrue(MonsterAction.CRITICAL !in MonsterActionResolver.playableActions(tableWithCritical))
         assertTrue(MonsterAction.DIE_FINAL in MonsterActionResolver.playableActions(tableWithCritical))
+        val oneFrameSkeleton = MonsterActionResolver.resolve(10, 0)!!
+        assertTrue(MonsterAction.DEATH in MonsterActionResolver.playableActions(oneFrameSkeleton))
+        assertEquals(275, MonsterActionResolver.frameIndex(oneFrameSkeleton, MonsterAction.DEATH, 3, 0))
         assertEquals(36, MonsterActionResolver.supportedTableIds().size)
     }
 }
