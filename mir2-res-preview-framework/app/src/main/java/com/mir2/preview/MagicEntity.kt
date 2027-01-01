@@ -58,17 +58,4 @@ object FixedMagicEffectResolver {
             else -> null
         }
     }
-
-    /** AxeMon's original fixed-position death effect; timing is supplied by its actor. */
-    fun resolveMonsterDeath(frameTimeMs: Long): FixedMagicEffectSpec? {
-        if (frameTimeMs <= 0L) return null
-        return FixedMagicEffectSpec(
-            library = MagicLibrary.MONSTER12,
-            frameStart = 1420,
-            frameCount = 20,
-            frameTimeMs = frameTimeMs,
-            alphaBlend = true,
-            source = ActionSource.ORIGINAL_CLIENT_SOURCE
-        )
-    }
 }
