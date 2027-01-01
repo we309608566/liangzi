@@ -27,6 +27,7 @@ Auxiliary-source cross-check only: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL
 ## Current implementation safeguards
 
 - Accepts only the observed `#ILIB/#INDX` or standard `WEMA1/WEMA1` WIL/WIX signatures; rejects `WILI`, `WIXI`, and any unknown five-byte signature before interpreting offsets.
+- Hum body and weapon 600-frame group discovery calls `WilLibrary.hasValidFrame`, which checks dimensions, the next physical WIX record boundary, row stride and complete pixel payload without allocating a bitmap; a valid-looking header with truncated pixels cannot make a group playable.
 - Prefers the embedded RGBQUAD palette for indexed frames; when absent, accepts only a same-stem external `.PAL` file of exactly 768-byte RGB or 1,024-byte RGBQUAD.
 - Uses 8-bit indexed pixels when color count is 256 or less.
 - 16-bit frames use the highest-priority `we309608566/mir2` Android port's little-endian RGB565 input layout; a real Weapon3 frame is included as a compact test fixture.
