@@ -20,9 +20,11 @@ data class MagicEntity(
 
     /** One-shot frame index from the original stateful GetTickCount clock. */
     @Synchronized
-    fun frameIndexAt(nowMs: Long): Int? {
-        if (nowMs < startTimeMs || spec.frameTimeMs <= 0L || spec.frameCount <= 0) return null
-        if (OriginalFrameClock.isFrameDue(nowMs, lastFrameAtMs, spec.frameTimeMs)) {
+    fun frameIndexAt(nowMs: Long, speedScale: Float = 1f): Int? {
+        if (nowMs < startTimeMs || spec.frameTimeMs <= 0L || spec.frameCount <= 0 ||
+            !speedScale.isFinite() || speedScale <= 0f) return null
+        val effectiveFrameTimeMs = maxOf(1L, (spec.frameTimeMs / speedScale).toLong())
+        if (OriginalFrameClock.isFrameDue(nowMs, lastFrameAtMs, effectiveFrameTimeMs)) {
             // TNormalDrawEffect.Run advances one frame and resets steptime to now.
             lastFrameAtMs = nowMs
             currentFrameOffset++
