@@ -1362,7 +1362,7 @@ class MainActivity : Activity() {
         val weaponPair = weaponRequest?.let { request ->
             weaponLibraryPairs[request.librarySlot]
         }
-        val weaponLayer = if (weaponPair != null && weaponRequest != null) WeaponLayerOrder.layer(sex, frameInHumSet) else null
+        val weaponLayer = if (weaponPair != null) WeaponLayerOrder.layer(sex, frameInHumSet) else null
         Thread({
             var body: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
@@ -1385,7 +1385,7 @@ class MainActivity : Activity() {
                 }
                 runOnUiThread {
                     if (sequence != currentLoadSequence) {
-                        body?.first?.recycle()
+                        body.first.recycle()
                         hair?.first?.recycle()
                         weapon?.first?.recycle()
                         return@runOnUiThread
