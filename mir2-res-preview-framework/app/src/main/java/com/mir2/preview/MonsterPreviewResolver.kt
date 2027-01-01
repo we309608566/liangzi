@@ -37,7 +37,7 @@ object MonsterPreviewResolver {
             frameStart = asset.frameOffset + relativeStart,
             frameCount = actionSpec.frame,
             frameTimeMs = actionSpec.ftimeMs,
-            source = ActionSource.ANNIVERSARY_CLIENT_SOURCE
+            source = ActionSource.ORIGINAL_DELPHI_BASELINE
         )
     }
 }
