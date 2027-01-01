@@ -401,7 +401,13 @@ class MainActivity : Activity() {
         gameScheduler.selectEntity(item.recordIndex)
         previousEntityButton.isEnabled = index > 0
         nextEntityButton.isEnabled = index < monsterEntities.lastIndex
-        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；素材映射未核验，不自动切换帧"
+        val actionSet = if (item.race != null && item.appearance != null) {
+            MonsterActionResolver.resolve(item.race, item.appearance)
+        } else null
+        val actionSummary = actionSet?.let { resolved ->
+            "原版 MA${resolved.tableId}：${resolved.actions.keys.joinToString("/") { it.name }}；怪物方向映射待核验"
+        } ?: "原版 Race/Appr 无匹配动作表；保持占位"
+        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary"
     }
 
     private fun stepEntity(delta: Int) {
