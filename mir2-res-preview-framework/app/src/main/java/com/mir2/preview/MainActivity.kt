@@ -95,7 +95,10 @@ class MainActivity : Activity() {
     private var suppressActionSelection = false
     private var suppressEntitySelection = false
     private var permissionRequestLaunched = false
-    private var dressCount = 0
+    private var dressFeatureOptions: List<Int> = emptyList()
+    private var humBodyLibraryPairs: Map<Int, LibraryPair> = emptyMap()
+    private var humBodyCompleteFrameGroups: Map<Int, Set<Int>> = emptyMap()
+    private var humBodyInspectSequence = 0
     private var hairStyleCount = 0
     private var hairInspectSequence = 0
     private var weaponFeatureOptions: List<Int> = emptyList()
@@ -522,6 +525,7 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (!suppressAppearanceSelection) {
+                    updateDressFeatureOptions()
                     updateWeaponFeatureOptions()
                     if (isHumSelected()) renderHumFrame(humFrameIndex)
                 }
@@ -632,19 +636,69 @@ class MainActivity : Activity() {
         }, "hair-index-inspection").start()
     }
 
-    private fun updateDressSelector(humIndexCount: Int) {
-        dressCount = (humIndexCount / HumLayerResolver.FRAMES_PER_DIRECTION_SET).coerceAtMost(HumLayerResolver.FIRST_HUM_LIBRARY_DRESS_COUNT)
+    private fun inspectHumBodyLibraries(basePair: LibraryPair) {
+        val sequence = ++humBodyInspectSequence
+        val pairs = linkedMapOf<Int, LibraryPair>(0 to basePair)
+        val root = dataDirectory.parentFile ?: dataDirectory
+        val dynamicDirectory = File(root, "Graphics/Human")
+        val dynamicFiles = dynamicDirectory.listFiles().orEmpty()
+        dynamicFiles.filter { it.isFile && it.extension.equals("wil", true) }.forEach { wil ->
+            val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@forEach
+            if (fileIndex !in 50..127) return@forEach
+            val wix = dynamicFiles.firstOrNull {
+                it.isFile && it.name.equals("${wil.nameWithoutExtension}.wix", ignoreCase = true)
+            } ?: return@forEach
+            pairs[fileIndex] = LibraryPair(fileIndex.toString(), wil, wix)
+        }
+        Thread({
+            val completeGroups = pairs.mapNotNull { (slot, libraryPair) ->
+                val groups = try {
+                    WilLibrary(libraryPair.wil, libraryPair.wix).use { library ->
+                        CompleteFrameGroupValidator.completeGroups(
+                            library.indexEntryCount,
+                            HumLayerResolver.FRAMES_PER_DIRECTION_SET,
+                            library::hasImage
+                        )
+                    }
+                } catch (_: Exception) {
+                    emptySet()
+                }
+                if (groups.isNotEmpty()) slot to groups else null
+            }.toMap()
+            runOnUiThread {
+                if (sequence != humBodyInspectSequence) return@runOnUiThread
+                humBodyLibraryPairs = pairs.filterKeys { it in completeGroups.keys }
+                humBodyCompleteFrameGroups = completeGroups
+                updateDressFeatureOptions()
+                updateAppearanceControls()
+                if (isHumSelected()) renderHumFrame(humFrameIndex)
+            }
+        }, "hum-body-index-inspection").start()
+    }
+
+    private fun updateDressFeatureOptions() {
+        val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
+        val features = (0..255).filter { feature ->
+            val request = HumBodyAssetResolver.resolve(feature, sex, 0) ?: return@filter false
+            val completeGroups = humBodyCompleteFrameGroups[request.librarySlot] ?: return@filter false
+            request.imageIndex / HumLayerResolver.FRAMES_PER_DIRECTION_SET in completeGroups
+        }
+        val selectedFeature = dressFeatureOptions.getOrNull(dressSelector.selectedItemPosition)
+        dressFeatureOptions = features
         suppressAppearanceSelection = true
         dressSelector.adapter = whiteSpinnerAdapter(
-            (0 until dressCount).map { "衣装 $it" }.ifEmpty { listOf("衣装未核验") }
+            features.map { "衣装 $it" }.ifEmpty { listOf("衣装未核验") }
         )
-        dressSelector.setSelection(if (dressCount > 2) 2 else 0)
+        val selectedIndex = selectedFeature?.let { features.indexOf(it) }?.takeIf { it >= 0 }
+            ?: features.indexOf(2).takeIf { it >= 0 }
+            ?: 0
+        dressSelector.setSelection(selectedIndex)
         suppressAppearanceSelection = false
     }
 
     private fun updateAppearanceControls() {
         appearanceControls.visibility =
-            if (isHumSelected() && dressCount > 0) View.VISIBLE else View.GONE
+            if (isHumSelected() && dressFeatureOptions.isNotEmpty()) View.VISIBLE else View.GONE
         updateWeaponControls()
     }
 
@@ -711,7 +765,7 @@ class MainActivity : Activity() {
 
     private fun updateWeaponControls() {
         weaponControls.visibility =
-            if (isHumSelected() && dressCount > 0 && weaponFeatureOptions.isNotEmpty()) View.VISIBLE else View.GONE
+            if (isHumSelected() && dressFeatureOptions.isNotEmpty() && weaponFeatureOptions.isNotEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun inspectOptionalDbFiles() {
@@ -855,7 +909,12 @@ class MainActivity : Activity() {
         releaseCurrentBitmaps()
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         val isHum = pair.name.equals("Hum", true)
-        if (isHum) dressCount = 0
+        humBodyInspectSequence++
+        if (isHum) {
+            dressFeatureOptions = emptyList()
+            humBodyLibraryPairs = emptyMap()
+            humBodyCompleteFrameGroups = emptyMap()
+        }
         actionControls.visibility = if (isHum) View.VISIBLE else View.GONE
         updateAppearanceControls()
         updateMagicEffectControls()
@@ -880,10 +939,9 @@ class MainActivity : Activity() {
                         if (sequence != currentLoadSequence) return@runOnUiThread
                         selectedFrameCount = count
                         if (isHum) {
-                            updateDressSelector(count)
+                            inspectHumBodyLibraries(pair)
                             updateAppearanceControls()
-                            status.text = "Hum：待机/行走/跑步使用 Android 移植端参数；扩展动作使用辅助参照逻辑（版本未核验）；按来源时钟解析帧；方向 0..7"
-                            renderHumFrame(0)
+                            status.text = "Hum：待机/行走/跑步使用十周年移植端参数；扩展动作使用原版 HA 表；衣装动态库按原版 Graphics/Human 路径核验；方向 0..7"
                         } else {
                             status.text = "${pair.name}：索引项 ${count}，空槽位会跳过"
                             showFrame(0)
@@ -1217,13 +1275,14 @@ class MainActivity : Activity() {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         if (!pair.name.equals("Hum", true)) return
         val frameInHumSet = currentHumFrameIndex(frameInAction)
-        val dress = dressSelector.selectedItemPosition.coerceAtLeast(0)
-        val absoluteIndex = HumLayerResolver.bodyFrameIndex(dress, frameInHumSet, dressCount) ?: return
+        val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
+        val dress = dressFeatureOptions.getOrNull(dressSelector.selectedItemPosition) ?: return
+        val bodyRequest = HumBodyAssetResolver.resolve(dress, sex, frameInHumSet) ?: return
+        val bodyPair = humBodyLibraryPairs[bodyRequest.librarySlot] ?: return
         val sequence = ++currentLoadSequence
-        frameStatus.text = "Hum ${humModes[humModeIndex].label} · 衣装 ${dress} · 方向 ${humDirection} · WIL 帧 ${absoluteIndex}"
+        frameStatus.text = "Hum ${humModes[humModeIndex].label} · 衣装 ${dress} · 方向 ${humDirection} · ${bodyRequest.relativeWilPath} #${bodyRequest.imageIndex}"
         updateFrameButtons()
         val hairStyle = hairStyleSelector.selectedItemPosition.coerceAtLeast(0)
-        val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
         val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, sex, frameInHumSet, hairStyleCount)
         val hairPair = if (hairIndex != null) libraries.firstOrNull { it.name.equals("Hair", true) } else null
         val weaponSelection = weaponFeatureSelector.selectedItemPosition
@@ -1238,7 +1297,7 @@ class MainActivity : Activity() {
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var weapon: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             try {
-                body = decodeCachedFrame(pair, absoluteIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                body = decodeCachedFrame(bodyPair, bodyRequest.imageIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 if (hairPair != null && hairIndex != null && hairPair.wil.length() > 1080L) {
                     try {
                         hair = decodeCachedFrame(hairPair, hairIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
