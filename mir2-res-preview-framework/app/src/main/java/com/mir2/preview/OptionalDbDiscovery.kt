@@ -31,8 +31,9 @@ object OptionalDbDiscovery {
     }
 
     /**
-     * Prefer a Data-root Monster.DB when present. Otherwise only auto-select a single
-     * server candidate; multiple server-version tables remain ambiguous and are not guessed.
+     * Prefer a unique server-version Monster.DB over a Data copy. Multiple server
+     * candidates are ambiguous and are not guessed; use the Data copy only when no
+     * server candidate exists.
      */
     fun selectMonsterTable(clientRoot: File, candidates: List<File>): File? {
         val monsters = candidates.filter { it.name.equals("Monster.DB", ignoreCase = true) }
