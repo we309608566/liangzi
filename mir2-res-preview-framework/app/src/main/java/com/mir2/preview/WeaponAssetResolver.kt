@@ -1,7 +1,7 @@
 package com.mir2.preview
 
 data class WeaponAssetRequest(
-    /** g_WWeapons array slot selected by the original GetWWeaponImg. */
+    /** Original GetWWeaponImg FileIdx = (Weapon - sex) div 2. */
     val librarySlot: Int,
     val libraryName: String,
     val relativeWilPath: String,
@@ -9,33 +9,36 @@ data class WeaponAssetRequest(
 )
 
 /**
- * Exact primary MShare.GetWWeaponImg(Weapon, sex, nFrame) index dispatch from
- * mir2-applem2 MShare.pas, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
- * The sex argument is intentionally absent: the source function does not use it.
- * Data/Weapon, Weapon2 and Weapon3 are paired by the observed stems and counts;
- * g_WWeapons[3] remains unresolved and is never redirected to a guessed path.
+ * Exact second-priority original TfrmMain.GetWWeaponImg(Weapon, sex, nFrame)
+ * from lzxsz/MIR2, GameOfMir/MirClient/ClMain.pas, pinned commit
+ * 98711dad31567d9a7e272956f6c5a2487000848.
+ *
+ * FileIdx < 100 uses the single g_WWeaponImages component (Data/Weapon.wil)
+ * and indexes HUMANFRAME * Weapon + nFrame. FileIdx >= 100 uses the dynamic
+ * Graphics/Weapon/FileIdx.wil file and indexes HUMANFRAME * sex + nFrame.
+ * Weapon2/Weapon3 are not part of this original function and are not selected.
  */
 object WeaponAssetResolver {
-    private data class Mapping(
-        val slot: Int,
-        val baseFeature: Int,
-        val libraryName: String,
-        val path: String
-    )
+    fun resolve(weaponFeature: Int, sex: Int, frameInHumSet: Int): WeaponAssetRequest? {
+        if (weaponFeature !in 0..255 || sex !in 0..1 ||
+            frameInHumSet !in 0 until HumLayerResolver.FRAMES_PER_DIRECTION_SET) return null
 
-    fun resolve(weaponFeature: Int, frameInHumSet: Int): WeaponAssetRequest? {
-        if (weaponFeature !in 0..255 || frameInHumSet !in 0 until HumLayerResolver.FRAMES_PER_DIRECTION_SET) return null
-        val mapping = when (weaponFeature) {
-            in 0..75 -> Mapping(0, 0, "Weapon", "Data/Weapon.wil")
-            in 76..117 -> Mapping(1, 76, "Weapon2", "Data/Weapon2.wil")
-            in 118..199 -> Mapping(2, 118, "Weapon3", "Data/Weapon3.wil")
-            else -> Mapping(3, 200, "@g_WWeapons[3]", "g_WWeapons[3] (filename unresolved)")
+        // Kotlin integer division truncates toward zero, matching Delphi div.
+        val fileIndex = (weaponFeature - sex) / 2
+        return if (fileIndex < 100) {
+            WeaponAssetRequest(
+                librarySlot = 0,
+                libraryName = "Weapon",
+                relativeWilPath = "Data/Weapon.wil",
+                imageIndex = HumLayerResolver.FRAMES_PER_DIRECTION_SET * weaponFeature + frameInHumSet
+            )
+        } else {
+            WeaponAssetRequest(
+                librarySlot = fileIndex,
+                libraryName = fileIndex.toString(),
+                relativeWilPath = "Graphics/Weapon/$fileIndex.wil",
+                imageIndex = HumLayerResolver.FRAMES_PER_DIRECTION_SET * sex + frameInHumSet
+            )
         }
-        return WeaponAssetRequest(
-            librarySlot = mapping.slot,
-            libraryName = mapping.libraryName,
-            relativeWilPath = mapping.path,
-            imageIndex = HumLayerResolver.FRAMES_PER_DIRECTION_SET * (weaponFeature - mapping.baseFeature) + frameInHumSet
-        )
     }
 }
