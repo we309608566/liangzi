@@ -2,7 +2,7 @@ package com.mir2.preview
 
 data class MonsterAssetRequest(
     val appearance: Int,
-    /** nUnit = Appr div 10 + 1, exactly as primary MShare.GetMonImg. */
+    /** nUnit = Appr div 10 + 1, as observed in the additional reference MShare.GetMonImg. */
     val unitIndex: Int,
     val libraryName: String,
     val relativeWilPath: String,
@@ -11,8 +11,8 @@ data class MonsterAssetRequest(
 )
 
 /**
- * Primary MShare.GetMonImg(Appr) component dispatch and Actor.GetOffset(Appr)
- * table from mir2-applem2, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
+ * Verified MShare.GetMonImg(Appr) component dispatch and Actor.GetOffset(Appr)
+ * logic from the additional reference repository mir2-applem2, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
  * Only file stems present in the inspected Data inventory are opened directly.
  * Other component names stay symbolic; no Graphics/Monster fallback is invented.
  */
@@ -38,11 +38,11 @@ object MonsterAssetResolver {
             libraryName = libraryName,
             relativeWilPath = relativePath,
             frameOffset = getOffset(appearance),
-            source = ActionSource.ANNIVERSARY_CLIENT_SOURCE
+            source = ActionSource.SECONDARY_REFERENCE_SOURCE
         )
     }
 
-    /** Exact primary Actor.GetOffset(Appr), including all special late-race tables. */
+    /** Exact Actor.GetOffset(Appr) table from the additional reference source, including late-race cases. */
     fun getOffset(appearance: Int): Int {
         if (appearance !in 0..65535) return 0
         val race = appearance / 10
