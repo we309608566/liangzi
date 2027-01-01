@@ -34,18 +34,17 @@ The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come fro
 
 `GetWHumImg` adds the per-library dress offset when resolving the WIL index. Although the HA table lists `ActStruck.ftime=70`, the active `SM_STRUCK` branch overrides it with `max(80, 200 - Level × 5)`; the preview now requires an explicit character level and does not use 70 ms as a runtime default. `SM_SPELL` normally uses HA ftime 60 ms, but EffectNumber 26 halves that interval; without a verified active spell EffectNumber the preview retains the base 60 ms and does not infer the override. `ActFireHitReady` is declared in the original HA record, but the `SM_READYFIREHIT` execution branch is commented out in `Actor.pas`, so it is not exposed as a playable action.
 
-## Hum body and hair libraries (original source mapping, pending priority-port binary confirmation)
+## Hum body and hair libraries (primary port and original feature mapping)
 
-The `MShare.GetWHumImg` component-selection rule below is from the auxiliary `mir2-applem2` source and remains provisional until checked against the first-priority migration repository. The observed `Hum.WIX` count is from the second-priority original repository's real sample:
-- Dress 0..23: `g_WHums[0]`, image-set index = Dress.
-- Dress 24..47: `g_WHums[1]`, image-set index = Dress - 24.
-- Dress 48..199: `g_WHums[2]`, image-set index = Dress - 48.
-- Dress 200 and above: `g_WHums[3]`, image-set index = Dress - 200.
-- Each set uses `HUMANFRAME = 600`; the actual frame index is `600 × imageSetIndex + currentHumFrame`.
+The highest-priority Android port `we309608566/mir2`, `MirMapRenderer.kt`, uses the concrete default body and hair indices `1200 + frame`. This is consistent with the second-priority original client mapping for dress 2 and hair style 1, sex 0.
 
-The inspected Data sample has `Hum.WIX = 14,400` entries, exactly 24 complete 600-frame sets. The current UI therefore exposes only Dress 0..23 from the verified Hum pair; the other `g_WHums` component filenames are not guessed.
+Original `ClMain.pas:GetWHumImg(Dress, sex, nFrame)` uses:
+- `FileIdx = (Dress - sex) div 2`.
+- If `FileIdx < 50`, the shared `g_WHumImgImages` resource is `Data/Hum.wil`, with frame index `600 * Dress + nFrame`.
+- If `FileIdx >= 50`, the dynamic path is `Graphics/Human/{FileIdx}.wil`, with frame index `600 * sex + nFrame`.
+- Current Data/Hum sample has 14,400 entries = 24 complete dress sets; the preview exposes only those verified Data slots. Dynamic Graphics/Human pairs are not enabled unless the exact WIL/WIX pair exists.
 
-Primary `Actor.pas` defines `HUMHAIRANFRAME = 920` and sets `m_nHairOffset = 920 × m_btHair`. In the normal non-horse, non-Cbo actor path, the hair image index is `m_nHairOffset + CurrentFrame`; sex is not part of this formula. Hair feature 0 is treated as no hair by the preview. The real Hair.WIX contains 3,600 entries, so the source stride yields three style slots (0, 1, 2). The preview computes `920 × hairStyle + currentHumFrame`. Horse and Cbo hair paths use separate source branches and are not included in this preview.
+Original `Actor.pas` hair selection computes `m_btHair = HAIRfeature(feature)`, clamps against `Hair.ImageCount / 600 / 2`, multiplies the style by 2, and uses `600 * (hairStyle * 2 + sex) + CurrentFrame`. Hair.WIL has 3,600 entries = three styles × two sexes × 600 frames. Style 0 is no hair; styles 1 and 2 use the sex-specific 600-frame blocks. The primary Android port's `hairIndex=1200+frame` is exactly style 1, sex 0 under this mapping.
 
 ## Weapon library dispatch and draw order (original client source)
 
