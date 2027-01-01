@@ -710,7 +710,11 @@ private fun updateWeaponFeatureOptions() {
                             }
                             "Paradox v${table.fileVersion}; rows=${table.rows.size}/${table.declaredRecordCount}; fields=${table.fieldNames.joinToString(", ")}; selected for entity preview"
                         } else if (dbFile.name.equals("Monster.DB", true)) {
-                            "Paradox Monster.DB candidate; not auto-selected because multiple server versions exist"
+                            if (primaryMonster != null) {
+                                "Paradox Monster.DB candidate; not selected because another source candidate has precedence"
+                            } else {
+                                "Paradox Monster.DB candidate; not auto-selected because multiple server versions are ambiguous"
+                            }
                         } else {
                             val table = ParadoxDbReader.read(dbFile)
                             "Paradox v${table.fileVersion}; rows=${table.rows.size}/${table.declaredRecordCount}; fields=${table.fieldNames.joinToString(", ")}"
