@@ -49,6 +49,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         record_header = 12 if bt_version == 0 else 8
         palette_offset = 53 if bt_version == 1 else 57
 
+    if count <= 0 or count > 100000:
+        raise ValueError(f'unsupported WIL frame count: {count}')
     if colors not in (256, 65536):
         raise ValueError(f'unsupported color count: {colors}')
     if palette_offset + 1024 > len(wil):
@@ -63,13 +65,14 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
     else:
         wix_count = u32(wix, 41)
         wix_version_flag = u32(wix, 45)
-        offset_table = 45 if bt_version == 1 else 49
+        wix_bt_version = 1 if wix_version_flag == 0 else 0
+        offset_table = 45 if wix_bt_version == 1 else 49
     if wix_count != count:
         raise ValueError(f'WIX/WIL count mismatch: {wix_count} != {count}')
     if offset_table + count * 4 > len(wix):
         raise ValueError('truncated WIX offset table')
     offsets = struct.unpack_from('<' + 'I' * count, wix, offset_table)
-    data_start = max(1080, palette_offset + palette_bytes)
+    data_start = max(1080, palette_offset + max(palette_bytes, 1024))
     valid_offsets = sorted(set(offset for offset in offsets if offset >= data_start))
     if any(offset > len(wil) for offset in valid_offsets):
         raise ValueError('WIX offset points beyond end of WIL')
@@ -106,6 +109,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         'wix_signature': wix_signature.decode('ascii', errors='replace'),
         'version_flag': version_flag,
         'bt_version': bt_version,
+        'wix_version_flag': wix_version_flag if wix_signature != b'#INDX' else None,
+        'wix_bt_version': wix_bt_version if wix_signature != b'#INDX' else None,
         'record_header_bytes': record_header,
         'frames': count,
         'empty_slots': empty_slots,

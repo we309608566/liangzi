@@ -1,0 +1,72 @@
+name: Verify anniversary LFS WIL/WIX samples
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ybmir2-preview-rebuild
+    paths:
+      - ".github/workflows/verify-anniversary-lfs.yml"
+      - "mir2-res-preview-framework/tools/verify_wil_wix.py"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-real-lfs-pairs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout preview project
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned ten-anniversary client source (LFS pointers only)
+        uses: actions/checkout@v4
+        with:
+          repository: we309608566/mir2
+          ref: 01043bc8557d29cdc2fb4d520bdaf6c7e752e160
+          path: source-anniversary
+          lfs: false
+          persist-credentials: true
+
+      - name: Pull only required real WIL LFS objects
+        working-directory: source-anniversary
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs version
+          git lfs install --local
+          git lfs pull --include="Data/Hum.wil,Data/Hair.wil,Data/Weapon.wil,Data/Magic2.wil,Data/Mon12.wil,Data/Mon14.wil"
+          git lfs fsck --objects
+          for f in Data/Hum.wil Data/Hair.wil Data/Weapon.wil Data/Magic2.wil Data/Mon12.wil Data/Mon14.wil; do
+            test -s "$f"
+            if head -c 40 "$f" | grep -q "git-lfs.github.com/spec"; then
+              echo "LFS pointer was not replaced: $f" >&2
+              exit 1
+            fi
+            stat -c "%n %s bytes" "$f"
+          done
+
+      - name: Validate six real anniversary WIL/WIX pairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p lfs-validation
+          for name in Hum Hair Weapon Magic2 Mon12 Mon14; do
+            wil="source-anniversary/Data/${name}.wil"
+            if [ "$name" = "Weapon" ]; then
+              wix="source-anniversary/Data/Weapon.wix"
+            else
+              wix="source-anniversary/Data/${name}.WIX"
+            fi
+            echo "=== ${name} ===" | tee "lfs-validation/${name}.txt"
+            python3 mir2-res-preview-framework/tools/verify_wil_wix.py "$wil" "$wix" | tee -a "lfs-validation/${name}.txt"
+          done
+
+      - name: Upload real LFS validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: anniversary-lfs-wil-wix-validation
+          path: lfs-validation/*.txt
+          if-no-files-found: error
+          retention-days: 14
