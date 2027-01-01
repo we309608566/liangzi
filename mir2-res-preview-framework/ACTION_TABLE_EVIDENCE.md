@@ -47,28 +47,22 @@ The inspected Data sample has `Hum.WIX = 14,400` entries, exactly 24 complete 60
 
 Primary `Actor.pas` defines `HUMHAIRANFRAME = 920` and sets `m_nHairOffset = 920 × m_btHair`. In the normal non-horse, non-Cbo actor path, the hair image index is `m_nHairOffset + CurrentFrame`; sex is not part of this formula. Hair feature 0 is treated as no hair by the preview. The real Hair.WIX contains 3,600 entries, so the source stride yields three style slots (0, 1, 2). The preview computes `920 × hairStyle + currentHumFrame`. Horse and Cbo hair paths use separate source branches and are not included in this preview.
 
-## Weapon libraries and draw order (auxiliary component mapping)
+## Weapon library dispatch and draw order (original client source)
 
-The `MShare.GetWWeaponImg(Weapon, sex, nFrame)` component-selection and `WORDER` rules below are from the auxiliary `mir2-applem2` source and remain provisional until checked against the first-priority migration repository. The observed file counts are from the second-priority original repository's real samples. does not use its sex parameter to choose a WIL index. It selects the component and local image-set index as follows:
+The second-priority original `lzxsz/MIR2` source `ClMain.pas:TfrmMain.GetWWeaponImg(Weapon, sex, nFrame)`, pinned commit `98711dad31567d9a7e272956f6c5a2487000848`, defines the active mapping:
+- `FileIdx = (Weapon - sex) div 2` (Delphi integer division).
+- If `FileIdx < 100`, use the single `g_WWeaponImages` component, whose file is `Data/Weapon.wil`; frame index is `600 * Weapon + nFrame`.
+- If `FileIdx >= 100`, use the dynamic `Graphics/Weapon/{FileIdx}.wil` file; frame index is `600 * sex + nFrame`.
+- The dynamic path is only enabled when an actual matching WIL/WIX pair exists under the original relative directory. No file is fabricated.
 
-| Weapon feature | Source component | Image-set index |
-|---:|---|---:|
-| 0..75 | `g_WWeapons[0]` | Weapon |
-| 76..117 | `g_WWeapons[1]` | Weapon - 76 |
-| 118..199 | `g_WWeapons[2]` | Weapon - 118 |
-| 200..255 | `g_WWeapons[3]` | Weapon - 200 |
+The inspected Data sample has:
+- `Weapon.wil/.wix`: 45,600 entries = 76 complete 600-frame feature sets, so this pair exposes only feature values 0..75.
+- `Weapon2.wil/.wix` and `Weapon3.wil/.wix` exist as independently browsable Data files, but they are not selected by this original `GetWWeaponImg` implementation. The auxiliary repository's Weapon2/Weapon3 feature ranges are not used for the original playback path.
 
-The WIL frame is `600 × imageSetIndex + currentHumFrame`. The inspected Data inventory contains:
-- Weapon: 45,600 entries = 76 complete sets.
-- Weapon2: 16,800 entries = 28 complete sets.
-- Weapon3: 6,000 entries = 10 complete sets.
-
-The preview exposes only feature slots whose complete 600-frame sets exist in the matching observed Data pair: Weapon 0..75, Weapon2 76..103, and Weapon3 118..127. Source ranges beyond those present frame counts remain unavailable. The filename binding for `g_WWeapons[3]` is unresolved; no `Graphics/Weapon` path is invented.
-
-`WeaponLayerOrder.kt` contains the exact primary `WORDER[sex, humFrame]` table: two rows of 600 values, all 0 or 1. Both rows were compared against the primary source and all 1,200 values match.
+`WeaponLayerOrder.kt` contains the original `WORDER[sex, humFrame]` table from `Actor.pas`. All 1,200 values (two rows × 600 frames) were compared against the original source and match exactly:
 - 0: draw weapon before the body.
 - 1: draw weapon after the body and hair.
-- Sex affects this draw-order table; it does not affect `GetWWeaponImg` frame indexing.
+Sex affects the WORDER row and the dynamic weapon file/index branch.
 
 ## Monster action and asset resolution
 
