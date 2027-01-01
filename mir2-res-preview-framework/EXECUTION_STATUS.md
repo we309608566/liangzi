@@ -57,7 +57,7 @@
 - MonsterDeathEffectAssetIndexTest 使用第一优先级仓库固定版本的真实 Mon12.WIX/Mon14.WIX 索引，验证 Mon12 1420–1439、Mon14 730–739 和 WMon14 固定效果 410–415 均为有效非空索引槽；像素 payload 仍由运行时用户本地 WIL 预检。
 - Magic2WixIndexTest 使用第一优先级十周年客户端仓库真实 Magic2.WIX，验证固定效果帧槽 670–679 与 690–699 非空；由于该仓库样本没有配对 Magic2.WIL，此测试不宣称像素 payload 已验证。
 - 帧解码线程现限制为 1 个执行中任务 + 1 个待处理任务；新请求会淘汰最旧待处理帧，避免存储解码落后时无限堆积过期动画帧。
-- README 与 Release 说明已同步普通怪物方向链路：原版客户端将消息 dir 原值赋给 m_btDir 并直接参与帧步长；本地模拟服务端 0..3 直通，不做 0..7 重映射。真实部署服务端消息值域仍需独立核验。
+- README 与 Release 说明已同步普通怪物方向链路：最高优先级 Android168 移植源码定义 0..7 八方向；消息 dir 原值赋给 m_btDir 并直接参与帧步长；本地模拟服务端 0..7 直通，不做方向重映射。
 - Kotlin 编译警告已清理；当前 CI 仅有 Android SDK XML schema 版本提示（SDK tooling 环境提示），不影响构建/测试。
 ## 尚未完成 / 不得冒充完成
 
