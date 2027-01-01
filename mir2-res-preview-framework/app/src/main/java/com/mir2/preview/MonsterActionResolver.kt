@@ -6,7 +6,8 @@ enum class MonsterAction(val label: String) {
     ATTACK("攻击"),
     CRITICAL("暴击（原版无调用分支）"),
     STRUCK("受击"),
-    DIE("死亡动画（SM_NOWDEATH）"),
+    DIE("完整死亡动画（SM_NOWDEATH）"),
+    DIE_FINAL("死亡定格（SM_DEATH）"),
     DEATH("骨架动作（SM_SKELETON）")
 }
 
@@ -1085,8 +1086,15 @@ object MonsterActionResolver {
         frameInAction: Int
     ): Int? {
         if (directionSlot !in 0..7) return null
-        val spec = actionSet.actions[action] ?: return null
-        if (spec.frame <= 0 || frameInAction !in 0 until spec.frame) return null
+        val sourceAction = if (action == MonsterAction.DIE_FINAL) MonsterAction.DIE else action
+        val spec = actionSet.actions[sourceAction] ?: return null
+        if (spec.frame <= 0) return null
+        if (action == MonsterAction.DIE_FINAL) {
+            if (frameInAction != 0) return null
+            // SM_DEATH sets startFrame=endFrame: show the final ActDie frame only.
+            return spec.start + directionSlot * spec.directionStride + spec.frame - 1
+        }
+        if (frameInAction !in 0 until spec.frame) return null
         // Original Actor.pas: SM_SKELETON (ActDeath) addresses start + dir,
         // unlike SM_TURN/WALK/HIT/STRUCK/SM_NOWDEATH which use frame+skip stride.
         val directionBase = if (action == MonsterAction.DEATH) {
@@ -1102,10 +1110,15 @@ object MonsterActionResolver {
      * Actor.pas has no runtime branch that selects it. Do not expose it as a
      * playable business action until a primary/second-priority dispatch is found.
      */
-    fun playableActions(actionSet: MonsterActionSet): List<MonsterAction> =
-        actionSet.actions.filter { (action, spec) ->
+    fun playableActions(actionSet: MonsterActionSet): List<MonsterAction> {
+        val playable = actionSet.actions.filter { (action, spec) ->
             action != MonsterAction.CRITICAL && spec.frame > 0 && spec.ftimeMs > 0L
-        }.keys.toList()
+        }.keys.toMutableList()
+        if (MonsterAction.DIE in playable) {
+            playable.add(playable.indexOf(MonsterAction.DIE) + 1, MonsterAction.DIE_FINAL)
+        }
+        return playable
+    }
 
     fun supportedTableIds(): Set<Int> = (originalRaceToTable.values + race50AppearanceToTable.values + 35).toSet()
 }
