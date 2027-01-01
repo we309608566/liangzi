@@ -32,3 +32,5 @@ jobs:
         with:
           name: mir2-res-preview-framework-debug
           path: mir2-res-preview-framework/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
