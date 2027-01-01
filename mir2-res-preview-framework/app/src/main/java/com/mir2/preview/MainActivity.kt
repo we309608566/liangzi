@@ -1328,16 +1328,17 @@ class MainActivity : Activity() {
         index: Int,
         maxFrameBytes: Long = WilLibrary.DEFAULT_MAX_FRAME_BYTES
     ): Pair<Bitmap, WilLibrary.FrameInfo> {
-        val key = "${pair.wil.absolutePath}:${pair.wil.length()}:${pair.wil.lastModified()}:" +
-            "${pair.wix.length()}:${pair.wix.lastModified()}:$index"
-        return frameCache.getOrLoadCopy(key) {
-            WilLibrary(pair.wil, pair.wix, maxFrameBytes).use { library ->
-                require(index in 0 until library.indexEntryCount) {
-                    "WIL index out of range: $index / ${library.indexEntryCount}"
-                }
-                require(library.hasImage(index)) { "WIL frame $index is an empty index slot" }
-                library.decode(index)
+        return WilLibrary(pair.wil, pair.wix, maxFrameBytes).use { library ->
+            require(index in 0 until library.indexEntryCount) {
+                "WIL index out of range: $index / ${library.indexEntryCount}"
             }
+            require(library.hasImage(index)) { "WIL frame $index is an empty index slot" }
+            val physicalOffset = library.frameInfo(index).offset
+            // Different WIX slots may reference the same physical record. Key by
+            // the record offset so one decoded bitmap is retained and budgeted once.
+            val key = "${pair.wil.absolutePath}:${pair.wil.length()}:${pair.wil.lastModified()}:" +
+                "${pair.wix.length()}:${pair.wix.lastModified()}:offset=$physicalOffset"
+            frameCache.getOrLoadCopy(key) { library.decode(index) }
         }
     }
 
