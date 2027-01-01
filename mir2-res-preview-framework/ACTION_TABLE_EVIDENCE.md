@@ -86,3 +86,13 @@ WeaponLayerOrder.kt contains the exact WORDER[sex, humFrame] table from Actor.pa
 - The table differs by sex at exactly Hum frame 192; all other entries in the two 600-entry rows match.
 
 The original GetWWeaponImg implementation in ClMain.pas computes FileIdx = (Weapon - sex) / 2. For FileIdx below 100 it reads frame 600 × Weapon + currentHumFrame from the base weapon image set; otherwise it looks for Graphics/Weapon/{FileIdx}.wil and reads frame 600 × sex + currentHumFrame. WeaponAssetResolver encodes this exact feature/index calculation. The base weapon WIL filename and the Android Data-directory mapping are not yet established, so base-set requests intentionally return no relative path; the preview does not invent a weapon asset path.
+
+
+## Original-client Magic/Magic2 base lookup
+
+MagicEffectResolver.kt ports the pinned GetEffectBase(mag, mtype) lookup from magiceff.pas:
+- mtype 0 selects Magic2 for mag IDs 8, 27, 33–35, 37–39, and 41–48; other IDs select Magic.
+- mtype 1 selects Magic for hit IDs 0–4 using HitEffectBase [800, 1410, 1700, 3480, 3390], and Magic2 for IDs 5 and above with base 0.
+- The original EffectBase[0..30] values are embedded exactly. IDs outside that array keep the source's zero base rather than receiving an inferred offset.
+
+This resolver returns only library and base frame. It deliberately does not invent frame count, frame time, target tracking, flight path, collision, or render layer. Those require the corresponding original effect-class branch and a verified asset pair before playback can be enabled.
