@@ -522,8 +522,6 @@ class MainActivity : Activity() {
                     (0 until hairStyleCount).map { if (it == 0) "无头发" else "发型 $it" }.ifEmpty { listOf("无头发") }
                 )
                 hairStyleSelector.setSelection(0)
-                sexSelector.adapter = whiteSpinnerAdapter(listOf("男", "女"))
-                sexSelector.setSelection(0)
                 suppressAppearanceSelection = false
                 updateAppearanceControls()
                 if (isHumSelected()) renderHumFrame(humFrameIndex)

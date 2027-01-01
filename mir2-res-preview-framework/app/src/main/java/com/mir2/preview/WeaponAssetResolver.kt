@@ -29,7 +29,7 @@ object WeaponAssetResolver {
             WeaponAssetRequest(
                 fileIndex = fileIndex,
                 usesBaseWeaponLibrary = false,
-                relativeWilPath = null,
+                relativeWilPath = "Graphics/Weapon/$fileIndex.wil",
                 imageIndex = 600 * sex + frameInHumSet
             )
         }
