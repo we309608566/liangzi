@@ -30,7 +30,9 @@ class MonsterPreviewResolverTest {
         assertEquals(64, defaultLibrary.frameStart)
 
         assertNull(MonsterPreviewResolver.resolve(101, 0, MonsterAction.WALK, 0))
-        assertNull(MonsterPreviewResolver.resolve(10, 11, MonsterAction.WALK, 0))
+        val standardMon2 = MonsterPreviewResolver.resolve(10, 11, MonsterAction.WALK, 0)!!
+        assertEquals("Mon2", standardMon2.libraryName)
+        assertEquals(64, standardMon2.frameStart)
         assertNull(MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, 8))
         assertNull(MonsterPreviewResolver.resolve(10, 30, MonsterAction.CRITICAL, 0))
     }
