@@ -81,16 +81,16 @@ Static cross-check against the pinned `Actor.pas` was run after import: all 36 r
 
 ## Original-client fixed-position Magic effects
 
-`ClMain.pas:6705–6710` creates four `TNormalDrawEffect` cases:
+`ClMain.pas:6705–6710` in the original Delphi repository creates four `TNormalDrawEffect` cases:
 
-| Business type | Library | Frame start | Frame count | Frame interval | Blend |
-|---:|---|---:|---:|---:|---|
-| 0 | `WMon14Img` (`Data/Mon14.wil`, confirmed by `ClMain.dfm`) | 410 | 6 | 120 ms | false |
-| 1 | `WMon14Img` (`Data/Mon14.wil`, confirmed by `ClMain.dfm`) | 410 | 6 | 120 ms | false |
-| 2 | `g_WMagic2Images` (`Magic2.wil`) | 670 | 10 | 150 ms | false |
-| 3 | `g_WMagic2Images` (`Magic2.wil`) | 690 | 10 | 150 ms | false |
+| Business type | Original-repo library | Frame start | Frame count | Frame interval | Blend | Android status |
+|---:|---|---:|---:|---:|---|---|
+| 0 | `WMon14Img` (`Data/Mon14.wil`, `ClMain.dfm`) | 410 | 6 | 120 ms | false | Resolver recorded; UI gated pending high-priority anniversary-port confirmation/sample |
+| 1 | `WMon14Img` (`Data/Mon14.wil`, `ClMain.dfm`) | 410 | 6 | 120 ms | false | Resolver recorded; UI gated pending high-priority anniversary-port confirmation/sample |
+| 2 | `g_WMagic2Images` (`Magic2.wil`) | 670 | 10 | 150 ms | false | Integrated fixed-position preview |
+| 3 | `g_WMagic2Images` (`Magic2.wil`) | 690 | 10 | 150 ms | false | Integrated fixed-position preview |
 
-`TNormalDrawEffect.Create` sets `start=0`, `frame=nX`, and `NextFrameTime=frmTime`; `Run` advances only when `GetTickCount - steptime > NextFrameTime` (strict greater-than) and ends after `frame` frames. `MagicEntity.frameIndexAt` preserves this exact boundary. `DrawEff` uses the supplied fixed map coordinate and WIL px/py offsets. The Android preview now selects the exact source library per type and plays these four one-shot fixed-position sequences. It does not add flight, movement, collision, target tracking, or invented effect timing for other IDs.
+`ClMain.dfm` explicitly assigns `WMon14Img.FileName = Data\\Mon14.wil`; this is evidence from the lower-priority original repository, not from the anniversary Android port. No matching `Mon14.wil/.wix` pair was present in the inspected anniversary asset bundle, so the Android UI intentionally keeps types 0/1 disabled rather than treating lower-priority evidence as confirmation of the anniversary client. `TNormalDrawEffect.Create` sets `start=0`, `frame=nX`, and `NextFrameTime=frmTime`; `Run` advances only when `GetTickCount - steptime > NextFrameTime` (strict greater-than), one frame per tick, and ends after `frame` frames. `MagicEntity` preserves the stateful tick boundary. `DrawEff` uses the supplied fixed map coordinate and WIL px/py offsets. No flight, movement, collision, target tracking, or invented timing for other IDs is added.
 
 ## Original-client monster direction domain
 
