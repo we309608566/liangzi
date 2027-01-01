@@ -170,7 +170,17 @@ class MainActivity : Activity() {
             }
             if (!humPlaying) return
             val mode = humModes[humModeIndex]
-            if (OriginalFrameClock.isFrameDue(now, humFrameStartedAt, mode.frameTimeMs)) {
+            if (mode.spec.source == ActionSource.ANNIVERSARY_ANDROID_PORT) {
+                // Match MirMapRenderer.drawPlayer(): retain the previous tick and
+                // advance every complete interval, including missed render callbacks.
+                val steps = PortFrameClock.stepsDue(now, humFrameStartedAt, mode.frameTimeMs)
+                if (steps > 0L) {
+                    humFrameIndex = ((humFrameIndex + steps) % mode.frameCount).toInt()
+                    humFrameStartedAt += steps * mode.frameTimeMs
+                    renderHumFrame(humFrameIndex)
+                }
+            } else if (OriginalFrameClock.isFrameDue(now, humFrameStartedAt, mode.frameTimeMs)) {
+                // Original-client fallback actions reset the tick and advance one frame.
                 humFrameStartedAt = now
                 humFrameIndex = (humFrameIndex + 1) % mode.frameCount
                 renderHumFrame(humFrameIndex)
