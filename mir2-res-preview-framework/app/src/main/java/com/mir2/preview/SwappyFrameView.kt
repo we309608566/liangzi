@@ -254,7 +254,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                 }
 
                 if (bodyTexture != null) {
-                    drawLayers(program, vertexBuffer, bodyTexture!!, hairTexture, weaponTexture, currentWeaponLayer, viewportWidth, viewportHeight)
+                    drawLayers(program, vertexBuffer, bodyTexture, hairTexture, weaponTexture, currentWeaponLayer, viewportWidth, viewportHeight)
                 }
                 if (!nativeSwap()) {
                     Log.e(TAG, "Swappy/EGL swap failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
@@ -321,7 +321,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         if (weapon != null && weaponLayer == WeaponDrawLayer.BEHIND_BODY) {
-            drawTexture(program, buffer, weapon, originX, originY, minX, minY, scale, width, height)
+            drawTexture(buffer, weapon, originX, originY, minX, minY, scale, width, height)
         }
         drawTexture(program, buffer, body, originX, originY, minX, minY, scale, width, height)
         if (hair != null) {
@@ -333,7 +333,6 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     }
 
     private fun drawTexture(
-        program: Int,
         buffer: FloatBuffer,
         frame: TextureFrame,
         originX: Float,
