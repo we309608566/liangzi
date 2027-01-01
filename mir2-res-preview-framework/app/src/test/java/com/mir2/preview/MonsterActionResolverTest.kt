@@ -47,6 +47,11 @@ class MonsterActionResolverTest {
         assertNull(MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 8, 0))
         assertNull(MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 0, 10))
         assertEquals(64 + 3 * 8 + 5, MonsterActionResolver.frameIndex(set, MonsterAction.WALK, 3, 5))
+
+        // SM_SKELETON uses ActDeath.start + direction, not the generic direction stride.
+        val deathSet = MonsterActionResolver.resolve(13, 0)!! // MA14
+        assertEquals(343, MonsterActionResolver.frameIndex(deathSet, MonsterAction.DEATH, 3, 0))
+        assertEquals(352, MonsterActionResolver.frameIndex(deathSet, MonsterAction.DEATH, 3, 9))
         assertTrue(MonsterActionResolver.supportedTableIds().contains(46))
         assertEquals(36, MonsterActionResolver.supportedTableIds().size)
     }
