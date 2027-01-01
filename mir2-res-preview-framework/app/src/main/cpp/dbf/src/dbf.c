@@ -66,7 +66,8 @@ static int dbf_ReadHeaderInfo(P_DBF *p_dbf)
 	if(NULL == (header = malloc(sizeof(DB_HEADER)))) {
 		return -1;
 	}
-	if ((read( p_dbf->dbf_fh, header, sizeof(DB_HEADER))) == -1 ) {
+	if (read(p_dbf->dbf_fh, header, sizeof(DB_HEADER)) != (ssize_t)sizeof(DB_HEADER)) {
+		free(header);
 		return -1;
 	}
 
@@ -130,15 +131,20 @@ static int dbf_ReadFieldInfo(P_DBF *p_dbf)
 	DB_FIELD *fields;
 
 	columns = dbf_NumCols(p_dbf);
+	if (columns <= 0) {
+		return -1;
+	}
 
-	if(NULL == (fields = malloc(columns * sizeof(DB_FIELD)))) {
+	if(NULL == (fields = malloc((size_t)columns * sizeof(DB_FIELD)))) {
 		return -1;
 	}
 
 	lseek(p_dbf->dbf_fh, sizeof(DB_HEADER), SEEK_SET);
 
-	if ((read( p_dbf->dbf_fh, fields, columns * sizeof(DB_FIELD))) == -1 ) {
+	if (read(p_dbf->dbf_fh, fields, (size_t)columns * sizeof(DB_FIELD)) !=
+	    (ssize_t)((size_t)columns * sizeof(DB_FIELD))) {
 		perror(_("In function dbf_ReadFieldInfo(): "));
+		free(fields);
 		return -1;
 	}
 	p_dbf->fields = fields;
@@ -190,14 +196,25 @@ P_DBF *dbf_Open(const char *file)
 	}
 
 	p_dbf->header = NULL;
-	if(0 > dbf_ReadHeaderInfo(p_dbf)) {
+	if (0 > dbf_ReadHeaderInfo(p_dbf)) {
+		if (p_dbf->dbf_fh != fileno(stdin)) {
+			close(p_dbf->dbf_fh);
+		}
 		free(p_dbf);
 		return NULL;
 	}
 
 	p_dbf->fields = NULL;
-	if(0 > dbf_ReadFieldInfo(p_dbf)) {
-		free(p_dbf->header);
+	if (0 > dbf_ReadFieldInfo(p_dbf)) {
+		if (p_dbf->header) {
+			free(p_dbf->header);
+		}
+		if (p_dbf->fields) {
+			free(p_dbf->fields);
+		}
+		if (p_dbf->dbf_fh != fileno(stdin)) {
+			close(p_dbf->dbf_fh);
+		}
 		free(p_dbf);
 		return NULL;
 	}
@@ -276,22 +293,22 @@ P_DBF *dbf_Create(const char *file, DB_FIELD *fields, int numfields)
  */
 int dbf_Close(P_DBF *p_dbf)
 {
-	if(p_dbf->header)
-		free(p_dbf->header);
-
-	if(p_dbf->fields)
-		free(p_dbf->fields);
-
-	if ( p_dbf->dbf_fh == fileno(stdin) )
-		return 0;
-
-	if( (close(p_dbf->dbf_fh)) == -1 ) {
+	int close_result = 0;
+	if (p_dbf == NULL) {
 		return -1;
 	}
 
+	if (p_dbf->header) {
+		free(p_dbf->header);
+	}
+	if (p_dbf->fields) {
+		free(p_dbf->fields);
+	}
+	if (p_dbf->dbf_fh != fileno(stdin) && close(p_dbf->dbf_fh) == -1) {
+		close_result = -1;
+	}
 	free(p_dbf);
-
-	return 0;
+	return close_result;
 }
 /* }}} */
 
@@ -542,17 +559,27 @@ int dbf_SetRecordOffset(P_DBF *p_dbf, int offset) {
  */
 int dbf_ReadRecord(P_DBF *p_dbf, char *record, int len) {
 	off_t offset;
+	ssize_t bytes_read;
 
-	if(p_dbf->cur_record >= p_dbf->header->records)
+	if (p_dbf == NULL || record == NULL || p_dbf->header == NULL ||
+	    p_dbf->cur_record >= p_dbf->header->records ||
+	    len < (int)p_dbf->header->record_length) {
 		return -1;
+	}
 
-	offset = lseek(p_dbf->dbf_fh, p_dbf->header->header_length + p_dbf->cur_record * (p_dbf->header->record_length), SEEK_SET);
-//	fprintf(stdout, "Offset = %d, Record length = %d\n", offset, p_dbf->header->record_length);
-	if (read( p_dbf->dbf_fh, record, p_dbf->header->record_length) == -1 ) {
+	offset = lseek(p_dbf->dbf_fh,
+	               p_dbf->header->header_length +
+	               p_dbf->cur_record * (p_dbf->header->record_length),
+	               SEEK_SET);
+	if (offset < 0) {
+		return -1;
+	}
+	bytes_read = read(p_dbf->dbf_fh, record, p_dbf->header->record_length);
+	if (bytes_read != (ssize_t)p_dbf->header->record_length) {
 		return -1;
 	}
 	p_dbf->cur_record++;
-	return p_dbf->cur_record-1;
+	return p_dbf->cur_record - 1;
 }
 /* }}} */
 
