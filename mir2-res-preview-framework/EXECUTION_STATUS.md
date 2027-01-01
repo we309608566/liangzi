@@ -18,3 +18,6 @@
 
 ## 当前提交范围
 仅建立 Android 工程入口、权限检查和可选 DB 文件存在性检查。WIL/DBF/动作/渲染均未宣称完成，必须依据十周年优先级证据实现。
+
+## CI诊断记录
+2027-01-01：首轮CI失败原因为Runner未将sdkmanager加入PATH（exit 127）。工作流已改为通过 android-actions/setup-android@v3 指定命令行工具及固定SDK/NDK/CMake包；等待该配置的重新触发构建验证。
