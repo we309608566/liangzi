@@ -20,7 +20,7 @@
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
 - WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按像素格式分别计算行跨度、排序后的物理 WIX 偏移边界检查（已覆盖 42 组真实素材，其中 4 个库存在非单调逻辑偏移）；显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表，帧号由客户端动作时钟计算。
-- Hum 身体与 Hair 双层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型，UI 提供发型与性别选择，头发帧按 `600 × (hairStyle × 2 + sex) + humFrame` 解析。单层/双层解码预算限制，逐行解码。
+- Hum 身体、Hair 与 Weapon 分层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型，UI 提供发型与性别选择，头发帧按 `600 × (hairStyle × 2 + sex) + humFrame` 解析；Weapon.wil 基础库按原版 WORDER 表置于身体前/后。单层/多层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
@@ -40,10 +40,12 @@
 
 ## 最近构建与交付
 
-- CI run：`53069992375`，Debug unit tests、Debug APK build、Release upload 均成功。
-- Release tag：`preview-2ed9890e5edacb191c22a9648dadc6c65560cc45`
-- APK SHA-256：`cd33f6fecdc3eff74979762fecabb489f9b5bb07688302a61e201d46e23a17c6`
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-2ed9890e5edacb191c22a9648dadc6c65560cc45/app-debug.apk
+- CI run：`53122767265`，Debug unit tests、Debug APK build、Release upload 均成功。
+- Build commit：`16005e53af7aca0662e203002e4d83ecba796660`
+- Release tag：`preview-16005e53af7aca0662e203002e4d83ecba796660`
+- APK 大小：5,268,172 bytes；SHA-256：`979086707dda011b8eeb38d8649dc31f10877cceda1cfaf804fcea57484ac87c`
+- APK ZIP 检查确认包含 `arm64-v8a/libmir2preview.so` 与 `armeabi-v7a/libmir2preview.so`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-16005e53af7aca0662e203002e4d83ecba796660/app-debug.apk
 
 ## 尚未完成 / 不得冒充完成
 
