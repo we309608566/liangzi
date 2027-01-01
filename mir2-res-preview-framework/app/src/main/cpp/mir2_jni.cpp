@@ -150,7 +150,10 @@ Java_com_mir2_preview_DbfNative_inspect(JNIEnv* env, jobject, jstring javaPath) 
                             if (fieldSize <= 0 || offset + fieldSize > recordLength) break;
                             std::string value(record.data() + offset, static_cast<size_t>(fieldSize));
                             while (!value.empty() && (value.back() == '\\0' || value.back() == ' ')) value.pop_back();
-                            out << "\n  " << dbf_ColumnName(dbf, i) << "=" << value;
+                            const char* fieldName = dbf_ColumnName(dbf, i);
+                            std::string safeName = fieldName == nullptr ? "" : std::string(fieldName, 11);
+                            while (!safeName.empty() && (safeName.back() == '\\0' || safeName.back() == ' ')) safeName.pop_back();
+                            out << "\n  " << safeName << "=" << value;
                             offset += fieldSize;
                         }
                     }
