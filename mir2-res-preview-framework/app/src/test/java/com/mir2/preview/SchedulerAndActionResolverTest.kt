@@ -147,7 +147,7 @@ class SchedulerAndActionResolverTest {
         assertEquals(200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
     }
     @Test
-    fun schedulerPreservesAllEightOriginalMonsterDirectionsWithoutRemapping() {
+    fun schedulerClampsLocalMonsterDirectionToVerifiedFourSlots() {
         val commands = mutableListOf<GameCommand>()
         val scheduler = GameScheduler { commands.add(it) }
         val client = PreviewClientState()
@@ -157,16 +157,16 @@ class SchedulerAndActionResolverTest {
         scheduler.setMonsterDirection(9)
         assertEquals(GameCommand.SetMonsterDirection(0), commands.first())
         assertEquals(GameCommand.SetMonsterDirection(0), commands[1])
-        assertEquals(GameCommand.SetMonsterDirection(7), commands[8])
-        assertEquals(GameCommand.SetMonsterDirection(7), commands.last())
+        assertEquals(GameCommand.SetMonsterDirection(3), commands[4])
+        assertEquals(GameCommand.SetMonsterDirection(3), commands[8])
+        assertEquals(GameCommand.SetMonsterDirection(3), commands.last())
         client.receive(commands[8])
-        assertEquals(7, client.monsterDirection)
+        assertEquals(3, client.monsterDirection)
 
-        // The pinned anniversary Android-port Actor.pas copies msg.dir to m_btDir.
-        // The original direction enum and GetNextDirection define all eight values.
+        // The local simulation's 0..3 value passes through unchanged as the slot.
         val preview = MonsterPreviewResolver.resolve(10, 30, MonsterAction.WALK, client.monsterDirection)!!
-        assertEquals(7, preview.directionSlot)
-        assertEquals(120, preview.frameStart)
+        assertEquals(3, preview.directionSlot)
+        assertEquals(88, preview.frameStart)
     }
 
     @Test
