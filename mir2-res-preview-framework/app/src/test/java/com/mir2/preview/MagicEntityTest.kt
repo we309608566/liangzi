@@ -14,6 +14,8 @@ class MagicEntityTest {
         assertEquals(120L, spike.frameTimeMs)
         assertEquals(false, spike.alphaBlend)
         assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, spike.source)
+        assertEquals(-24, spike.drawOffsetX)
+        assertEquals(-16, spike.drawOffsetY)
 
         val spikeSecond = FixedMagicEffectResolver.resolveClMainType(1)!!
         assertEquals(MagicLibrary.MONSTER14, spikeSecond.library)
@@ -26,12 +28,16 @@ class MagicEntityTest {
         assertEquals(670, magic2.frameStart)
         assertEquals(10, magic2.frameCount)
         assertEquals(150L, magic2.frameTimeMs)
+        assertEquals(-24, magic2.drawOffsetX)
+        assertEquals(-16, magic2.drawOffsetY)
 
         val magic2Second = FixedMagicEffectResolver.resolveClMainType(3)!!
         assertEquals(MagicLibrary.MAGIC2, magic2Second.library)
         assertEquals(690, magic2Second.frameStart)
         assertEquals(10, magic2Second.frameCount)
         assertEquals(150L, magic2Second.frameTimeMs)
+        assertEquals(-24, magic2Second.drawOffsetX)
+        assertEquals(-16, magic2Second.drawOffsetY)
         assertEquals(MagicLibrary.MONSTER14, spikeSecond.library)
         assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, magic2.source)
         assertNull(FixedMagicEffectResolver.resolveClMainType(4))
