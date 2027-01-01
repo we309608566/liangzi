@@ -82,6 +82,26 @@ class WilWixValidatorTest(unittest.TestCase):
         self.assertEqual(1, result["packed_row_frames"])
         self.assertEqual(0, result["dword_aligned_row_frames"])
 
+    def test_validates_real_hum_one_by_one_packed_record(self):
+        resources = Path(__file__).parent.parent / "app" / "src" / "test" / "resources"
+        wil_bytes = zlib.decompress(base64.b64decode(
+            (resources / "hum-anniversary-real-1x1.wil.zlib.b64").read_text().strip()
+        ))
+        wix_bytes = base64.b64decode(
+            (resources / "hum-anniversary-real-frame.wix.b64").read_text().strip()
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            wil = Path(directory) / "Hum.wil"
+            wix = Path(directory) / "Hum.wix"
+            wil.write_bytes(wil_bytes)
+            wix.write_bytes(wix_bytes)
+            result = inspect(wil, wix)
+        self.assertEqual(1, result["frames"])
+        self.assertEqual(1, result["max_width"])
+        self.assertEqual(1, result["max_height"])
+        self.assertEqual(1, result["packed_row_frames"])
+        self.assertEqual(0, result["dword_aligned_row_frames"])
+
     def test_validates_real_anniversary_weapon3_rgb565_pair(self):
         resources = Path(__file__).parent.parent / "app" / "src" / "test" / "resources"
         wil_bytes = base64.b64decode((resources / "weapon3-rgb565-sample.wil.b64").read_text().strip())
