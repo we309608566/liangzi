@@ -37,3 +37,22 @@ This resolves an implementation inconsistency in the high-priority repository: i
 ## Still requiring a real sample
 
 The 16-bit path has not yet been validated against a real 16-bit WIL/WIX pair and is therefore disabled at decode time. Do not infer RGB565, A4R4G4B4, A1R5G5B5, or any other 16-bit layout from the 8-bit Hum sample.
+
+
+## Additional real Magic / Magic2 samples
+
+Source: the same 10th-anniversary client repository, Resource Inspection Bundle workflow run 52806278488, artifact mir2-client-sample-assets.
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| Data/Magic.wil | 34,117,268 bytes | be46a0258349b26db9ba7dba595abac1f0767d52fef11d9f508e704f2f6deaac |
+| Data/Magic.WIX | 16,088 bytes | 7f95ff7ba4add42157e10eb0d43ee7c77fd3c5ac3ea1183e39971066a40dfc91 |
+| Data/Magic2.wil | 35,211,148 bytes | f4fbfeb5bc02710d5566d2d2b03856291fd583526f5efa3e2d3465fd26b0e86c |
+| Data/Magic2.WIX | 5,688 bytes | bc7c22bbf036796eb0b03a68f802e177acb661436ee052cfb558adbaefbab265 |
+
+Binary inspection results:
+- Magic: #ILIB/#INDX, 4,010 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 564×472. All packed frame payloads fit within their next WIX boundary.
+- Magic2: #ILIB/#INDX, 1,410 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 999×997. All packed frame payloads fit within their next WIX boundary.
+- Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
+
+These samples confirm that the current 8-bit packed-row parser handles both Magic libraries' real headers and record boundaries. They do not validate any 16-bit WIL variant.
