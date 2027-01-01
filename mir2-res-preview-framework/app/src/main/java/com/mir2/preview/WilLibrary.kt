@@ -1,7 +1,6 @@
 package com.mir2.preview
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -89,7 +88,7 @@ class WilLibrary(
             val b = rawPalette[p].toInt() and 255
             val g = rawPalette[p + 1].toInt() and 255
             val r = rawPalette[p + 2].toInt() and 255
-            Color.argb(if (i == 0) 0 else 255, r, g, b)
+            ((if (i == 0) 0 else 255) shl 24) or (r shl 16) or (g shl 8) or b
         }
 
         RandomAccessFile(wix, "r").use { idx ->
@@ -187,12 +186,14 @@ class WilLibrary(
                         val lo = rawRow[x * 2].toInt() and 255
                         val hi = rawRow[x * 2 + 1].toInt() and 255
                         val value = lo or (hi shl 8)
-                        if (value == 0) Color.TRANSPARENT else {
+                        if (value == 0) 0 else {
                             val r5 = (value ushr 11) and 0x1f
                             val g6 = (value ushr 5) and 0x3f
                             val b5 = value and 0x1f
-                            Color.argb(255, (r5 shl 3) or (r5 ushr 2),
-                                (g6 shl 2) or (g6 ushr 4), (b5 shl 3) or (b5 ushr 2))
+                            val r8 = (r5 shl 3) or (r5 ushr 2)
+                            val g8 = (g6 shl 2) or (g6 ushr 4)
+                            val b8 = (b5 shl 3) or (b5 ushr 2)
+                            (255 shl 24) or (r8 shl 16) or (g8 shl 8) or b8
                         }
                     }
                 }
