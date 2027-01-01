@@ -33,7 +33,22 @@ class ParadoxDbReaderTest {
 
             val entities = table.rows.mapIndexed { index, row -> EntityItem.fromParadoxRow(index, row) }
             assertEquals(570, entities.size)
+            assertEquals(0, entities.first().recordIndex)
             assertNotNull(entities.first().name)
+            assertTrue(entities.any { it.race != null })
+            assertTrue(entities.any { it.raceImg != null })
+            assertTrue(entities.any { it.appearance != null })
+            assertTrue(entities.any { it.level != null })
+            assertTrue(entities.all { it.rawFields.isNotEmpty() })
+
+            val mappedRace = entities.first { it.race != null }
+            val originalRace = mappedRace.rawFields.entries
+                .first { it.key.equals("Race", ignoreCase = true) }.value?.toIntOrNull()
+            assertEquals(originalRace, mappedRace.race)
+            val mappedAppearance = entities.first { it.appearance != null }
+            val originalAppearance = mappedAppearance.rawFields.entries
+                .first { it.key.equals("Appr", ignoreCase = true) }.value?.toIntOrNull()
+            assertEquals(originalAppearance, mappedAppearance.appearance)
         } finally {
             file.delete()
         }
