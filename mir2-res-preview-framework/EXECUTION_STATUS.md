@@ -44,7 +44,7 @@
 
 - 最新已完成 CI run：`53164740802`，最终结论 `success`；job `164633093373`；Build commit `27f839c8ea26c179e1a6f751c7bef9b16c37d414`。
 - CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、固定 Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/versionCode/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
-- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，versionCode=`514`，versionName=`0.1.514`；APK 6,111,416 bytes；SHA-256 `2a89ac555ce825c576f740d1ec2d9ec70f30050d2e8be4d9e0e73c587796b6d6`。
+- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，versionCode=`514`，versionName=`0.1.514`；APK 6,111,416 bytes；SHA-256 `2a89ac555ce825c576f740d1ec2d9ec70f30050d2e8be4d9e0e73c587796b6d6`；签名 SHA-256 fingerprint `3A:6E:92:73:73:17:42:61:CF:54:02:E3:C8:93:F2:C8:CB:71:2F:96:31:4D:B0:D0:FF:46:AC:B2:AB:EF:5E:C9`。
 - APK 签名使用稳定的 preview-only JKS key（alias `mir2preview`）；此前由临时 runner debug key 签署的旧 APK 需要卸载一次再安装本版本。此 key 仅用于预览测试，不可用于正式发布。
 - APK v2 签名校验、zipalign 校验通过；APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
 - Release tag：`preview-27f839c8ea26c179e1a6f751c7bef9b16c37d414`。
