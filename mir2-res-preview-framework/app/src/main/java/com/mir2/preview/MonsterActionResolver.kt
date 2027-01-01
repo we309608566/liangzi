@@ -29,12 +29,12 @@ data class MonsterActionSet(
 )
 
 /**
- * MA table records were transcribed from the auxiliary mir2-applem2 copy,
- * then all 38 table definitions present in the second-priority original
- * lzxsz/MIR2 Actor.pas were compared field-by-field (ActStand through ActDeath)
- * and matched exactly. Runtime Race/Appr dispatch below is ported only from
- * the original lzxsz/MIR2 GetRaceByPM implementation; auxiliary-only overrides
- * are intentionally disabled.
+ * All 38 MA table definitions are transcribed from the second-priority original
+ * lzxsz/MIR2 Actor.pas at pinned commit 98711dad31567d9a7e272956f6c5a2487000848.
+ * The 38 source definitions were independently compared field-by-field against
+ * the auxiliary mir2-applem2 copy (seven common action records per table, 266
+ * records total); all matched. Runtime Race/Appr dispatch below is ported only
+ * from original GetRaceByPM; auxiliary-only overrides are intentionally disabled.
  * Additional ActAttack2..ActAttack5 fields remain raw source metadata and are
  * not exposed. ActCritical has no original runtime dispatch; DIE_FINAL is a
  * derived one-frame preview of the original SM_DEATH final-frame behavior.
