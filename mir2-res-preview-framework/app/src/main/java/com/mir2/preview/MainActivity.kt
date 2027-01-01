@@ -165,7 +165,6 @@ class MainActivity : Activity() {
                     // Original ActDeath rows with frame=1, ftime=0 are one-tick
                     // skeleton poses: render once, then leave that pose on screen.
                     monsterPlaying = false
-                    lastMonsterFrameIndex = -1
                     if (!humPlaying && !magicPlaying) {
                         Choreographer.getInstance().removeFrameCallback(this)
                         return
@@ -175,7 +174,6 @@ class MainActivity : Activity() {
                     val nextFrame = lastMonsterFrameIndex + 1
                     if (nextFrame >= monsterFrameStart + monsterFrameCount) {
                         monsterPlaying = false
-                        lastMonsterFrameIndex = -1
                         if (!humPlaying && !magicPlaying) {
                             Choreographer.getInstance().removeFrameCallback(this)
                             return
@@ -1232,7 +1230,7 @@ class MainActivity : Activity() {
             try {
                 val decoded = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 runOnUiThread {
-                    if (sequence != currentLoadSequence || !monsterPlaying) {
+                    if (sequence != currentLoadSequence || lastMonsterFrameIndex != index) {
                         decoded.first.recycle()
                         return@runOnUiThread
                     }
