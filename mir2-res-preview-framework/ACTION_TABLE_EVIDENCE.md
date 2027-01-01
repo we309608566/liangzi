@@ -32,7 +32,7 @@ The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come fro
 | Struck | 472 | 3 | 5 | 70 | 0 |
 | Die | 536 | 4 | 4 | 120 | 0 |
 
-`GetWHumImg` adds the per-library dress offset when resolving the WIL index. Although the HA table lists `ActStruck.ftime=70`, the active `SM_STRUCK` branch overrides it with `max(80, 200 - Level × 5)`; the preview now requires an explicit character level and does not use 70 ms as a runtime default. `ActFireHitReady` is declared in the original HA record, but the `SM_READYFIREHIT` execution branch is commented out in `Actor.pas`, so it is not exposed as a playable action.
+`GetWHumImg` adds the per-library dress offset when resolving the WIL index. Although the HA table lists `ActStruck.ftime=70`, the active `SM_STRUCK` branch overrides it with `max(80, 200 - Level × 5)`; the preview now requires an explicit character level and does not use 70 ms as a runtime default. `SM_SPELL` normally uses HA ftime 60 ms, but EffectNumber 26 halves that interval; without a verified active spell EffectNumber the preview retains the base 60 ms and does not infer the override. `ActFireHitReady` is declared in the original HA record, but the `SM_READYFIREHIT` execution branch is commented out in `Actor.pas`, so it is not exposed as a playable action.
 
 ## Hum body and hair libraries (original source mapping, pending priority-port binary confirmation)
 
