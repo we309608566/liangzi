@@ -18,7 +18,7 @@
 
 - Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
-- WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 帧解码、帧偏移和 WIX 记录边界检查；16-bit 像素解码目前明确禁用，显式拒绝 WILI/WIXI。
+- WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与 16-bit RGB565 帧解码、按像素格式分别计算行跨度、帧偏移和 WIX 记录边界检查；显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表，帧号由客户端动作时钟计算。
 - Hum 身体与 Hair 双层预览；Hum.WIX 实样本为 14,400 项，UI 提供 24 个衣装槽（`600 × dress + humFrame`）；Hair.WIX 为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型，UI 提供发型与性别选择，头发帧按 `600 × (hairStyle × 2 + sex) + humFrame` 解析。单层/双层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
@@ -36,7 +36,7 @@
 - 14,400 帧全部通过 WIX 边界核验；每帧的 `offset + header + width × height` 正好到达下一个 WIX offset。
 - 4-byte BMP/DIB 行对齐会使 552 帧越过下一条 WIX 边界；因此 Android 端已改为 WIL 紧密行距，并对每帧检查下一 WIX offset。
 - 可复核脚本：`tools/verify_wil_wix.py`；完整记录见 `WIL_FORMAT_VALIDATION.md`。
-- 16-bit RGB565 路径仍待独立真实 16-bit 样本核验，不扩大格式声明。
+- 16-bit RGB565 已按十周年 Android 移植端解码逻辑实现，并核验 HumEffect2、magic7、Magic8、npc2、Weapon3、stateitem、ui1 七组真实样本；其他 16-bit 编码未推断。
 
 ## 最近构建与交付
 
@@ -48,10 +48,10 @@
 ## 尚未完成 / 不得冒充完成
 
 - 怪物方向映射：服务端 0..3 到原版方向槽 0..7 尚无十周年高优先级证据，当前由独立诊断选择器直接选原版槽，不把服务端方向自动映射。
-- 武器基础库已核验：`Share.pas` 指定 `Data/Weapon.wil`，真实 WIL/WIX 为 45,600 帧（76×600）；UI 提供武器特征选择，按原版 `GetWWeaponImg` 取帧，并使用 WORDER 表按性别/当前帧决定身体前后层。动态 `WeaponImageDir`（FileIdx≥100）仍不猜路径。衣服层尚未合成；Hair 已按原版偏移公式与独立锚点合成。
+- 武器基础库已核验：`Share.pas` 指定 `Data/Weapon.wil`，真实 WIL/WIX 为 45,600 帧（76×600）；UI 提供武器特征选择，按原版 `GetWWeaponImg` 取帧，并使用 WORDER 表按性别/当前帧决定身体前后层。动态 `WeaponImageDir`（FileIdx≥100）仍不猜路径。Hum 24 个衣装槽已按原版身体偏移选择，Hair 已按原版偏移公式与独立锚点合成。
 - Magic/技能效果帧序列：Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令；当前只接通本地 SELECT_ENTITY 命令路径。
-- 16-bit WIL 真实样本验证、PAL fallback 验证。
+- PAL fallback 验证；当前所有已验证样本均有内嵌 1024-byte RGBQUAD palette。
 - 真机安装、横竖屏适配、GPU/内存 soak 与长时间播放验收。
 
 所有未核验项继续保持显式阻塞，不使用虚构动作、帧号或映射填充。
