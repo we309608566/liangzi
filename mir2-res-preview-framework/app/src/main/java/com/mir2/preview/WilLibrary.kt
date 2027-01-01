@@ -28,7 +28,7 @@ class WilLibrary(
 
     private val file = RandomAccessFile(wil, "r")
     private val offsets: LongArray
-    private val dataStart: Long
+    private var dataStart: Long = 1080L
     private val sortedRecordOffsets: LongArray
     private val palette: IntArray
     private val colorCount: Int
