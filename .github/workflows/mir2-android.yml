@@ -30,6 +30,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Prepare stable preview signing key
+        run: |
+          base64 --decode app/preview-debug.keystore.b64 > app/preview-debug.keystore
+          keytool -list -keystore app/preview-debug.keystore -storepass android -alias mir2preview
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.2.1"
@@ -44,9 +48,9 @@ jobs:
         run: ./gradlew --no-daemon --version
 
       - name: Run unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
+        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace -PpreviewVersionCode="${GITHUB_RUN_NUMBER}"
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug --stacktrace
+        run: ./gradlew --no-daemon assembleDebug --stacktrace -PpreviewVersionCode="${GITHUB_RUN_NUMBER}"
       - name: Verify installable APK package, signature, alignment and ABIs
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
@@ -55,6 +59,7 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           "$AAPT" dump badging "$APK" | grep -F "package: name='com.ybmir2.preview'"
           "$AAPT" dump badging "$APK" | grep -F "application-label:'Mir2FramePreview'"
+          "$AAPT" dump badging "$APK" | grep -F "versionCode='$GITHUB_RUN_NUMBER'"
           "$ZIPALIGN" -c -p 4 "$APK"
           "$APKSIGNER" verify --verbose "$APK"
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libmir2preview.so'
