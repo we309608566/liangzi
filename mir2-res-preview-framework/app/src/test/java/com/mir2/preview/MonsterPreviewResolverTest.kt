@@ -13,6 +13,7 @@ class MonsterPreviewResolverTest {
         assertEquals(6, walk.frameCount)
         assertEquals(120L, walk.frameTimeMs)
         assertEquals(3, walk.directionSlot)
+        assertEquals(ActionSource.ORIGINAL_DELPHI_BASELINE, walk.source)
 
         val race33 = MonsterPreviewResolver.resolve(33, 0, MonsterAction.WALK, 7)!!
         assertEquals("Mon1", race33.libraryName)
