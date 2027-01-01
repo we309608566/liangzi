@@ -40,10 +40,10 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
  * Hum action constants follow the user-locked source priority.
  *
  * Highest-priority 10th-anniversary Android client port source (we309608566/mir2-debug, commit a74dd05f):
- * - NativeEngine.cpp: drawActor() uses idle direction*8+frame, walk
- *   64+direction*8+frame and run 128+direction*8+frame.
- * - NativeEngine.cpp: beginStep() uses 90 ms walk and 120 ms run intervals;
- *   updateActor() uses a 200 ms idle interval. Each action has six frames.
+ * - MirMapRenderer.kt: idle uses direction*8+frame; walk and run both use
+ *   64+direction*8+frame, with six frames per direction.
+ * - VirtualJoystick.kt: walk interval 120 ms; run interval 72 ms.
+ *   MirMapRenderer advances by elapsed/frameDuration and idle uses 200 ms.
  *
  * Actions not implemented by that Android port use the second-priority original
  * client's HA table in lzxsz/MIR2, GameOfMir/MirClient/Actor.pas, pinned commit
@@ -57,8 +57,8 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
 object MirActionResolver {
     private val specs = linkedMapOf(
         HumAction.STAND to ActionFrameSpec(0, 4, 200L, 4, null, ActionSource.ANDROID_PORT_SOURCE),
-        HumAction.WALK to ActionFrameSpec(64, 6, 90L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
-        HumAction.RUN to ActionFrameSpec(128, 6, 120L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
+        HumAction.WALK to ActionFrameSpec(64, 6, 120L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
+        HumAction.RUN to ActionFrameSpec(64, 6, 72L, 2, null, ActionSource.ANDROID_PORT_SOURCE),
         HumAction.RUSH_LEFT to ActionFrameSpec(128, 3, 120L, 5, 3, ActionSource.ORIGINAL_CLIENT_SOURCE),
         HumAction.RUSH_RIGHT to ActionFrameSpec(131, 3, 120L, 5, 3, ActionSource.ORIGINAL_CLIENT_SOURCE),
         HumAction.WAR_MODE to ActionFrameSpec(192, 1, 200L, 0, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
