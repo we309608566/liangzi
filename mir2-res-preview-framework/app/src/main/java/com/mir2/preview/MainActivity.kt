@@ -750,7 +750,7 @@ class MainActivity : Activity() {
             MonsterActionResolver.resolve(item.race, item.appearance)
         } else null
         val actionSummary = actionSet?.let { resolved ->
-            "原版 MA${resolved.tableId}：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}"
+            "辅助参考 MA${resolved.tableId}（未由十周年移植源核验）：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}"
         } ?: "原版 Race 无匹配动作表"
         val assetRequest = item.appearance?.let { MonsterAssetResolver.resolve(it) }
         val assetSummary = assetRequest?.let { asset ->
@@ -1047,7 +1047,7 @@ class MainActivity : Activity() {
         monsterStartedAt = SystemClock.uptimeMillis()
         lastMonsterFrameIndex = -1
         monsterPlaying = true
-        frameStatus.text = "怪物单次动作：${spec.libraryName} · MA动作 ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
+        frameStatus.text = "怪物单次动作（辅助MA参考，待十周年移植源核验）：${spec.libraryName} · ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
