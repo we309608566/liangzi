@@ -52,6 +52,9 @@ class MainActivity : Activity() {
     private lateinit var actionModeSelector: Spinner
     private lateinit var directionSelector: Spinner
     private lateinit var actionControls: LinearLayout
+    private lateinit var appearanceControls: LinearLayout
+    private lateinit var hairStyleSelector: Spinner
+    private lateinit var sexSelector: Spinner
     private lateinit var monsterActionControls: LinearLayout
     private lateinit var monsterActionSelector: Spinner
     private lateinit var monsterDirectionSlotSelector: Spinner
@@ -78,6 +81,9 @@ class MainActivity : Activity() {
     private var suppressActionSelection = false
     private var suppressEntitySelection = false
     private var permissionRequestLaunched = false
+    private var hairStyleCount = 0
+    private var hairInspectSequence = 0
+    private var suppressAppearanceSelection = false
 
     private var humModeIndex = 0
     private var humDirection = 0
@@ -274,6 +280,20 @@ class MainActivity : Activity() {
         actionControls.addView(directionSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
         page.addView(actionControls, LinearLayout.LayoutParams(-1, 48))
 
+        appearanceControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        hairStyleSelector = Spinner(this).apply {
+            adapter = whiteSpinnerAdapter(listOf("无头发"))
+        }
+        sexSelector = Spinner(this).apply {
+            adapter = whiteSpinnerAdapter(listOf("男", "女"))
+        }
+        appearanceControls.addView(hairStyleSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 6 })
+        appearanceControls.addView(sexSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
+        page.addView(appearanceControls, LinearLayout.LayoutParams(-1, 48))
+
         magicEffectControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             visibility = View.GONE
@@ -361,6 +381,18 @@ class MainActivity : Activity() {
                 }
             }
         }
+        hairStyleSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!suppressAppearanceSelection && isHumSelected()) renderHumFrame(humFrameIndex)
+            }
+        }
+        sexSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!suppressAppearanceSelection && isHumSelected()) renderHumFrame(humFrameIndex)
+            }
+        }
         directionSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -427,8 +459,45 @@ class MainActivity : Activity() {
             availableFiles.firstOrNull { it.name.equals(expected, ignoreCase = true) }?.name
         }
         status.text = "Data 素材库配对：${libraries.size} 组    可选 DB：${if (optionalDb.isEmpty()) "未发现（正常跳过）" else optionalDb.joinToString()}"
+        inspectHairLibrary()
         updateLibrarySelector()
         inspectOptionalDbFiles(data, optionalDb)
+    }
+
+    private fun inspectHairLibrary() {
+        val pair = libraries.firstOrNull { it.name.equals("Hair", true) }
+        val sequence = ++hairInspectSequence
+        if (pair == null) {
+            hairStyleCount = 0
+            updateAppearanceControls()
+            return
+        }
+        Thread({
+            val count = try {
+                WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
+            } catch (_: Exception) {
+                0
+            }
+            runOnUiThread {
+                if (sequence != hairInspectSequence) return@runOnUiThread
+                hairStyleCount = count / (600 * 2)
+                suppressAppearanceSelection = true
+                hairStyleSelector.adapter = whiteSpinnerAdapter(
+                    (0 until hairStyleCount).map { if (it == 0) "无头发" else "发型 $it" }.ifEmpty { listOf("无头发") }
+                )
+                hairStyleSelector.setSelection(0)
+                sexSelector.adapter = whiteSpinnerAdapter(listOf("男", "女"))
+                sexSelector.setSelection(0)
+                suppressAppearanceSelection = false
+                updateAppearanceControls()
+                if (isHumSelected()) renderHumFrame(humFrameIndex)
+            }
+        }, "hair-index-inspection").start()
+    }
+
+    private fun updateAppearanceControls() {
+        appearanceControls.visibility =
+            if (isHumSelected() && hairStyleCount > 0) View.VISIBLE else View.GONE
     }
 
     private fun inspectOptionalDbFiles(data: File, names: List<String>) {
@@ -556,6 +625,7 @@ class MainActivity : Activity() {
         val isHum = pair.name.equals("Hum", true)
         val isMagic2 = pair.name.equals("Magic2", true)
         actionControls.visibility = if (isHum) View.VISIBLE else View.GONE
+        updateAppearanceControls()
         magicEffectControls.visibility = if (isMagic2) View.VISIBLE else View.GONE
         magicEffectType2Button.isEnabled = false
         magicEffectType3Button.isEnabled = false
@@ -826,15 +896,19 @@ class MainActivity : Activity() {
         val sequence = ++currentLoadSequence
         frameStatus.text = "Hum ${humModes[humModeIndex].label} · 方向 ${humDirection} · WIL 帧 ${absoluteIndex}"
         updateFrameButtons()
-        val hairPair = libraries.firstOrNull { it.name.equals("Hair", true) }
+        val hairStyle = hairStyleSelector.selectedItemPosition.coerceAtLeast(0)
+        val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
+        val frameInHumSet = absoluteIndex - 1200
+        val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, sex, frameInHumSet, hairStyleCount)
+        val hairPair = if (hairIndex != null) libraries.firstOrNull { it.name.equals("Hair", true) } else null
         Thread({
             var body: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             try {
                 body = decodeCachedFrame(pair, absoluteIndex, 16L * 1024L * 1024L)
-                if (hairPair != null && hairPair.wil.length() > 1080L) {
+                if (hairPair != null && hairIndex != null && hairPair.wil.length() > 1080L) {
                     try {
-                        hair = decodeCachedFrame(hairPair, absoluteIndex, 16L * 1024L * 1024L)
+                        hair = decodeCachedFrame(hairPair, hairIndex, 16L * 1024L * 1024L)
                     } catch (_: Exception) {
                         hair = null
                     }
@@ -846,7 +920,7 @@ class MainActivity : Activity() {
                         return@runOnUiThread
                     }
                     replacePreviewBitmaps(body!!, hair)
-                    status.text = "Hum 动作预览 · 源码帧索引：1200 + start + dir×8 + frame"
+                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 源码帧索引：1200 + start + dir×8 + frame"
                 }
             } catch (error: Exception) {
                 body?.first?.recycle()
