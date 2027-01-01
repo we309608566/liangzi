@@ -84,9 +84,9 @@ Original `Actor.pas:aGetMonImg(Appr)` selects by `Appr div 10`: values 0..17 sel
 - WMon4Img → `Data/Mon4.wil`
 - WMon7Img → `Data/Mon7.wil`
 - WMon10Img → `Data/Mon10.wil`
-- WMon13Img → `Data/Mon13.wil`
+- WMon13Img component is present but its `FileName` value is not readable/verified
 
-Only those five DFM-proven file bindings are opened directly. WMon2/3/5/6/8/9/11/12/14..18 and WEffectImg remain symbolic because their file bindings were not found in this DFM; similarly named files in the Data inventory are not substituted. Unmatched Appr values use the original WMonImg default. Race selects the MA action table; Appr selects the component and base frame offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
+Only those five DFM-proven file bindings are opened directly. WMon2/3/5/6/8/9/11/12/13/14..18 and WEffectImg remain symbolic because their file bindings were not found in this DFM; similarly named files in the Data inventory are not substituted. Unmatched Appr values use the original WMonImg default. Race selects the MA action table; Appr selects the component and base frame offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
 
 Original `Actor.GetOffset(Appr)` is ported exactly for the source's explicit 0..27, 80 and 90 branches; Appr>=1000 returns zero. Unlisted special-case positions return zero. The auxiliary source's additional later-race offsets are not applied.
 
