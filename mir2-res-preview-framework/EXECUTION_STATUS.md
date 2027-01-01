@@ -6,7 +6,7 @@
 
 ## 证据优先级与边界
 
-1. `we309608566/mir2` 十周年客户端 Android 移植仓库（branch `main`，最高优先级）
+1. `we309608566/mir2` 十周年客户端 Android 移植仓库（branch `main`，pinned commit `eebedc5ff8d91ec743b6d074187e6abe1be70d20`，最高优先级）
 2. `lzxsz/MIR2` 原版仓库
 3. `we309608566/mir2-debug`、`we309608566/mir2-applem2` 等辅助仓库（只用于交叉检查，不覆盖前两者）
 
