@@ -88,6 +88,7 @@ class MainActivity : Activity() {
 
     private var libraries: List<LibraryPair> = emptyList()
     private val frameCache = BitmapFrameCache()
+    private val wilLibraryHandleCache = WilLibraryHandleCache(maxOpenLibraries = 4)
     private var monsterEntities: List<EntityItem> = emptyList()
     private var selectedEntityIndex = -1
     private var selectedLibrary = -1
@@ -1497,7 +1498,7 @@ class MainActivity : Activity() {
         index: Int,
         maxFrameBytes: Long = WilLibrary.DEFAULT_MAX_FRAME_BYTES
     ): Pair<Bitmap, WilLibrary.FrameInfo> {
-        return WilLibrary(pair.wil, pair.wix, maxFrameBytes).use { library ->
+        return wilLibraryHandleCache.withLibrary(pair.wil, pair.wix, maxFrameBytes) { library ->
             require(index in 0 until library.indexEntryCount) {
                 "WIL index out of range: $index / ${library.indexEntryCount}"
             }
@@ -1671,6 +1672,7 @@ class MainActivity : Activity() {
         releaseCurrentBitmaps()
         frameDecodeExecutor.shutdownNow()
         frameCache.close()
+        wilLibraryHandleCache.close()
         super.onDestroy()
     }
 
