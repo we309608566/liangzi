@@ -15,8 +15,8 @@ class MagicEffectResolverTest {
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC2, 0, source), MagicEffectResolver.resolve(48, 0))
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC, 3880, source), MagicEffectResolver.resolve(28, 0))
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC, 3840, source), MagicEffectResolver.resolve(30, 0))
-        assertEquals(MagicEffectBase(MagicLibrary.MAGIC, 0, source), MagicEffectResolver.resolve(31, 0))
-        assertEquals(MagicEffectBase(MagicLibrary.MAGIC, 0, source), MagicEffectResolver.resolve(80, 0))
+        assertNull(MagicEffectResolver.resolve(31, 0))
+        assertNull(MagicEffectResolver.resolve(80, 0))
     }
 
     @Test
@@ -33,10 +33,7 @@ class MagicEffectResolverTest {
 
     @Test
     fun doesNotEnableCommentedOutOrUnsupportedOriginalBranches() {
-        assertEquals(
-            MagicEffectBase(MagicLibrary.MAGIC, 0, ActionSource.ORIGINAL_CLIENT_SOURCE),
-            MagicEffectResolver.resolve(-1, 0)
-        )
+        assertNull(MagicEffectResolver.resolve(-1, 0))
         assertNull(MagicEffectResolver.resolve(0, 2))
         assertNull(MagicEffectResolver.resolve(0, 3))
     }
