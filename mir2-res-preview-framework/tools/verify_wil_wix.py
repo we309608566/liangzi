@@ -37,6 +37,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
     signature = wil[:5]
     if signature.startswith(b'WILI'):
         raise ValueError('WILI signature is not supported')
+    if signature not in (b'#ILIB', b'WEMA1'):
+        raise ValueError(f'unsupported WIL signature: {signature!r}')
 
     if signature == b'#ILIB':
         version_flag, count, colors, palette_bytes = struct.unpack_from('<IIII', wil, 40)
@@ -59,6 +61,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
     wix_signature = wix[:5]
     if wix_signature.startswith(b'WIXI'):
         raise ValueError('WIXI signature is not supported')
+    if wix_signature not in (b'#INDX', b'WEMA1'):
+        raise ValueError(f'unsupported WIX signature: {wix_signature!r}')
     if wix_signature == b'#INDX':
         wix_count = u32(wix, 44)
         offset_table = 48
