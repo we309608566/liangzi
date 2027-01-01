@@ -16,7 +16,7 @@ class MagicLibraryAssetResolverTest {
     @Test
     fun fixedEffectFrameRangesFitTheHighPriorityWixIndexCounts() {
         // Data/Mon14.WIX = 3,168 bytes => 780 offset entries.
-        val groundSpike = FixedMagicEffectResolver.resolveClMainType(0)!!
+        val groundSpike = FixedMagicEffectResolver.resolveClMainType(1)!!
         assertEquals(MagicLibrary.MONSTER14, groundSpike.library)
         assertTrue(groundSpike.frameStart + groundSpike.frameCount <= 780)
 
