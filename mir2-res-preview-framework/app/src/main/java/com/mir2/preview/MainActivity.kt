@@ -52,6 +52,10 @@ class MainActivity : Activity() {
     private lateinit var actionModeSelector: Spinner
     private lateinit var directionSelector: Spinner
     private lateinit var actionControls: LinearLayout
+    private lateinit var monsterActionControls: LinearLayout
+    private lateinit var monsterActionSelector: Spinner
+    private lateinit var monsterDirectionSlotSelector: Spinner
+    private lateinit var playMonsterActionButton: Button
     private lateinit var magicEffectControls: LinearLayout
     private lateinit var magicEffectType2Button: Button
     private lateinit var magicEffectType3Button: Button
@@ -81,7 +85,15 @@ class MainActivity : Activity() {
     private var humFrameStartedAt = 0L
     private var humPlaying = false
     private var magicPlaying = false
+    private var monsterPlaying = false
     private var lastMagicFrameIndex = -1
+    private var lastMonsterFrameIndex = -1
+    private var monsterActionChoices: List<MonsterAction> = emptyList()
+    private var selectedMonsterLibraryPair: LibraryPair? = null
+    private var monsterFrameStart = 0
+    private var monsterFrameCount = 0
+    private var monsterFrameTimeMs = 0L
+    private var monsterStartedAt = 0L
     private val previewClientState = PreviewClientState()
     private val gameScheduler = GameScheduler { command ->
         previewClientState.receive(command, SystemClock.uptimeMillis())
@@ -95,7 +107,7 @@ class MainActivity : Activity() {
                 if (current == null) {
                     magicPlaying = false
                     lastMagicFrameIndex = -1
-                    if (!humPlaying) {
+                    if (!humPlaying && !monsterPlaying) {
                         Choreographer.getInstance().removeFrameCallback(this)
                         showFrame(selectedFrame)
                         return
@@ -104,6 +116,27 @@ class MainActivity : Activity() {
                     if (current.frameIndex != lastMagicFrameIndex) {
                         lastMagicFrameIndex = current.frameIndex
                         renderFixedMagicFrame(current.frameIndex)
+                    }
+                    Choreographer.getInstance().postFrameCallback(this)
+                    return
+                }
+            }
+            if (monsterPlaying) {
+                val elapsed = (now - monsterStartedAt).coerceAtLeast(0L)
+                val frameStep = elapsed / monsterFrameTimeMs
+                if (frameStep >= monsterFrameCount) {
+                    monsterPlaying = false
+                    lastMonsterFrameIndex = -1
+                    if (!humPlaying && !magicPlaying) {
+                        Choreographer.getInstance().removeFrameCallback(this)
+                        showFrame(selectedFrame)
+                        return
+                    }
+                } else {
+                    val frameIndex = monsterFrameStart + frameStep.toInt()
+                    if (frameIndex != lastMonsterFrameIndex) {
+                        lastMonsterFrameIndex = frameIndex
+                        renderMonsterFrame(frameIndex)
                     }
                     Choreographer.getInstance().postFrameCallback(this)
                     return
@@ -214,6 +247,22 @@ class MainActivity : Activity() {
         entityControls.addView(previousEntityButton, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4; marginEnd = 4 })
         entityControls.addView(nextEntityButton, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
         page.addView(entityControls, LinearLayout.LayoutParams(-1, 48))
+
+        monsterActionControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        monsterActionSelector = Spinner(this)
+        monsterDirectionSlotSelector = Spinner(this)
+        playMonsterActionButton = Button(this).apply {
+            text = "播放怪物动作（单次）"
+            isEnabled = false
+            setOnClickListener { playMonsterActionOnce() }
+        }
+        monsterActionControls.addView(monsterActionSelector, LinearLayout.LayoutParams(0, 48, 0.48f).apply { marginEnd = 3 })
+        monsterActionControls.addView(monsterDirectionSlotSelector, LinearLayout.LayoutParams(0, 48, 0.24f).apply { marginStart = 3; marginEnd = 3 })
+        monsterActionControls.addView(playMonsterActionButton, LinearLayout.LayoutParams(0, 48, 0.28f).apply { marginStart = 3 })
+        page.addView(monsterActionControls, LinearLayout.LayoutParams(-1, 48))
 
         actionControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -442,6 +491,9 @@ class MainActivity : Activity() {
 
     private fun selectEntity(index: Int) {
         if (index !in monsterEntities.indices) return
+        stopHumPlayback()
+        stopMagicPlayback()
+        stopMonsterPlayback()
         selectedEntityIndex = index
         val item = monsterEntities[index]
         gameScheduler.selectEntity(item.recordIndex)
@@ -464,7 +516,8 @@ class MainActivity : Activity() {
                 "${asset.relativeWilPath} ${if (libraryPresent) "已找到" else "缺失"} + offset=${asset.frameOffset}"
             }
         } ?: "Appr 缺失/无效"
-        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；怪物0..3方向到原版0..7槽位仍待核验"
+        status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；方向槽选择器为原版0..7诊断槽，不代表服务器0..3映射"
+        updateMonsterActionControls(item)
     }
 
     private fun stepEntity(delta: Int) {
@@ -500,6 +553,7 @@ class MainActivity : Activity() {
     private fun inspectSelectedLibrary() {
         stopHumPlayback()
         stopMagicPlayback()
+        stopMonsterPlayback()
         currentLoadSequence++
         releaseCurrentBitmaps()
         val pair = libraries.getOrNull(selectedLibrary) ?: return
@@ -576,6 +630,7 @@ class MainActivity : Activity() {
             stopHumPlayback()
         } else {
             stopMagicPlayback()
+            stopMonsterPlayback()
             humPlaying = true
             humFrameStartedAt = SystemClock.uptimeMillis()
             playButton.text = "暂停"
@@ -585,14 +640,20 @@ class MainActivity : Activity() {
 
     private fun stopHumPlayback() {
         humPlaying = false
-        if (!magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
+        if (!magicPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
         if (::playButton.isInitialized) playButton.text = "播放"
     }
 
     private fun stopMagicPlayback() {
         magicPlaying = false
         lastMagicFrameIndex = -1
-        if (!humPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
+        if (!humPlaying && !monsterPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
+    }
+
+    private fun stopMonsterPlayback() {
+        monsterPlaying = false
+        lastMonsterFrameIndex = -1
+        if (!humPlaying && !magicPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
     }
 
     private fun playFixedMagicEffect(effectType: Int) {
@@ -604,12 +665,91 @@ class MainActivity : Activity() {
             return
         }
         stopHumPlayback()
+        stopMonsterPlayback()
         stopMagicPlayback()
         magicPlaying = true
         lastMagicFrameIndex = -1
         gameScheduler.spawnFixedMagicEffect(effectType, mapX = 0, mapY = 0)
         frameStatus.text = "Magic2 固定位置特效 · 起始帧 ${spec.frameStart} · ${spec.frameCount}帧 · ${spec.frameTimeMs}ms"
         Choreographer.getInstance().postFrameCallback(animationCallback)
+    }
+
+    private fun updateMonsterActionControls(item: EntityItem) {
+        val actionSet = if (item.race != null && item.appearance != null) {
+            MonsterActionResolver.resolve(item.race, item.appearance)
+        } else null
+        val asset = item.appearance?.let { MonsterAssetResolver.resolve(it) }
+        selectedMonsterLibraryPair = asset?.libraryName?.let { name ->
+            libraries.firstOrNull { it.name.equals(name, true) }
+        }
+        monsterActionChoices = actionSet?.actions
+            ?.filterValues { it.frame > 0 && it.ftimeMs > 0L }
+            ?.keys?.toList() ?: emptyList()
+        monsterActionSelector.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item,
+            monsterActionChoices.map { it.name }
+        )
+        monsterDirectionSlotSelector.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item,
+            (0..7).map { "原版槽$it" }
+        )
+        monsterActionControls.visibility =
+            if (selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()) View.VISIBLE else View.GONE
+        playMonsterActionButton.isEnabled =
+            selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()
+    }
+
+    private fun playMonsterActionOnce() {
+        val item = monsterEntities.getOrNull(selectedEntityIndex) ?: return
+        val action = monsterActionChoices.getOrNull(monsterActionSelector.selectedItemPosition) ?: return
+        val directionSlot = monsterDirectionSlotSelector.selectedItemPosition.coerceIn(0, 7)
+        val spec = MonsterPreviewResolver.resolve(
+            item.race ?: return,
+            item.appearance ?: return,
+            action,
+            directionSlot
+        ) ?: return
+        val pair = selectedMonsterLibraryPair ?: return
+
+        stopHumPlayback()
+        stopMagicPlayback()
+        stopMonsterPlayback()
+        selectedMonsterLibraryPair = pair
+        monsterFrameStart = spec.frameStart
+        monsterFrameCount = spec.frameCount
+        monsterFrameTimeMs = spec.frameTimeMs
+        monsterStartedAt = SystemClock.uptimeMillis()
+        lastMonsterFrameIndex = -1
+        monsterPlaying = true
+        frameStatus.text = "怪物单次动作：${spec.libraryName} · MA动作 ${spec.action} · 原版方向槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
+        Choreographer.getInstance().postFrameCallback(animationCallback)
+    }
+
+    private fun renderMonsterFrame(index: Int) {
+        val pair = selectedMonsterLibraryPair ?: return
+        val sequence = ++currentLoadSequence
+        Thread({
+            try {
+                val decoded = decodeCachedFrame(pair, index, 16L * 1024L * 1024L)
+                runOnUiThread {
+                    if (sequence != currentLoadSequence || !monsterPlaying) {
+                        decoded.first.recycle()
+                        return@runOnUiThread
+                    }
+                    replacePreviewBitmaps(decoded, null)
+                    frameStatus.text = "怪物动作帧 · ${pair.name} #$index · ${decoded.second.width}×${decoded.second.height}"
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    if (sequence == currentLoadSequence) {
+                        monsterPlaying = false
+                        lastMonsterFrameIndex = -1
+                        frameStatus.text = "怪物动作帧解码失败：${error.message}"
+                        showFrame(selectedFrame)
+                    }
+                }
+            }
+        }, "monster-action-decode").start()
     }
 
     private fun renderFixedMagicFrame(index: Int) {
@@ -641,6 +781,7 @@ class MainActivity : Activity() {
 
     private fun stepFrame(delta: Int) {
         stopMagicPlayback()
+        stopMonsterPlayback()
         if (isHumSelected()) {
             val count = humModes[humModeIndex].frameCount
             humFrameIndex = (humFrameIndex + delta + count) % count
@@ -783,6 +924,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         stopHumPlayback()
         stopMagicPlayback()
+        stopMonsterPlayback()
         currentLoadSequence++
         releaseCurrentBitmaps()
         frameCache.close()
