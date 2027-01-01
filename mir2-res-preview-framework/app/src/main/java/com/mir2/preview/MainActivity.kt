@@ -93,10 +93,9 @@ class MainActivity : Activity() {
     private var dressCount = 0
     private var hairStyleCount = 0
     private var hairInspectSequence = 0
-    private var weaponFeatureCount = 0
     private var weaponFeatureOptions: List<Int> = emptyList()
-    private var dynamicWeaponPairs: Map<Int, LibraryPair> = emptyMap()
-    private var dynamicWeaponFrameCounts: Map<Int, Int> = emptyMap()
+    private var weaponLibraryPairs: Map<Int, LibraryPair> = emptyMap()
+    private var weaponLibraryFrameCounts: Map<Int, Int> = emptyMap()
     private var weaponInspectSequence = 0
     private var suppressWeaponSelection = false
     private var suppressAppearanceSelection = false
@@ -580,7 +579,7 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 if (sequence != hairInspectSequence) return@runOnUiThread
-                hairStyleCount = count / (600 * 2)
+                hairStyleCount = count / HumLayerResolver.HAIR_FRAMES_PER_STYLE
                 suppressAppearanceSelection = true
                 hairStyleSelector.adapter = whiteSpinnerAdapter(
                     (0 until hairStyleCount).map { if (it == 0) "无头发" else "发型 $it" }.ifEmpty { listOf("无头发") }
@@ -610,40 +609,24 @@ class MainActivity : Activity() {
     }
 
     private fun inspectWeaponLibrary() {
-        val basePair = libraries.firstOrNull { it.name.equals("Weapon", true) }
+        val names = listOf("Weapon", "Weapon2", "Weapon3")
+        val pairs = names.mapIndexedNotNull { slot, name ->
+            libraries.firstOrNull { it.name.equals(name, true) }?.let { slot to it }
+        }.toMap()
         val sequence = ++weaponInspectSequence
         Thread({
-            val baseCount = try {
-                basePair?.let { WilLibrary(it.wil, it.wix).use { library -> library.indexEntryCount } } ?: 0
-            } catch (_: Exception) {
-                0
-            }
-            // ClMain.pas defines WeaponImageDir = '.\\Graphics\\Weapon\\'.
-            val dynamicDirectory = File(dataDirectory.parentFile, "Graphics/Weapon")
-            val dynamicFiles = dynamicDirectory.listFiles()?.filter { it.isFile }.orEmpty()
-            val dynamicWixByBase = dynamicFiles.filter { it.extension.equals("wix", true) }
-                .associateBy { it.nameWithoutExtension.lowercase(Locale.ROOT) }
-            val dynamicPairs = dynamicFiles.asSequence()
-                .filter { it.extension.equals("wil", true) }
-                .mapNotNull { wil ->
-                    val fileIndex = wil.nameWithoutExtension.toIntOrNull() ?: return@mapNotNull null
-                    if (fileIndex < 100) return@mapNotNull null
-                    val wix = dynamicWixByBase[wil.nameWithoutExtension.lowercase(Locale.ROOT)] ?: return@mapNotNull null
-                    fileIndex to LibraryPair(fileIndex.toString(), wil, wix)
-                }.toMap()
-            val dynamicCounts = dynamicPairs.mapNotNull { (fileIndex, pair) ->
+            val counts = pairs.mapNotNull { (slot, pair) ->
                 val count = try {
                     WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
                 } catch (_: Exception) {
                     0
                 }
-                if (count > 0) fileIndex to count else null
+                if (count > 0) slot to count else null
             }.toMap()
             runOnUiThread {
                 if (sequence != weaponInspectSequence) return@runOnUiThread
-                weaponFeatureCount = baseCount / 600
-                dynamicWeaponPairs = dynamicPairs.filterKeys { it in dynamicCounts.keys }
-                dynamicWeaponFrameCounts = dynamicCounts
+                weaponLibraryPairs = pairs.filterKeys { it in counts.keys }
+                weaponLibraryFrameCounts = counts
                 updateWeaponFeatureOptions()
                 updateWeaponControls()
                 if (isHumSelected()) renderHumFrame(humFrameIndex)
@@ -651,13 +634,16 @@ class MainActivity : Activity() {
         }, "weapon-index-inspection").start()
     }
 
-private fun updateWeaponFeatureOptions() {
-        val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
-        val baseFeatures = (2 until weaponFeatureCount).filter { it % 2 == sex }
-        val dynamicFeatures = dynamicWeaponFrameCounts
-            .filterValues { it >= 600 * (sex + 1) }
-            .keys.map { fileIndex -> fileIndex * 2 + sex }
-        weaponFeatureOptions = (baseFeatures + dynamicFeatures).distinct().sorted()
+    private fun updateWeaponFeatureOptions() {
+        val ranges = listOf(0 to 76, 76 to 118, 118 to 200)
+        val features = ArrayList<Int>()
+        ranges.forEachIndexed { slot, range ->
+            val availableFrames = weaponLibraryFrameCounts[slot] ?: 0
+            val availableFeatures = (availableFrames / HumLayerResolver.FRAMES_PER_DIRECTION_SET)
+                .coerceAtMost(range.second - range.first)
+            repeat(availableFeatures) { features.add(range.first + it) }
+        }
+        weaponFeatureOptions = features
         val selectedFeature = weaponFeatureSelector.selectedItemPosition
             .takeIf { it > 0 }?.let { weaponFeatureOptions.getOrNull(it - 1) }
         suppressWeaponSelection = true
@@ -1174,15 +1160,13 @@ private fun updateWeaponFeatureOptions() {
         updateFrameButtons()
         val hairStyle = hairStyleSelector.selectedItemPosition.coerceAtLeast(0)
         val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
-        val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, sex, frameInHumSet, hairStyleCount)
+        val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, frameInHumSet, hairStyleCount)
         val hairPair = if (hairIndex != null) libraries.firstOrNull { it.name.equals("Hair", true) } else null
         val weaponSelection = weaponFeatureSelector.selectedItemPosition
         val weaponFeature = if (weaponSelection > 0) weaponFeatureOptions.getOrNull(weaponSelection - 1) else null
-        val weaponRequest = weaponFeature?.let { WeaponAssetResolver.resolve(it, sex, frameInHumSet) }
-        val weaponPair = when {
-            weaponRequest == null -> null
-            weaponRequest.usesBaseWeaponLibrary -> libraries.firstOrNull { it.name.equals("Weapon", true) }
-            else -> dynamicWeaponPairs[weaponRequest.fileIndex]
+        val weaponRequest = weaponFeature?.let { WeaponAssetResolver.resolve(it, frameInHumSet) }
+        val weaponPair = weaponRequest?.let { request ->
+            weaponLibraryPairs[request.librarySlot]
         }
         val weaponLayer = if (weaponPair != null && weaponRequest != null) WeaponLayerOrder.layer(sex, frameInHumSet) else null
         Thread({
@@ -1213,7 +1197,7 @@ private fun updateWeaponFeatureOptions() {
                         return@runOnUiThread
                     }
                     replacePreviewBitmaps(body!!, hair, weapon, weaponLayer)
-                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame"
+                    status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame；武器按 g_WWeapons[slot] 分库"
                 }
             } catch (error: Exception) {
                 body?.first?.recycle()
