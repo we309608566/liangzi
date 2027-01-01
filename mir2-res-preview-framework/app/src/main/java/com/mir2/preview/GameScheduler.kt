@@ -81,12 +81,12 @@ class PreviewClientState {
     }
 
     /** Return current one-shot frames and discard effects only after their start time and end. */
-    fun activeMagicFramesAt(nowMs: Long): List<ActiveMagicFrame> {
+    fun activeMagicFramesAt(nowMs: Long, speedScale: Float = 1f): List<ActiveMagicFrame> {
         val active = mutableListOf<ActiveMagicFrame>()
         val iterator = magicEntities.iterator()
         while (iterator.hasNext()) {
             val entity = iterator.next()
-            val frame = entity.frameIndexAt(nowMs)
+            val frame = entity.frameIndexAt(nowMs, speedScale)
             if (frame != null) {
                 active.add(ActiveMagicFrame(entity, frame))
             } else if (nowMs >= entity.startTimeMs) {
