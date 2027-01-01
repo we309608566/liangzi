@@ -1108,7 +1108,8 @@ object MonsterActionResolver {
      */
     fun playableActions(actionSet: MonsterActionSet): List<MonsterAction> {
         val playable = actionSet.actions.filter { (action, spec) ->
-            action != MonsterAction.CRITICAL && spec.frame > 0 && spec.ftimeMs > 0L
+            action != MonsterAction.CRITICAL && spec.frame > 0 &&
+                (spec.ftimeMs > 0L || (action == MonsterAction.DEATH && spec.frame == 1))
         }.keys.toMutableList()
         if (MonsterAction.DIE in playable) {
             playable.add(playable.indexOf(MonsterAction.DIE) + 1, MonsterAction.DIE_FINAL)
