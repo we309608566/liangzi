@@ -79,6 +79,11 @@ Zero-frame action records are preserved as source data and return no frame index
 Static cross-check against the pinned `Actor.pas` was run after import: all 36 referenced MA structures (MA9, MA10..MA12, MA14..MA46) match the seven action records field-for-field (`start/frame/skip/ftime/usetick`); all 68 explicit non-50 Race branches match the Kotlin Race→MA map; all 31 Race 50 Appr branches match the Kotlin appearance map. This is original-Delphi baseline verification, not a claim that the anniversary Android port implements these monster tables.
 
 
+## Original-client hair layer indexing
+
+`THumActor.CalcActorFrame` / `LoadSurface` in the pinned `Actor.pas` computes `hairCount = HairImageCount / 600 / 2`, clamps the selected hair style, disables hair for style 0, then uses `hairOffset = 600 × (hairStyle × 2 + sex)`. The hair frame is `hairOffset + currentHumFrame` (the Hum body library offset 1200 is not added to the hair index). `HumLayerResolver` implements this exact formula; the preview derives hair style count from the actual Hair.WIX index count and exposes style and sex selectors. Real Hair.WIL/WIX validation confirms 3,600 entries, i.e. three styles by the original formula.
+
+
 ## Original-client weapon draw order
 
 WeaponLayerOrder.kt contains the exact WORDER[sex, humFrame] table from Actor.pas: two rows, 600 entries each, values 0 or 1.
