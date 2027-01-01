@@ -9,7 +9,7 @@ import java.nio.ByteOrder
 /**
  * WIL/WIX reader for the observed #ILIB/#INDX layout used by the highest-priority
  * 10th-anniversary Android port (we309608566/mir2, pinned commit
- * 01043bc8557d29cdc2fb4d520bdaf6c7e752e160). It retains that port's DWORD row
+ * 1e306daad5c380ed41c20e3cb40b6f80bf9091c). It retains that port's DWORD row
  * layout as the default when record space permits, while the verified Hum LFS
  * sample proves packed 8-bit rows for affected frames; physical WIX boundaries
  * decide per-frame layout without reading into the next record.
