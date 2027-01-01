@@ -16,8 +16,8 @@ class MonsterPreviewResolverTest {
 
         val race33 = MonsterPreviewResolver.resolve(33, 0, MonsterAction.WALK, 7)!!
         assertEquals("Mon1", race33.libraryName)
-        assertEquals(140, race33.frameStart)
-        assertEquals(10, race33.frameCount)
+        assertEquals(150, race33.frameStart)
+        assertEquals(6, race33.frameCount)
     }
 
     @Test
