@@ -29,6 +29,22 @@ class OptionalDbDiscoveryTest {
     }
 
     @Test
+    fun discoversServerDbEvenWhenClientDataDirectoryIsMissing() {
+        val root = Files.createTempDirectory("mir2-server-db-only").toFile()
+        try {
+            val serverMonster = File(root, "Server/1.80/Mud2/DB/Monster.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(1))
+            }
+            val found = OptionalDbDiscovery.discover(root)
+            assertEquals(listOf(serverMonster.canonicalFile), found.map { it.canonicalFile })
+            assertEquals(serverMonster.canonicalFile, OptionalDbDiscovery.selectMonsterTable(root, found)?.canonicalFile)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun refusesToGuessBetweenMultipleServerMonsterTables() {
         val root = Files.createTempDirectory("mir2-db-ambiguous").toFile()
         try {
