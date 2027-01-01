@@ -150,3 +150,13 @@ MonsterAssetResolver.kt ports MShare.pas GetMonImg(nAppr) and Actor.pas GetOffse
 - The original code chooses the monster WIL library from Appr, not the DB RaceImg field. Race selects the MA action table; Appr selects the WIL library and base frame offset.
 
 The entity status now reports the resolved WIL path, whether the corresponding Data pair is present, and the source-derived frame offset. The server direction domain remains 0..3; conversion to the original 0..7 direction slot is still not inferred.
+
+
+## Original frame-clock boundary
+
+The original Delphi client uses a strict greater-than time boundary, not a greater-than-or-equal boundary:
+- `Actor.pas` actor frame progression checks `GetTickCount - m_dwStartTime > m_dwFrameTimetime`, advances one frame, then resets `m_dwStartTime := GetTickCount`.
+- `AxeMon.pas` monster Run implementations use the same strict comparison and reset behavior.
+- `magiceff.pas` `TNormalDrawEffect.Run` checks `GetTickCount - steptime > NextFrameTime`, advances one frame, then resets `steptime := GetTickCount`.
+
+Android `OriginalFrameClock` follows that strict boundary. Hum and monster previews advance at most one frame per due callback and reset their action timestamp to the current monotonic tick. `MagicEntity` retains per-entity frame/tick state and also advances one frame per due call. Choreographer is only the redraw scheduler; it does not define the animation frame number.
