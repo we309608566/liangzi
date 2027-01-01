@@ -23,7 +23,9 @@ class WilLibrary(
         val height: Int,
         val drawX: Int,
         val drawY: Int,
-        val offset: Long
+        val offset: Long,
+        val rowStrideBytes: Int,
+        val bytesPerPixel: Int
     )
 
     private val file = RandomAccessFile(wil, "r")
