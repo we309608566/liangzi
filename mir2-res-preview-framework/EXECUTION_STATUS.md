@@ -50,7 +50,7 @@
 ## 尚未完成 / 不得冒充完成
 
 - 怪物方向映射：服务端 0..3 到原版方向槽 0..7 尚无十周年高优先级证据，当前由独立诊断选择器直接选原版槽，不把服务端方向自动映射。
-- 武器基础库已核验：`Share.pas` 指定 `Data/Weapon.wil`，真实 WIL/WIX 为 45,600 帧（76×600）；UI 提供武器特征选择，按原版 `GetWWeaponImg` 取帧，并使用 WORDER 表按性别/当前帧决定身体前后层。动态 `WeaponImageDir`（FileIdx≥100）仍不猜路径。Hum 24 个衣装槽已按原版身体偏移选择，Hair 已按原版偏移公式与独立锚点合成。
+- 武器基础库已核验：`Share.pas` 指定 `Data/Weapon.wil`，真实 WIL/WIX 为 45,600 帧（76×600）；UI 提供武器特征选择，按原版 `GetWWeaponImg` 取帧，并使用 WORDER 表按性别/当前帧决定身体前后层。动态 `WeaponImageDir = .\\Graphics\\Weapon\\` 已按原版路径扫描数字 WIL/WIX 对，并按性别槽验证 600 帧是否存在；当前样本包未含动态数字库，因此该分支仍缺真实文件核验。Hum 24 个衣装槽已按原版身体偏移选择，Hair 已按原版偏移公式与独立锚点合成。
 - Magic/技能效果帧序列：Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令；当前只接通本地 SELECT_ENTITY 命令路径。
 - PAL fallback 验证；当前所有已验证样本均有内嵌 1024-byte RGBQUAD palette。
