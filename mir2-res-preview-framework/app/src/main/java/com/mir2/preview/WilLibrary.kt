@@ -125,17 +125,17 @@ class WilLibrary(
     /** True when the WIX slot points at a real image record rather than an empty frame. */
     fun hasImage(index: Int): Boolean = index in offsets.indices && offsets[index] >= 1080L
 
-    private fun rowBytes(width: Int, bytesPerPixel: Int): Int {
-        val bitsPerPixel = bytesPerPixel * 8
-        return ((width * bitsPerPixel + 31) / 32) * 4
-    }
+    // Anniversary WIL records are tightly packed per row; WIX gives the exact next-record boundary.
+    // Do not apply BMP/DIB 4-byte row alignment here.
+    private fun rowBytes(width: Int, bytesPerPixel: Int): Int = width * bytesPerPixel
 
     fun frameInfo(index: Int): FrameInfo {
         require(index in offsets.indices) { "Image index out of range: $index" }
         val offset = offsets[index]
         val recordHeaderSize = if (btVersion == 0) 12L else 8L
-        require(offset >= 1080L && offset + recordHeaderSize <= file.length()) {
-            "Invalid WIL offset for image $index: $offset"
+        val recordEnd = offsets.getOrNull(index + 1) ?: file.length()
+        require(offset >= 1080L && offset + recordHeaderSize <= recordEnd && recordEnd <= file.length()) {
+            "Invalid WIL record boundary for image $index: offset=$offset end=$recordEnd"
         }
 
         file.seek(offset)
@@ -153,8 +153,8 @@ class WilLibrary(
         val bytesPerPixel = if (colorCount > 256) 2 else 1
         val pixelOffset = offset + recordHeaderSize
         val pixelLength = rowBytes(width, bytesPerPixel).toLong() * height
-        require(pixelOffset + pixelLength <= file.length()) {
-            "Truncated image $index at offset $pixelOffset"
+        require(pixelOffset + pixelLength <= recordEnd) {
+            "Truncated image $index: payloadEnd=${pixelOffset + pixelLength} recordEnd=$recordEnd"
         }
         return FrameInfo(width, height, x, y, offset)
     }
