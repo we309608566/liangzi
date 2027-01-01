@@ -11,6 +11,8 @@ class MagicEffectResolverTest {
             MagicEffectResolver.resolve(0, 0))
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC2, 20, ActionSource.ORIGINAL_DELPHI_BASELINE),
             MagicEffectResolver.resolve(8, 0))
+        assertEquals(MagicEffectBase(MagicLibrary.MAGIC2, 1790, ActionSource.ORIGINAL_DELPHI_BASELINE),
+            MagicEffectResolver.resolve(26, 0))
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
             MagicEffectResolver.resolve(27, 0))
         assertEquals(MagicEffectBase(MagicLibrary.MAGIC2, 0, ActionSource.ORIGINAL_DELPHI_BASELINE),
