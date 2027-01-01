@@ -20,7 +20,7 @@
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
 - WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 帧解码、帧偏移和 WIX 记录边界检查；16-bit 像素解码目前明确禁用，显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表，帧号由客户端动作时钟计算。
-- Hum 身体与 Hair 双层预览；单层/双层解码预算限制，逐行解码。
+- Hum 身体与 Hair 双层预览；Hair.WIX 实样本为 3,600 项，按原版 `ImageCount / 600 / 2` 得到三种发型；UI 提供发型与性别选择，头发帧按原版 `600 × (hairStyle × 2 + sex) + humFrame` 解析。单层/双层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
 - 只读 libdbf 静态库，用于真正的 dBASE DBF 文件；Paradox .DB 使用 BSD-3-Clause 的 ParadoxReader 核心，不误交给 libdbf。
 - 实际 `Monster.DB`、`Magic.DB` 样本已通过单元测试：Monster 570 条记录，Magic 56 条记录；Monster 字段 `Name/Race/RaceImg/Appr/Lvl` 映射到 `EntityItem`，原始字段保留。
@@ -48,7 +48,7 @@
 ## 尚未完成 / 不得冒充完成
 
 - 怪物方向映射：服务端 0..3 到原版方向槽 0..7 尚无十周年高优先级证据，当前由独立诊断选择器直接选原版槽，不把服务端方向自动映射。
-- 武器、衣服、头发前后层及完整角色合成：目前只做身体与 Hair。
+- 武器与衣服层尚未合成；已导入 WORDER 前后绘制表及 WeaponAssetResolver，但基础武器 WIL 文件映射仍待证据，不能假装已渲染。Hair 已按原版偏移公式与独立锚点合成。
 - Magic/技能效果帧序列：Magic.DB 只作可选服务端属性表读取，不当作客户端帧映射表。
 - 完整双端调度与移动/攻击/技能业务命令；当前只接通本地 SELECT_ENTITY 命令路径。
 - 16-bit WIL 真实样本验证、PAL fallback 验证。
