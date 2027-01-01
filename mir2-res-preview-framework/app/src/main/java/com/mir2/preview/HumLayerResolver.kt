@@ -1,12 +1,19 @@
 package com.mir2.preview
 
-/** Original MShare.GetWHumImg and THumActor hair indexing from mir2-applem2 Actor/MShare.pas, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1. */
+/**
+ * Hum body and hair indexing from the second-priority original client
+ * lzxsz/MIR2, Actor.pas and ClMain.pas, pinned commit
+ * 98711dad31567d9a7e272956f6c5a2487000848.
+ *
+ * The primary 10th-anniversary Android port uses the concrete default hair
+ * sample at index 1200 + frame; that is style 1, sex 0 under the original
+ * 600 * (style * 2 + sex) indexing formula.
+ */
 object HumLayerResolver {
     const val FRAMES_PER_DIRECTION_SET = 600
-    const val HAIR_FRAMES_PER_STYLE = 920
     const val FIRST_HUM_LIBRARY_DRESS_COUNT = 24
 
-    /** The observed Data/Hum.wil pair is the g_WHums[0] candidate by stem and 24 × 600 entry count; only Dress 0..23 are exposed. */
+    /** Original GetWHumImg uses Data/Hum.wil at 600 * Dress + nFrame for FileIdx < 50. */
     fun bodyFrameIndex(dress: Int, frameInHumSet: Int, dressCount: Int): Int? {
         if (dress !in 0 until minOf(dressCount, FIRST_HUM_LIBRARY_DRESS_COUNT)) return null
         if (frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
@@ -14,13 +21,12 @@ object HumLayerResolver {
     }
 
     /**
-     * THumActor sets m_nHairOffset = HUMHAIRANFRAME * m_btHair (920 * hairFeature)
-     * and the normal non-horse/non-Cbo path requests m_nHairOffset + CurrentFrame.
-     * Sex is not part of this normal hair index formula.
+     * Original Actor.pas computes m_nHairOffset = 600 * (hairStyle * 2 + sex).
+     * Style 0 means no hair. Hair.wil stores three styles for both sexes.
      */
-    fun hairFrameIndex(hairStyle: Int, frameInHumSet: Int, hairStyleCount: Int): Int? {
+    fun hairFrameIndex(hairStyle: Int, sex: Int, frameInHumSet: Int, hairStyleCount: Int): Int? {
         if (hairStyle <= 0 || hairStyle >= hairStyleCount) return null
-        if (frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
-        return HAIR_FRAMES_PER_STYLE * hairStyle + frameInHumSet
+        if (sex !in 0..1 || frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
+        return FRAMES_PER_DIRECTION_SET * (hairStyle * 2 + sex) + frameInHumSet
     }
 }
