@@ -874,10 +874,7 @@ class MainActivity : Activity() {
         monsterActionChoices = actionSet?.actions
             ?.filterValues { it.frame > 0 && it.ftimeMs > 0L }
             ?.keys?.toList() ?: emptyList()
-        monsterActionSelector.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_dropdown_item,
-            monsterActionChoices.map { it.name }
-        )
+        monsterActionSelector.adapter = whiteSpinnerAdapter(monsterActionChoices.map { it.name })
         monsterActionControls.visibility =
             if (selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()) View.VISIBLE else View.GONE
         monsterDirectionControls.visibility = monsterActionControls.visibility
