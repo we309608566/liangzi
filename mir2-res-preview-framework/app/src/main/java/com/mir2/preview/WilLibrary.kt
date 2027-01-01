@@ -140,8 +140,9 @@ class WilLibrary(
         require(index in offsets.indices) { "Image index out of range: $index" }
         val offset = offsets[index]
         val recordHeaderSize = if (btVersion == 0) 12L else 8L
-        val recordEnd = offsets.getOrNull(index + 1) ?: file.length()
-        require(offset >= 1080L && offset + recordHeaderSize <= recordEnd && recordEnd <= file.length()) {
+        val recordEnd = WilFormat.nextRecordEnd(offsets, index, file.length())
+            ?: error("Invalid WIL record boundary for image $index: offset=$offset")
+        require(offset + recordHeaderSize <= recordEnd) {
             "Invalid WIL record boundary for image $index: offset=$offset end=$recordEnd"
         }
 
