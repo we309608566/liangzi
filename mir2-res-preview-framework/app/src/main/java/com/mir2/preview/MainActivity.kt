@@ -755,12 +755,7 @@ class MainActivity : Activity() {
         } ?: "原版 Race 无匹配动作表"
         val assetRequest = item.appearance?.let { MonsterAssetResolver.resolve(it) }
         val assetSummary = assetRequest?.let { asset ->
-            val assetState = when {
-                asset.libraryName?.startsWith("@") == true -> "原版组件已定位，文件名未核验"
-                asset.libraryName != null && libraries.any { it.name.equals(asset.libraryName, true) } -> "已找到"
-                asset.libraryName != null -> "缺失"
-                else -> "该原版组件的实际文件名未核验，保持禁用"
-            }
+            val assetState = if (resolveMonsterLibraryPair(asset) != null) "已找到" else "缺失"
             "${asset.relativeWilPath} ($assetState) + offset=${asset.frameOffset}"
         } ?: "Appr 缺失/无效"
         status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary；原版素材映射按 Appr（RaceImg仅保留原值）：$assetSummary；方向槽选择器为原版0..7诊断槽，不代表服务器0..3映射"
@@ -961,17 +956,20 @@ class MainActivity : Activity() {
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
+    private fun resolveMonsterLibraryPair(asset: MonsterAssetRequest): LibraryPair? {
+        libraries.firstOrNull { it.name.equals(asset.libraryName, true) }?.let { return it }
+        val root = dataDirectory.parentFile ?: return null
+        val wil = File(root, asset.relativeWilPath)
+        val wix = File(wil.parentFile, wil.nameWithoutExtension + ".wix")
+        return if (wil.isFile && wix.isFile) LibraryPair(asset.libraryName, wil, wix) else null
+    }
+
     private fun updateMonsterActionControls(item: EntityItem) {
         val actionSet = if (item.race != null && item.appearance != null) {
             MonsterActionResolver.resolve(item.race, item.appearance)
         } else null
         val asset = item.appearance?.let { MonsterAssetResolver.resolve(it) }
-        // Only filenames verified from the client Data inventory are opened.
-        // Symbolic WMon/Ride/NPC components stay unresolved; do not guess a
-        // Graphics/Monster path from the component's numeric array index.
-        selectedMonsterLibraryPair = asset?.libraryName
-            ?.takeUnless { it.startsWith("@") }
-            ?.let { name -> libraries.firstOrNull { it.name.equals(name, true) } }
+        selectedMonsterLibraryPair = asset?.let { resolveMonsterLibraryPair(it) }
         monsterActionChoices = actionSet?.actions
             ?.filterValues { it.frame > 0 && it.ftimeMs > 0L }
             ?.keys?.toList() ?: emptyList()
