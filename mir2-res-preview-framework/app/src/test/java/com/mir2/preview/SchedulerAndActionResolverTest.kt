@@ -1,5 +1,7 @@
 package com.mir2.preview
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -198,6 +200,20 @@ class SchedulerAndActionResolverTest {
         now += 151L
         assertTrue(client.activeMagicFramesAt(now).isEmpty())
         assertTrue(client.activeMagicEntities.isEmpty())
+    }
+
+    @Test
+    fun onlyIdleWalkAndRunAreContinuousLoops() {
+        assertTrue(MirActionResolver.resolve(HumAction.STAND)!!.loops)
+        assertTrue(MirActionResolver.resolve(HumAction.WALK)!!.loops)
+        assertTrue(MirActionResolver.resolve(HumAction.RUN)!!.loops)
+        listOf(
+            HumAction.RUSH_LEFT, HumAction.RUSH_RIGHT, HumAction.WAR_MODE,
+            HumAction.HIT, HumAction.HEAVY_HIT, HumAction.BIG_HIT,
+            HumAction.SPELL, HumAction.SITDOWN, HumAction.STRUCK, HumAction.DIE
+        ).forEach { action ->
+            assertFalse("$action must complete once", MirActionResolver.resolve(action)!!.loops)
+        }
     }
 
 }
