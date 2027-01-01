@@ -12,7 +12,7 @@ When sources disagree, the first-priority migration repository wins, then the or
 
 ## Hum action table (mixed source tiers; not a unified primary-source confirmation)
 
-The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority Android168 client port `we309608566/mir2-debug` at commit `a74dd05f`. Other Hum actions remain auxiliary fallbacks from `mir2-applem2`; their exact values are not verified against the missing first-priority 10th-anniversary migration repository. The action frame index is relative to one 600-frame dress set:
+The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come from the highest-priority Android168 client port `we309608566/mir2-debug` at commit `a74dd05f`. The remaining exposed Hum actions come from the second-priority original `lzxsz/MIR2` `Actor.pas:HA` table at commit `98711dad31567d9a7e272956f6c5a2487000848`; the auxiliary table is no longer used for Hum actions. The action frame index is relative to one 600-frame dress set:
 
 `start + direction × (frame + skip) + frameInAction`
 
@@ -32,7 +32,7 @@ The Stand/Walk/Run timing and frame selection in `MirActionResolver.kt` come fro
 | Struck | 472 | 3 | 5 | 70 | 0 |
 | Die | 536 | 4 | 4 | 120 | 0 |
 
-`GetWHumImg` adds the per-library dress offset when resolving the WIL index. `ActFireHitReady` is declared but the corresponding `SM_READYFIREHIT` execution branch is commented out, so it is not exposed as a playable action.
+`GetWHumImg` adds the per-library dress offset when resolving the WIL index. `ActFireHitReady` is declared in the original HA record, but the `SM_READYFIREHIT` execution branch is commented out in `Actor.pas`, so it is not exposed as a playable action.
 
 ## Hum body and hair libraries (original source mapping, pending priority-port binary confirmation)
 
