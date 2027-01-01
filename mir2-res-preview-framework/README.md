@@ -27,7 +27,7 @@ APK output:
 The app reads existing client resources without modifying source files.
 
 - Core sprite libraries: `/storage/emulated/0/mir2/Data`
-- Source-defined dynamic monster libraries: `/storage/emulated/0/mir2/Graphics/Monster`
+- Monster libraries: only source-component names with verified `Data/` filename bindings are opened; unresolved `g_WMons[]`, Ride, NPC and KuLou component filenames remain disabled rather than probing an assumed directory.
 - Source-defined dynamic weapon libraries: `/storage/emulated/0/mir2/Graphics/Weapon`
 - Optional DB tables: `Data/` and versioned `Server/` trees below `/storage/emulated/0/mir2`
 
