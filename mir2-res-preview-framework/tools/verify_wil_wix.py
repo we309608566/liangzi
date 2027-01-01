@@ -21,11 +21,13 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
     if signature == b'#ILIB':
         version_flag, count, colors, palette_bytes = struct.unpack_from('<IIII', wil, 40)
         palette_offset = 56
-        record_header = 12 if version_flag == 0 else 8
+        bt_version = 0 if version_flag == 0 else 1
+        record_header = 12 if bt_version == 0 else 8
     else:
         count, colors, palette_bytes, version_flag = struct.unpack_from('<IIII', wil, 41)
-        record_header = 8 if version_flag == 0 else 12
-        palette_offset = 53 if version_flag == 0 else 57
+        bt_version = 1 if version_flag == 0 else 0
+        record_header = 12 if bt_version == 0 else 8
+        palette_offset = 53 if bt_version == 1 else 57
 
     if colors < 1 or colors > 65536:
         raise ValueError(f'unsupported color count: {colors}')
@@ -40,7 +42,8 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         offset_table = 48
     else:
         wix_count = u32(wix, 41)
-        offset_table = 45 if version_flag == 0 else 49
+        wix_version_flag = u32(wix, 45)
+        offset_table = 49 if bt_version == 1 else 53
     if wix_count != count:
         raise ValueError(f'WIX/WIL count mismatch: {wix_count} != {count}')
     if offset_table + count * 4 > len(wix):
@@ -83,6 +86,7 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         'signature': signature.decode('ascii', errors='replace'),
         'wix_signature': wix_signature.decode('ascii', errors='replace'),
         'version_flag': version_flag,
+        'bt_version': bt_version,
         'record_header_bytes': record_header,
         'frames': count,
         'empty_slots': empty_slots,
