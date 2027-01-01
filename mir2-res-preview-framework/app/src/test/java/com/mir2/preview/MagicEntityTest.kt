@@ -7,12 +7,13 @@ import org.junit.Test
 class MagicEntityTest {
     @Test
     fun resolvesOriginalFixedPositionMagicEffectCallSites() {
-        val spike = FixedMagicEffectResolver.resolveClMainType(1)!!
+        val spike = FixedMagicEffectResolver.resolveClMainType(0)!!
         assertEquals(MagicLibrary.MONSTER14, spike.library)
         assertEquals(410, spike.frameStart)
         assertEquals(6, spike.frameCount)
         assertEquals(120L, spike.frameTimeMs)
         assertEquals(false, spike.alphaBlend)
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, spike.source)
 
         val spikeSecond = FixedMagicEffectResolver.resolveClMainType(1)!!
         assertEquals(MagicLibrary.MONSTER14, spikeSecond.library)
@@ -31,7 +32,8 @@ class MagicEntityTest {
         assertEquals(690, magic2Second.frameStart)
         assertEquals(10, magic2Second.frameCount)
         assertEquals(150L, magic2Second.frameTimeMs)
-        assertNull(FixedMagicEffectResolver.resolveClMainType(0))
+        assertEquals(MagicLibrary.MONSTER14, spikeSecond.library)
+        assertEquals(ActionSource.ORIGINAL_CLIENT_SOURCE, magic2.source)
         assertNull(FixedMagicEffectResolver.resolveClMainType(4))
     }
 
