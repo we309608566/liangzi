@@ -1,0 +1,48 @@
+package com.mir2.preview
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class MagicEntityTest {
+    @Test
+    fun resolvesOriginalFixedPositionMagicEffectCallSites() {
+        val spike = FixedMagicEffectResolver.resolveClMainType(0)!!
+        assertEquals(MagicLibrary.MONSTER14, spike.library)
+        assertEquals(410, spike.frameStart)
+        assertEquals(6, spike.frameCount)
+        assertEquals(120L, spike.frameTimeMs)
+        assertEquals(false, spike.alphaBlend)
+
+        val magic2 = FixedMagicEffectResolver.resolveClMainType(2)!!
+        assertEquals(MagicLibrary.MAGIC2, magic2.library)
+        assertEquals(670, magic2.frameStart)
+        assertEquals(10, magic2.frameCount)
+        assertEquals(150L, magic2.frameTimeMs)
+        assertNull(FixedMagicEffectResolver.resolveClMainType(4))
+    }
+
+    @Test
+    fun fixedMagicEntityAdvancesByElapsedTimeAndStopsAfterOneShot() {
+        val spec = FixedMagicEffectResolver.resolveClMainType(2)!!
+        val entity = MagicEntity(spec, mapX = 30, mapY = 45, startTimeMs = 1000L)
+        assertNull(entity.frameIndexAt(999L))
+        assertEquals(670, entity.frameIndexAt(1000L))
+        assertEquals(671, entity.frameIndexAt(1149L))
+        assertEquals(672, entity.frameIndexAt(1150L))
+        assertNull(entity.frameIndexAt(2500L))
+        assertEquals(30, entity.mapX)
+        assertEquals(45, entity.mapY)
+    }
+
+    @Test
+    fun originalMonsterDeathEffectKeepsActorTimingAndBlendFlag() {
+        val spec = FixedMagicEffectResolver.resolveMonsterDeath(80L)!!
+        assertEquals(MagicLibrary.MONSTER12, spec.library)
+        assertEquals(1420, spec.frameStart)
+        assertEquals(20, spec.frameCount)
+        assertEquals(80L, spec.frameTimeMs)
+        assertEquals(true, spec.alphaBlend)
+        assertNull(FixedMagicEffectResolver.resolveMonsterDeath(0L))
+    }
+}
