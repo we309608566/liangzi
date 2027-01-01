@@ -78,7 +78,7 @@ class WilLibrary(
             require(wilImageCount in 1..100_000) {
                 "Invalid WIL image count: $wilImageCount"
             }
-            require(colorCount in 1..65536) { "Unsupported WIL color count: $colorCount" }
+            require(colorCount == 256 || colorCount == 65536) { "Unsupported WIL color count: $colorCount; only indexed-8 and RGB565-16 are validated" }
             require(paletteOffset + 1024L <= file.length()) { "Truncated WIL palette" }
     
             file.seek(paletteOffset)
