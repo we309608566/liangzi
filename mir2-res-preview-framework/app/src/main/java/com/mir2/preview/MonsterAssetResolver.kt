@@ -21,7 +21,7 @@ data class MonsterAssetRequest(
  * component names are kept symbolic until their actual file binding is verified.
  */
 object MonsterAssetResolver {
-    private const val SOURCE = ActionSource.ORIGINAL_DELPHI_BASELINE
+    private val SOURCE = ActionSource.ORIGINAL_DELPHI_BASELINE
 
     fun resolve(appearance: Int): MonsterAssetRequest? {
         if (appearance !in 0..65535) return null
