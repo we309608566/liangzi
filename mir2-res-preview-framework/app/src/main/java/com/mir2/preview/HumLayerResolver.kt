@@ -19,7 +19,7 @@ object HumLayerResolver {
      * Sex is not part of this normal hair index formula.
      */
     fun hairFrameIndex(hairStyle: Int, frameInHumSet: Int, hairStyleCount: Int): Int? {
-        if (hairStyle !in 0 until hairStyleCount) return null
+        if (hairStyle <= 0 || hairStyle >= hairStyleCount) return null
         if (frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
         return HAIR_FRAMES_PER_STYLE * hairStyle + frameInHumSet
     }
