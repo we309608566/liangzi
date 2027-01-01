@@ -34,7 +34,7 @@ Auxiliary-source cross-check only: `we309608566/mir2-applem2` `GameOfMir/WIL/WIL
 - Validates each frame payload against the next non-empty WIX boundary, skipping empty index slots, not merely against the end of the WIL file.
 - Decoded-frame cache is access-order LRU with a 32 MiB retained-bitmap byte budget; renderer receives private copies so GPU upload can recycle them safely.
 - Host validator: `tools/verify_wil_wix.py`.
-- Unit tests cover packed and DWORD-aligned row pitch selection, WIX boundary arithmetic, real Weapon3 RGB565 frame metadata/pixel expansion, and explicit WILI/WIXI rejection.
+- Unit tests cover packed and DWORD-aligned row pitch selection, WIX boundary arithmetic, real Weapon3 RGB565 frame metadata/pixel expansion, and explicit WILI/WIXI rejection. `WilLibraryRealFrameTest` additionally runs the Android Kotlin `WilLibrary.frameInfo` path against the compact real Weapon3 fixture and asserts its 17×8 dimensions, px/py offsets, 36-byte DWORD row stride, 16-bit pixel width and physical WIL offset.
 
 ## 16-bit validation status
 
