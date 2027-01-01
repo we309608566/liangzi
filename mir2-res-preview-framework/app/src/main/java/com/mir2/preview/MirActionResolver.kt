@@ -40,7 +40,8 @@ data class ResolvedHumAction(val action: HumAction, val spec: ActionFrameSpec)
  * Hum action constants follow the user-locked source priority.
  *
  * Highest-priority 10th-anniversary Android client port source (we309608566/mir2-debug, commit a74dd05f):
- * - MirMapRenderer.kt: idle uses direction*8+frame; walk and run both use
+ * - Primary source we309608566/mir2@eebedc5ff8d91ec743b6d074187e6abe1be70d20,
+ *   MirMapRenderer.kt: idle uses direction*8+frame; walk and run both use
  *   64+direction*8+frame, with six frames per direction.
  * - VirtualJoystick.kt: walk interval 120 ms; run interval 72 ms.
  *   MirMapRenderer advances by elapsed/frameDuration and idle uses 200 ms.
