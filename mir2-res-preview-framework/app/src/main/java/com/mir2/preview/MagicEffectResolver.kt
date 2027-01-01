@@ -37,12 +37,13 @@ object MagicEffectResolver {
     private val hitEffectBase = intArrayOf(800, 1410, 1700, 3480, 3390)
 
     fun resolve(mag: Int, mtype: Int): MagicEffectBase? {
+        if (mag < 0) return null
         val source = ActionSource.ORIGINAL_CLIENT_SOURCE
         return when (mtype) {
             MagicEffectType.NORMAL.value -> {
                 val useMagic2 = mag == 8 || mag == 27 ||
                     mag in 33..35 || mag in 37..39 || mag in 41..48
-                val frame = effectBase.getOrNull(mag) ?: 0
+                val frame = effectBase.getOrNull(mag) ?: return null
                 MagicEffectBase(if (useMagic2) MagicLibrary.MAGIC2 else MagicLibrary.MAGIC, frame, source)
             }
             MagicEffectType.HIT.value -> {
