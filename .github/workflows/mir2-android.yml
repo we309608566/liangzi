@@ -32,8 +32,8 @@ jobs:
       - name: Fetch and validate real monster WIL/WIX samples
         run: |
           git -C ../anniversary-client lfs install
-          git -C ../anniversary-client lfs pull --include="Data/Mon1.wil,Data/Mon1.WIX,Data/Mon2.wil,Data/Mon2.WIX,Data/Mon18.wil,Data/Mon18.WIX,Data/Effect.wil,Data/Effect.WIX"
-          for name in Mon1 Mon2 Mon18 Effect; do
+          git -C ../anniversary-client lfs pull --include="Data/Mon1.wil,Data/Mon1.WIX,Data/Mon2.wil,Data/Mon2.WIX,Data/Mon18.wil,Data/Mon18.WIX,Data/Effect.wil,Data/Effect.WIX,Data/Hair.wil,Data/Hair.WIX"
+          for name in Mon1 Mon2 Mon18 Effect Hair; do
             python3 tools/verify_wil_wix.py "../anniversary-client/Data/$name.wil" "../anniversary-client/Data/$name.WIX"
           done
       - name: Validate WIL/WIX validator syntax
