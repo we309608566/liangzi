@@ -23,7 +23,7 @@ pathlib.Path("/tmp/Test.wil").write_bytes(zlib.decompress(base64.b64decode(
 )))
 pathlib.Path("/tmp/Test.wix").write_bytes(base64.b64decode(
     (resources / "hum-anniversary-real-frame.wix.b64").read_text().strip()
-)))
+))
 PY
 adb shell mkdir -p /sdcard/mir2/Data
 adb push /tmp/Test.wil /sdcard/mir2/Data/Test.wil
