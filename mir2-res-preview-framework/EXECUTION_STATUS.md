@@ -42,20 +42,22 @@
 
 ## 最近构建与交付
 
-- 最新已完成 CI run：`53170666334`，最终结论 `success`；job `164651818159`；Build commit `b6bb2b96bd0abb7af839ca6cbffd67e0af64e424`；run number `557`。
+- 最新已完成 CI run：`53172885190`，最终结论 `success`；job `164658825188`；Build commit `a0fd386075c30902a09b536fe1252b957251a114`；run number `562`。
 - CI 顺序通过：真实 WIL/WIX 校验脚本 Python 编译与单测、固定 Gradle Wrapper 检查、Android 单元测试、Debug APK 构建、APK 包名/标签/minSdk/targetSdk/全文件权限/versionCode/zipalign/签名/双 ABI 检查、Artifact 上传与 GitHub Release 发布。
-- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，minSdk=`24`，targetSdk=`34`，versionCode=`557`，versionName=`0.1.557`；APK 6,200,612 bytes；SHA-256 `3c9233693dbad117282c2a5dd31c79436d60eba79c373e6454243b984f89a5a5`。
+- Android APK：package=`com.ybmir2.preview`，label=`Mir2FramePreview`，minSdk=`24`，targetSdk=`34`，versionCode=`562`，versionName=`0.1.562`；APK 6,204,708 bytes；SHA-256 `9d65014e4c097b04d514ed1c6d8bfe3cb4acd83084b469f08743d7239efab583`。
 - APK 签名使用稳定的 preview-only JKS key（alias `mir2preview`）；此前由临时 runner debug key 签署的旧 APK 需要卸载一次再安装本版本。此 key 仅用于预览测试，不可用于正式发布。
 - APK v2 签名校验、zipalign 校验通过；APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`；Manifest 全文件访问权限已由 AAPT 实际验证。
-- Release tag：`preview-b6bb2b96bd0abb7af839ca6cbffd67e0af64e424`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-b6bb2b96bd0abb7af839ca6cbffd67e0af64e424/app-debug.apk
-- SHA-256 文件：https://github.com/we309608566/liangzi/releases/download/preview-b6bb2b96bd0abb7af839ca6cbffd67e0af64e424/SHA256SUMS.txt
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53170666334
-- Artifact：`mir2-res-preview-framework-debug`，ID `18414656072`，7 天保留。
+- Release tag：`preview-a0fd386075c30902a09b536fe1252b957251a114`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-a0fd386075c30902a09b536fe1252b957251a114/app-debug.apk
+- SHA-256 文件：https://github.com/we309608566/liangzi/releases/download/preview-a0fd386075c30902a09b536fe1252b957251a114/SHA256SUMS.txt
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53172885190
+- Artifact：`mir2-res-preview-framework-debug`，ID `18414323988`，7 天保留。
 - Monster action dispatch 使用原版 `GetRaceByPM`；Monster asset 使用原版 `GetMonImg` Data/Graphics 路径模板。原版 `ClMain.dfm` 的二进制 `FileName` 属性进一步确认 WMon12Img→Data/Mon12.wil 与 WMon14Img→Data/Mon14.wil，故固定地刺类型 0/1 与 WMon12 死亡特效不再因库文件名未核验而禁用；运行时仍要求本机有真实配对 WIL/WIX 和完整帧范围。
 - 怪物素材路径测试覆盖原版 `GetMonImg` 的 Data/Mon{unit+1}、unit 80 Dragon、unit 90 Effect、Graphics/Monster 动态路径、0..9999 数组边界和负 Appr 的 Delphi div/mod 行为；WMon12/WMon14 固定效果组件另由原版 DFM 绑定验证。
 - MonsterDeathEffectAssetIndexTest 使用第一优先级仓库固定版本的真实 Mon12.WIX/Mon14.WIX 索引，验证 Mon12 1420–1439、Mon14 730–739 和 WMon14 固定效果 410–415 均为有效非空索引槽；像素 payload 仍由运行时用户本地 WIL 预检。
 - Magic2WixIndexTest 使用第一优先级十周年客户端仓库真实 Magic2.WIX，验证固定效果帧槽 670–679 与 690–699 非空；由于该仓库样本没有配对 Magic2.WIL，此测试不宣称像素 payload 已验证。
+- 服务端 Paradox DB 测试样本已更正为用户指定的 `we309608566/mir2-heroes/MirServer/Mud2/DB`：Monster.DB 28,672 bytes / 278 records，Magic.DB 12,288 bytes / 130 records；固定 Git blob SHA 写入 `ParadoxDbReaderTest`。测试验证声明记录数与解析行数一致、必需字段存在，Monster 字段映射到 `EntityItem`，Magic.DB 只作为可选属性表，不作为客户端动作表。
+- 两个真实 DB 文件的 Paradox v7 header 在偏移 `0x6A` 声明 DOS code page 949。Paradox reader 默认按 IBM-437 解码 Alpha 字段；适配层按一字节可逆映射还原原始 bytes，再严格按 MS949 解码。当前明确支持常见 Paradox code page；未知代码页拒绝猜测并报告，不会静默显示乱码。
 - 帧解码线程现限制为 1 个执行中任务 + 1 个待处理任务；新请求会淘汰最旧待处理帧，避免存储解码落后时无限堆积过期动画帧。
 - 怪物方向已按第二优先级原版客户端补齐为 0..7 八方向，消息 dir 原值直通 m_btDir 和帧方向槽；模拟服务端与 UI 同步为完整八方向，不做重映射。
 - CMake 显式固定 C++17：`CMAKE_CXX_STANDARD=17`、`CMAKE_CXX_STANDARD_REQUIRED=ON`、关闭编译器扩展。
