@@ -70,21 +70,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 4096 -cores 4 -partition-size 2048
-          script: |
-            set -euxo pipefail
-            APK="mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk"
-            unzip -l "$APK" | grep -F "lib/x86_64/libmir2preview.so"
-            adb install -r "$APK"
-            adb shell mkdir -p /sdcard/mir2/Data
-            adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
-            adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
-            sleep 8
-            adb shell pidof com.ybmir2.preview
-            adb shell dumpsys activity activities | grep -F "com.mir2.preview.MainActivity"
-            mkdir -p mir2-emulator-smoke
-            adb exec-out screencap -p > mir2-emulator-smoke/empty-data-startup.png
-            adb logcat -d -t 3000 > mir2-emulator-smoke/logcat.txt
-            ! grep -E "FATAL EXCEPTION|Fatal signal" mir2-emulator-smoke/logcat.txt
+          script: bash .github/scripts/mir2-emulator-smoke.sh
       - name: Upload emulator startup evidence
         if: always()
         uses: actions/upload-artifact@v4
