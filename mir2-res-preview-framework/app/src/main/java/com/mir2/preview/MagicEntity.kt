@@ -15,14 +15,20 @@ data class MagicEntity(
     val mapY: Int,
     val startTimeMs: Long
 ) {
-    /** One-shot frame index from elapsed action time; null after the effect ends. */
+    private var currentFrameOffset = 0
+    private var lastFrameAtMs = startTimeMs
+
+    /** One-shot frame index from the original stateful GetTickCount clock. */
+    @Synchronized
     fun frameIndexAt(nowMs: Long): Int? {
         if (nowMs < startTimeMs || spec.frameTimeMs <= 0L || spec.frameCount <= 0) return null
-        val elapsed = nowMs - startTimeMs
-        // Original TNormalDrawEffect.Run advances only when GetTickCount delta > NextFrameTime.
-        val frame = if (elapsed == 0L) 0L else (elapsed - 1L) / spec.frameTimeMs
-        if (frame >= spec.frameCount) return null
-        return spec.frameStart + frame.toInt()
+        if (OriginalFrameClock.isFrameDue(nowMs, lastFrameAtMs, spec.frameTimeMs)) {
+            // TNormalDrawEffect.Run advances one frame and resets steptime to now.
+            lastFrameAtMs = nowMs
+            currentFrameOffset++
+        }
+        if (currentFrameOffset >= spec.frameCount) return null
+        return spec.frameStart + currentFrameOffset
     }
 }
 
