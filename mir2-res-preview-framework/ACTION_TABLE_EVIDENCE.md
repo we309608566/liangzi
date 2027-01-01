@@ -97,7 +97,7 @@ WeaponLayerOrder.kt contains the exact WORDER[sex, humFrame] table from Actor.pa
 - 1: draw weapon after body and hair.
 - The table differs by sex at exactly Hum frame 192; all other entries in the two 600-entry rows match.
 
-The original GetWWeaponImg implementation in ClMain.pas computes FileIdx = (Weapon - sex) / 2. For FileIdx below 100 it reads frame 600 × Weapon + currentHumFrame from the base weapon image set; otherwise it uses WeaponImageDir + FileIdx + `.wil` and reads frame 600 × sex + currentHumFrame. `Share.pas` defines `WEAPONIMAGESFILE = 'Data\\Weapon.wil'`, so the base path is confirmed. The ten-anniversary Data sample's Weapon.wil contains exactly 45,600 frames (76 × 600), matching the base feature indexing. Dynamic WeaponImageDir remains unresolved and is not guessed.
+The original GetWWeaponImg implementation in ClMain.pas computes `FileIdx = (Weapon - sex) / 2`. For FileIdx below 100 it reads frame `600 × Weapon + currentHumFrame` from the base weapon image set; otherwise it uses `WeaponImageDir + FileIdx + '.wil'` and reads frame `600 × sex + currentHumFrame`. `Share.pas` defines `WEAPONIMAGESFILE = 'Data\\Weapon.wil'`; `ClMain.pas` defines `WeaponImageDir = '.\\Graphics\\Weapon\\'`. The Android preview scans numeric WIL/WIX pairs in `/storage/emulated/0/mir2/Graphics/Weapon/` and only exposes dynamic features whose sex-specific 600-frame slot exists. The ten-anniversary Data sample's base Weapon.wil contains exactly 45,600 frames (76 × 600), matching the base feature indexing. No numeric dynamic WeaponImageDir files were present in the downloaded sample bundle, so that runtime branch is implemented from source but not validated against an actual dynamic file.
 
 
 ## Original-client Magic/Magic2 base lookup
