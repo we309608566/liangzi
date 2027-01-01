@@ -122,3 +122,8 @@ GameScheduler sends business commands only: SELECT_ENTITY(row), PLAY_ACTION(acti
 ## Monster skeleton/death frame addressing correction
 
 The original `Actor.pas:SetCurrentAction` branch for `SM_SKELETON` sets `m_nStartFrame = ActDeath.start + m_btDir` and then adds the in-action frame. It does **not** use the normal `direction × (frame + skip)` stride used by `SM_TURN`, `SM_WALK`, `SM_HIT`, `SM_STRUCK` and `SM_NOWDEATH`. `MonsterActionResolver.frameIndex` now keeps this separate formula for `MonsterAction.DEATH`; a regression test checks MA14 direction 3 starts at 343 (not 370). Zero-ftime ActDeath rows remain unavailable to timed playback rather than assigning a guessed interval.
+
+
+## External PAL fallback integration coverage
+
+The unit test `WilLibraryPaletteFallbackTest` builds minimal real-format `#ILIB/#INDX` pairs with no embedded palette and verifies sibling `.pal` fallback for both accepted encodings: 768-byte RGB and 1024-byte RGBQUAD. It also verifies that a 769-byte sibling PAL is rejected. Index zero remains transparent. This is synthetic integration coverage of the actual `WilLibrary` constructor path; it does not claim that a real client `.pal` file was found in the current phone Data directory.
