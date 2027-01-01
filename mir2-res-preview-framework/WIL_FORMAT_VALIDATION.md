@@ -73,6 +73,7 @@ Source: the 10th-anniversary client repository `we309608566/mir2`, Resource Insp
 | Hair | 564,512 | `ae377f1529913d97f0ff9ba25c94352fc348490a99d291adc2e821fbb3180927` | `4efb8372a1338d673941c224a926440106662d18db381e8cd078ab0598d4fed0` | 3,600 | 32×36 | 0 |
 | Effect | 10,543,352 | `f8f196d72c5cc28e5d897547e797077be78cd952860a9065dfa5efff8ad268f3` | `061d460520bae0705e7ea71151f3a7ebfc233ce258baa12b02d48965e1beec7b` | 923 | 348×281 | 412 |
 | Weapon | 39,315,292 | `44b604dac6bf3dd5739bcb37cdce55d72879f09d7576d091c7ac717e63bc0e1e` | `40c9a5384a53ce10aaaeae11e56c78168f64e616a0378c0385cd2df7ab6ff6dd` | 45,600 | 104×101 | 0 |
+| Weapon2 | 26,650,452 | `bd1dce9bda5d59581c1da9ae5c1c963d5bbca9dabb81d92d42736bd157916698` | `54d2cfd0c537296afca1467bc02c7baf3e85c6f7c4d1fb30937ddd5821b38f9d` | 16,800 | — | — |
 
 All eight pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an 8-byte frame header and 8-bit indexed pixels. Every packed frame payload fits inside its next WIX record boundary. These real samples independently confirm that four-byte row alignment is incorrect for Mon1, Mon2, Mon3, Mon10 and Effect; packed rows are required.
 
