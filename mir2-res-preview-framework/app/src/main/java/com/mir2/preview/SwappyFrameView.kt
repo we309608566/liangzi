@@ -20,7 +20,7 @@ import kotlin.math.min
 
 /**
  * ES 3.0 preview surface. SwappyGL_swap is the only presentation/pacing path;
- * action frame indices remain owned by MainActivity's elapsed-time action clock.
+ * action frame indices remain owned by MainActivity's stateful original-source action clock.
  */
 class SwappyFrameView(context: android.content.Context) : SurfaceView(context), SurfaceHolder.Callback {
     private data class FrameSet(
