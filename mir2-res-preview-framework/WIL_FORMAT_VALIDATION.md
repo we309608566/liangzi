@@ -34,9 +34,9 @@ This resolves an implementation inconsistency in the high-priority repository: i
 - Host validator: `tools/verify_wil_wix.py`.
 - Unit tests cover packed row pitch, WIX boundary arithmetic, and explicit WILI rejection.
 
-## Still requiring a real sample
+## 16-bit validation status
 
-The 16-bit path has not yet been validated against a real 16-bit WIL/WIX pair and is therefore disabled at decode time. Do not infer RGB565, A4R4G4B4, A1R5G5B5, or any other 16-bit layout from the 8-bit Hum sample.
+The real Weapon3 RGB565 sample and its compact frame-0 test fixture are documented below. The parser supports little-endian RGB565 only; A4R4G4B4, A1R5G5B5 and other 16-bit layouts remain unsupported unless a source sample proves them.
 
 
 ## Additional real Magic / Magic2 samples
@@ -55,7 +55,7 @@ Binary inspection results:
 - Magic2: #ILIB/#INDX, 1,410 WIL/WIX entries, 256 colors, 1,024-byte embedded palette, non-zero version, 8-byte frame headers, 8-bit indexed pixels, maximum frame dimensions 999×997. All packed frame payloads fit within their next WIX boundary.
 - Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. Frame 670 is 60×82 with px/py = -14/-46; frame 690 is 140×142 with px/py = -38/-117. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
 
-These samples confirm that the current 8-bit packed-row parser handles both Magic libraries' real headers and record boundaries. They do not validate any 16-bit WIL variant.
+These samples confirm that the current 8-bit packed-row parser handles both Magic libraries' real headers and record boundaries. The separate Weapon3 sample below validates the 16-bit RGB565 path.
 
 ## Real monster, hair and effect samples
 
