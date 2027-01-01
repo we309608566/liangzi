@@ -20,9 +20,11 @@ data class MonsterActionSet(
 )
 
 /**
- * Primary anniversary-client MA action records and Race/Appr dispatch from
- * we309608566/mir2-applem2, GameOfMir/MirClient/Actor.pas, commit
- * 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
+ * Provisional MA action records and Race/Appr dispatch from the auxiliary
+ * we309608566/mir2-applem2 repository, GameOfMir/MirClient/Actor.pas, commit
+ * 357777f8aaa35f3fb519d33e0105e5d6299e0ef1. This is not the user-required
+ * highest-priority 10th-anniversary migration repository. Keep source marked
+ * secondary until the same records are verified against the priority source.
  * Additional ActAttack2..ActAttack5 fields are retained in source but are not
  * exposed by this seven-action preview UI.
  */
