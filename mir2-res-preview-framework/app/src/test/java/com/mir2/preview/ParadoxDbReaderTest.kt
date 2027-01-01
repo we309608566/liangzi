@@ -13,7 +13,7 @@ class ParadoxDbReaderTest {
             ?: error("Missing test fixture: $resourceName")
         val file = File.createTempFile("mir2-paradox-", ".DB")
         return try {
-            file.writeBytes(Base64.getDecoder().decode(encoded.trim()))
+            file.writeBytes(Base64.getMimeDecoder().decode(encoded))
             ParadoxDbReader.inspect(file)
         } finally {
             file.delete()
