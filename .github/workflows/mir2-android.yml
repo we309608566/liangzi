@@ -85,7 +85,8 @@ jobs:
 
             Remaining validation limits:
             - Separate compressed WIL/WZX format is not implemented; inspected Data inventory contains WIL/WIX pairs and no WZX.
-            - Original WMon12/WMon14 fixed-effect component filenames and additional Magic component bindings remain unresolved and disabled rather than guessed.
+            - Fixed-position effects from original ClMain types 0/1 now use DFM-verified WMon14Img → Data/Mon14.wil; AxeMon's WMon12Img death effect uses DFM-verified Data/Mon12.wil. These play only when the local matching WIL/WIX pair and required frame range exist.
+- Full per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
             - Only complete Hum/Hair/Weapon frame sets present in the inspected Data pairs or exact original dynamic paths are exposed.
             - Server direction 0..3 to client direction slot 0..7 mapping remains unresolved.
             - Complete per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
