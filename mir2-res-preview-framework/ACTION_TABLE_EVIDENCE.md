@@ -2,7 +2,7 @@
 
 ## Source priority (corrected)
 
-1. **Highest priority:** `we309608566/mir2`, the 10th-anniversary Android client migration repository (branch `main`, `android/` project and original Data/LFS assets). Its Android port code and actual client Data/LFS samples take precedence.
+1. **Highest priority:** `we309608566/mir2` at pinned primary commit `eebedc5ff8d91ec743b6d074187e6abe1be70d20` (branch `main`, `android/` project and original Data/LFS assets). Its Android port code and actual client Data/LFS samples take precedence.
 2. **Second priority:** `lzxsz/MIR2` — the original client repository/source reference.
 3. **Last priority / auxiliary only:** `we309608566/mir2-heroes` and `we309608566/mir2-applem2`, plus additional cross-checks such as `pyq0109/mirgo`, `zrzppp/mir2-heroes`, `etorth/mir2x`, and `DwBeta/MirClient`. These may locate hypotheses or cross-check details but cannot override the first two repositories.
 
