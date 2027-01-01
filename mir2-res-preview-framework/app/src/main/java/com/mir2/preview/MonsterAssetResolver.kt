@@ -16,9 +16,9 @@ data class MonsterAssetRequest(
  * Source: we309608566/mir2-applem2, GameOfMir/MirClient/MShare.pas and
  * Actor.pas, commit 357777f8aaa35f3fb519d33e0105e5d6299e0ef1.
  *
- * Only Data/Mon1..Mon30, Data/Dragon and Data/Effect are exposed as filename
- * matches because those names are present in the client Data inventory. Other
- * component names are kept symbolic until their actual file binding is verified.
+ * Only Data/Mon1, Mon2, Mon3, Mon10 and Data/Effect are exposed as filename
+ * matches because those exact stems are present in the inspected Data inventory.
+ * Dragon, NPC, Ride, KuLou and other WMon component names remain symbolic.
  */
 object MonsterAssetResolver {
     private val SOURCE = ActionSource.ORIGINAL_DELPHI_BASELINE
