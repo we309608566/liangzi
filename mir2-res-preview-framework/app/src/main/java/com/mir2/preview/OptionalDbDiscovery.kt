@@ -39,9 +39,14 @@ object OptionalDbDiscovery {
         if (monsters.isEmpty()) return null
         val dataDirectory = File(clientRoot, "Data")
         val dataDirectoryPath = try { dataDirectory.canonicalPath } catch (_: Exception) { dataDirectory.absolutePath }
-        return monsters.firstOrNull {
+        val serverCandidates = monsters.filter {
             val parentPath = try { it.parentFile?.canonicalPath } catch (_: Exception) { it.parentFile?.absolutePath }
-            parentPath == dataDirectoryPath
-        } ?: monsters.singleOrNull()
+            parentPath != dataDirectoryPath
+        }
+        return when {
+            serverCandidates.size == 1 -> serverCandidates.single()
+            serverCandidates.size > 1 -> null
+            else -> monsters.singleOrNull()
+        }
     }
 }
