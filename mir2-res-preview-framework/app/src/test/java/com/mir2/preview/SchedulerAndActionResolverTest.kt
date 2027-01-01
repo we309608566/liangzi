@@ -95,4 +95,21 @@ class SchedulerAndActionResolverTest {
         assertEquals(3, client.monsterDirection)
     }
 
+    @Test
+    fun schedulerSendsFixedMagicIntentAndClientResolvesLocalFrames() {
+        val commands = mutableListOf<GameCommand>()
+        val scheduler = GameScheduler { commands.add(it) }
+        val client = PreviewClientState()
+
+        scheduler.spawnFixedMagicEffect(effectType = 2, mapX = 30, mapY = 45)
+        assertEquals(GameCommand.SpawnFixedMagicEffect(2, 30, 45), commands.single())
+        client.receive(commands.single(), nowMs = 1000L)
+
+        val entity = client.activeMagicEntities.single()
+        assertEquals(MagicLibrary.MAGIC2, entity.spec.library)
+        assertEquals(670, entity.frameIndexAt(1000L))
+        assertEquals(30, entity.mapX)
+        assertEquals(45, entity.mapY)
+    }
+
 }
