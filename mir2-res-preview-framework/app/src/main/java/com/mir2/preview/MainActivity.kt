@@ -1166,6 +1166,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateFrameButtons() {
+        updateHumLevelControls()
         if (isHumSelected()) {
             val count = humModes[humModeIndex].frameCount
             previousButton.isEnabled = count > 1
