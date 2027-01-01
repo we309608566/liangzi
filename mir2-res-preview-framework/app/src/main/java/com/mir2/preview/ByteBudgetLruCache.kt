@@ -63,7 +63,7 @@ internal class ByteBudgetLruCache<K, V>(
 
     private fun scanExpiredIfDue(now: Long) {
         val ttl = expireAfterAccessMs ?: return
-        if (lastExpiryScanMs != Long.MIN_VALUE && now - lastExpiryScanMs < scanIntervalMs) return
+        if (lastExpiryScanMs != Long.MIN_VALUE && now - lastExpiryScanMs <= scanIntervalMs) return
         lastExpiryScanMs = now
         val iterator = entries.values.iterator()
         while (iterator.hasNext()) {
