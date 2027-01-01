@@ -97,7 +97,8 @@ jobs:
 
             Remaining validation limits:
             - Separate compressed WIL/WZX format is not implemented; inspected Data inventory contains WIL/WIX pairs and no WZX.
-            - Fixed-position effects from original ClMain types 0/1 use DFM-verified WMon14Img → Data/Mon14.wil; AxeMon's WMon12Img death effect uses DFM-verified Data/Mon12.wil. They play only when the local matching WIL/WIX pair and required frame range exist.
+            - Fixed-position effects from original ClMain types 0/1 use DFM-verified WMon14Img → Data/Mon14.wil; types 2/3 use Magic2. They play only when the local matching WIL/WIX pair and required frame range exist. Their original TNormalDrawEffect tile-center offset (-24,-16) is applied.
+            - Race 36/37 actor-specific death overlays are source-mapped to Mon14/Mon12, but playback is deliberately withheld because the original DrawBlend(...,1) blend equation is not available in the readable source; ordinary GL alpha blending is not substituted.
             - Only complete Hum/Hair/Weapon frame sets present in the inspected Data pairs or exact original dynamic paths are exposed.
             - The second-priority original client copies the ordinary actor message dir unchanged to m_btDir and uses it directly for the frame stride. The local simulated server intentionally keeps the user-locked 0..3 monster direction input range and passes those values unchanged; compass order is not inferred. The ten-anniversary migration port does not implement this ordinary-monster message path.
             - Complete per-skill Magic frame sequences/timing, movement and target tracking remain outside this fixed-effect preview.
