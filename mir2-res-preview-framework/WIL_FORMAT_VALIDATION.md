@@ -32,7 +32,7 @@ This resolves an implementation inconsistency in the high-priority repository: i
 - Validates each frame payload against the next non-empty WIX boundary, skipping empty index slots, not merely against the end of the WIL file.
 - Decoded-frame cache is access-order LRU with a 32 MiB retained-bitmap byte budget; renderer receives private copies so GPU upload can recycle them safely.
 - Host validator: `tools/verify_wil_wix.py`.
-- Unit tests cover packed row pitch, WIX boundary arithmetic, and explicit WILI rejection.
+- Unit tests cover packed row pitch, WIX boundary arithmetic, real Weapon3 RGB565 frame metadata/pixel expansion, and explicit WILI/WIXI rejection.
 
 ## 16-bit validation status
 
