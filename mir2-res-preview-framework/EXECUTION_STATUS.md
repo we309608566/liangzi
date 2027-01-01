@@ -41,16 +41,16 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53152520139`，最终结论 success；job `164594724519`。
-- Build commit：`c576a3276a5495a710880a3686f8d368c7adab8e`。
-- Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1。
-- Debug unit tests：通过；包含大小写不敏感的原版相对路径解析、WIL/WIX 配对、路径穿越拒绝、WIL/WIX 大小写冲突歧义拒绝，以及固定 Magic 0.5×/2×播放时序测试。
-- Debug APK：通过；`./gradlew --no-daemon assembleDebug`。
-- APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- APK 大小：6,103,012 bytes；GitHub Release asset SHA-256：`23d8b43614ef04d30c1f114f10291d2e9c3ff51a2a210ab171e06e169231dbf9`。
-- Release tag：`preview-c576a3276a5495a710880a3686f8d368c7adab8e`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-c576a3276a5495a710880a3686f8d368c7adab8e/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53152520139
+- 最近 CI run：`53153486164`，最终结论 success；job `164597747858`。
+- Build commit：`d54514aaea8916705709b1d0a62617e96b805bcd`。
+- Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1；JDK 17、Android SDK 34、NDK 26.1.10909125、CMake 3.22.1 初始化成功。
+- Debug unit tests：77 项全部通过。此前一轮 77 项中 1 项失败，原因是 `MagicLibraryAssetResolverTest` 仍断言旧的符号名称 `@g_WMons[14]/[12]`；已修正为当前解析器实际返回的原版组件名 `@WMon14Img/@WMon12Img`，没有更改业务解析逻辑来绕过测试。
+- Debug APK：`assembleDebug` 成功；arm64-v8a 与 armeabi-v7a 两个 ABI 的 CMake native build 均通过。
+- APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK v2 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
+- APK 大小：6,103,012 bytes；Release asset SHA-256：`62c8615cd91b94a9699f9c471504d59930f165688e1e5bc8cb27d8b00b66a8c4`。
+- Release tag：`preview-d54514aaea8916705709b1d0a62617e96b805bcd`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-d54514aaea8916705709b1d0a62617e96b805bcd/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53153486164
 
 ## 尚未完成 / 不得冒充完成
 
