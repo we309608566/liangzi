@@ -41,16 +41,16 @@
 
 ## 最近构建与交付
 
-- 最近 CI run：`53145797891`，最终结论 success；job `164573584116`。
-- Build commit：`d016dd8df23f4d9b1a960f79b271420ad4f304e0`。
+- 最近 CI run：`53146514508`，最终结论 success；job `164575854914`。
+- Build commit：`93730968828f79d9b6ae017cce8dfb19a02611a7`。
 - Gradle Wrapper：`./gradlew --no-daemon --version` 通过，固定 Gradle 8.2.1。
 - Debug unit tests：通过；`./gradlew --no-daemon testDebugUnitTest`。
 - Debug APK：通过；`./gradlew --no-daemon assembleDebug`。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
-- APK 大小：6,098,916 bytes；GitHub Release asset SHA-256：`451d6d80cbef2c7fa5982529713829d65f90d3094655e536146b9810ecd6f17e`。
-- Release tag：`preview-d016dd8df23f4d9b1a960f79b271420ad4f304e0`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-d016dd8df23f4d9b1a960f79b271420ad4f304e0/app-debug.apk
-- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53145797891
+- APK 大小：6,098,916 bytes；GitHub Release asset SHA-256：`03417ac58267a3590d57cf0d01c08eb0d84166dffea8ecd9894c4f4ae018bc56`。
+- Release tag：`preview-93730968828f79d9b6ae017cce8dfb19a02611a7`。
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-93730968828f79d9b6ae017cce8dfb19a02611a7/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53146514508
 
 ## 尚未完成 / 不得冒充完成
 
