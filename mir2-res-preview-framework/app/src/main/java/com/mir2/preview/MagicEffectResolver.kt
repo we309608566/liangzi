@@ -1,6 +1,6 @@
 package com.mir2.preview
 
-enum class MagicLibrary { MAGIC, MAGIC2 }
+enum class MagicLibrary { MAGIC, MAGIC2, MONSTER14, MONSTER12 }
 enum class MagicEffectType(val value: Int) { NORMAL(0), HIT(1) }
 
 data class MagicEffectBase(
