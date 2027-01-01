@@ -329,8 +329,10 @@ class MainActivity : Activity() {
             .sortedBy { it.name.lowercase(Locale.ROOT) }
             .toList()
 
-        val optionalDb = listOf("Monster.DB", "Magic.DB")
-            .filter { File(data, it).isFile }
+        val availableFiles = data.listFiles()?.filter { it.isFile } ?: emptyList()
+        val optionalDb = listOf("Monster.DB", "Magic.DB").mapNotNull { expected ->
+            availableFiles.firstOrNull { it.name.equals(expected, ignoreCase = true) }?.name
+        }
         status.text = "Data 素材库配对：${libraries.size} 组    可选 DB：${if (optionalDb.isEmpty()) "未发现（正常跳过）" else optionalDb.joinToString()}"
         updateLibrarySelector()
         inspectOptionalDbFiles(data, optionalDb)
@@ -405,7 +407,7 @@ class MainActivity : Activity() {
             MonsterActionResolver.resolve(item.race, item.appearance)
         } else null
         val actionSummary = actionSet?.let { resolved ->
-            "原版 MA${resolved.tableId}：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}；怪物方向映射待核验"
+            "原版 MA${resolved.tableId}：${resolved.actions.filterValues { it.frame > 0 }.keys.joinToString("/") { it.name }}；RaceImg→WIL素材库映射、怪物方向映射均待核验"
         } ?: "原版 Race/Appr 无匹配动作表；保持占位"
         status.text = "SELECT_ENTITY(row=${previewClientState.selectedEntityRowIndex}) → 客户端；实体 ${index + 1}/${monsterEntities.size}: ${item.name ?: "未命名"} | Race=${item.race ?: "—"} | RaceImg=${item.raceImg ?: "—"} | Appr=${item.appearance ?: "—"} | Lvl=${item.level ?: "—"}；$actionSummary"
     }

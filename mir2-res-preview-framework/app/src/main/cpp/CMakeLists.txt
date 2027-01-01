@@ -7,6 +7,7 @@ target_include_directories(dbf PUBLIC dbf/include dbf/src)
 add_library(mir2preview SHARED mir2_jni.cpp)
 target_include_directories(mir2preview PRIVATE dbf/include dbf/src)
 find_library(log-lib log)
+find_library(z-lib z)
 find_library(android-lib android)
 find_library(gles-lib GLESv3)
 find_library(egl-lib EGL)
@@ -17,4 +18,5 @@ target_link_libraries(mir2preview
     ${gles-lib}
     ${egl-lib}
     ${log-lib}
+    ${z-lib}
 )

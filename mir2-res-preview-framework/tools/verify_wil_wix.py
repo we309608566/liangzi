@@ -49,7 +49,7 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
     if offset_table + count * 4 > len(wix):
         raise ValueError('truncated WIX offset table')
     offsets = struct.unpack_from('<' + 'I' * count, wix, offset_table)
-    data_start = palette_offset + palette_bytes
+    data_start = max(1080, palette_offset + palette_bytes)
     valid_offsets = [(i, offset) for i, offset in enumerate(offsets) if offset >= data_start]
     if any(a[1] >= b[1] for a, b in zip(valid_offsets, valid_offsets[1:])):
         raise ValueError('non-empty WIX offsets are not strictly increasing')
