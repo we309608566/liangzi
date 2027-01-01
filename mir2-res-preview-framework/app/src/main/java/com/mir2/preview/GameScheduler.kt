@@ -32,9 +32,9 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
         dispatchToClient(GameCommand.PlayMonsterAction(action))
     }
 
-    /** Original client direction domain is DR_UP..DR_UPLEFT (0..7); msg.dir is copied to m_btDir unchanged. */
+    /** Local simulated server currently accepts the verified four monster direction slots only. */
     fun setMonsterDirection(direction: Int) {
-        dispatchToClient(GameCommand.SetMonsterDirection(direction.coerceIn(0, 7)))
+        dispatchToClient(GameCommand.SetMonsterDirection(direction.coerceIn(0, 3)))
     }
 
     /** Send effect intent and map position only; the client resolves its local effect sequence. */
