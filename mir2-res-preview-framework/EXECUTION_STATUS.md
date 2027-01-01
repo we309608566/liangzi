@@ -18,7 +18,7 @@
 
 - Android 工程固定 AGP 8.2.2、Kotlin 1.9.0、JDK 17、compile/target SDK 34、minSdk 24、NDK 26.1.10909125、CMake 3.22.1；ABI 为 arm64-v8a 和 armeabi-v7a。
 - 全文件访问权限检查、`/storage/emulated/0/mir2/Data` 扫描、WIL/WIX 配对列表与单帧浏览。
-- WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 与现有 RGB565 路径、帧偏移和 WIX 记录边界检查；显式拒绝 WILI/WIXI。
+- WIL/WIX `#ILIB/#INDX` 读取、内嵌 RGBQUAD 调色板、8-bit indexed 帧解码、帧偏移和 WIX 记录边界检查；16-bit 像素解码目前明确禁用，显式拒绝 WILI/WIXI。
 - Hum 待机、行走、跑步三组客户端动作常量；`MirActionResolver` 为纯查表，帧号由客户端动作时钟计算。
 - Hum 身体与 Hair 双层预览；单层/双层解码预算限制，逐行解码。
 - OpenGL ES 3.0 纹理绘制；SwappyGL 仅替代 EGL swap 做 frame pacing。动画帧号仍由动作时间间隔推进。
