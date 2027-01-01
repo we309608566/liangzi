@@ -81,4 +81,18 @@ class SchedulerAndActionResolverTest {
         assertEquals(4, death.skip)
         assertEquals(1200 + 200 + 7 * 8 + 5, MirActionResolver.humFrameIndex(HumAction.HIT, 7, 5))
     }
+    @Test
+    fun schedulerClampsMonsterDirectionToZeroThroughThreeWithoutMappingIt() {
+        val commands = mutableListOf<GameCommand>()
+        val scheduler = GameScheduler { commands.add(it) }
+        val client = PreviewClientState()
+
+        scheduler.setMonsterDirection(-4)
+        scheduler.setMonsterDirection(7)
+        assertEquals(GameCommand.SetMonsterDirection(0), commands[0])
+        assertEquals(GameCommand.SetMonsterDirection(3), commands[1])
+        client.receive(commands[1])
+        assertEquals(3, client.monsterDirection)
+    }
+
 }
