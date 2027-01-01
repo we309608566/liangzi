@@ -6,7 +6,7 @@ import org.junit.Test
 
 class MagicLibraryAssetResolverTest {
     @Test
-    fun resolvesDataLibraryNamesFromHighPriorityAnniversaryRepository() {
+    fun resolvesOnlyObservedDataLibraryStemsAndKeepsOtherSourceComponentsSymbolic() {
         assertEquals("Magic", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC))
         assertEquals("Magic2", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MAGIC2))
         assertEquals("Mon14", MagicLibraryAssetResolver.dataLibraryName(MagicLibrary.MONSTER14))
