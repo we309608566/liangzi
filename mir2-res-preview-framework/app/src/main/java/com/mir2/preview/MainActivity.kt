@@ -21,6 +21,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
@@ -77,6 +78,7 @@ class MainActivity : Activity() {
     private lateinit var magicEffectType2Button: Button
     private lateinit var magicEffectType3Button: Button
     private lateinit var frameStatus: TextView
+    private lateinit var playbackSpeedLabel: TextView
     private lateinit var preview: SwappyFrameView
     private lateinit var previousButton: Button
     private lateinit var nextButton: Button
@@ -123,6 +125,8 @@ class MainActivity : Activity() {
     private var monsterFrameStart = 0
     private var monsterFrameCount = 0
     private var monsterFrameTimeMs = 0L
+    private var monsterBaseFrameTimeMs = 0L
+    private var playbackSpeed = 1.0f
     private var monsterStartedAt = 0L
     private var monsterLibraryFrameCount = 0
     private var monsterAssetInspectSequence = 0
@@ -135,7 +139,7 @@ class MainActivity : Activity() {
         override fun doFrame(frameTimeNanos: Long) {
             val now = SystemClock.uptimeMillis()
             if (magicPlaying) {
-                val current = previewClientState.activeMagicFramesAt(now).lastOrNull()
+                val current = previewClientState.activeMagicFramesAt(now, playbackSpeed).lastOrNull()
                 if (current == null) {
                     magicPlaying = false
                     lastMagicFrameIndex = -1
@@ -264,6 +268,32 @@ class MainActivity : Activity() {
             setPadding(0, 8, 0, 12)
         }
         page.addView(status, LinearLayout.LayoutParams(-1, -2))
+
+        val speedControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        playbackSpeedLabel = TextView(this).apply {
+            text = "播放速度 1.00×"
+            textSize = 14f
+            setTextColor(0xffffffff.toInt())
+        }
+        val playbackSpeedSeekBar = SeekBar(this).apply {
+            max = 15
+            progress = 3
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    playbackSpeed = 0.25f + progress.coerceIn(0, 15) * 0.25f
+                    playbackSpeedLabel.text = "播放速度 %.2f×".format(Locale.ROOT, playbackSpeed)
+                    refreshPlaybackSpeed()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }
+        speedControls.addView(playbackSpeedLabel, LinearLayout.LayoutParams(120, 48))
+        speedControls.addView(playbackSpeedSeekBar, LinearLayout.LayoutParams(0, 48, 1f))
+        page.addView(speedControls, LinearLayout.LayoutParams(-1, 48))
 
         selector = Spinner(this).apply {
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xffd8c49d.toInt())
@@ -498,7 +528,7 @@ class MainActivity : Activity() {
                             stopHumPlayback()
                             frameStatus.text = "原版受击时长由角色等级计算：max(80, 200 - 等级×5)ms；请先输入等级。"
                         } else {
-                            humPlaybackFrameTimeMs = interval
+                            humPlaybackFrameTimeMs = scaledFrameTimeMs(interval)
                         }
                     }
                     resetHumClock()
@@ -966,6 +996,29 @@ class MainActivity : Activity() {
             ?: error("Hum action frame out of range: action=${mode.action}, dir=$humDirection, frame=$frameInAction")
     }
 
+    private fun scaledFrameTimeMs(baseFrameTimeMs: Long): Long =
+        if (baseFrameTimeMs <= 0L) baseFrameTimeMs
+        else maxOf(1L, (baseFrameTimeMs / playbackSpeed).toLong())
+
+    /** Playback speed changes presentation timing only; original action constants stay unchanged. */
+    private fun refreshPlaybackSpeed() {
+        if (humPlaying) {
+            val mode = humModes.getOrNull(humModeIndex)
+            val level = humLevelInput.text.toString().trim().toIntOrNull()
+            val base = mode?.let { MirActionResolver.resolveFrameTimeMs(it.action, level) }
+            if (base == null) {
+                stopHumPlayback()
+            } else {
+                humPlaybackFrameTimeMs = scaledFrameTimeMs(base)
+                resetHumClock()
+            }
+        }
+        if (monsterPlaying && monsterBaseFrameTimeMs > 0L) {
+            monsterFrameTimeMs = scaledFrameTimeMs(monsterBaseFrameTimeMs)
+            monsterStartedAt = SystemClock.uptimeMillis()
+        }
+    }
+
     private fun resetHumClock() {
         humFrameStartedAt = SystemClock.uptimeMillis()
         if (humPlaying) {
@@ -993,7 +1046,7 @@ class MainActivity : Activity() {
                 frameStatus.text = "原版受击时长由角色等级计算：max(80, 200 - 等级×5)ms；请先输入非负等级。"
                 return
             }
-            humPlaybackFrameTimeMs = frameTime
+            humPlaybackFrameTimeMs = scaledFrameTimeMs(frameTime)
             gameScheduler.playAction(requestedAction)
             val clientAction = previewClientState.selectedAction ?: return
             val clientModeIndex = humModes.indexOfFirst { it.action == clientAction }
@@ -1162,11 +1215,12 @@ class MainActivity : Activity() {
         selectedMonsterLibraryPair = pair
         monsterFrameStart = spec.frameStart
         monsterFrameCount = spec.frameCount
-        monsterFrameTimeMs = spec.frameTimeMs
+        monsterBaseFrameTimeMs = spec.frameTimeMs
+        monsterFrameTimeMs = scaledFrameTimeMs(spec.frameTimeMs)
         monsterStartedAt = SystemClock.uptimeMillis()
         lastMonsterFrameIndex = -1
         monsterPlaying = true
-        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms"
+        frameStatus.text = "怪物单次动作：原版MA表/原版WIL组件映射 · ${spec.libraryName} · ${spec.action} · 服务端方向 ${previewClientState.monsterDirection}（0..3，映射未核验）· 原版诊断槽 ${spec.directionSlot} · WIL帧 ${spec.frameStart} 起 · ${spec.frameCount}帧/${spec.frameTimeMs}ms · 速度${"%.2f".format(Locale.ROOT, playbackSpeed)}×"
         Choreographer.getInstance().postFrameCallback(animationCallback)
     }
 
