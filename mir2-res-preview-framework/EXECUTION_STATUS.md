@@ -41,9 +41,9 @@
 
 ## 最近构建与交付
 
-- CI run：`53124823129`，最终结论 success。
-- Build commit：`ceeca20ab0fac8ec27dcb558bb25b69cc8038bf3`
-- Debug unit tests：通过；`gradle testDebugUnitTest`，覆盖原版严格 ftime 边界、MagicEntity 单帧步进、Monster.DB/EntityItem、WIL/WIX 格式与非单调物理偏移、RGB565、人物/怪物/武器图层、固定 Magic 特效实体清理。
+- CI run：`53125458747`，最终结论 success。
+- Build commit：`3cb5158fd1d6fdcf4d89f19a44170d28be2e646a`
+- Debug unit tests：通过；`gradle testDebugUnitTest`，覆盖原版严格 ftime 边界、延迟 tick 不跳帧、时钟回拨、MagicEntity 单帧步进、Monster.DB/EntityItem、WIL/WIX 格式与非单调物理偏移、RGB565、人物/怪物/武器图层、固定 Magic 特效实体清理。
 - Debug APK：通过；`gradle assembleDebug`。
 - APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK 签名验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
 - 编译警告修复：JNI DBF 字段名 NUL 比较修正为真实 `'\\0'`；libdbf 的 unsigned-byte 字段名转换显式 cast；构建日志未再出现此前的 pointer-sign / multi-character / tautological-compare 警告。
