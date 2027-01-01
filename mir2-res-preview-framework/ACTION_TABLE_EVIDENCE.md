@@ -107,3 +107,15 @@ MagicEntity.kt models only the original TNormalDrawEffect fixed-position call si
 - AxeMon death: WMon12Img base 1420, 20 frames, actor-supplied ftime, blended.
 
 MagicEntity advances from elapsed time and ends after one sequence. It has fixed map coordinates only. The WMon14Img/WMon12Img asset filenames and their Data-directory mappings are still unresolved; no file path is guessed. Flying Magic effects and target-following/collision behavior remain out of this fixed-position subset.
+
+
+## Original monster asset selection by Appr
+
+MonsterAssetResolver.kt ports MShare.pas GetMonImg(nAppr) and Actor.pas GetOffset(nAppr):
+- For Appr below 1000, library unit = Appr div 10; the ordinary file is Data/Mon{unit+1}.wil.
+- Unit 80 selects Data/Dragon.wil; unit 90 selects Data/Effect.wil.
+- Appr >= 1000 selects Graphics/Monster/{Appr}.wil; its base frame offset is zero. This dynamic directory is not part of the fixed Data-root scan, so it is reported rather than silently substituted.
+- The exact GetOffset table for Appr units 0–27, 80 and 90 is embedded. Other units use the source's zero offset.
+- The original code chooses the monster WIL library from Appr, not the DB RaceImg field. Race selects the MA action table; Appr selects the WIL library and base frame offset.
+
+The entity status now reports the resolved WIL path, whether the corresponding Data pair is present, and the source-derived frame offset. The server direction domain remains 0..3; conversion to the original 0..7 direction slot is still not inferred.
