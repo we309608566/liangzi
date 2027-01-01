@@ -142,15 +142,15 @@ MagicEntity advances from elapsed time and ends after one sequence. It has fixed
 
 ## Original monster asset selection by Appr
 
-MonsterAssetResolver.kt ports Actor.pas `aGetMonImg(nAppr)` and `GetOffset(nAppr)`:
-- The original `aGetMonImg` starts with `WMonImg`, maps units 0–17 to `WMonImg`..`WMon18Img`, and maps unit 90 to `WEffectImg`.
-- The apparent unit 80→`WDragonImg` branch is inside a Delphi comment block and is inactive; it therefore keeps the default `WMonImg`. The `Appr >= 1000` custom `GetMonImg` override is also commented out, so it likewise keeps the default library rather than an invented `Graphics/Monster` path.
-- The Android filename mapping for the active image slots is `Data/Mon1.wil`..`Data/Mon18.wil`; unit 90 maps to `Data/Effect.wil`. The ten-anniversary repository contains these `Mon*.wil` pairs.
-- The exact GetOffset table for Appr units 0–27, 80 and 90 is embedded. For `Appr >= 1000`, GetOffset returns zero.
-- The original code chooses the monster WIL library from Appr, not the DB RaceImg field. Race selects the MA action table; Appr selects the WIL library and base frame offset.
+MonsterAssetResolver.kt follows the active `TActor.LoadSurface -> MShare.GetMonImg(m_wAppearance)` path in the pinned Delphi source, not the separate `aGetMonImg` helper:
+- For Appr < 1000, library unit = Appr div 10; otherwise unit = Appr.
+- Unit 80 selects `Data/Dragon.wil`; unit 90 selects `Data/Effect.wil`; all other in-range units below 1000 select `Data/Mon{unit+1}.wil`.
+- Units >= 1000 select `Graphics/Monster/{unit}.wil`. These files are outside the fixed Data-root scan and are deliberately not treated as a Data library pair.
+- The source library cache is `g_WMonImagesArr[0..9999]`; out-of-range units fall back to unit 0 before file-name selection.
+- The exact GetOffset table for Appr units 0–27, 80 and 90 is embedded. For Appr >= 1000, GetOffset returns zero.
+- The active actor path chooses the monster WIL library from Appr, not the DB RaceImg field. Race selects the MA action table; Appr selects the WIL library and base frame offset.
 
-The entity status now reports the resolved WIL path, whether the corresponding Data pair is present, and the source-derived frame offset. The server direction domain remains 0..3; conversion to the original 0..7 direction slot is still not inferred.
-
+The separate `aGetMonImg` helper has a different switch and commented-out cases; it is not used by the active `TActor.LoadSurface` call inspected here. The entity status reports the resolved active GetMonImg WIL path, whether a Data pair is present, and the source-derived frame offset. The server direction domain remains 0..3; conversion to the original 0..7 direction slot is still not inferred.
 
 ## Original frame-clock boundary
 
