@@ -13,11 +13,11 @@ class OptionalDbDiscoveryTest {
         val root = Files.createTempDirectory("mir2-db-discovery").toFile()
         try {
             val dataMonster = File(root, "Data/Monster.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(1))
             }
             val serverMagic = File(root, "Server/1.80/Mud2/DB/Magic.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(2))
             }
             val found = OptionalDbDiscovery.discover(root)
@@ -33,7 +33,7 @@ class OptionalDbDiscoveryTest {
         val root = Files.createTempDirectory("mir2-server-db-only").toFile()
         try {
             val serverMonster = File(root, "Server/1.80/Mud2/DB/Monster.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(1))
             }
             val found = OptionalDbDiscovery.discover(root)
@@ -49,15 +49,15 @@ class OptionalDbDiscoveryTest {
         val root = Files.createTempDirectory("mir2-db-ambiguous").toFile()
         try {
             File(root, "Data/Monster.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(0))
             }
             val first = File(root, "Server/1.76/Mud2/DB/Monster.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(1))
             }
             val second = File(root, "Server/1.85/Mud2/DB/Monster.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(2))
             }
             val found = OptionalDbDiscovery.discover(root)
@@ -84,11 +84,11 @@ class OptionalDbDiscoveryTest {
         val root = Files.createTempDirectory("mir2-db-precedence").toFile()
         try {
             File(root, "Data/Monster.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(1))
             }
             val serverMonster = File(root, "Server/1.85/Mud2/DB/Monster.DB").apply {
-                parentFile.mkdirs()
+                requireNotNull(parentFile).mkdirs()
                 writeBytes(byteArrayOf(2))
             }
             val found = OptionalDbDiscovery.discover(root)
