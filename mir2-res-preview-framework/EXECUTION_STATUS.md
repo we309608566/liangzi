@@ -125,3 +125,10 @@ Optional `Monster.DB` and `Magic.DB` discovery now checks the top-level `Data/` 
 - APK release asset: `https://github.com/we309608566/liangzi/releases/download/preview-ebfd68c84d917b054a8e1152454e851a453900a5/app-debug.apk`.
 - APK size: 6,208,832 bytes. SHA-256: `2560a7c6690a980029b5ee2d50f76004b07f1bdcf450f053730aace6f661eafd`. The independently downloaded Actions artifact ZIP was extracted and its APK hash matched the published release asset digest exactly.
 - Android 11 emulator startup smoke run `53201066080` is separate and must complete before marking emulator launch validation passed. This does not replace testing on the user's physical device.
+
+
+## 2027-01-01 high-priority anniversary port cross-check
+
+- Correct source priority is now explicit in WIL reader provenance: first `we309608566/ybmir2` PR #17 (`cfd7c4bb41b195f3be4408dc57af2cf355017e05`); second `we309608566/mir2` client sample commit `1e306daad5c380ed41c20e3cb40b6f80bf9091c). The previous KDoc incorrectly labelled the second repository as the highest-priority port; that provenance text has been corrected.
+- Downloaded and inspected the real `mir2-hum-lfs-real-sample` Actions artifact. The actual #ILIB header has version flag 4209961 and therefore uses an 8-byte frame header; the WIX has 14,400 entries. Independent parsing validated all 14,400 records against physical next-offset boundaries and complete pixel payloads.
+- Added an exact first-frame regression fixture from the real Hum sample and a Kotlin test for decoded dimensions, anchor, row stride, palette color and transparency. CI is rebuilding and running this new regression now.
