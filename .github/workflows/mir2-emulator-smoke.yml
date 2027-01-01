@@ -9,6 +9,7 @@ on:
       - "mir2-res-preview-framework/settings.gradle.kts"
       - "mir2-res-preview-framework/build.gradle.kts"
       - ".github/workflows/mir2-emulator-smoke.yml"
+      - ".github/scripts/mir2-emulator-smoke.sh"
 
 permissions:
   contents: read
