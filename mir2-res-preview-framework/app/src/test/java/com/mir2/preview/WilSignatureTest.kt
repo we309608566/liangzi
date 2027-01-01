@@ -61,4 +61,39 @@ class WilSignatureTest {
         }
     }
 
+    @Test
+    fun refusesUnverifiedSixteenBitPixelDecoding() {
+        val wil = File.createTempFile("mir2-16bit-", ".wil")
+        val wix = File.createTempFile("mir2-16bit-", ".wix")
+        try {
+            val wilBytes = ByteArray(1080)
+            "#ILIB".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
+            val header = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            header.putInt(40, 1)
+            header.putInt(44, 1)
+            header.putInt(48, 32768)
+            header.putInt(52, 1024)
+            wil.writeBytes(wilBytes)
+
+            val wixBytes = ByteArray(52)
+            "#INDX".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0)
+            val index = java.nio.ByteBuffer.wrap(wixBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            index.putInt(44, 1)
+            index.putInt(48, 1080)
+            wix.writeBytes(wixBytes)
+
+            val failure = try {
+                WilLibrary(wil, wix).use { it.decode(0) }
+                null
+            } catch (error: IllegalArgumentException) {
+                error
+            }
+            assertNotNull(failure)
+            assertTrue(failure!!.message.orEmpty().contains("16-bit"))
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
 }
