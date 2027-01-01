@@ -1037,6 +1037,21 @@ private fun updateWeaponFeatureOptions() {
             frameStatus.text = "怪物动作帧范围无效：${spec.frameStart}+${spec.frameCount} / ${monsterLibraryFrameCount}"
             return
         }
+        val frameValidationError = try {
+            WilLibrary(pair.wil, pair.wix).use { library ->
+                for (frameIndex in spec.frameStart until (spec.frameStart + spec.frameCount)) {
+                    require(library.hasImage(frameIndex)) { "WIX 空帧槽位：$frameIndex" }
+                    library.frameInfo(frameIndex) // validates dimensions and physical record boundary
+                }
+            }
+            null
+        } catch (error: Exception) {
+            error.message ?: error.javaClass.simpleName
+        }
+        if (frameValidationError != null) {
+            frameStatus.text = "怪物动作帧预检失败：$frameValidationError"
+            return
+        }
 
         stopHumPlayback()
         stopMagicPlayback()
