@@ -80,7 +80,7 @@ Original `MShare.pas:GetMonImg(Appr)` selects a cached WIL component using `nUni
 - Unit 90: `Data/Effect.wil`
 - Units >=1000: `Graphics/Monster/{nUnit}.wil` (`MONIMAGEFILEEX = 'Graphics\\Monster\\%d.wil'`)
 
-These are executable original source branches, not filename guesses from the local Data inventory. The decoder still requires a real matching WIL/WIX pair before rendering; a missing file is reported as unavailable. `Actor.GetOffset(Appr)` is ported for its explicit 0..27, 80 and 90 branches; Appr>=1000 exits with zero. Unlisted special-case positions return zero. Race selects the MA action table; Appr selects the library and base frame offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
+The original `ClMain.dfm` binary component stream was decoded and its `FileName` properties inspected directly: WMonImg through WMon18Img bind to `Data/Mon1.wil` through `Data/Mon18.wil`, and WEffectImg binds to `Data/Effect.wil`. In particular, the fixed-effect components WMon12Img and WMon14Img are now proven to bind to `Data/Mon12.wil` and `Data/Mon14.wil`. Runtime rendering still requires a real matching WIL/WIX pair; a missing pair is reported as unavailable. `Actor.GetOffset(Appr)` is ported for its explicit 0..27, 80 and 90 branches; Appr>=1000 exits with zero. Unlisted special-case positions return zero. Race selects the MA action table; Appr selects the library and base frame offset. DB `RaceImg` is retained as raw data and is not substituted for Appr.
 
 The client actor direction domain is 0..7. The simulated server command retains its independent 0..3 domain; no mapping from 0..3 to 0..7 is inferred. Race 50 is an NPC path and is not routed through the monster body preview.
 
@@ -106,7 +106,7 @@ For actions absent from the primary Android port, the second-priority original c
 - `SM_SPELL` normally uses HA ftime 60 ms, but EffectNumber 26 halves it. Without a verified EffectNumber command, the preview retains the base interval.
 - Fixed Magic effects use strict `GetTickCount delta > ftime`, advance one frame and reset the timestamp in `magiceff.pas:TNormalDrawEffect.Run`.
 
-Fixed Magic callsites are from original `ClMain.pas:6696-6710` (types 0 and 1 use WMon14Img frame 410, 6 frames, 120 ms; types 2 and 3 use Magic2 frames 670/690, 10 frames, 150 ms) and `AxeMon.pas:1824-1828` (WMon12Img frame 1420, 20 frames, actor-provided interval, blend enabled). WMon12/WMon14 file bindings remain unresolved, so those two effects stay disabled until the component's actual WIL filename is proven. Choreographer and Swappy schedule display opportunities only.
+Fixed Magic callsites are from original `ClMain.pas:6696-6710` (types 0 and 1 use WMon14Img / `Data/Mon14.wil` frame 410, 6 frames, 120 ms; types 2 and 3 use Magic2 frames 670/690, 10 frames, 150 ms) and `AxeMon.pas:1824-1828` (WMon12Img / `Data/Mon12.wil` frame 1420, 20 frames, actor-provided interval, blend enabled). Both WMon12 and WMon14 bindings are proven by the DFM component FileName values; the app now enables these fixed effects when the local WIL/WIX pairs are present. Choreographer and Swappy schedule display opportunities only.
 
 ## WIL/WIX and compressed variant boundary
 
