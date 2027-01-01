@@ -2,6 +2,7 @@ package com.mir2.preview
 
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.nio.file.Files
 import java.util.Base64
 import java.util.zip.InflaterInputStream
 import org.junit.Assert.assertEquals
@@ -57,7 +58,7 @@ class RealMonsterWilPayloadTest {
         val wixBytes = javaClass.getResourceAsStream("/real-single-frame.wix.b64")!!.use {
             Base64.getDecoder().decode(it.bufferedReader(Charsets.US_ASCII).readText().trim())
         }
-        val directory = createTempDir(prefix = "mir2-real-monster-frame-")
+        val directory = Files.createTempDirectory("mir2-real-monster-frame-").toFile()
         val wil = File(directory, "RealFrame.wil")
         val wix = File(directory, "RealFrame.wix")
         try {
