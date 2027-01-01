@@ -29,13 +29,13 @@ object MonsterAssetResolver {
         val position = appearance % 10
         val library = when {
             unit in 111..151 -> Library("@g_WRideImages", "g_WRideImages (source component; filename unresolved)")
-            unit == 81 && position in 0..2 -> Library("Dragon", "Data/Dragon.wil")
+            unit == 81 && position in 0..2 -> Library("@g_WDragonImages", "g_WDragonImages (filename unresolved)")
             unit == 81 && position == 8 -> Library("@g_WNpcs[1]", "g_WNpcs[1] (source component; filename unresolved)")
             unit == 81 -> Library("@g_WNpcs[0]", "g_WNpcs[0] (source component; filename unresolved)")
             unit == 82 -> Library("@g_WKuLouImages", "g_WKuLouImages (source component; filename unresolved)")
             unit == 91 && position in 0..3 -> Library("Effect", "Data/Effect.wil")
             unit == 91 -> Library("@g_WMons[34]", "g_WMons[34] (source component; filename unresolved)")
-            unit in 1..30 -> Library("Mon$unit", "Data/Mon$unit.wil")
+            unit in setOf(1, 2, 3, 10) -> Library("Mon$unit", "Data/Mon$unit.wil")
             else -> Library("@g_WMons[$unit]", "g_WMons[$unit] (source component; filename unresolved)")
         }
         return MonsterAssetRequest(
