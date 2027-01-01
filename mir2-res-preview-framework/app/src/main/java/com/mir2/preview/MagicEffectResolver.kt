@@ -37,7 +37,6 @@ object MagicEffectResolver {
     private val hitEffectBase = intArrayOf(800, 1410, 1700, 3480, 3390)
 
     fun resolve(mag: Int, mtype: Int): MagicEffectBase? {
-        if (mag < 0) return null
         val source = ActionSource.ORIGINAL_CLIENT_SOURCE
         return when (mtype) {
             MagicEffectType.NORMAL.value -> {
