@@ -4,6 +4,7 @@ package com.mir2.preview
 sealed interface GameCommand {
     data class SelectEntity(val tableRowIndex: Int) : GameCommand
     data class PlayAction(val action: HumAction) : GameCommand
+    data class PlayMonsterAction(val action: MonsterAction) : GameCommand
     data class SetMonsterDirection(val direction: Int) : GameCommand
     data class SpawnFixedMagicEffect(val effectType: Int, val mapX: Int, val mapY: Int) : GameCommand
 }
@@ -18,6 +19,11 @@ class GameScheduler(private val dispatchToClient: (GameCommand) -> Unit) {
     /** Send semantic action intent only; the client resolves its local frame sequence. */
     fun playAction(action: HumAction) {
         dispatchToClient(GameCommand.PlayAction(action))
+    }
+
+    /** Send monster action intent only; the client resolves MA start/frame/skip/ftime. */
+    fun playMonsterAction(action: MonsterAction) {
+        dispatchToClient(GameCommand.PlayMonsterAction(action))
     }
 
     /** Preserve the original 0..3 monster direction domain; mapping order is unresolved. */
@@ -40,6 +46,8 @@ class PreviewClientState {
         private set
     var selectedAction: HumAction? = null
         private set
+    var selectedMonsterAction: MonsterAction? = null
+        private set
     var monsterDirection: Int = 0
         private set
     private val magicEntities = mutableListOf<MagicEntity>()
@@ -50,6 +58,7 @@ class PreviewClientState {
         when (command) {
             is GameCommand.SelectEntity -> selectedEntityRowIndex = command.tableRowIndex
             is GameCommand.PlayAction -> selectedAction = command.action
+            is GameCommand.PlayMonsterAction -> selectedMonsterAction = command.action
             is GameCommand.SetMonsterDirection -> monsterDirection = command.direction
             is GameCommand.SpawnFixedMagicEffect -> {
                 val spec = FixedMagicEffectResolver.resolveClMainType(command.effectType)
