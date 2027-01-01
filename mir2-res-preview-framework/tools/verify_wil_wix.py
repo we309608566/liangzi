@@ -46,16 +46,24 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
     if offset_table + count * 4 > len(wix):
         raise ValueError('truncated WIX offset table')
     offsets = struct.unpack_from('<' + 'I' * count, wix, offset_table)
-    if any(a >= b for a, b in zip(offsets, offsets[1:])):
-        raise ValueError('WIX offsets are not strictly increasing')
+    data_start = palette_offset + palette_bytes
+    valid_offsets = [(i, offset) for i, offset in enumerate(offsets) if offset >= data_start]
+    if any(a[1] >= b[1] for a, b in zip(valid_offsets, valid_offsets[1:])):
+        raise ValueError('non-empty WIX offsets are not strictly increasing')
+    if any(offset > len(wil) for _, offset in valid_offsets):
+        raise ValueError('WIX offset points beyond end of WIL')
 
     bpp = 2 if colors > 256 else 1
     max_w = max_h = 0
     exact = 0
     padded_crossings = 0
+    empty_slots = 0
     for i, offset in enumerate(offsets):
-        end = offsets[i + 1] if i + 1 < count else len(wil)
-        if offset < palette_offset + palette_bytes or offset + record_header > end:
+        if offset < data_start:
+            empty_slots += 1
+            continue
+        end = next((next_offset for _, next_offset in valid_offsets if next_offset > offset), len(wil))
+        if offset + record_header > end:
             raise ValueError(f'bad record header boundary at frame {i}')
         width, height, _hot_x, _hot_y = struct.unpack_from('<hhhh', wil, offset)
         if not (1 <= width <= 4096 and 1 <= height <= 4096):
@@ -77,6 +85,7 @@ def inspect(wil_path: Path, wix_path: Path) -> dict:
         'version_flag': version_flag,
         'record_header_bytes': record_header,
         'frames': count,
+        'empty_slots': empty_slots,
         'colors': colors,
         'palette_bytes': palette_bytes,
         'bytes_per_pixel': bpp,
