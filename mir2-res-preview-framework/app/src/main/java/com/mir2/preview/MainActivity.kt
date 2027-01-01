@@ -107,6 +107,8 @@ class MainActivity : Activity() {
     private var monsterFrameCount = 0
     private var monsterFrameTimeMs = 0L
     private var monsterStartedAt = 0L
+    private var monsterLibraryFrameCount = 0
+    private var monsterAssetInspectSequence = 0
     private val previewClientState = PreviewClientState()
     private val gameScheduler = GameScheduler { command ->
         previewClientState.receive(command, SystemClock.uptimeMillis())
@@ -843,8 +845,25 @@ class MainActivity : Activity() {
         )
         monsterActionControls.visibility =
             if (selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()) View.VISIBLE else View.GONE
-        playMonsterActionButton.isEnabled =
-            selectedMonsterLibraryPair != null && monsterActionChoices.isNotEmpty()
+        monsterLibraryFrameCount = 0
+        playMonsterActionButton.isEnabled = false
+        val pair = selectedMonsterLibraryPair
+        val sequence = ++monsterAssetInspectSequence
+        if (pair != null && monsterActionChoices.isNotEmpty()) {
+            Thread({
+                val count = try {
+                    WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
+                } catch (_: Exception) {
+                    0
+                }
+                runOnUiThread {
+                    if (sequence != monsterAssetInspectSequence || selectedMonsterLibraryPair != pair) return@runOnUiThread
+                    monsterLibraryFrameCount = count
+                    playMonsterActionButton.isEnabled = count > 0
+                    frameStatus.text = "怪物素材库 ${pair.name}：$count 帧；动作索引已就绪"
+                }
+            }, "monster-library-index").start()
+        }
     }
 
     private fun playMonsterActionOnce() {
@@ -858,6 +877,10 @@ class MainActivity : Activity() {
             directionSlot
         ) ?: return
         val pair = selectedMonsterLibraryPair ?: return
+        if (spec.frameStart < 0 || spec.frameStart + spec.frameCount > monsterLibraryFrameCount) {
+            frameStatus.text = "怪物动作帧范围无效：${spec.frameStart}+${spec.frameCount} / ${monsterLibraryFrameCount}"
+            return
+        }
 
         stopHumPlayback()
         stopMagicPlayback()
