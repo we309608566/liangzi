@@ -4,6 +4,11 @@ package com.mir2.preview
 object HumLayerResolver {
     const val FRAMES_PER_DIRECTION_SET = 600
 
+    fun bodyFrameIndex(dress: Int, frameInHumSet: Int, dressCount: Int): Int? {
+        if (dress !in 0 until dressCount || frameInHumSet !in 0 until FRAMES_PER_DIRECTION_SET) return null
+        return FRAMES_PER_DIRECTION_SET * dress + frameInHumSet
+    }
+
     /**
      * hairStyle 0 means no hair. Positive styles use two 600-frame sex slots.
      * hairStyleCount is derived from Hair.WIX entries / (600 * 2).

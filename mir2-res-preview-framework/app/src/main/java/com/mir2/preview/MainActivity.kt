@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var directionSelector: Spinner
     private lateinit var actionControls: LinearLayout
     private lateinit var appearanceControls: LinearLayout
+    private lateinit var dressSelector: Spinner
     private lateinit var hairStyleSelector: Spinner
     private lateinit var sexSelector: Spinner
     private lateinit var weaponControls: LinearLayout
@@ -83,6 +84,7 @@ class MainActivity : Activity() {
     private var suppressActionSelection = false
     private var suppressEntitySelection = false
     private var permissionRequestLaunched = false
+    private var dressCount = 0
     private var hairStyleCount = 0
     private var hairInspectSequence = 0
     private var weaponFeatureCount = 0
@@ -289,14 +291,18 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             visibility = View.GONE
         }
+        dressSelector = Spinner(this).apply {
+            adapter = whiteSpinnerAdapter(listOf("衣装 2"))
+        }
         hairStyleSelector = Spinner(this).apply {
             adapter = whiteSpinnerAdapter(listOf("无头发"))
         }
         sexSelector = Spinner(this).apply {
             adapter = whiteSpinnerAdapter(listOf("男", "女"))
         }
-        appearanceControls.addView(hairStyleSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 6 })
-        appearanceControls.addView(sexSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
+        appearanceControls.addView(dressSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 4 })
+        appearanceControls.addView(hairStyleSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4; marginEnd = 4 })
+        appearanceControls.addView(sexSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
         page.addView(appearanceControls, LinearLayout.LayoutParams(-1, 48))
 
         weaponControls = LinearLayout(this).apply {
@@ -394,6 +400,12 @@ class MainActivity : Activity() {
                         renderHumFrame(0)
                     }
                 }
+            }
+        }
+        dressSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!suppressAppearanceSelection && isHumSelected()) renderHumFrame(humFrameIndex)
             }
         }
         hairStyleSelector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -517,9 +529,19 @@ class MainActivity : Activity() {
         }, "hair-index-inspection").start()
     }
 
+    private fun updateDressSelector(humIndexCount: Int) {
+        dressCount = humIndexCount / 600
+        suppressAppearanceSelection = true
+        dressSelector.adapter = whiteSpinnerAdapter(
+            (0 until dressCount).map { "衣装 $it" }.ifEmpty { listOf("衣装未核验") }
+        )
+        dressSelector.setSelection(if (dressCount > 2) 2 else 0)
+        suppressAppearanceSelection = false
+    }
+
     private fun updateAppearanceControls() {
         appearanceControls.visibility =
-            if (isHumSelected() && hairStyleCount > 0) View.VISIBLE else View.GONE
+            if (isHumSelected() && dressCount > 0) View.VISIBLE else View.GONE
         updateWeaponControls()
     }
 
@@ -681,6 +703,7 @@ class MainActivity : Activity() {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         val isHum = pair.name.equals("Hum", true)
         val isMagic2 = pair.name.equals("Magic2", true)
+        if (isHum) dressCount = 0
         actionControls.visibility = if (isHum) View.VISIBLE else View.GONE
         updateAppearanceControls()
         magicEffectControls.visibility = if (isMagic2) View.VISIBLE else View.GONE
@@ -711,6 +734,8 @@ class MainActivity : Activity() {
                             magicEffectType3Button.isEnabled = count >= 700
                         }
                         if (isHum) {
+                            updateDressSelector(count)
+                            updateAppearanceControls()
                             status.text = "Hum：移植源码优先、原版基线补充；客户端解析动作帧；方向 0..7"
                             renderHumFrame(0)
                         } else {
@@ -949,13 +974,14 @@ class MainActivity : Activity() {
     private fun renderHumFrame(frameInAction: Int) {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         if (!pair.name.equals("Hum", true)) return
-        val absoluteIndex = currentHumAbsoluteIndex(frameInAction)
+        val frameInHumSet = currentHumAbsoluteIndex(frameInAction) - 1200
+        val dress = dressSelector.selectedItemPosition.coerceAtLeast(0)
+        val absoluteIndex = HumLayerResolver.bodyFrameIndex(dress, frameInHumSet, dressCount) ?: return
         val sequence = ++currentLoadSequence
-        frameStatus.text = "Hum ${humModes[humModeIndex].label} · 方向 ${humDirection} · WIL 帧 ${absoluteIndex}"
+        frameStatus.text = "Hum ${humModes[humModeIndex].label} · 衣装 ${dress} · 方向 ${humDirection} · WIL 帧 ${absoluteIndex}"
         updateFrameButtons()
         val hairStyle = hairStyleSelector.selectedItemPosition.coerceAtLeast(0)
         val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
-        val frameInHumSet = absoluteIndex - 1200
         val hairIndex = HumLayerResolver.hairFrameIndex(hairStyle, sex, frameInHumSet, hairStyleCount)
         val hairPair = if (hairIndex != null) libraries.firstOrNull { it.name.equals("Hair", true) } else null
         val weaponSelection = weaponFeatureSelector.selectedItemPosition

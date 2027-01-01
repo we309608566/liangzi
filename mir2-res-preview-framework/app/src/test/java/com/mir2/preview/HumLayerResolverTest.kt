@@ -6,6 +6,14 @@ import org.junit.Test
 
 class HumLayerResolverTest {
     @Test
+    fun resolvesDressBodyFrameFromTheOriginal600FrameSlot() {
+        assertEquals(1200 + 317, HumLayerResolver.bodyFrameIndex(2, 317, 24))
+        assertEquals(14395, HumLayerResolver.bodyFrameIndex(23, 595, 24))
+        assertNull(HumLayerResolver.bodyFrameIndex(24, 0, 24))
+        assertNull(HumLayerResolver.bodyFrameIndex(0, 600, 24))
+    }
+
+    @Test
     fun resolvesHairFrameByStyleSexAndCurrentHumFrame() {
         assertEquals(1200 + 317, HumLayerResolver.hairFrameIndex(1, 0, 317, 3))
         assertEquals(1800 + 317, HumLayerResolver.hairFrameIndex(1, 1, 317, 3))
