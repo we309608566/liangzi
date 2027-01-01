@@ -40,12 +40,16 @@
 
 ## 最近构建与交付
 
-- CI run：`53122767265`，Debug unit tests、Debug APK build、Release upload 均成功。
-- Build commit：`16005e53af7aca0662e203002e4d83ecba796660`
-- Release tag：`preview-16005e53af7aca0662e203002e4d83ecba796660`
-- APK 大小：5,268,172 bytes；SHA-256：`979086707dda011b8eeb38d8649dc31f10877cceda1cfaf804fcea57484ac87c`
-- APK ZIP 检查确认包含 `arm64-v8a/libmir2preview.so` 与 `armeabi-v7a/libmir2preview.so`。
-- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-16005e53af7aca0662e203002e4d83ecba796660/app-debug.apk
+- CI run：`53123701008`，最终结论 success。
+- Build commit：`df0058d4886b96626e40d040170c517c1ab01c94`
+- Debug unit tests：通过；`gradle testDebugUnitTest`。
+- Debug APK：通过；`gradle assembleDebug`。
+- APK 校验：package=`com.ybmir2.preview`、label=`Mir2FramePreview`、zipalign 检查通过、APK Signature Scheme v2 验证通过，且 APK 同时包含 `arm64-v8a` 与 `armeabi-v7a` 的 `libmir2preview.so`。
+- 编译警告修复：JNI DBF 字段名 NUL 比较由误写的多字符常量修正为真实 `'\\0'`；libdbf 的 unsigned-byte 字段名转换显式 cast，当前成功构建日志未再出现此前的 pointer-sign / multi-character / tautological-compare 警告。
+- APK 大小：5,272,252 bytes；SHA-256：`13a69b167978a30bca7b69ea24be7a3825a5e5aa84fece51281354d642abfbf5`
+- Release tag：`preview-df0058d4886b96626e40d040170c517c1ab01c94`
+- APK 直链：https://github.com/we309608566/liangzi/releases/download/preview-df0058d4886b96626e40d040170c517c1ab01c94/app-debug.apk
+- GitHub Actions：https://github.com/we309608566/liangzi/actions/runs/53123701008
 
 ## 尚未完成 / 不得冒充完成
 
