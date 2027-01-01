@@ -17,20 +17,17 @@ data class MonsterAssetRequest(
 object MonsterAssetResolver {
     fun resolve(appearance: Int): MonsterAssetRequest? {
         if (appearance < 0) return null
-        var unitIndex = if (appearance < 1000) appearance / 10 else appearance
-        if (unitIndex !in 0..9999) unitIndex = 0
+        val unitIndex = appearance / 10
 
+        // aGetMonImg initializes to WMonImg. Only 0..17 and 90 override it.
+        // The apparent Dragon (80) and custom-file (>=1000) branches are commented
+        // out in the pinned original client, so they must not be enabled here.
         val libraryName = when (unitIndex) {
-            80 -> "Dragon"
+            in 0..17 -> "Mon${unitIndex + 1}"
             90 -> "Effect"
-            in 1000..9999 -> null
-            else -> "Mon${unitIndex + 1}"
+            else -> "Mon1"
         }
-        val relativePath = if (unitIndex >= 1000) {
-            "Graphics/Monster/$unitIndex.wil"
-        } else {
-            "Data/$libraryName.wil"
-        }
+        val relativePath = "Data/$libraryName.wil"
         return MonsterAssetRequest(
             appearance = appearance,
             unitIndex = unitIndex,
