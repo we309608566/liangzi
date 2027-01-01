@@ -72,6 +72,7 @@ Sex affects the WORDER row and the dynamic weapon file/index branch.
 - `ActCritical` remains in the raw MA table records, but no runtime selection branch for it was found in the original `Actor.pas`; the preview therefore keeps its metadata but excludes it from playable actions.
 - Zero-frame actions remain source data but cannot produce a frame index.
 - Normal action frame addressing is `start + directionSlot × (frame + skip) + frameInAction`. `SM_NOWDEATH` plays the full `ActDie` sequence; `SM_DEATH` sets start=end to the final `ActDie` frame and is exposed separately as the one-frame `DIE_FINAL` preview. The `SM_SKELETON` / `ActDeath` branch is different again: `start + directionSlot + frameInAction`; the implementation and regression tests preserve both special cases.
+- Reachable MA9/MA10/MA11/MA12 rows include `ActDeath.frame=1, ftime=0`. These are exposed as immediate one-frame skeleton poses: the renderer draws the exact frame once and stops without inventing a nonzero timing interval. The async decode is allowed to finish after the action clock stops, so the pose remains visible.
 
 Original `MShare.pas:GetMonImg(Appr)` selects a cached WIL component using `nUnit = Appr div 10` for Appr<1000, or `nUnit = Appr` for Appr>=1000. Values outside `g_WMonImagesArr[0..9999]` are reset to unit 0. File templates are defined in `Share.pas`:
 - Standard units: `Data/Mon{nUnit+1}.wil` (`MONIMAGEFILE = 'Data\\Mon%d.wil'`)
