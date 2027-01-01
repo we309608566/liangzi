@@ -64,6 +64,54 @@ class WilSignatureTest {
     }
 
     @Test
+    fun rejectsUnknownWilAndWixSignaturesInsteadOfTreatingThemAsStandardFiles() {
+        val wil = File.createTempFile("mir2-unknown-signature-", ".wil")
+        val wix = File.createTempFile("mir2-unknown-signature-", ".wix")
+        try {
+            val wilBytes = ByteArray(1080)
+            "NOTWIL".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0, 0, 5)
+            val header = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            header.putInt(40, 1)
+            header.putInt(44, 1)
+            header.putInt(48, 256)
+            header.putInt(52, 1024)
+            wil.writeBytes(wilBytes)
+
+            val wixBytes = ByteArray(52)
+            "#INDX".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0)
+            val index = java.nio.ByteBuffer.wrap(wixBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            index.putInt(44, 1)
+            index.putInt(48, 1080)
+            wix.writeBytes(wixBytes)
+            val wilFailure = try {
+                WilLibrary(wil, wix)
+                null
+            } catch (error: IllegalArgumentException) { error }
+            assertNotNull(wilFailure)
+            assertTrue(wilFailure!!.message.orEmpty().contains("Unsupported WIL signature"))
+
+            "WEMA1".toByteArray(Charsets.US_ASCII).copyInto(wilBytes, 0)
+            val standardHeader = java.nio.ByteBuffer.wrap(wilBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            standardHeader.putInt(41, 1)
+            standardHeader.putInt(45, 256)
+            standardHeader.putInt(49, 1024)
+            standardHeader.putInt(53, 1)
+            wil.writeBytes(wilBytes)
+            "NOTWIX".toByteArray(Charsets.US_ASCII).copyInto(wixBytes, 0, 0, 5)
+            wix.writeBytes(wixBytes)
+            val wixFailure = try {
+                WilLibrary(wil, wix)
+                null
+            } catch (error: IllegalArgumentException) { error }
+            assertNotNull(wixFailure)
+            assertTrue(wixFailure!!.message.orEmpty().contains("Unsupported WIX signature"))
+        } finally {
+            wil.delete()
+            wix.delete()
+        }
+    }
+
+    @Test
     fun treatsOutOfFileAndTruncatedRecordOffsetsAsEmptySlots() {
         val wil = File.createTempFile("mir2-invalid-offset-", ".wil")
         val wix = File.createTempFile("mir2-invalid-offset-", ".wix")
