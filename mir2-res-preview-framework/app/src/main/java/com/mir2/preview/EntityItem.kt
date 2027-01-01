@@ -17,7 +17,13 @@ data class EntityItem(
     val rawFields: Map<String, String?>
 ) {
     companion object {
-        fun fromParadoxRow(recordIndex: Int, row: Map<String, String?>): EntityItem {
+        fun fromParadoxRow(recordIndex: Int, row: Map<String, String?>): EntityItem =
+            fromRecord(recordIndex, row)
+
+        fun fromDbfRow(recordIndex: Int, row: Map<String, String?>): EntityItem =
+            fromRecord(recordIndex, row)
+
+        private fun fromRecord(recordIndex: Int, row: Map<String, String?>): EntityItem {
             val normalized = row.entries.associateBy { it.key.trim().lowercase(Locale.ROOT) }
             fun raw(name: String): String? = normalized[name.lowercase(Locale.ROOT)]
                 ?.value?.trim()?.takeIf { it.isNotEmpty() }
