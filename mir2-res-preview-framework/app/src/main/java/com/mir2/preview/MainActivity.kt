@@ -790,6 +790,11 @@ class MainActivity : Activity() {
         if (humPlaying) {
             stopHumPlayback()
         } else {
+            val requestedAction = humModes.getOrNull(humModeIndex)?.action ?: return
+            gameScheduler.playAction(requestedAction)
+            val clientAction = previewClientState.selectedAction ?: return
+            val clientModeIndex = humModes.indexOfFirst { it.action == clientAction }
+            if (clientModeIndex >= 0) humModeIndex = clientModeIndex
             stopMagicPlayback()
             stopMonsterPlayback()
             humPlaying = true
