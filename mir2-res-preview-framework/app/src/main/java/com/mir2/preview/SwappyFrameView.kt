@@ -90,6 +90,10 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     override fun surfaceCreated(holder: SurfaceHolder) {
         if (renderThread?.isAlive == true) return
         running = true
+        synchronized(frameLock) {
+            redrawRequested = true
+            frameLock.notifyAll()
+        }
         renderThread = Thread({ renderLoop(holder.surface) }, "mir2-swappy-render").also { it.start() }
     }
 
@@ -105,11 +109,16 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         running = false
         synchronized(frameLock) { frameLock.notifyAll() }
-        try {
-            renderThread?.join()
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
+        val thread = renderThread
+        var interrupted = false
+        while (thread?.isAlive == true) {
+            try {
+                thread.join()
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
         }
+        if (interrupted) Thread.currentThread().interrupt()
         renderThread = null
         val dropped: FrameSet?
         synchronized(frameLock) {
