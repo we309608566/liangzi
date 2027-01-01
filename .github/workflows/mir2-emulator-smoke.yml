@@ -43,6 +43,7 @@ jobs:
           git lfs install --local
           git lfs fetch origin android-client-rebuild --include="Data/Hum.wil"
           git lfs checkout Data/Hum.wil
+          echo "d66f7b4cf1d69d713a8e12f66b5c90e7fa7634be0f6fedb1145a9deae3f24604  Data/Hum.wil" | sha256sum -c -
           test "$(stat -c %s Data/Hum.wil)" -eq 52464856
           test "$(stat -c %s Data/Hum.WIX)" -gt 50000
       - uses: actions/setup-java@v4
