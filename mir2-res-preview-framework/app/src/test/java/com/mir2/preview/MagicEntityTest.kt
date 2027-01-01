@@ -60,6 +60,28 @@ class MagicEntityTest {
     }
 
     @Test
+    fun appliesPreviewSpeedWithoutChangingOriginalEffectDefinition() {
+        val spec = FixedMagicEffectSpec(
+            library = MagicLibrary.MAGIC2,
+            frameStart = 100,
+            frameCount = 3,
+            frameTimeMs = 20L,
+            alphaBlend = false,
+            source = ActionSource.ORIGINAL_CLIENT_SOURCE
+        )
+        val fast = MagicEntity(spec, 0, 0, 1000L)
+        assertEquals(100, fast.frameIndexAt(1000L, 2.0f))
+        assertEquals(100, fast.frameIndexAt(1010L, 2.0f))
+        assertEquals(101, fast.frameIndexAt(1011L, 2.0f))
+
+        val slow = MagicEntity(spec, 0, 0, 1000L)
+        assertEquals(100, slow.frameIndexAt(1040L, 0.5f))
+        assertEquals(101, slow.frameIndexAt(1041L, 0.5f))
+        assertNull(slow.frameIndexAt(1042L, 0.0f))
+        assertEquals(20L, spec.frameTimeMs)
+    }
+
+    @Test
     fun originalMonsterDeathEffectKeepsActorTimingAndBlendFlag() {
         val spec = FixedMagicEffectResolver.resolveMonsterDeath(80L)!!
         assertEquals(MagicLibrary.MONSTER12, spec.library)
