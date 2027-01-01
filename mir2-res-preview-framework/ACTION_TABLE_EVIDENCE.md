@@ -13,25 +13,15 @@
 
 When repositories disagree, the higher-priority source wins. The previous `lzxsz/MIR2` references are no longer the source of truth for monster MA tables, Appr library dispatch, offsets, or WORDER. The Android implementation preserves source provenance and leaves filenames or protocol mappings unresolved when the primary source does not prove them.
 
-## Port-verified actions
+## Primary-source Hum action records
 
-| Action | start | frame | skip | ftime ms | Source |
-|---|---:|---:|---:|---:|---|
-| Stand | 0 | 4 | 4 | 200 | Android port |
-| Walk | 64 | 6 | 2 | 120 | Android port |
-| Run | 64 | 6 | 2 | 72 | Android port |
-
-The Android port uses a Hum base index of 1200 and an 8-slot direction stride. skip = 8 - frame for these three actions. Animation advancement uses elapsed action time; Choreographer/Swappy only schedule and pace presentation.
-
-This intentionally differs from the original Delphi table for Walk and Run. The port values win:
-- Delphi Walk: start=64, frame=6, skip=2, ftime=90.
-- Delphi Run: start=128, frame=6, skip=2, ftime=120.
-- Android port Run uses start=64, ftime=72; this is the value used by the preview.
-
-## Original Delphi baseline actions not implemented in the Android port
+`MirActionResolver.kt` now follows the highest-priority `mir2-applem2` Actor.pas HA table. The lower-priority Android sample values in `we309608566/mir2` no longer override this source.
 
 | Action | start | frame | skip | ftime ms | useTick |
 |---|---:|---:|---:|---:|---:|
+| Stand | 0 | 4 | 4 | 200 | 0 |
+| Walk | 64 | 6 | 2 | 90 | 2 |
+| Run | 128 | 6 | 2 | 120 | 3 |
 | RushLeft | 128 | 3 | 5 | 120 | 3 |
 | RushRight | 131 | 3 | 5 | 120 | 3 |
 | WarMode | 192 | 1 | 0 | 200 | 0 |
@@ -43,9 +33,11 @@ This intentionally differs from the original Delphi table for Walk and Run. The 
 | Struck | 472 | 3 | 5 | 70 | 0 |
 | Die | 536 | 4 | 4 | 120 | 0 |
 
-These entries are labeled 原版基线 in the action selector. They are not described as verified by the anniversary Android port.
+The action frame index is relative to a 600-frame dress set:
+`start + direction × (frame + skip) + frameInAction`.
+`GetWHumImg` adds `600 × dress` when it resolves the WIL index. No extra 1200-frame bias is applied in the action resolver. The preview's default dress selector may display dress slot 2, whose actual WIL offset is 1200, but this is a dress offset, not an action-table base.
 
-ActFireHitReady is present in the Delphi HA record (start=192, frame=6, skip=4, ftime=70), but its SM_READYFIREHIT execution branch is commented out in the pinned source. It is therefore not exposed as a playable preview action.
+`ActFireHitReady` is present in the HA record but the corresponding `SM_READYFIREHIT` execution branch is commented out in the pinned source, so it is not exposed as a playable action. Other special HA records used by extended client states remain outside the current action selector until their exact business-state mapping is implemented.
 
 ## Client/server simulation boundary
 
