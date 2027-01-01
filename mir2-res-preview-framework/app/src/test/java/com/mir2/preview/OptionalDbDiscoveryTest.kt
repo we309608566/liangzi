@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.util.Locale
 
 class OptionalDbDiscoveryTest {
     @Test
@@ -65,6 +66,25 @@ class OptionalDbDiscoveryTest {
             assertTrue(found.contains(first))
             assertTrue(found.contains(second))
         } finally {
+            root.deleteRecursively()
+        }
+    }
+
+
+    @Test
+    fun discoversUppercaseMagicDbUnderTurkishDefaultLocale() {
+        val root = Files.createTempDirectory("mir2-db-turkish-locale").toFile()
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale("tr", "TR"))
+            val magic = File(root, "Data/MAGIC.DB").apply {
+                requireNotNull(parentFile).mkdirs()
+                writeBytes(byteArrayOf(3))
+            }
+            val found = OptionalDbDiscovery.discover(root)
+            assertEquals(listOf(magic.canonicalFile), found.map { it.canonicalFile })
+        } finally {
+            Locale.setDefault(previous)
             root.deleteRecursively()
         }
     }
