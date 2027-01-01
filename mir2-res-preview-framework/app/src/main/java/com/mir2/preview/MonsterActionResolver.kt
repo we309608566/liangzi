@@ -1022,261 +1022,47 @@ object MonsterActionResolver {
         )
     )
 
-    private val raceToTable: Map<Int, Int> = mapOf(
-        9 to 9,
-        11 to 11,
-        12 to 12,
-        13 to 13,
-        14 to 14,
-        15 to 15,
-        16 to 16,
-        17 to 14,
-        18 to 14,
-        20 to 19,
-        21 to 19,
-        22 to 15,
-        24 to 12,
-        25 to 67,
-        26 to 70,
-        30 to 17,
-        31 to 17,
-        32 to 24,
-        33 to 25,
-        34 to 30,
-        35 to 31,
-        36 to 32,
-        37 to 19,
-        40 to 19,
-        41 to 20,
-        42 to 20,
-        43 to 21,
-        44 to 19,
-        48 to 23,
-        49 to 23,
-        52 to 19,
-        53 to 19,
-        54 to 28,
-        55 to 29,
-        60 to 33,
-        61 to 33,
-        62 to 33,
-        63 to 34,
-        64 to 19,
-        65 to 19,
-        66 to 19,
-        67 to 19,
-        68 to 19,
-        69 to 19,
-        70 to 33,
-        71 to 33,
-        72 to 33,
-        73 to 19,
-        74 to 19,
-        75 to 39,
-        76 to 38,
-        77 to 39,
-        78 to 40,
-        79 to 19,
-        80 to 42,
-        81 to 43,
-        83 to 44,
-        84 to 45,
-        87 to 107,
-        88 to 45,
-        89 to 45,
-        90 to 53,
-        91 to 54,
-        92 to 80,
-        98 to 27,
-        99 to 26,
-        100 to 19,
-        101 to 112
+    // Exact dispatch from the second-priority original client repository
+    // lzxsz/MIR2, GameOfMir/MirClient/Actor.pas:GetRaceByPM at pinned commit
+    // 98711dad31567d9a7e272956f6c5a2487000848. The MA table records for all
+    // 38 table IDs used by this dispatch were compared with the auxiliary
+    // mir2-applem2 copy and all seven common action records matched exactly.
+    private val originalRaceToTable: Map<Int, Int> = mapOf(
+        9 to 9, 10 to 10, 11 to 11, 12 to 12,
+        13 to 14, 14 to 14, 15 to 15, 16 to 16,
+        17 to 14, 18 to 14, 19 to 19, 20 to 19, 21 to 19,
+        22 to 15, 23 to 14, 24 to 12,
+        30 to 17, 31 to 17, 32 to 24, 33 to 25, 34 to 30,
+        35 to 31, 36 to 32, 37 to 19, 40 to 19,
+        41 to 20, 42 to 20, 43 to 21, 45 to 19,
+        47 to 22, 48 to 23, 49 to 23,
+        52 to 19, 53 to 19, 54 to 28, 55 to 29,
+        60 to 33, 61 to 33, 62 to 33, 63 to 34,
+        64 to 19, 65 to 19, 66 to 19, 67 to 19, 68 to 19, 69 to 19,
+        70 to 33, 71 to 33, 72 to 33, 73 to 19, 74 to 19,
+        75 to 39, 76 to 38, 77 to 39, 78 to 40, 79 to 19,
+        80 to 42, 81 to 43, 83 to 44,
+        84 to 45, 85 to 45, 86 to 45, 87 to 45, 88 to 45, 89 to 45,
+        90 to 30, 98 to 27, 99 to 26
     )
 
-    private val appearanceOverrides: Map<Int, AppearanceOverride> = mapOf(
-        10 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(264, 264, 111)
-            ),
-            fallbackTable = 10
-        ),
-        19 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(258, 258, 64),
-                AppearanceRule(251, 251, 65),
-                AppearanceRule(252, 254, 110),
-                AppearanceRule(507, 507, 75),
-                AppearanceRule(520, 520, 85),
-                AppearanceRule(522, 522, 86),
-                AppearanceRule(540, 541, 91)
-            ),
-            fallbackTable = 19
-        ),
-        23 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(810, 819, 119)
-            ),
-            fallbackTable = 14
-        ),
-        45 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(523, 523, 87)
-            ),
-            fallbackTable = 19
-        ),
-        47 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(221, 221, 56),
-                AppearanceRule(233, 233, 56),
-                AppearanceRule(232, 232, 58),
-                AppearanceRule(263, 263, 62),
-                AppearanceRule(330, 330, 115),
-                AppearanceRule(334, 334, 115)
-            ),
-            fallbackTable = 22
-        ),
-        50 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(23, 23, 36),
-                AppearanceRule(24, 24, 37),
-                AppearanceRule(25, 25, 37),
-                AppearanceRule(26, 26, 35),
-                AppearanceRule(27, 27, 37),
-                AppearanceRule(28, 28, 35),
-                AppearanceRule(29, 29, 35),
-                AppearanceRule(30, 30, 35),
-                AppearanceRule(31, 31, 35),
-                AppearanceRule(32, 32, 37),
-                AppearanceRule(33, 33, 35),
-                AppearanceRule(34, 34, 35),
-                AppearanceRule(35, 35, 41),
-                AppearanceRule(36, 36, 41),
-                AppearanceRule(37, 37, 41),
-                AppearanceRule(38, 38, 41),
-                AppearanceRule(39, 39, 41),
-                AppearanceRule(40, 40, 41),
-                AppearanceRule(41, 41, 41),
-                AppearanceRule(42, 42, 46),
-                AppearanceRule(43, 43, 46),
-                AppearanceRule(44, 44, 46),
-                AppearanceRule(45, 45, 46),
-                AppearanceRule(46, 46, 46),
-                AppearanceRule(47, 47, 46),
-                AppearanceRule(48, 48, 41),
-                AppearanceRule(49, 49, 41),
-                AppearanceRule(50, 50, 41),
-                AppearanceRule(51, 51, 35),
-                AppearanceRule(52, 52, 41),
-                AppearanceRule(53, 53, 41),
-                AppearanceRule(67, 69, 116),
-                AppearanceRule(79, 79, 116),
-                AppearanceRule(76, 76, 117),
-                AppearanceRule(125, 125, 48),
-                AppearanceRule(83, 83, 49),
-                AppearanceRule(88, 90, 49),
-                AppearanceRule(94, 94, 49),
-                AppearanceRule(126, 142, 49),
-                AppearanceRule(146, 152, 49),
-                AppearanceRule(156, 156, 49),
-                AppearanceRule(162, 162, 49),
-                AppearanceRule(164, 166, 49),
-                AppearanceRule(169, 175, 49),
-                AppearanceRule(177, 177, 49),
-                AppearanceRule(178, 178, 49),
-                AppearanceRule(180, 180, 49),
-                AppearanceRule(143, 143, 50),
-                AppearanceRule(144, 144, 51),
-                AppearanceRule(82, 82, 52),
-                AppearanceRule(145, 145, 52),
-                AppearanceRule(160, 160, 52),
-                AppearanceRule(153, 153, 66),
-                AppearanceRule(154, 155, 53),
-                AppearanceRule(157, 159, 68),
-                AppearanceRule(161, 161, 68),
-                AppearanceRule(163, 163, 68),
-                AppearanceRule(176, 176, 68),
-                AppearanceRule(179, 179, 68),
-                AppearanceRule(167, 167, 69),
-                AppearanceRule(168, 168, 69)
-            ),
-            fallbackTable = 35
-        ),
-        85 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(241, 241, 57),
-                AppearanceRule(243, 243, 113),
-                AppearanceRule(250, 250, 60),
-                AppearanceRule(251, 251, 61),
-                AppearanceRule(255, 255, 109),
-                AppearanceRule(262, 262, 63),
-                AppearanceRule(281, 281, 19),
-                AppearanceRule(331, 331, 114),
-                AppearanceRule(332, 332, 114),
-                AppearanceRule(500, 500, 71),
-                AppearanceRule(501, 501, 72),
-                AppearanceRule(503, 503, 19),
-                AppearanceRule(504, 504, 73),
-                AppearanceRule(505, 505, 74),
-                AppearanceRule(506, 506, 74),
-                AppearanceRule(510, 510, 76),
-                AppearanceRule(511, 511, 77),
-                AppearanceRule(512, 512, 78),
-                AppearanceRule(513, 513, 79),
-                AppearanceRule(515, 515, 81),
-                AppearanceRule(516, 516, 82),
-                AppearanceRule(517, 517, 83),
-                AppearanceRule(518, 518, 84),
-                AppearanceRule(524, 524, 88),
-                AppearanceRule(525, 525, 19),
-                AppearanceRule(526, 526, 19),
-                AppearanceRule(320, 320, 19),
-                AppearanceRule(321, 321, 19),
-                AppearanceRule(527, 527, 89),
-                AppearanceRule(322, 322, 89),
-                AppearanceRule(534, 534, 19),
-                AppearanceRule(280, 280, 19),
-                AppearanceRule(535, 535, 90),
-                AppearanceRule(542, 542, 91),
-                AppearanceRule(543, 543, 91),
-                AppearanceRule(544, 544, 92),
-                AppearanceRule(545, 548, 19),
-                AppearanceRule(549, 549, 93),
-                AppearanceRule(555, 555, 94),
-                AppearanceRule(556, 556, 105),
-                AppearanceRule(557, 557, 105),
-                AppearanceRule(558, 558, 106),
-                AppearanceRule(560, 560, 95),
-                AppearanceRule(561, 561, 96),
-                AppearanceRule(562, 562, 97),
-                AppearanceRule(563, 563, 97),
-                AppearanceRule(564, 564, 98),
-                AppearanceRule(565, 565, 99),
-                AppearanceRule(566, 566, 100),
-                AppearanceRule(567, 567, 101),
-                AppearanceRule(568, 568, 102),
-                AppearanceRule(569, 569, 103),
-                AppearanceRule(559, 559, 104),
-                AppearanceRule(550, 553, 108),
-                AppearanceRule(1100, 1509, 118)
-            ),
-            fallbackTable = 55
-        ),
-        86 to AppearanceOverride(
-            rules = listOf(
-                AppearanceRule(223, 223, 59),
-                AppearanceRule(231, 231, 59)
-            ),
-            fallbackTable = 59
-        )
-    )
+    // GetRaceByPM has one Appr-specific branch: Race 50. Every other race
+    // uses the direct table above; auxiliary-only overrides are not applied.
+    private val race50AppearanceToTable: Map<Int, Int> = buildMap {
+        listOf(23).forEach { put(it, 36) }
+        listOf(24, 25, 27, 32).forEach { put(it, 37) }
+        listOf(26, 28, 29, 30, 31, 33, 34, 51).forEach { put(it, 35) }
+        (35..41).forEach { put(it, 41) }
+        (42..47).forEach { put(it, 46) }
+        listOf(48, 49, 50, 52, 53).forEach { put(it, 41) }
+    }
 
     fun resolve(race: Int, appearance: Int): MonsterActionSet? {
         if (appearance !in 0..65535) return null
-        val override = appearanceOverrides[race]
-        val tableId = if (override != null) {
-            override.rules.firstOrNull { it.matches(appearance) }?.table ?: override.fallbackTable
+        val tableId = if (race == 50) {
+            race50AppearanceToTable[appearance] ?: 35
         } else {
-            raceToTable[race]
+            originalRaceToTable[race]
         } ?: return null
         val actions = tables[tableId] ?: return null
         return MonsterActionSet(race, appearance, tableId, actions)
@@ -1295,5 +1081,5 @@ object MonsterActionResolver {
         return spec.start + directionSlot * spec.directionStride + frameInAction
     }
 
-    fun supportedTableIds(): Set<Int> = tables.keys
+    fun supportedTableIds(): Set<Int> = (originalRaceToTable.values + race50AppearanceToTable.values + 35).toSet()
 }
