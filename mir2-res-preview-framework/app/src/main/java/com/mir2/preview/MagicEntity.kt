@@ -18,7 +18,9 @@ data class MagicEntity(
     /** One-shot frame index from elapsed action time; null after the effect ends. */
     fun frameIndexAt(nowMs: Long): Int? {
         if (nowMs < startTimeMs || spec.frameTimeMs <= 0L || spec.frameCount <= 0) return null
-        val frame = (nowMs - startTimeMs) / spec.frameTimeMs
+        val elapsed = nowMs - startTimeMs
+        // Original TNormalDrawEffect.Run advances only when GetTickCount delta > NextFrameTime.
+        val frame = if (elapsed == 0L) 0L else (elapsed - 1L) / spec.frameTimeMs
         if (frame >= spec.frameCount) return null
         return spec.frameStart + frame.toInt()
     }
