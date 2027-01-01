@@ -1,0 +1,46 @@
+package com.mir2.preview
+
+import java.io.File
+
+/** Finds optional server DB tables without making any one server version a startup dependency. */
+object OptionalDbDiscovery {
+    private val targetNames = setOf("monster.db", "magic.db")
+
+    fun discover(clientRoot: File, maxServerDepth: Int = 8): List<File> {
+        val data = File(clientRoot, "Data")
+        val server = File(clientRoot, "Server")
+        val found = ArrayList<File>()
+
+        data.listFiles()?.filterTo(found) {
+            it.isFile && it.name.lowercase() in targetNames
+        }
+
+        if (server.isDirectory) {
+            server.walkTopDown()
+                .maxDepth(maxServerDepth.coerceAtLeast(1))
+                .filter { it.isFile && it.name.lowercase() in targetNames }
+                .forEach(found::add)
+        }
+
+        return found.distinctBy {
+            try { it.canonicalPath } catch (_: Exception) { it.absolutePath }
+        }.sortedBy {
+            try { it.relativeTo(clientRoot).invariantSeparatorsPath.lowercase() }
+            catch (_: Exception) { it.absolutePath.lowercase() }
+        }
+    }
+
+    /**
+     * Prefer a Data-root Monster.DB when present. Otherwise only auto-select a single
+     * server candidate; multiple server-version tables remain ambiguous and are not guessed.
+     */
+    fun selectMonsterTable(clientRoot: File, candidates: List<File>): File? {
+        val monsters = candidates.filter { it.name.equals("Monster.DB", ignoreCase = true) }
+        if (monsters.isEmpty()) return null
+        val dataMonster = File(File(clientRoot, "Data"), "Monster.DB")
+        return monsters.firstOrNull {
+            try { it.canonicalFile == dataMonster.canonicalFile }
+            catch (_: Exception) { it.absoluteFile == dataMonster.absoluteFile }
+        } ?: monsters.singleOrNull()
+    }
+}
