@@ -1370,7 +1370,7 @@ class MainActivity : Activity() {
                         hair = null
                     }
                 }
-                if (weaponPair != null && weaponRequest != null && weaponLayer != null && weaponPair.wil.length() > 1080L) {
+                if (weaponPair != null && weaponLayer != null && weaponPair.wil.length() > 1080L) {
                     try {
                         weapon = decodeCachedFrame(weaponPair, weaponRequest.imageIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                     } catch (_: Exception) {
@@ -1384,7 +1384,7 @@ class MainActivity : Activity() {
                         weapon?.first?.recycle()
                         return@runOnUiThread
                     }
-                    replacePreviewBitmaps(body!!, hair, weapon, weaponLayer)
+                    replacePreviewBitmaps(requireNotNull(body), hair, weapon, weaponLayer)
                     status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame；武器按 g_WWeapons[slot] 分库"
                 }
             } catch (error: Exception) {
