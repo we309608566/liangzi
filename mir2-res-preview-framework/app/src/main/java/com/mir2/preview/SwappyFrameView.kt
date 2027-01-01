@@ -50,6 +50,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     private var renderThread: Thread? = null
     private var pendingFrames: FrameSet? = null
     private var clearRequested = false
+    private var redrawRequested = true
 
     init {
         holder.addCallback(this)
@@ -68,6 +69,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             dropped = pendingFrames
             pendingFrames = FrameSet(body, bodyInfo, hair, hairInfo)
             clearRequested = false
+            redrawRequested = true
             frameLock.notifyAll()
         }
         dropped?.recycle()
@@ -79,6 +81,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             dropped = pendingFrames
             pendingFrames = null
             clearRequested = true
+            redrawRequested = true
             frameLock.notifyAll()
         }
         dropped?.recycle()
@@ -93,14 +96,17 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         viewportWidth = width.coerceAtLeast(1)
         viewportHeight = height.coerceAtLeast(1)
-        synchronized(frameLock) { frameLock.notifyAll() }
+        synchronized(frameLock) {
+            redrawRequested = true
+            frameLock.notifyAll()
+        }
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         running = false
         synchronized(frameLock) { frameLock.notifyAll() }
         try {
-            renderThread?.join(2000L)
+            renderThread?.join()
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         }
@@ -175,10 +181,20 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                 var nextFrames: FrameSet? = null
                 var clearNow = false
                 synchronized(frameLock) {
+                    while (running && pendingFrames == null && !clearRequested && !redrawRequested) {
+                        try {
+                            frameLock.wait()
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            running = false
+                        }
+                    }
+                    if (!running) break
                     nextFrames = pendingFrames
                     pendingFrames = null
                     clearNow = clearRequested
                     clearRequested = false
+                    redrawRequested = false
                 }
 
                 if (clearNow) {
