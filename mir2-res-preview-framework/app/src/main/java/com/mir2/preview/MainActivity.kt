@@ -100,7 +100,7 @@ class MainActivity : Activity() {
     private var hairInspectSequence = 0
     private var weaponFeatureOptions: List<Int> = emptyList()
     private var weaponLibraryPairs: Map<Int, LibraryPair> = emptyMap()
-    private var weaponLibraryFrameCounts: Map<Int, Int> = emptyMap()
+    private var weaponCompleteFrameGroups: Map<Int, Set<Int>> = emptyMap()
     private var weaponInspectSequence = 0
     private var suppressWeaponSelection = false
     private var suppressAppearanceSelection = false
@@ -666,18 +666,24 @@ class MainActivity : Activity() {
         }
         val sequence = ++weaponInspectSequence
         Thread({
-            val counts = pairs.mapNotNull { (slot, pair) ->
-                val count = try {
-                    WilLibrary(pair.wil, pair.wix).use { it.indexEntryCount }
+            val completeGroups = pairs.mapNotNull { (slot, pair) ->
+                val groups = try {
+                    WilLibrary(pair.wil, pair.wix).use { library ->
+                        CompleteFrameGroupValidator.completeGroups(
+                            library.indexEntryCount,
+                            HumLayerResolver.FRAMES_PER_DIRECTION_SET,
+                            library::hasImage
+                        )
+                    }
                 } catch (_: Exception) {
-                    0
+                    emptySet()
                 }
-                if (count > 0) slot to count else null
+                if (groups.isNotEmpty()) slot to groups else null
             }.toMap()
             runOnUiThread {
                 if (sequence != weaponInspectSequence) return@runOnUiThread
-                weaponLibraryPairs = pairs.filterKeys { it in counts.keys }
-                weaponLibraryFrameCounts = counts
+                weaponLibraryPairs = pairs.filterKeys { it in completeGroups.keys }
+                weaponCompleteFrameGroups = completeGroups
                 updateWeaponFeatureOptions()
                 updateWeaponControls()
                 if (isHumSelected()) renderHumFrame(humFrameIndex)
@@ -689,8 +695,8 @@ class MainActivity : Activity() {
         val sex = sexSelector.selectedItemPosition.coerceIn(0, 1)
         val features = (0..255).filter { feature ->
             val request = WeaponAssetResolver.resolve(feature, sex, 0) ?: return@filter false
-            val availableFrames = weaponLibraryFrameCounts[request.librarySlot] ?: return@filter false
-            availableFrames >= request.imageIndex + HumLayerResolver.FRAMES_PER_DIRECTION_SET
+            val completeGroups = weaponCompleteFrameGroups[request.librarySlot] ?: return@filter false
+            request.imageIndex / HumLayerResolver.FRAMES_PER_DIRECTION_SET in completeGroups
         }
         weaponFeatureOptions = features
         val selectedFeature = weaponFeatureSelector.selectedItemPosition
