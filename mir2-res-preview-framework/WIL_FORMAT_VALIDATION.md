@@ -56,3 +56,22 @@ Binary inspection results:
 - Magic2 frames 670–679 and 690–699 are valid image records used by the two fixed-effect preview controls. Frame 670 is 60×82 with px/py = -14/-46; frame 690 is 140×142 with px/py = -38/-117. Frames 680–689 are valid but only 4×1 pixels; they are not included in either effect sequence.
 
 These samples confirm that the current 8-bit packed-row parser handles both Magic libraries' real headers and record boundaries. They do not validate any 16-bit WIL variant.
+
+## Real monster, hair and effect samples
+
+Source: the 10th-anniversary client repository `we309608566/mir2`, Resource Inspection Bundle workflow run `52806278488`, artifact `mir2-client-sample-assets`. The actual LFS files were extracted and checked read-only with the same WIL/WIX structural validator.
+
+| Pair | WIL bytes | WIL SHA-256 | WIX SHA-256 | Frames | Max dimensions | 4-byte padded rows crossing next record |
+|---|---:|---|---|---:|---:|---:|
+| Mon1 | 3,819,772 | `a9195961fa489f5555b064e57d1887e74f1173da13476970fe0422871d7a9f8a` | `9695a5661a1d294b9e843390eda8ed210d4c8eaecfbf39db654b75016ccac734` | 1,086 | 192×152 | 352 |
+| Mon2 | 2,335,126 | `cc0e72f7d49eaca32934ae79d2c339d46c33cff88d848a70a043b5228b50820b` | `2ecb05ff0ab3dd6c3b290071c67f93e1977cd928c6942a2988739fab5f9d4521` | 490 | 180×134 | 66 |
+| Mon3 | 28,105,650 | `5af297556364dfaa8fa402e0ec7e4a7a6b6fee48949bbb5be0b30e5ccf98b276` | `bf0d554e7bbca761c0132cf9ce4425c4d9a71640192d15ff56b7de9283aaed0f` | 3,690 | 640×383 | 162 |
+| Mon10 | 12,306,440 | `830c9f76436204820a947747c2570b01c208f2450190e7e625973becfbed54cc` | `4a3955a892753829f4075cd78c308e32a9ae02f451147d5b0887338dddd3ee1f` | 1,440 | 200×222 | 196 |
+| Hair | 564,512 | `ae377f1529913d97f0ff9ba25c94352fc348490a99d291adc2e821fbb3180927` | `4efb8372a1338d673941c224a926440106662d18db381e8cd078ab0598d4fed0` | 3,600 | 32×36 | 0 |
+| Effect | 10,543,352 | `f8f196d72c5cc28e5d897547e797077be78cd952860a9065dfa5efff8ad268f3` | `061d460520bae0705e7ea71151f3a7ebfc233ce258baa12b02d48965e1beec7b` | 923 | 348×281 | 412 |
+
+All six pairs use `#ILIB/#INDX`, 256 colors, a 1,024-byte embedded palette, an 8-byte frame header and 8-bit indexed pixels. Every packed frame payload fits inside its next WIX record boundary. These real samples independently confirm that four-byte row alignment is incorrect for Mon1, Mon2, Mon3, Mon10 and Effect; packed rows are required.
+
+Hair.WIX declares 3,600 entries. The original hair count formula `ImageCount / 600 / 2` therefore yields exactly three hair styles. The preview now derives this count from Hair.WIX and computes hair frames using the original sex/style offset `600 × (hairStyle × 2 + sex) + humFrame`; style 0 means no hair. Body and hair retain their independent WIL px/py anchors in the GL renderer.
+
+These samples still do not establish any 16-bit pixel format. No RGB565 or other 16-bit decoder is enabled.
