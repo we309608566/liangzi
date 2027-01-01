@@ -1,16 +1,30 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+
+val previewVersionCode = providers.gradleProperty("previewVersionCode").orElse("1").get().toInt()
+
 android {
  namespace = "com.ybmir2.preview"
  compileSdk = 34
  ndkVersion = "26.1.10909125"
  defaultConfig {
   applicationId = "com.ybmir2.preview"; minSdk = 24; targetSdk = 34
-  versionCode = 1; versionName = "0.1.0"
+  versionCode = previewVersionCode; versionName = "0.1.$previewVersionCode"
   ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   externalNativeBuild { cmake { cppFlags += "-std=c++17"; arguments += "-DANDROID_STL=c++_shared" } }
  }
+ signingConfigs {
+  create("preview") {
+   storeFile = file("preview-debug.keystore")
+   storePassword = "android"
+   keyAlias = "mir2preview"
+   keyPassword = "android"
+  }
+ }
  buildFeatures { prefab = true }
- buildTypes { release { isMinifyEnabled = false } }
+ buildTypes {
+  getByName("debug") { signingConfig = signingConfigs.getByName("preview") }
+  release { isMinifyEnabled = false }
+ }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
  externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
