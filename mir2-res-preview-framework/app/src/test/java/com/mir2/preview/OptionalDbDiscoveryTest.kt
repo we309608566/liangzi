@@ -32,6 +32,10 @@ class OptionalDbDiscoveryTest {
     fun refusesToGuessBetweenMultipleServerMonsterTables() {
         val root = Files.createTempDirectory("mir2-db-ambiguous").toFile()
         try {
+            File(root, "Data/Monster.DB").apply {
+                parentFile.mkdirs()
+                writeBytes(byteArrayOf(0))
+            }
             val first = File(root, "Server/1.76/Mud2/DB/Monster.DB").apply {
                 parentFile.mkdirs()
                 writeBytes(byteArrayOf(1))
