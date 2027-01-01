@@ -1,6 +1,7 @@
 package com.mir2.preview
 
 import java.io.File
+import java.util.Locale
 
 /** Finds optional server DB tables without making any one server version a startup dependency. */
 object OptionalDbDiscovery {
@@ -12,21 +13,21 @@ object OptionalDbDiscovery {
         val found = ArrayList<File>()
 
         data.listFiles()?.filterTo(found) {
-            it.isFile && it.name.lowercase() in targetNames
+            it.isFile && it.name.lowercase(Locale.ROOT) in targetNames
         }
 
         if (server.isDirectory) {
             server.walkTopDown()
                 .maxDepth(maxServerDepth.coerceAtLeast(1))
-                .filter { it.isFile && it.name.lowercase() in targetNames }
+                .filter { it.isFile && it.name.lowercase(Locale.ROOT) in targetNames }
                 .forEach(found::add)
         }
 
         return found.distinctBy {
             try { it.canonicalPath } catch (_: Exception) { it.absolutePath }
         }.sortedBy {
-            try { it.relativeTo(clientRoot).invariantSeparatorsPath.lowercase() }
-            catch (_: Exception) { it.absolutePath.lowercase() }
+            try { it.relativeTo(clientRoot).invariantSeparatorsPath.lowercase(Locale.ROOT) }
+            catch (_: Exception) { it.absolutePath.lowercase(Locale.ROOT) }
         }
     }
 
