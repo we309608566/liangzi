@@ -1195,7 +1195,7 @@ private fun updateWeaponFeatureOptions() {
     private fun renderHumFrame(frameInAction: Int) {
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         if (!pair.name.equals("Hum", true)) return
-        val frameInHumSet = currentHumAbsoluteIndex(frameInAction)
+        val frameInHumSet = currentHumFrameIndex(frameInAction)
         val dress = dressSelector.selectedItemPosition.coerceAtLeast(0)
         val absoluteIndex = HumLayerResolver.bodyFrameIndex(dress, frameInHumSet, dressCount) ?: return
         val sequence = ++currentLoadSequence
