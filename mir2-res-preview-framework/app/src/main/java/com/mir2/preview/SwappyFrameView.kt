@@ -313,6 +313,20 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                         program, vertexBuffer, bodyTexture, hairTexture, weaponTexture, currentWeaponLayer,
                         overlayTexture, viewportWidth, viewportHeight
                     )
+                    // Read one pixel from the expected body center before swap. This
+                    // distinguishes a valid GL command stream from pixels reaching the
+                    // EGL back buffer without changing animation timing or frame indices.
+                    val sample = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder())
+                    GLES30.glReadPixels(
+                        (viewportWidth / 2).coerceIn(0, viewportWidth - 1),
+                        (viewportHeight / 2).coerceIn(0, viewportHeight - 1),
+                        1, 1, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, sample
+                    )
+                    val sampleR = sample.get(0).toInt() and 0xff
+                    val sampleG = sample.get(1).toInt() and 0xff
+                    val sampleB = sample.get(2).toInt() and 0xff
+                    val sampleA = sample.get(3).toInt() and 0xff
+                    Log.i(TAG, "DIAG FRAMEBUFFER_SAMPLE rgba=$sampleR,$sampleG,$sampleB,$sampleA")
                     val drawError = GLES30.glGetError()
                     Log.i(TAG, "DIAG DRAW_RESULT bodyTexture=${bodyTexture.textureId} glError=0x${Integer.toHexString(drawError)}")
                 }
