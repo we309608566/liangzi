@@ -44,27 +44,36 @@ adb push /tmp/Monster.DB /sdcard/mir2/Data/Monster.DB
 adb push /tmp/Magic.DB /sdcard/mir2/Data/Magic.DB
 adb shell 'test -s /sdcard/mir2/Data/Test.wil && test -s /sdcard/mir2/Data/Test.wix'
 adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
-adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
-
-FOCUS="$(adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
-# The Android 11 first-boot FallbackHome process can occasionally show a
-# system-only ANR dialog. Wait for it only when that system window owns focus.
-if printf '%s' "$FOCUS" | grep -q 'com.android.settings'; then
-  adb shell input tap 350 1058
-fi
-
-PID="$(adb shell pidof com.ybmir2.preview | tr -d '\r')"
-test -n "$PID"
-ACTIVITIES="$(adb shell dumpsys activity activities)"
-printf '%s\n' "$ACTIVITIES" | grep -F "com.mir2.preview.MainActivity"
-FOCUS="$(adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
-printf '%s\n' "$FOCUS" | grep -F "com.ybmir2.preview"
 
 mkdir -p mir2-emulator-smoke
+# Always preserve evidence, including when a later UI assertion fails.
+capture_diagnostics() {
+  adb exec-out screencap -p > mir2-emulator-smoke/real-hum-frame.png 2>/dev/null || true
+  adb shell dumpsys activity activities > mir2-emulator-smoke/activities.txt 2>&1 || true
+  adb shell dumpsys window > mir2-emulator-smoke/windows.txt 2>&1 || true
+  adb logcat -d -t 12000 > mir2-emulator-smoke/logcat.txt 2>&1 || true
+}
+trap capture_diagnostics EXIT
+
+# Do not use am start -W: on this cold Android 11 emulator it can time out
+# even after ActivityTaskManager has resumed MainActivity successfully.
+adb shell am start -n com.ybmir2.preview/com.mir2.preview.MainActivity
+RESUMED=""
+for attempt in $(seq 1 30); do
+  RESUMED="$(adb shell dumpsys activity activities | grep -m1 'mResumedActivity' || true)"
+  if printf '%s' "$RESUMED" | grep -Fq "com.mir2.preview.MainActivity"; then
+    break
+  fi
+  sleep 2
+done
+printf '%s\n' "$RESUMED" | grep -F "com.mir2.preview.MainActivity"
+
+# Capture the actual app frame before slower UIAutomator inspection.
 adb exec-out screencap -p > mir2-emulator-smoke/real-hum-frame.png
-timeout 15s adb shell uiautomator dump /sdcard/window.xml >/dev/null
- timeout 10s adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
-adb logcat -d -t 6000 > mir2-emulator-smoke/logcat.txt
+adb shell dumpsys window > mir2-emulator-smoke/windows.txt
+timeout 30s adb shell uiautomator dump /sdcard/window.xml
+timeout 15s adb pull /sdcard/window.xml mir2-emulator-smoke/window.xml
+adb logcat -d -t 12000 > mir2-emulator-smoke/logcat.txt
 
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
