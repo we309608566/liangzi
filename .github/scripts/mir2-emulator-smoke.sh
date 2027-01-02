@@ -93,11 +93,12 @@ for attempt in $(seq 1 30); do
 done
 printf '%s\n' "$RESUMED" | grep -F "com.mir2.preview.MainActivity"
 
-# ActivityTaskManager has already confirmed MainActivity is RESUMED. On this
-# cold API 30 image WindowManager may report no focused window after a
-# FallbackHome/SystemUI ANR even while the app window has a drawn surface.
-# Do not fail on focus metadata; verify the actual captured canvas pixels below.
-sleep 5
+# ActivityTaskManager has confirmed MainActivity is RESUMED. A cold API 30
+# image may show a stale SystemUI "isn't responding" dialog from boot. Dismiss
+# any system dialog and give the resumed app time to redraw before capturing.
+sleep 8
+adb shell input keyevent 4 || true
+sleep 3
 
 # Capture the real app frame and renderer diagnostics. UIAutomator's API 30
 # XML serializer crashes on the legacy Monster.DB fixture's embedded U+0000
@@ -116,17 +117,19 @@ image = Image.open("mir2-emulator-smoke/real-hum-frame.png").convert("RGB")
 width, height = image.size
 # The sprite is centered in the upper preview canvas. Exclude the lower UI,
 # where system dialogs or controls may legitimately be present.
-region = image.crop((int(width * 0.35), int(height * 0.12),
-                     int(width * 0.65), int(height * 0.27)))
+region = image.crop((int(width * 0.43), int(height * 0.14),
+                     int(width * 0.57), int(height * 0.28)))
 background = (17, 16, 14)
+pixels = list(region.getdata())
 visible = sum(
-    1 for red, green, blue in region.getdata()
+    1 for red, green, blue in pixels
     if max(abs(red - background[0]), abs(green - background[1]),
-           abs(blue - background[2])) > 18
+           abs(blue - background[2])) > 24
 )
-print(f"Preview canvas non-background pixels: {visible}")
-if visible < 300:
-    raise SystemExit("Real sprite is not visibly composited in the preview canvas")
+dark_canvas = sum(1 for red, green, blue in pixels if max(red, green, blue) < 45)
+print(f"Sprite sample non-background pixels: {visible}; dark canvas pixels: {dark_canvas}/{len(pixels)}")
+if visible < 120 or dark_canvas < len(pixels) * 0.55:
+    raise SystemExit("Captured preview does not show the real sprite on the expected dark canvas")
 PY
 grep -Fq "DIAG EGL_READY" mir2-emulator-smoke/logcat.txt
 grep -Fq "SINGLE_DECODE" mir2-emulator-smoke/logcat.txt
