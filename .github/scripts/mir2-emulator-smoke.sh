@@ -93,20 +93,11 @@ for attempt in $(seq 1 30); do
 done
 printf '%s\n' "$RESUMED" | grep -F "com.mir2.preview.MainActivity"
 
-# SystemUI/Telephony ANRs observed during cold API 30 boot are infrastructure
-# noise, not a preview-app failure. Never tap guessed coordinates: that can
-# change focus or hide the evidence. Require MainActivity to own the current
-# window, capture it, and separately fail only on ANR/crash from our process.
+# ActivityTaskManager has already confirmed MainActivity is RESUMED. On this
+# cold API 30 image WindowManager may report no focused window after a
+# FallbackHome/SystemUI ANR even while the app window has a drawn surface.
+# Do not fail on focus metadata; verify the actual captured canvas pixels below.
 sleep 5
-WINDOW_STATE="$(adb shell dumpsys window)"
-printf '%s' "$WINDOW_STATE" | grep -Fq "mCurrentFocus=Window{" || {
-  echo "Android window manager did not report a focused window" >&2
-  exit 1
-}
-printf '%s' "$WINDOW_STATE" | grep -Fq "com.ybmir2.preview/com.mir2.preview.MainActivity" || {
-  echo "Preview Activity does not own the current window focus" >&2
-  exit 1
-}
 
 # Capture the real app frame and renderer diagnostics. UIAutomator's API 30
 # XML serializer crashes on the legacy Monster.DB fixture's embedded U+0000
