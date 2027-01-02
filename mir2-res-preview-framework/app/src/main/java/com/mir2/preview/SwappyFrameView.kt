@@ -130,6 +130,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
+        Log.i(TAG, "DIAG surfaceCreated valid=${holder.surface.isValid} size=${width}x${height}")
         if (renderThread?.isAlive == true) return
         running = true
         synchronized(frameLock) {
@@ -142,6 +143,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         viewportWidth = width.coerceAtLeast(1)
         viewportHeight = height.coerceAtLeast(1)
+        Log.i(TAG, "DIAG surfaceChanged format=$format viewport=${viewportWidth}x${viewportHeight}")
         synchronized(frameLock) {
             redrawRequested = true
             frameLock.notifyAll()
@@ -210,6 +212,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             eglSurface = EGL14.eglCreateWindowSurface(display, config, nativeSurface, intArrayOf(EGL14.EGL_NONE), 0)
             check(eglSurface != EGL14.EGL_NO_SURFACE) { "eglCreateWindowSurface failed" }
             check(EGL14.eglMakeCurrent(display, eglSurface, eglSurface, context)) { "eglMakeCurrent failed" }
+            Log.i(TAG, "DIAG EGL_READY version=${versions[0]}.${versions[1]} viewport=${viewportWidth}x${viewportHeight} surfaceValid=${nativeSurface.isValid}")
 
             swappyInitAttempted = true
             val activity = context() as? Activity
@@ -285,6 +288,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                     currentWeaponLayer = set.weaponLayer
                     try {
                         bodyTexture = uploadTexture(set.body, set.bodyInfo)
+                        Log.i(TAG, "DIAG BODY_TEXTURE id=${bodyTexture?.textureId} size=${bodyTexture?.width}x${bodyTexture?.height} glError=0x${Integer.toHexString(GLES30.glGetError())}")
                         if (set.hair != null && set.hairInfo != null) {
                             hairTexture = uploadTexture(set.hair, set.hairInfo)
                         }
@@ -304,13 +308,14 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                 }
 
                 if (bodyTexture != null) {
+                    Log.d(TAG, "DIAG DRAW bodyTexture=${bodyTexture.textureId} viewport=${viewportWidth}x${viewportHeight} layers=${listOfNotNull(bodyTexture, hairTexture, weaponTexture, overlayTexture).size}")
                     drawLayers(
                         program, vertexBuffer, bodyTexture, hairTexture, weaponTexture, currentWeaponLayer,
                         overlayTexture, viewportWidth, viewportHeight
                     )
                 }
                 if (!nativeSwap()) {
-                    Log.e(TAG, "Swappy/EGL swap failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
+                    Log.e(TAG, "DIAG SWAP_FAILED glEglError=0x${Integer.toHexString(EGL14.eglGetError())}")
                     break
                 }
             }
