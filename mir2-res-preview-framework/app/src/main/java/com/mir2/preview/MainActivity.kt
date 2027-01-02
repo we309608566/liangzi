@@ -1274,6 +1274,11 @@ class MainActivity : Activity() {
         currentLoadSequence++
         humPlaying = false
         pendingHumFrame = null
+        // Invalidate any in-flight decode before a manual frame selection or a
+        // subsequent playback can replace its request id. Otherwise the stale
+        // completion is ignored and can leave humDecodeInFlight latched forever.
+        humDecodeRequestId++
+        humDecodeInFlight = false
         if (!magicPlaying && !monsterPlaying && !monsterEffectPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
         if (::playButton.isInitialized) playButton.text = "播放"
     }
