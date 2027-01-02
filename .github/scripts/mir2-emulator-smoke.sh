@@ -101,7 +101,7 @@ WINDOW_STATE="$(adb shell dumpsys window)"
 if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding: com.android.systemui"; then
   # The dialog dims the entire app and makes a correctly rendered sprite look
   # black in screenshots. Select Wait, then verify the ANR window is gone.
-  adb shell input tap 540 1090
+  adb shell input tap 400 1020
   sleep 8
   WINDOW_STATE="$(adb shell dumpsys window)"
   if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding: com.android.systemui"; then
