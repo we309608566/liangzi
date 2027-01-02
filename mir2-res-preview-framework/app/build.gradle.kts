@@ -25,7 +25,7 @@ android {
    keyPassword = "android"
   }
  }
- buildFeatures { prefab = true }
+ buildFeatures { prefab = true; buildConfig = true }
  buildTypes {
   getByName("debug") { signingConfig = signingConfigs.getByName("preview") }
   release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("preview") }
