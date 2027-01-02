@@ -562,7 +562,7 @@ class MainActivity : Activity() {
         page.addView(frameStatus, LinearLayout.LayoutParams(-1, -2))
 
         preview = SwappyFrameView(this).apply {
-            setBackgroundColor(0xff29251e.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
             contentDescription = "WIL 解码帧预览"
         }
         page.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -635,7 +635,7 @@ class MainActivity : Activity() {
             }
             contentDescription = "独立素材预览画布区域"
         }
-        preview.setBackgroundColor(0xff171512.toInt())
+        preview.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         canvasHost.addView(preview, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
