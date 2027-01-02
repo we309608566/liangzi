@@ -97,8 +97,23 @@ printf '%s\n' "$RESUMED" | grep -F "com.mir2.preview.MainActivity"
 # image may show a stale SystemUI "isn't responding" dialog from boot. Dismiss
 # any system dialog and give the resumed app time to redraw before capturing.
 sleep 8
-adb shell input keyevent 4 || true
-sleep 3
+# Android's boot-time SystemUI ANR dialog is not dismissed by BACK on this
+# API 30 image. Detect its large white panel in a screenshot and choose "Wait";
+# do not send blind taps when the dialog is absent.
+adb exec-out screencap -p > /tmp/mir2-before-dialog.png
+if python3 - <<'PY'
+from PIL import Image
+image = Image.open("/tmp/mir2-before-dialog.png").convert("RGB")
+w, h = image.size
+panel = image.crop((int(w * 0.06), int(h * 0.30), int(w * 0.94), int(h * 0.62)))
+bright = sum(1 for r, g, b in panel.getdata() if min(r, g, b) > 210)
+print(f"System dialog bright-panel pixels: {bright}")
+raise SystemExit(0 if bright > panel.width * panel.height * 0.20 else 1)
+PY
+then
+  adb shell input tap 460 910 || true
+  sleep 5
+fi
 
 # Capture the real app frame and renderer diagnostics. UIAutomator's API 30
 # XML serializer crashes on the legacy Monster.DB fixture's embedded U+0000
