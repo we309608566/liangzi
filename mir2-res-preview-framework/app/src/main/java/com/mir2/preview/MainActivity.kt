@@ -1812,6 +1812,21 @@ class MainActivity : Activity() {
                     }
                     if (sequence != currentLoadSequence) return@execute
                     val decoded = decodeCachedFrame(pair, target)
+                    val pixelData = IntArray(decoded.first.width * decoded.first.height)
+                    decoded.first.getPixels(pixelData, 0, decoded.first.width, 0, 0, decoded.first.width, decoded.first.height)
+                    var nonTransparentPixels = 0
+                    var opaquePixels = 0
+                    var nonBlackPixels = 0
+                    for (pixel in pixelData) {
+                        val alpha = pixel ushr 24
+                        if (alpha > 0) nonTransparentPixels++
+                        if (alpha == 255) opaquePixels++
+                        if (alpha > 0 && (pixel and 0x00FFFFFF) != 0) nonBlackPixels++
+                    }
+                    Log.i(
+                        "Mir2FrameDiag",
+                        "SINGLE_DECODE seq=$sequence library=${pair.name} index=$target bitmap=${decoded.first.width}x${decoded.first.height} bytes=${decoded.first.allocationByteCount} infoOffset=${decoded.second.offset} draw=${decoded.second.drawX},${decoded.second.drawY} nonTransparent=$nonTransparentPixels opaque=$opaquePixels nonBlack=$nonBlackPixels"
+                    )
                     if (sequence != currentLoadSequence) {
                         decoded.first.recycle()
                         return@execute
@@ -1821,6 +1836,7 @@ class MainActivity : Activity() {
                             decoded.first.recycle()
                             return@runOnUiThread
                         }
+                        Log.i("Mir2FrameDiag", "SINGLE_HANDOFF seq=$sequence library=${pair.name} index=$target bitmap=${decoded.first.width}x${decoded.first.height}")
                         replacePreviewBitmaps(decoded, null)
                         selectedFrame = target
                         frameStatus.text = "帧 $target / ${selectedFrameCount - 1}    ${decoded.second.width}×${decoded.second.height}    偏移 ${decoded.second.drawX},${decoded.second.drawY}"
