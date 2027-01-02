@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.SystemClock
+import android.util.Log
 import android.provider.Settings
 import android.net.Uri
 import android.view.Choreographer
@@ -1501,14 +1502,21 @@ class MainActivity : Activity() {
         val effectOffsetX = effectSpec?.drawOffsetX ?: 0
         val effectOffsetY = effectSpec?.drawOffsetY ?: 0
         val sequence = ++currentLoadSequence
+        Log.d("Mir2FrameDiag", "MON_REQUEST seq=$sequence index=$index effect=${effectFrameIndex ?: -1} library=${pair.name} path=${pair.wil.absolutePath}")
         frameDecodeExecutor.execute {
-            if (sequence != currentLoadSequence) return@execute
+            if (sequence != currentLoadSequence) {
+                Log.d("Mir2FrameDiag", "MON_DROP_BEFORE_DECODE seq=$sequence current=$currentLoadSequence index=$index")
+                return@execute
+            }
             var decodedBody: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var decodedOverlay: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var overlayIssue: String? = null
             try {
+                val decodeStartedAt = SystemClock.elapsedRealtime()
                 decodedBody = decodeCachedFrame(pair, index, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
+                Log.d("Mir2FrameDiag", "MON_DECODE seq=$sequence index=$index elapsedMs=${SystemClock.elapsedRealtime() - decodeStartedAt} bitmap=${decodedBody.first.width}x${decodedBody.first.height} bytes=${decodedBody.first.allocationByteCount} recycled=${decodedBody.first.isRecycled} info=${decodedBody.second.width}x${decodedBody.second.height} hotDraw=${decodedBody.second.drawX},${decodedBody.second.drawY}")
                 if (sequence != currentLoadSequence) {
+                    Log.d("Mir2FrameDiag", "MON_DROP_AFTER_DECODE seq=$sequence current=$currentLoadSequence index=$index")
                     decodedBody.first.recycle()
                     return@execute
                 }
@@ -1535,6 +1543,7 @@ class MainActivity : Activity() {
                         overlay?.first?.recycle()
                         return@runOnUiThread
                     }
+                    Log.d("Mir2FrameDiag", "MON_HANDOFF seq=$sequence index=$index effect=${effectFrameIndex ?: -1} bitmap=${body.first.width}x${body.first.height}")
                     replacePreviewBitmaps(
                         body,
                         null,
