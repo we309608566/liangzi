@@ -33,18 +33,16 @@ pathlib.Path("/tmp/Monster.DB").write_bytes(base64.b64decode((resources / "mir2-
 pathlib.Path("/tmp/Magic.DB").write_bytes(base64.b64decode((resources / "mir2-repository-Magic.DB.b64").read_text()))
 PY
 
-# Create the shared test folder as emulator root; API 30 shell storage
-# access is restricted on some runner images even though the app has all-files
-# access. Drop root before launching the APK.
-adb root || true
+# Keep adbd unrooted while accessing emulated shared storage.
+# On API 30, switching adbd to root can tear down the FUSE-backed /sdcard
+# mount and make /sdcard return "Transport endpoint is not connected".
 adb wait-for-device
-adb shell mkdir -p /sdcard/mir2/Data
+adb shell 'mkdir -p /sdcard/mir2/Data && test -d /sdcard/mir2/Data'
 adb push /tmp/Test.wil /sdcard/mir2/Data/Test.wil
 adb push /tmp/Test.wix /sdcard/mir2/Data/Test.wix
 adb push /tmp/Monster.DB /sdcard/mir2/Data/Monster.DB
 adb push /tmp/Magic.DB /sdcard/mir2/Data/Magic.DB
-adb unroot
-adb wait-for-device
+adb shell 'test -s /sdcard/mir2/Data/Test.wil && test -s /sdcard/mir2/Data/Test.wix'
 adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
 adb shell am start -W -n com.ybmir2.preview/com.mir2.preview.MainActivity
 
