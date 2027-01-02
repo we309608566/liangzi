@@ -602,63 +602,80 @@ class MainActivity : Activity() {
         controls.addView(zoomInButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3) })
         page.addView(controls, LinearLayout.LayoutParams(-1, dp(56)))
 
-        // Three non-overlapping regions: scrollable controls, bounded canvas, fixed transport bar.
+        // Cinema layout: the canvas is the upper screen; every control lives below it.
+        // Keep the complete control page (including transport buttons) in its own
+        // bounded scroll region so it can never overlap or cover the canvas.
         page.removeView(preview)
-        page.removeView(controls)
         title.textSize = 17f
         status.maxLines = 2
         status.setPadding(dp(0), dp(2), dp(0), dp(3))
         frameStatus.maxLines = 2
         frameStatus.setPadding(dp(0), dp(2), dp(0), dp(2))
+        page.addView(controls, LinearLayout.LayoutParams(-1, dp(60)))
+        page.setPadding(dp(8), dp(4), dp(8), dp(10))
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xff171512.toInt())
-        }
-        val displayMetrics = resources.displayMetrics
-        val bottomBarHeight = dp(64)
-        val minCanvasHeight = dp(112)
-        val topPanelHeight = (displayMetrics.heightPixels * 0.32f).toInt()
-            .coerceAtMost((displayMetrics.heightPixels - bottomBarHeight - minCanvasHeight).coerceAtLeast(dp(72)))
-
-        val topPanel = ScrollView(this).apply {
-            isFillViewport = false
+            clipChildren = true
             clipToPadding = true
-            setBackgroundColor(0xee171512.toInt())
-            isVerticalScrollBarEnabled = true
-            addView(page, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            ))
         }
-        root.addView(topPanel, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, topPanelHeight
-        ))
 
         val canvasHost = FrameLayout(this).apply {
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            background = android.graphics.drawable.GradientDrawable().apply {
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = GradientDrawable().apply {
                 setColor(0xff393329.toInt())
                 setStroke(dp(2), 0xffc5a875.toInt())
-                cornerRadius = dp(5).toFloat()
+                cornerRadius = dp(6).toFloat()
             }
             contentDescription = "独立素材预览画布区域"
         }
+        preview.setBackgroundColor(0xff171512.toInt())
         canvasHost.addView(preview, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         root.addView(canvasHost, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.56f
         ).apply {
-            setMargins(dp(6), dp(4), dp(6), dp(4))
+            setMargins(dp(6), dp(6), dp(6), dp(4))
+            weight = 0.56f
         })
 
-        controls.setBackgroundColor(0xff171512.toInt())
-        controls.elevation = 8f * resources.displayMetrics.density
-        root.addView(controls, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, bottomBarHeight
+        val controlHost = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = GradientDrawable().apply {
+                setColor(0xff211e19.toInt())
+                setStroke(dp(2), 0xff766447.toInt())
+                cornerRadius = dp(6).toFloat()
+            }
+            contentDescription = "画布下方独立控制区域"
+        }
+        val controlScroll = ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = true
+            clipToPadding = true
+            addView(page, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        controlHost.addView(controlScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+        root.addView(controlHost, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.44f
+        ).apply {
+            setMargins(dp(6), dp(4), dp(6), dp(6))
+            weight = 0.44f
+        })
+
+        // Respect the system navigation inset without allowing controls to overlay the canvas.
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(0, 0, 0, insets.systemWindowInsetBottom)
+            insets
+        }
         setContentView(root)
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
