@@ -37,7 +37,7 @@ PY
 mkdir -p mir2-emulator-smoke
 # Install diagnostics before touching emulated shared storage.
 capture_diagnostics() {
-  adb exec-out screencap -p > mir2-emulator-smoke/real-hum-frame.png 2>/dev/null || true
+  adb exec-out screencap -p > mir2-emulator-smoke/exit-screen.png 2>/dev/null || true
   adb shell dumpsys activity activities > mir2-emulator-smoke/activities.txt 2>&1 || true
   adb shell dumpsys window > mir2-emulator-smoke/windows.txt 2>&1 || true
   adb logcat -d -t 12000 > mir2-emulator-smoke/logcat.txt 2>&1 || true
@@ -99,11 +99,18 @@ printf '%s\n' "$RESUMED" | grep -F "com.mir2.preview.MainActivity"
 sleep 5
 WINDOW_STATE="$(adb shell dumpsys window)"
 if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding: com.android.systemui"; then
-  # Back is ignored by some Android 11 ANR dialogs; select Wait so
-  # SystemUI can recover instead of leaving the overlay above the app.
-  adb shell input tap 400 1080
-  sleep 12
+  # The dialog dims the entire app and makes a correctly rendered sprite look
+  # black in screenshots. Select Wait, then verify the ANR window is gone.
+  adb shell input tap 540 1090
+  sleep 8
   WINDOW_STATE="$(adb shell dumpsys window)"
+  if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding: com.android.systemui"; then
+    adb shell input keyevent 4
+    sleep 3
+    adb shell input tap 540 1090
+    sleep 5
+    WINDOW_STATE="$(adb shell dumpsys window)"
+  fi
 fi
 if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding:"; then
   echo "System ANR dialog still covers the preview UI" >&2
