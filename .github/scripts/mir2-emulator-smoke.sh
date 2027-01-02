@@ -101,7 +101,7 @@ WINDOW_STATE="$(adb shell dumpsys window)"
 if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding: com.android.systemui"; then
   # Back is ignored by some Android 11 ANR dialogs; select Wait so
   # SystemUI can recover instead of leaving the overlay above the app.
-  adb shell input tap 400 1020
+  adb shell input tap 400 1080
   sleep 12
   WINDOW_STATE="$(adb shell dumpsys window)"
 fi
