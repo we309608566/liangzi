@@ -33,27 +33,39 @@ pathlib.Path("/tmp/Monster.DB").write_bytes(base64.b64decode((resources / "mir2-
 pathlib.Path("/tmp/Magic.DB").write_bytes(base64.b64decode((resources / "mir2-repository-Magic.DB.b64").read_text()))
 PY
 
-# Keep adbd unrooted while accessing emulated shared storage.
-# On API 30, switching adbd to root can tear down the FUSE-backed /sdcard
-# mount and make /sdcard return "Transport endpoint is not connected".
-adb wait-for-device
-adb shell 'mkdir -p /sdcard/mir2/Data && test -d /sdcard/mir2/Data'
-adb push /tmp/Test.wil /sdcard/mir2/Data/Test.wil
-adb push /tmp/Test.wix /sdcard/mir2/Data/Test.wix
-adb push /tmp/Monster.DB /sdcard/mir2/Data/Monster.DB
-adb push /tmp/Magic.DB /sdcard/mir2/Data/Magic.DB
-adb shell 'test -s /sdcard/mir2/Data/Test.wil && test -s /sdcard/mir2/Data/Test.wix'
-adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
-
 mkdir -p mir2-emulator-smoke
-# Always preserve evidence, including when a later UI assertion fails.
+# Install diagnostics before touching emulated shared storage.
 capture_diagnostics() {
   adb exec-out screencap -p > mir2-emulator-smoke/real-hum-frame.png 2>/dev/null || true
   adb shell dumpsys activity activities > mir2-emulator-smoke/activities.txt 2>&1 || true
   adb shell dumpsys window > mir2-emulator-smoke/windows.txt 2>&1 || true
   adb logcat -d -t 12000 > mir2-emulator-smoke/logcat.txt 2>&1 || true
+  adb shell 'mount; echo ===VOLUMES===; sm list-volumes all; echo ===STORAGE===; ls -la /storage/emulated /storage/emulated/0 /sdcard' > mir2-emulator-smoke/storage-diagnostics.txt 2>&1 || true
 }
 trap capture_diagnostics EXIT
+
+# API 30's emulated-storage FUSE mount can come up later than boot_completed.
+# Do not root adbd: that previously disconnected the shared-storage mount.
+STORAGE_READY=0
+for attempt in $(seq 1 20); do
+  if adb shell 'test -d /storage/emulated/0 && ls /storage/emulated/0 >/dev/null 2>&1'; then
+    STORAGE_READY=1
+    break
+  fi
+  sleep 3
+done
+if [ "$STORAGE_READY" -ne 1 ]; then
+  echo "Emulated shared storage did not become accessible" >&2
+  adb shell 'getprop | grep -E "vold|storage|fuse"; sm list-volumes all; mount' >&2 || true
+  exit 1
+fi
+adb shell 'mkdir -p /storage/emulated/0/mir2/Data && test -d /storage/emulated/0/mir2/Data'
+adb push /tmp/Test.wil /storage/emulated/0/mir2/Data/Test.wil
+adb push /tmp/Test.wix /storage/emulated/0/mir2/Data/Test.wix
+adb push /tmp/Monster.DB /storage/emulated/0/mir2/Data/Monster.DB
+adb push /tmp/Magic.DB /storage/emulated/0/mir2/Data/Magic.DB
+adb shell 'test -s /storage/emulated/0/mir2/Data/Test.wil && test -s /storage/emulated/0/mir2/Data/Test.wix'
+adb shell appops set com.ybmir2.preview MANAGE_EXTERNAL_STORAGE allow
 
 # Do not use am start -W: on this cold Android 11 emulator it can time out
 # even after ActivityTaskManager has resumed MainActivity successfully.
