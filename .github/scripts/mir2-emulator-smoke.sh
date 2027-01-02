@@ -46,9 +46,8 @@ capture_diagnostics() {
 trap capture_diagnostics EXIT
 
 # Android 11's emulated-storage FUSE can remain disconnected even after
-# sys.boot_completed=1. Keep adbd unrooted, request the legacy emulated-storage
-# mode, then verify the actual writable mount (not merely the /sdcard symlink).
-adb shell sm set-emulate-fsd false || true
+# sys.boot_completed=1. Wait for the media FUSE provider to settle before
+# writing to shared storage; poking vold during provider startup can reset it.
 STORAGE_READY=0
 for attempt in $(seq 1 40); do
   if adb shell 'test -d /storage/emulated/0 && touch /storage/emulated/0/.mir2_storage_probe && rm /storage/emulated/0/.mir2_storage_probe'; then
@@ -60,8 +59,16 @@ for attempt in $(seq 1 40); do
   fi
   sleep 3
 done
+if [ "$STORAGE_READY" -eq 1 ]; then
+  # A first successful touch is not sufficient: the media provider may still
+  # be restarting and vold can tear down the FUSE mount seconds later.
+  sleep 20
+  if ! adb shell 'test -d /storage/emulated/0 && touch /storage/emulated/0/.mir2_storage_probe && rm /storage/emulated/0/.mir2_storage_probe'; then
+    STORAGE_READY=0
+  fi
+fi
 if [ "$STORAGE_READY" -ne 1 ]; then
-  echo "Emulated shared storage did not become writable" >&2
+  echo "Emulated shared storage did not become writable and stable" >&2
   adb shell 'sm list-volumes all; mount; getprop | grep -E "vold|storage|fuse"' >&2 || true
   exit 1
 fi
@@ -92,16 +99,22 @@ printf '%s\n' "$RESUMED" | grep -F "com.mir2.preview.MainActivity"
 sleep 5
 WINDOW_STATE="$(adb shell dumpsys window)"
 if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding: com.android.systemui"; then
-  adb shell input keyevent 4
-  sleep 3
+  # Back is ignored by some Android 11 ANR dialogs; select Wait so
+  # SystemUI can recover instead of leaving the overlay above the app.
+  adb shell input tap 330 910
+  sleep 12
   WINDOW_STATE="$(adb shell dumpsys window)"
 fi
 if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding:"; then
   echo "System ANR dialog still covers the preview UI" >&2
   exit 1
 fi
+printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding:" && {
+  echo "System ANR dialog still covers the preview UI after Wait" >&2
+  exit 1
+}
 printf '%s' "$WINDOW_STATE" | grep -Fq "com.ybmir2.preview/com.mir2.preview.MainActivity" || {
-  echo "Preview Activity lost focus after SystemUI recovery" >&2
+  echo "Preview Activity window is absent after SystemUI recovery" >&2
   exit 1
 }
 
