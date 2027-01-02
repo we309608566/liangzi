@@ -316,14 +316,10 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                     // Read one pixel from the expected body center before swap. This
                     // distinguishes a valid GL command stream from pixels reaching the
                     // EGL back buffer without changing animation timing or frame indices.
-                    val scanLeft = (viewportWidth / 2f + (bodyTexture.drawX - (bodyTexture.drawX + bodyTexture.width / 2f)) * userScale)
-                        .toInt().coerceIn(0, viewportWidth - 1)
-                    val scanTop = (viewportHeight / 2f - (bodyTexture.drawY + bodyTexture.height / 2f) * userScale)
-                        .toInt().coerceIn(0, viewportHeight - 1)
-                    val scanWidth = (bodyTexture.width * userScale).toInt().coerceAtLeast(1)
-                        .coerceAtMost(viewportWidth - scanLeft)
-                    val scanHeight = (bodyTexture.height * userScale).toInt().coerceAtLeast(1)
-                        .coerceAtMost(viewportHeight - scanTop)
+                    val scanLeft = 0
+                    val scanTop = 0
+                    val scanWidth = viewportWidth
+                    val scanHeight = viewportHeight
                     val scan = ByteBuffer.allocateDirect(scanWidth * scanHeight * 4).order(ByteOrder.nativeOrder())
                     GLES30.glReadPixels(
                         scanLeft, viewportHeight - scanTop - scanHeight, scanWidth, scanHeight,
