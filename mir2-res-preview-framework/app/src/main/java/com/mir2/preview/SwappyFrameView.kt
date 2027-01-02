@@ -313,6 +313,8 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                         program, vertexBuffer, bodyTexture, hairTexture, weaponTexture, currentWeaponLayer,
                         overlayTexture, viewportWidth, viewportHeight
                     )
+                    val drawError = GLES30.glGetError()
+                    Log.i(TAG, "DIAG DRAW_RESULT bodyTexture=${bodyTexture.textureId} glError=0x${Integer.toHexString(drawError)}")
                 }
                 if (!nativeSwap()) {
                     Log.e(TAG, "DIAG SWAP_FAILED glEglError=0x${Integer.toHexString(EGL14.eglGetError())}")
@@ -397,6 +399,10 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
         val scale = fitScale * userScale
         val originX = (width - contentWidth * scale) / 2f
         val originY = (height - contentHeight * scale) / 2f
+        Log.i(
+            TAG,
+            "DIAG DRAW_GEOMETRY body=${body.width}x${body.height} draw=${body.drawX},${body.drawY} bounds=${minX},${minY}..${maxX},${maxY} scale=$scale viewport=${width}x${height} origin=$originX,$originY"
+        )
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         if (weapon != null && weaponLayer == WeaponDrawLayer.BEHIND_BODY) {
