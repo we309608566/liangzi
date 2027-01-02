@@ -4,8 +4,9 @@ set -euo pipefail
 APK="mir2-res-preview-framework/app/build/outputs/apk/debug/app-debug.apk"
 unzip -l "$APK" | grep -F "lib/x86_64/libmir2preview.so"
 
-# Let the first-boot Android launcher finish before installing the preview app.
-adb shell input keyevent 3 || true
+# The emulator runner already unlocks the device. Avoid sending HOME during early
+# boot: on this API 30 image it can race vold/FUSE startup and disconnect /sdcard.
+adb wait-for-device
 adb install -r "$APK"
 
 # Push a compact real Hum frame extracted from the highest-priority anniversary
