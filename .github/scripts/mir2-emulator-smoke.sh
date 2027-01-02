@@ -86,6 +86,25 @@ for attempt in $(seq 1 30); do
 done
 printf '%s\n' "$RESUMED" | grep -F "com.mir2.preview.MainActivity"
 
+# Android 11's cold first-boot SystemUI can time out while its own services
+# initialize, independently of the preview process. Dismiss only that overlay;
+# then verify MainActivity still owns focus and no ANR dialog covers the UI.
+sleep 5
+WINDOW_STATE="$(adb shell dumpsys window)"
+if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding: com.android.systemui"; then
+  adb shell input keyevent 4
+  sleep 3
+  WINDOW_STATE="$(adb shell dumpsys window)"
+fi
+if printf '%s' "$WINDOW_STATE" | grep -Fq "Application Not Responding:"; then
+  echo "System ANR dialog still covers the preview UI" >&2
+  exit 1
+fi
+printf '%s' "$WINDOW_STATE" | grep -Fq "com.ybmir2.preview/com.mir2.preview.MainActivity" || {
+  echo "Preview Activity lost focus after SystemUI recovery" >&2
+  exit 1
+}
+
 # Capture the real app frame and renderer diagnostics. UIAutomator's API 30
 # XML serializer crashes on the legacy Monster.DB fixture's embedded U+0000
 # entity-name byte, so it is deliberately excluded from this renderer smoke test.
