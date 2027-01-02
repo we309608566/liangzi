@@ -73,7 +73,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
     init {
         holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
         holder.addCallback(this)
-        setZOrderOnTop(false)
+        setZOrderOnTop(true)
         isFocusable = true
     }
 
