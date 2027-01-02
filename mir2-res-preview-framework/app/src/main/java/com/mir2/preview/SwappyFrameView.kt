@@ -1,5 +1,7 @@
 package com.mir2.preview
 
+import com.ybmir2.preview.BuildConfig
+
 import android.app.Activity
 import android.graphics.Bitmap
 import android.opengl.EGL14
