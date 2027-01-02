@@ -61,6 +61,8 @@ jobs:
           sdkmanager --list_installed | grep -E '^  emulator '
       - name: Prepare emulator diagnostics
         run: mkdir -p mir2-emulator-smoke
+      - name: Install screenshot verification dependency
+        run: python3 -m pip install --disable-pip-version-check Pillow
       - name: Run installed app on Android 11 emulator
         timeout-minutes: 30
         uses: ReactiveCircus/android-emulator-runner@v2
