@@ -600,7 +600,7 @@ class MainActivity : Activity() {
         controls.addView(nextButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         controls.addView(zoomOutButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         controls.addView(zoomInButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3) })
-        page.addView(controls, LinearLayout.LayoutParams(-1, dp(56)))
+        // The transport controls are attached once, after the cinema layout is assembled.
 
         // Cinema layout: the canvas is the upper screen; every control lives below it.
         // Keep the complete control page (including transport buttons) in its own
