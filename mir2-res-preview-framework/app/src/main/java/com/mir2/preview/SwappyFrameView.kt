@@ -421,31 +421,34 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             drawTexture(buffer, overlay, originX, originY, minX, minY, scale, width, height)
         }
 
-        // WIL frames may have transparent centers; inspect the full sprite rectangle.
-        val spriteLeft = (originX + (body.drawX - minX) * scale).toInt().coerceIn(0, width - 1)
-        val spriteRight = (originX + (body.drawX - minX + body.width) * scale).toInt().coerceIn(spriteLeft + 1, width)
-        val spriteTop = (originY + (body.drawY - minY) * scale).toInt().coerceIn(0, height - 1)
-        val spriteBottom = (originY + (body.drawY - minY + body.height) * scale).toInt().coerceIn(spriteTop + 1, height)
-        val sampleWidth = spriteRight - spriteLeft
-        val sampleHeight = spriteBottom - spriteTop
-        val pixels = ByteBuffer.allocateDirect(sampleWidth * sampleHeight * 4).order(ByteOrder.nativeOrder())
-        GLES30.glReadPixels(
-            spriteLeft, height - spriteBottom, sampleWidth, sampleHeight,
-            GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels
-        )
-        var changedPixels = 0
-        var alphaPixels = 0
-        for (pixelIndex in 0 until sampleWidth * sampleHeight) {
-            val offset = pixelIndex * 4
-            val red = pixels.get(offset).toInt() and 0xff
-            val green = pixels.get(offset + 1).toInt() and 0xff
-            val blue = pixels.get(offset + 2).toInt() and 0xff
-            val alpha = pixels.get(offset + 3).toInt() and 0xff
-            if (alpha > 0) alphaPixels++
-            if (kotlin.math.abs(red - 41) > 8 || kotlin.math.abs(green - 37) > 8 ||
-                kotlin.math.abs(blue - 31) > 8) changedPixels++
+        // GPU readback is diagnostic-only: it synchronizes the pipeline and is too costly for release playback.
+        if (BuildConfig.DEBUG) {
+            // WIL frames may have transparent centers; inspect the full sprite rectangle.
+            val spriteLeft = (originX + (body.drawX - minX) * scale).toInt().coerceIn(0, width - 1)
+            val spriteRight = (originX + (body.drawX - minX + body.width) * scale).toInt().coerceIn(spriteLeft + 1, width)
+            val spriteTop = (originY + (body.drawY - minY) * scale).toInt().coerceIn(0, height - 1)
+            val spriteBottom = (originY + (body.drawY - minY + body.height) * scale).toInt().coerceIn(spriteTop + 1, height)
+            val sampleWidth = spriteRight - spriteLeft
+            val sampleHeight = spriteBottom - spriteTop
+            val pixels = ByteBuffer.allocateDirect(sampleWidth * sampleHeight * 4).order(ByteOrder.nativeOrder())
+            GLES30.glReadPixels(
+                spriteLeft, height - spriteBottom, sampleWidth, sampleHeight,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels
+            )
+            var changedPixels = 0
+            var alphaPixels = 0
+            for (pixelIndex in 0 until sampleWidth * sampleHeight) {
+                val offset = pixelIndex * 4
+                val red = pixels.get(offset).toInt() and 0xff
+                val green = pixels.get(offset + 1).toInt() and 0xff
+                val blue = pixels.get(offset + 2).toInt() and 0xff
+                val alpha = pixels.get(offset + 3).toInt() and 0xff
+                if (alpha > 0) alphaPixels++
+                if (kotlin.math.abs(red - 41) > 8 || kotlin.math.abs(green - 37) > 8 ||
+                    kotlin.math.abs(blue - 31) > 8) changedPixels++
+            }
+            Log.i(TAG, "DIAG SPRITE_READBACK rect=$spriteLeft,$spriteTop..$spriteRight,$spriteBottom changed=$changedPixels alpha=$alphaPixels total=${sampleWidth * sampleHeight}")
         }
-        Log.i(TAG, "DIAG SPRITE_READBACK rect=$spriteLeft,$spriteTop..$spriteRight,$spriteBottom changed=$changedPixels alpha=$alphaPixels total=${sampleWidth * sampleHeight}")
     }
 
     private fun drawTexture(
