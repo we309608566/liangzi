@@ -44,6 +44,15 @@ jobs:
           base64 --decode app/preview-debug.keystore.b64 > app/preview-debug.keystore
           ./gradlew --no-daemon -Pmir2EmulatorSmoke=true assembleDebug
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "lib/x86_64/libmir2preview.so"
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+          test -s app/build/outputs/apk/release/app-release.apk
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mir2-preview-release-apk
+          path: mir2-res-preview-framework/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Preinstall emulator package with retry
         shell: bash
         run: |
