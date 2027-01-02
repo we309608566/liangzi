@@ -1244,10 +1244,16 @@ class MainActivity : Activity() {
             stopHumPlayback()
         } else {
             val mode = humModes.getOrNull(humModeIndex) ?: return
+            // Invalidate any manual/stale decode before playback takes ownership
+            // of the Hum request slot. All playback frames must pass through the
+            // same in-flight/coalescing state machine.
+            currentLoadSequence++
+            humDecodeRequestId++
+            humDecodeInFlight = false
+            pendingHumFrame = null
             // A completed one-shot action restarts from its first frame on replay.
             if (!mode.spec.loops && humFrameIndex >= mode.frameCount - 1) {
                 humFrameIndex = 0
-                renderHumFrame(humFrameIndex)
             }
             val requestedAction = mode.action
             val level = humLevelInput.text.toString().trim().toIntOrNull()
@@ -1266,6 +1272,7 @@ class MainActivity : Activity() {
             humPlaying = true
             humFrameStartedAt = SystemClock.uptimeMillis()
             playButton.text = "暂停"
+            renderHumFrame(humFrameIndex)
             Choreographer.getInstance().postFrameCallback(animationCallback)
         }
     }
