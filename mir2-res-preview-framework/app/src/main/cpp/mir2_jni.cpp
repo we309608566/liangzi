@@ -240,12 +240,12 @@ Java_com_mir2_preview_DbfNative_readTable(JNIEnv* env, jobject, jstring javaPath
     for (int i = 0; i < columnCount; ++i) {
         const char* rawName = dbf_ColumnName(dbf, i);
         std::string name = rawName == nullptr ? "" : std::string(rawName, 11);
-        while (!name.empty() && (name.back() == '\\0' || name.back() == ' ')) name.pop_back();
+        while (!name.empty() && (name.back() == '\0' || name.back() == ' ')) name.pop_back();
         while (!name.empty() && name.front() == ' ') name.erase(name.begin());
         const int size = dbf_ColumnSize(dbf, i);
         const char type = dbf_ColumnType(dbf, i);
         const int decimals = dbf_ColumnDecimals(dbf, i);
-        if (name.empty() || size <= 0 || type == '\\0' || decimals < 0) {
+        if (name.empty() || size <= 0 || type == '\0' || decimals < 0) {
             dbf_Close(dbf);
             return finish(dbfError("invalid DBF column descriptor"));
         }
