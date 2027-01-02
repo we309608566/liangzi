@@ -445,7 +445,7 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
             if (kotlin.math.abs(red - 41) > 8 || kotlin.math.abs(green - 37) > 8 ||
                 kotlin.math.abs(blue - 31) > 8) changedPixels++
         }
-        Log.i(TAG, "DIAG SPRITE_READBACK rect=$spriteLeft,$spriteTop..$spriteRight,$spriteBottom changed=$changedPixels alpha=$alphaPixels total=\${sampleWidth * sampleHeight}")
+        Log.i(TAG, "DIAG SPRITE_READBACK rect=$spriteLeft,$spriteTop..$spriteRight,$spriteBottom changed=$changedPixels alpha=$alphaPixels total=${sampleWidth * sampleHeight}")
     }
 
     private fun drawTexture(
