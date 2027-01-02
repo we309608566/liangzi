@@ -350,11 +350,12 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
+        fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
         window.statusBarColor = 0xff171512.toInt()
         window.navigationBarColor = 0xff171512.toInt()
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(8, 4, 8, 2)
+            setPadding(dp(8), dp(4), dp(8), dp(2))
             setBackgroundColor(0xff171512.toInt())
         }
         val title = TextView(this).apply {
@@ -363,7 +364,7 @@ class MainActivity : Activity() {
             setTextColor(0xffffdfaa.toInt())
             gravity = Gravity.CENTER_VERTICAL
         }
-        page.addView(title, LinearLayout.LayoutParams(-1, 48))
+        page.addView(title, LinearLayout.LayoutParams(-1, dp(48)))
 
         status = TextView(this).apply {
             text = "正在检查 /storage/emulated/0/mir2/Data"
@@ -371,7 +372,7 @@ class MainActivity : Activity() {
             maxLines = 3
             ellipsize = android.text.TextUtils.TruncateAt.END
             setTextColor(0xffd4d0c8.toInt())
-            setPadding(0, 4, 0, 6)
+            setPadding(dp(0), dp(4), dp(0), dp(6))
         }
         page.addView(status, LinearLayout.LayoutParams(-1, -2))
 
@@ -397,14 +398,14 @@ class MainActivity : Activity() {
                 refreshPlaybackSpeed()
             }
         }
-        speedControls.addView(playbackSpeedLabel, LinearLayout.LayoutParams(0, 44, 1f))
-        speedControls.addView(playbackSpeedButton, LinearLayout.LayoutParams(112, 44))
-        page.addView(speedControls, LinearLayout.LayoutParams(-1, 46))
+        speedControls.addView(playbackSpeedLabel, LinearLayout.LayoutParams(0, dp(44), 1f))
+        speedControls.addView(playbackSpeedButton, LinearLayout.LayoutParams(dp(112), dp(44)))
+        page.addView(speedControls, LinearLayout.LayoutParams(-1, dp(46)))
 
         selector = Spinner(this).apply {
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xffd8c49d.toInt())
         }
-        page.addView(selector, LinearLayout.LayoutParams(-1, 48))
+        page.addView(selector, LinearLayout.LayoutParams(-1, dp(48)))
 
         entityControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -423,10 +424,10 @@ class MainActivity : Activity() {
             isEnabled = false
             setOnClickListener { stepEntity(1) }
         }
-        entityControls.addView(entitySelector, LinearLayout.LayoutParams(0, 48, 2f).apply { marginEnd = 4 })
-        entityControls.addView(previousEntityButton, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4; marginEnd = 4 })
-        entityControls.addView(nextEntityButton, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
-        page.addView(entityControls, LinearLayout.LayoutParams(-1, 48))
+        entityControls.addView(entitySelector, LinearLayout.LayoutParams(0, dp(48), 2f).apply { marginEnd = dp(4) })
+        entityControls.addView(previousEntityButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+        entityControls.addView(nextEntityButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(4) })
+        page.addView(entityControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         monsterActionControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -439,9 +440,9 @@ class MainActivity : Activity() {
             isEnabled = false
             setOnClickListener { playMonsterActionOnce() }
         }
-        monsterActionControls.addView(monsterActionSelector, LinearLayout.LayoutParams(0, 48, 0.68f).apply { marginEnd = 3 })
-        monsterActionControls.addView(playMonsterActionButton, LinearLayout.LayoutParams(0, 48, 0.32f).apply { marginStart = 3 })
-        page.addView(monsterActionControls, LinearLayout.LayoutParams(-1, 48))
+        monsterActionControls.addView(monsterActionSelector, LinearLayout.LayoutParams(0, dp(48), 0.68f).apply { marginEnd = dp(3) })
+        monsterActionControls.addView(playMonsterActionButton, LinearLayout.LayoutParams(0, dp(48), 0.32f).apply { marginStart = dp(3) })
+        page.addView(monsterActionControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         monsterDirectionControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -450,8 +451,8 @@ class MainActivity : Activity() {
         monsterServerDirectionSelector = Spinner(this).apply {
             adapter = whiteSpinnerAdapter((0..3).map { "方向值 $it" })
         }
-        monsterDirectionControls.addView(monsterServerDirectionSelector, LinearLayout.LayoutParams(-1, 48))
-        page.addView(monsterDirectionControls, LinearLayout.LayoutParams(-1, 48))
+        monsterDirectionControls.addView(monsterServerDirectionSelector, LinearLayout.LayoutParams(-1, dp(48)))
+        page.addView(monsterDirectionControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         actionControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -459,9 +460,9 @@ class MainActivity : Activity() {
         }
         actionModeSelector = Spinner(this)
         directionSelector = Spinner(this)
-        actionControls.addView(actionModeSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 6 })
-        actionControls.addView(directionSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 6 })
-        page.addView(actionControls, LinearLayout.LayoutParams(-1, 48))
+        actionControls.addView(actionModeSelector, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) })
+        actionControls.addView(directionSelector, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) })
+        page.addView(actionControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         humLevelControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -481,9 +482,9 @@ class MainActivity : Activity() {
             setTextColor(0xffffffff.toInt())
             setHintTextColor(0xff9e9a92.toInt())
         }
-        humLevelControls.addView(humLevelLabel, LinearLayout.LayoutParams(0, 48, 1f))
-        humLevelControls.addView(humLevelInput, LinearLayout.LayoutParams(0, 48, 1f))
-        page.addView(humLevelControls, LinearLayout.LayoutParams(-1, 48))
+        humLevelControls.addView(humLevelLabel, LinearLayout.LayoutParams(0, dp(48), 1f))
+        humLevelControls.addView(humLevelInput, LinearLayout.LayoutParams(0, dp(48), 1f))
+        page.addView(humLevelControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         appearanceControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -498,10 +499,10 @@ class MainActivity : Activity() {
         sexSelector = Spinner(this).apply {
             adapter = whiteSpinnerAdapter(listOf("男", "女"))
         }
-        appearanceControls.addView(dressSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 4 })
-        appearanceControls.addView(hairStyleSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4; marginEnd = 4 })
-        appearanceControls.addView(sexSelector, LinearLayout.LayoutParams(0, 48, 1f).apply { marginStart = 4 })
-        page.addView(appearanceControls, LinearLayout.LayoutParams(-1, 48))
+        appearanceControls.addView(dressSelector, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(4) })
+        appearanceControls.addView(hairStyleSelector, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+        appearanceControls.addView(sexSelector, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(4) })
+        page.addView(appearanceControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         weaponControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -510,8 +511,8 @@ class MainActivity : Activity() {
         weaponFeatureSelector = Spinner(this).apply {
             adapter = whiteSpinnerAdapter(listOf("无武器"))
         }
-        weaponControls.addView(weaponFeatureSelector, LinearLayout.LayoutParams(-1, 48))
-        page.addView(weaponControls, LinearLayout.LayoutParams(-1, 48))
+        weaponControls.addView(weaponFeatureSelector, LinearLayout.LayoutParams(-1, dp(48)))
+        page.addView(weaponControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         magicEffectControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -541,17 +542,17 @@ class MainActivity : Activity() {
             isEnabled = false
             setOnClickListener { playFixedMagicEffect(3) }
         }
-        magicEffectControls.addView(magicEffectType0Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 2 })
-        magicEffectControls.addView(magicEffectType1Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 2 })
-        magicEffectControls.addView(magicEffectType2Button, LinearLayout.LayoutParams(0, 48, 1f).apply { marginEnd = 2 })
-        magicEffectControls.addView(magicEffectType3Button, LinearLayout.LayoutParams(0, 48, 1f))
-        page.addView(magicEffectControls, LinearLayout.LayoutParams(-1, 48))
+        magicEffectControls.addView(magicEffectType0Button, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(2) })
+        magicEffectControls.addView(magicEffectType1Button, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(2) })
+        magicEffectControls.addView(magicEffectType2Button, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(2) })
+        magicEffectControls.addView(magicEffectType3Button, LinearLayout.LayoutParams(0, dp(48), 1f))
+        page.addView(magicEffectControls, LinearLayout.LayoutParams(-1, dp(48)))
 
         frameStatus = TextView(this).apply {
             text = "帧：—"
             textSize = 14f
             setTextColor(0xffffffff.toInt())
-            setPadding(0, 10, 0, 10)
+            setPadding(dp(0), dp(10), dp(0), dp(10))
         }
         page.addView(frameStatus, LinearLayout.LayoutParams(-1, -2))
 
@@ -593,35 +594,32 @@ class MainActivity : Activity() {
             text = "放大"
             setOnClickListener { setPreviewScale(previewScale * 1.2f) }
         }
-        controls.setPadding(4, 2, 4, 2)
-        controls.addView(previousButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 3 })
-        controls.addView(playButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3; marginEnd = 3 })
-        controls.addView(nextButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3; marginEnd = 3 })
-        controls.addView(zoomOutButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3; marginEnd = 3 })
-        controls.addView(zoomInButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 3 })
-        page.addView(controls, LinearLayout.LayoutParams(-1, 56))
+        controls.setPadding(dp(4), dp(2), dp(4), dp(2))
+        controls.addView(previousButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(3) })
+        controls.addView(playButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        controls.addView(nextButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        controls.addView(zoomOutButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        controls.addView(zoomInButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(3) })
+        page.addView(controls, LinearLayout.LayoutParams(-1, dp(56)))
 
-        // Scene/UI separation: the single scene SurfaceView owns the full content
-        // area. UI is a transparent overlay layer; the top panel scrolls independently
-        // and the transport controls stay pinned above the navigation inset.
+        // Three non-overlapping regions: scrollable controls, bounded canvas, fixed transport bar.
         page.removeView(preview)
         page.removeView(controls)
         title.textSize = 17f
         status.maxLines = 2
-        status.setPadding(0, 2, 0, 3)
+        status.setPadding(dp(0), dp(2), dp(0), dp(3))
         frameStatus.maxLines = 2
-        frameStatus.setPadding(0, 2, 0, 2)
+        frameStatus.setPadding(dp(0), dp(2), dp(0), dp(2))
 
-        val root = FrameLayout(this).apply {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xff171512.toInt())
         }
-        root.addView(
-            preview,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
+        val displayMetrics = resources.displayMetrics
+        val bottomBarHeight = dp(64)
+        val minCanvasHeight = dp(112)
+        val topPanelHeight = (displayMetrics.heightPixels * 0.32f).toInt()
+            .coerceAtMost((displayMetrics.heightPixels - bottomBarHeight - minCanvasHeight).coerceAtLeast(dp(72)))
 
         val topPanel = ScrollView(this).apply {
             isFillViewport = false
@@ -633,29 +631,34 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
-        val displayMetrics = resources.displayMetrics
-        val bottomControlsHeight = (72 * displayMetrics.density).toInt()
-        val topPanelHeight = (displayMetrics.heightPixels * 0.42f).toInt()
-            .coerceAtMost((displayMetrics.heightPixels - bottomControlsHeight).coerceAtLeast(0))
-        root.addView(
-            topPanel,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                topPanelHeight,
-                Gravity.TOP
-            )
-        )
+        root.addView(topPanel, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, topPanelHeight
+        ))
+
+        val canvasHost = FrameLayout(this).apply {
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xff393329.toInt())
+                setStroke(dp(2), 0xffc5a875.toInt())
+                cornerRadius = dp(5).toFloat()
+            }
+            contentDescription = "独立素材预览画布区域"
+        }
+        canvasHost.addView(preview, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(canvasHost, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ).apply {
+            setMargins(dp(6), dp(4), dp(6), dp(4))
+        })
 
         controls.setBackgroundColor(0xff171512.toInt())
         controls.elevation = 8f * resources.displayMetrics.density
-        root.addView(
-            controls,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                (60 * resources.displayMetrics.density).toInt(),
-                Gravity.BOTTOM
-            )
-        )
+        root.addView(controls, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, bottomBarHeight
+        ))
         setContentView(root)
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
