@@ -28,7 +28,7 @@ android {
  buildFeatures { prefab = true }
  buildTypes {
   getByName("debug") { signingConfig = signingConfigs.getByName("preview") }
-  release { isMinifyEnabled = false }
+  release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("preview") }
  }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
