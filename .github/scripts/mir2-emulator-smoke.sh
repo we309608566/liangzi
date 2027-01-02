@@ -93,6 +93,27 @@ adb shell dumpsys window > mir2-emulator-smoke/windows.txt
 adb logcat -d -t 12000 > mir2-emulator-smoke/logcat.txt
 
 test -s mir2-emulator-smoke/real-hum-frame.png
+
+# Verify that the captured preview canvas contains the decoded real sprite,
+# rather than accepting EGL/log markers when SurfaceView composition is blank.
+python3 - <<'PY'
+from PIL import Image
+image = Image.open("mir2-emulator-smoke/real-hum-frame.png").convert("RGB")
+width, height = image.size
+# The sprite is centered in the upper preview canvas. Exclude the lower UI,
+# where system dialogs or controls may legitimately be present.
+region = image.crop((int(width * 0.35), int(height * 0.12),
+                     int(width * 0.65), int(height * 0.27)))
+background = (17, 16, 14)
+visible = sum(
+    1 for red, green, blue in region.getdata()
+    if max(abs(red - background[0]), abs(green - background[1]),
+           abs(blue - background[2])) > 18
+)
+print(f"Preview canvas non-background pixels: {visible}")
+if visible < 300:
+    raise SystemExit("Real sprite is not visibly composited in the preview canvas")
+PY
 grep -Fq "DIAG EGL_READY" mir2-emulator-smoke/logcat.txt
 grep -Fq "SINGLE_DECODE" mir2-emulator-smoke/logcat.txt
 grep -Fq "SINGLE_HANDOFF" mir2-emulator-smoke/logcat.txt
