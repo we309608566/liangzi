@@ -316,17 +316,40 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                     // Read one pixel from the expected body center before swap. This
                     // distinguishes a valid GL command stream from pixels reaching the
                     // EGL back buffer without changing animation timing or frame indices.
-                    val sample = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder())
+                    val scanLeft = (viewportWidth / 2f + (bodyTexture.drawX - (bodyTexture.drawX + bodyTexture.width / 2f)) * userScale)
+                        .toInt().coerceIn(0, viewportWidth - 1)
+                    val scanTop = (viewportHeight / 2f - (bodyTexture.drawY + bodyTexture.height / 2f) * userScale)
+                        .toInt().coerceIn(0, viewportHeight - 1)
+                    val scanWidth = (bodyTexture.width * userScale).toInt().coerceAtLeast(1)
+                        .coerceAtMost(viewportWidth - scanLeft)
+                    val scanHeight = (bodyTexture.height * userScale).toInt().coerceAtLeast(1)
+                        .coerceAtMost(viewportHeight - scanTop)
+                    val scan = ByteBuffer.allocateDirect(scanWidth * scanHeight * 4).order(ByteOrder.nativeOrder())
                     GLES30.glReadPixels(
-                        (viewportWidth / 2).coerceIn(0, viewportWidth - 1),
-                        (viewportHeight / 2).coerceIn(0, viewportHeight - 1),
-                        1, 1, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, sample
+                        scanLeft, viewportHeight - scanTop - scanHeight, scanWidth, scanHeight,
+                        GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, scan
                     )
-                    val sampleR = sample.get(0).toInt() and 0xff
-                    val sampleG = sample.get(1).toInt() and 0xff
-                    val sampleB = sample.get(2).toInt() and 0xff
-                    val sampleA = sample.get(3).toInt() and 0xff
-                    Log.i(TAG, "DIAG FRAMEBUFFER_SAMPLE rgba=$sampleR,$sampleG,$sampleB,$sampleA")
+                    var changedPixels = 0
+                    var firstChanged = -1
+                    var sampleR = 0
+                    var sampleG = 0
+                    var sampleB = 0
+                    var sampleA = 0
+                    for (pixel in 0 until scanWidth * scanHeight) {
+                        val offset = pixel * 4
+                        val red = scan.get(offset).toInt() and 0xff
+                        val green = scan.get(offset + 1).toInt() and 0xff
+                        val blue = scan.get(offset + 2).toInt() and 0xff
+                        val alpha = scan.get(offset + 3).toInt() and 0xff
+                        if (red != 41 || green != 37 || blue != 31) {
+                            if (firstChanged < 0) {
+                                firstChanged = pixel
+                                sampleR = red; sampleG = green; sampleB = blue; sampleA = alpha
+                            }
+                            changedPixels++
+                        }
+                    }
+                    Log.i(TAG, "DIAG FRAMEBUFFER_SCAN rect=$scanLeft,$scanTop ${scanWidth}x${scanHeight} changed=$changedPixels/${scanWidth * scanHeight} first=$firstChanged rgba=$sampleR,$sampleG,$sampleB,$sampleA")
                     val drawError = GLES30.glGetError()
                     Log.i(TAG, "DIAG DRAW_RESULT bodyTexture=${bodyTexture.textureId} glError=0x${Integer.toHexString(drawError)}")
                 }
