@@ -313,39 +313,6 @@ class SwappyFrameView(context: android.content.Context) : SurfaceView(context), 
                         program, vertexBuffer, bodyTexture, hairTexture, weaponTexture, currentWeaponLayer,
                         overlayTexture, viewportWidth, viewportHeight
                     )
-                    // Read one pixel from the expected body center before swap. This
-                    // distinguishes a valid GL command stream from pixels reaching the
-                    // EGL back buffer without changing animation timing or frame indices.
-                    val scanLeft = 0
-                    val scanTop = 0
-                    val scanWidth = viewportWidth
-                    val scanHeight = viewportHeight
-                    val scan = ByteBuffer.allocateDirect(scanWidth * scanHeight * 4).order(ByteOrder.nativeOrder())
-                    GLES30.glReadPixels(
-                        scanLeft, viewportHeight - scanTop - scanHeight, scanWidth, scanHeight,
-                        GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, scan
-                    )
-                    var changedPixels = 0
-                    var firstChanged = -1
-                    var sampleR = 0
-                    var sampleG = 0
-                    var sampleB = 0
-                    var sampleA = 0
-                    for (pixel in 0 until scanWidth * scanHeight) {
-                        val offset = pixel * 4
-                        val red = scan.get(offset).toInt() and 0xff
-                        val green = scan.get(offset + 1).toInt() and 0xff
-                        val blue = scan.get(offset + 2).toInt() and 0xff
-                        val alpha = scan.get(offset + 3).toInt() and 0xff
-                        if (red != 41 || green != 37 || blue != 31) {
-                            if (firstChanged < 0) {
-                                firstChanged = pixel
-                                sampleR = red; sampleG = green; sampleB = blue; sampleA = alpha
-                            }
-                            changedPixels++
-                        }
-                    }
-                    Log.i(TAG, "DIAG FRAMEBUFFER_SCAN rect=$scanLeft,$scanTop ${scanWidth}x${scanHeight} changed=$changedPixels/${scanWidth * scanHeight} first=$firstChanged rgba=$sampleR,$sampleG,$sampleB,$sampleA")
                     val drawError = GLES30.glGetError()
                     Log.i(TAG, "DIAG DRAW_RESULT bodyTexture=${bodyTexture.textureId} glError=0x${Integer.toHexString(drawError)}")
                 }
