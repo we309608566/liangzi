@@ -133,6 +133,10 @@ class MainActivity : Activity() {
     private var humFrameStartedAt = 0L
     private var humPlaybackFrameTimeMs = 0L
     private var humPlaying = false
+    // Coalesce animation decode requests so slow WIL reads cannot starve rendering.
+    private var humDecodeInFlight = false
+    private var pendingHumFrame: Int? = null
+    private var humDecodeRequestId = 0
     private var magicPlaying = false
     private var monsterPlaying = false
     private var monsterEffectPlaying = false
@@ -636,10 +640,10 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         root.addView(canvasHost, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.56f
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.33f
         ).apply {
             setMargins(dp(6), dp(6), dp(6), dp(4))
-            weight = 0.56f
+            weight = 0.33f
         })
 
         val controlHost = LinearLayout(this).apply {
@@ -665,10 +669,10 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         root.addView(controlHost, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.44f
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.67f
         ).apply {
             setMargins(dp(6), dp(4), dp(6), dp(6))
-            weight = 0.44f
+            weight = 0.67f
         })
 
         // Respect the system navigation inset without allowing controls to overlay the canvas.
@@ -1268,6 +1272,7 @@ class MainActivity : Activity() {
     private fun stopHumPlayback() {
         currentLoadSequence++
         humPlaying = false
+        pendingHumFrame = null
         if (!magicPlaying && !monsterPlaying && !monsterEffectPlaying) Choreographer.getInstance().removeFrameCallback(animationCallback)
         if (::playButton.isInitialized) playButton.text = "播放"
     }
@@ -1648,6 +1653,12 @@ class MainActivity : Activity() {
     }
 
     private fun renderHumFrame(frameInAction: Int) {
+        // Keep the action clock independent; if decoding is busy, render only the
+        // newest requested frame once the current decode finishes.
+        if (humPlaying && humDecodeInFlight) {
+            pendingHumFrame = frameInAction
+            return
+        }
         val pair = libraries.getOrNull(selectedLibrary) ?: return
         if (!pair.name.equals("Hum", true)) return
         val frameInHumSet = currentHumFrameIndex(frameInAction)
@@ -1656,6 +1667,8 @@ class MainActivity : Activity() {
         val bodyRequest = HumBodyAssetResolver.resolve(dress, sex, frameInHumSet) ?: return
         val bodyPair = humBodyLibraryPairs[bodyRequest.librarySlot] ?: return
         val sequence = ++currentLoadSequence
+        val decodeRequestId = ++humDecodeRequestId
+        if (humPlaying) humDecodeInFlight = true
         frameStatus.text = "Hum ${humModes[humModeIndex].label} · 衣装 $dress · 方向 $humDirection · ${bodyRequest.relativeWilPath} #${bodyRequest.imageIndex}"
         updateFrameButtons()
         val hairStyle = hairStyleSelector.selectedItemPosition.coerceAtLeast(0)
@@ -1667,7 +1680,10 @@ class MainActivity : Activity() {
         val weaponPair = weaponRequest?.let { request -> weaponLibraryPairs[request.librarySlot] }
         val weaponLayer = if (weaponPair != null) WeaponLayerOrder.layer(sex, frameInHumSet) else null
         frameDecodeExecutor.execute {
-            if (sequence != currentLoadSequence) return@execute
+            if (sequence != currentLoadSequence) {
+                runOnUiThread { finishHumDecode(decodeRequestId) }
+                return@execute
+            }
             var body: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var hair: Pair<Bitmap, WilLibrary.FrameInfo>? = null
             var weapon: Pair<Bitmap, WilLibrary.FrameInfo>? = null
@@ -1675,6 +1691,7 @@ class MainActivity : Activity() {
                 body = decodeCachedFrame(bodyPair, bodyRequest.imageIndex, WilLibrary.DEFAULT_MAX_FRAME_BYTES)
                 if (sequence != currentLoadSequence) {
                     body.first.recycle()
+                    runOnUiThread { finishHumDecode(decodeRequestId) }
                     return@execute
                 }
                 if (hairPair != null && hairIndex != null && hairPair.wil.length() > 1080L) {
@@ -1687,6 +1704,7 @@ class MainActivity : Activity() {
                 if (sequence != currentLoadSequence) {
                     body.first.recycle()
                     hair?.first?.recycle()
+                    runOnUiThread { finishHumDecode(decodeRequestId) }
                     return@execute
                 }
                 if (weaponPair != null && weaponLayer != null && weaponPair.wil.length() > 1080L) {
@@ -1700,6 +1718,7 @@ class MainActivity : Activity() {
                     body.first.recycle()
                     hair?.first?.recycle()
                     weapon?.first?.recycle()
+                    runOnUiThread { finishHumDecode(decodeRequestId) }
                     return@execute
                 }
                 val bodyFrame = requireNotNull(body)
@@ -1710,9 +1729,11 @@ class MainActivity : Activity() {
                         bodyFrame.first.recycle()
                         hairFrame?.first?.recycle()
                         weaponFrame?.first?.recycle()
+                        finishHumDecode(decodeRequestId)
                         return@runOnUiThread
                     }
                     replacePreviewBitmaps(bodyFrame, hairFrame, weaponFrame, weaponLayer)
+                    finishHumDecode(decodeRequestId)
                     status.text = "Hum 动作预览 · 头发帧：${hairIndex?.toString() ?: "无"} · 武器帧：${weaponRequest?.imageIndex?.toString() ?: "无"} · WIL索引：600×dress + start + dir×(frame+skip) + frame；武器按原版 GetWWeaponImg 的 FileIdx 分支选库，WORDER 决定前后层"
                 }
             } catch (error: Exception) {
@@ -1720,6 +1741,7 @@ class MainActivity : Activity() {
                 hair?.first?.recycle()
                 weapon?.first?.recycle()
                 runOnUiThread {
+                    finishHumDecode(decodeRequestId)
                     if (sequence == currentLoadSequence) {
                         frameStatus.text = "Hum 帧解码失败：${error.message}"
                         status.text = "Hum 动作素材未能解码；请核对本机 Data/Hum.wil/.wix。"
@@ -1727,6 +1749,14 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun finishHumDecode(requestId: Int) {
+        if (requestId != humDecodeRequestId) return
+        humDecodeInFlight = false
+        val newestFrame = pendingHumFrame
+        pendingHumFrame = null
+        if (humPlaying && newestFrame != null) renderHumFrame(newestFrame)
     }
 
     private fun replacePreviewBitmaps(
