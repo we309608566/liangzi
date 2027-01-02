@@ -44,19 +44,24 @@ capture_diagnostics() {
 }
 trap capture_diagnostics EXIT
 
-# API 30's emulated-storage FUSE mount can come up later than boot_completed.
-# Do not root adbd: that previously disconnected the shared-storage mount.
+# Android 11's emulated-storage FUSE can remain disconnected even after
+# sys.boot_completed=1. Keep adbd unrooted, request the legacy emulated-storage
+# mode, then verify the actual writable mount (not merely the /sdcard symlink).
+adb shell sm set-emulate-fsd false || true
 STORAGE_READY=0
-for attempt in $(seq 1 20); do
-  if adb shell 'test -d /storage/emulated/0 && ls /storage/emulated/0 >/dev/null 2>&1'; then
+for attempt in $(seq 1 40); do
+  if adb shell 'test -d /storage/emulated/0 && touch /storage/emulated/0/.mir2_storage_probe && rm /storage/emulated/0/.mir2_storage_probe'; then
     STORAGE_READY=1
     break
+  fi
+  if [ "$attempt" -eq 10 ] || [ "$attempt" -eq 20 ] || [ "$attempt" -eq 30 ]; then
+    adb shell 'sm list-volumes all; mount | grep -E "emulated|sdcard|fuse"; getprop | grep -E "vold|storage|fuse"' >> mir2-emulator-smoke/storage-diagnostics.txt 2>&1 || true
   fi
   sleep 3
 done
 if [ "$STORAGE_READY" -ne 1 ]; then
-  echo "Emulated shared storage did not become accessible" >&2
-  adb shell 'getprop | grep -E "vold|storage|fuse"; sm list-volumes all; mount' >&2 || true
+  echo "Emulated shared storage did not become writable" >&2
+  adb shell 'sm list-volumes all; mount; getprop | grep -E "vold|storage|fuse"' >&2 || true
   exit 1
 fi
 adb shell 'mkdir -p /storage/emulated/0/mir2/Data && test -d /storage/emulated/0/mir2/Data'
