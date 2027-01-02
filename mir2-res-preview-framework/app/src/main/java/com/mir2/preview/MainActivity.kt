@@ -633,8 +633,10 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
-        val topPanelHeight = (resources.displayMetrics.heightPixels * 0.42f).toInt()
-            .coerceAtLeast((220 * resources.displayMetrics.density).toInt())
+        val displayMetrics = resources.displayMetrics
+        val bottomControlsHeight = (72 * displayMetrics.density).toInt()
+        val topPanelHeight = (displayMetrics.heightPixels * 0.42f).toInt()
+            .coerceAtMost((displayMetrics.heightPixels - bottomControlsHeight).coerceAtLeast(0))
         root.addView(
             topPanel,
             FrameLayout.LayoutParams(
